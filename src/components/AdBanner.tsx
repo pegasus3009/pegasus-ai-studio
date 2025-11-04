@@ -43,12 +43,16 @@ export const AdBanner = () => {
         <X className="h-4 w-4" />
       </Button>
       <div className="pr-8">
-        <h3 className="font-bold text-sm mb-1">Upgrade to Premium</h3>
+        <h3 className="font-bold text-sm mb-1">Nâng cấp Premium</h3>
         <p className="text-xs text-muted-foreground mb-3">
-          Remove ads and unlock unlimited AI processing
+          Bỏ quảng cáo và mở khóa AI không giới hạn
         </p>
-        <Button size="sm" className="bg-gradient-primary w-full">
-          Go Premium
+        <Button 
+          size="sm" 
+          className="bg-gradient-primary w-full"
+          onClick={() => window.location.href = "/premium"}
+        >
+          Nâng cấp ngay
         </Button>
       </div>
     </Card>

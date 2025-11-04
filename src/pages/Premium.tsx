@@ -1,0 +1,346 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { Header } from "@/components/Header";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
+import { Upload, Wallet, Building2, Coins, Check } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+
+interface PaymentSettings {
+  payment_method: string;
+  is_enabled: boolean;
+  wallet_address: string | null;
+  bank_details: any;
+  instructions: string | null;
+}
+
+interface PendingTransaction {
+  id: string;
+  subscription_plan: string;
+  payment_method: string;
+  amount: number;
+  status: string;
+  created_at: string;
+  admin_note: string | null;
+}
+
+export default function Premium() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
+  const [paymentSettings, setPaymentSettings] = useState<PaymentSettings[]>([]);
+  const [selectedPlan, setSelectedPlan] = useState<string>("premium");
+  const [transactionProof, setTransactionProof] = useState<File | null>(null);
+  const [pendingTransactions, setPendingTransactions] = useState<PendingTransaction[]>([]);
+
+  const plans = {
+    premium: { name: "Premium", price: 10, features: ["Unlimited AI processing", "No ads", "Priority support"] },
+    pro: { name: "Pro", price: 25, features: ["All Premium features", "Advanced AI models", "Team collaboration", "API access"] }
+  };
+
+  useEffect(() => {
+    if (!user) {
+      navigate("/auth");
+      return;
+    }
+    fetchPaymentSettings();
+    fetchPendingTransactions();
+  }, [user, navigate]);
+
+  const fetchPaymentSettings = async () => {
+    const { data, error } = await supabase
+      .from("payment_settings")
+      .select("*")
+      .eq("is_enabled", true);
+
+    if (error) {
+      console.error("Error fetching payment settings:", error);
+      return;
+    }
+
+    setPaymentSettings(data || []);
+  };
+
+  const fetchPendingTransactions = async () => {
+    if (!user) return;
+
+    const { data, error } = await supabase
+      .from("payment_transactions")
+      .select("*")
+      .eq("user_id", user.id)
+      .in("status", ["pending", "completed", "rejected"])
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Error fetching transactions:", error);
+      return;
+    }
+
+    setPendingTransactions(data || []);
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setTransactionProof(e.target.files[0]);
+    }
+  };
+
+  const uploadProof = async (file: File): Promise<string | null> => {
+    const fileExt = file.name.split(".").pop();
+    const fileName = `${user!.id}_${Date.now()}.${fileExt}`;
+    const { error: uploadError } = await supabase.storage
+      .from("payment-proofs")
+      .upload(fileName, file);
+
+    if (uploadError) {
+      console.error("Error uploading proof:", uploadError);
+      toast.error("Không thể upload chứng từ");
+      return null;
+    }
+
+    const { data: { publicUrl } } = supabase.storage
+      .from("payment-proofs")
+      .getPublicUrl(fileName);
+
+    return publicUrl;
+  };
+
+  const handleSubmitPayment = async (paymentMethod: string) => {
+    if (!user || !transactionProof) {
+      toast.error("Vui lòng chọn ảnh chứng từ");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const proofUrl = await uploadProof(transactionProof);
+      if (!proofUrl) {
+        setLoading(false);
+        return;
+      }
+
+      const selectedPlanData = plans[selectedPlan as keyof typeof plans];
+      const { error } = await supabase
+        .from("payment_transactions")
+        .insert({
+          user_id: user.id,
+          subscription_plan: selectedPlan,
+          payment_method: paymentMethod,
+          amount: selectedPlanData.price,
+          transaction_proof: proofUrl,
+          expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() // 24 hours
+        });
+
+      if (error) throw error;
+
+      toast.success("Đã gửi yêu cầu thanh toán! Chúng tôi sẽ xác nhận trong vòng 24h.");
+      setTransactionProof(null);
+      fetchPendingTransactions();
+    } catch (error) {
+      console.error("Error submitting payment:", error);
+      toast.error("Có lỗi xảy ra, vui lòng thử lại");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getPaymentMethodIcon = (method: string) => {
+    switch (method) {
+      case "crypto": return <Wallet className="h-5 w-5" />;
+      case "pi_coin": return <Coins className="h-5 w-5" />;
+      case "bank_transfer": return <Building2 className="h-5 w-5" />;
+      default: return null;
+    }
+  };
+
+  const getPaymentMethodName = (method: string) => {
+    switch (method) {
+      case "crypto": return "Cryptocurrency";
+      case "pi_coin": return "Pi Coin";
+      case "bank_transfer": return "Bank Transfer";
+      default: return method;
+    }
+  };
+
+  const getStatusBadge = (status: string) => {
+    const badges = {
+      pending: "bg-yellow-500/10 text-yellow-500",
+      completed: "bg-green-500/10 text-green-500",
+      rejected: "bg-red-500/10 text-red-500",
+      expired: "bg-gray-500/10 text-gray-500"
+    };
+    return badges[status as keyof typeof badges] || badges.pending;
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Header />
+      <main className="container mx-auto px-4 py-8 max-w-6xl">
+        <h1 className="text-4xl font-bold mb-8 text-center">Nâng cấp Premium</h1>
+
+        {/* Plan Selection */}
+        <div className="grid md:grid-cols-2 gap-6 mb-8">
+          {Object.entries(plans).map(([key, plan]) => (
+            <Card
+              key={key}
+              className={`p-6 cursor-pointer transition-all ${
+                selectedPlan === key ? "ring-2 ring-primary" : ""
+              }`}
+              onClick={() => setSelectedPlan(key)}
+            >
+              <div className="flex items-start justify-between mb-4">
+                <div>
+                  <h3 className="text-2xl font-bold">{plan.name}</h3>
+                  <p className="text-3xl font-bold text-primary mt-2">${plan.price}<span className="text-sm text-muted-foreground">/tháng</span></p>
+                </div>
+                {selectedPlan === key && (
+                  <div className="bg-primary text-primary-foreground rounded-full p-1">
+                    <Check className="h-5 w-5" />
+                  </div>
+                )}
+              </div>
+              <ul className="space-y-2">
+                {plan.features.map((feature, idx) => (
+                  <li key={idx} className="flex items-center gap-2">
+                    <Check className="h-4 w-4 text-primary" />
+                    <span className="text-sm">{feature}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ))}
+        </div>
+
+        {/* Payment Methods */}
+        <Card className="p-6 mb-8">
+          <h2 className="text-2xl font-bold mb-6">Chọn phương thức thanh toán</h2>
+          <Tabs defaultValue={paymentSettings[0]?.payment_method || "crypto"}>
+            <TabsList className="grid w-full grid-cols-3 mb-6">
+              {paymentSettings.map((setting) => (
+                <TabsTrigger key={setting.payment_method} value={setting.payment_method}>
+                  <div className="flex items-center gap-2">
+                    {getPaymentMethodIcon(setting.payment_method)}
+                    <span className="hidden sm:inline">{getPaymentMethodName(setting.payment_method)}</span>
+                  </div>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+
+            {paymentSettings.map((setting) => (
+              <TabsContent key={setting.payment_method} value={setting.payment_method}>
+                <div className="space-y-4">
+                  <div className="bg-muted p-4 rounded-lg">
+                    <p className="text-sm mb-4">{setting.instructions}</p>
+                    
+                    {setting.wallet_address && (
+                      <div className="space-y-2">
+                        <Label>Địa chỉ ví / Username</Label>
+                        <div className="flex items-center gap-2">
+                          <Input value={setting.wallet_address} readOnly />
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              navigator.clipboard.writeText(setting.wallet_address!);
+                              toast.success("Đã copy!");
+                            }}
+                          >
+                            Copy
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+
+                    {setting.bank_details && (
+                      <div className="space-y-2 mt-4">
+                        {setting.bank_details.bank_name && (
+                          <div>
+                            <Label className="text-xs">Ngân hàng</Label>
+                            <p className="font-mono">{setting.bank_details.bank_name}</p>
+                          </div>
+                        )}
+                        {setting.bank_details.account_number && (
+                          <div>
+                            <Label className="text-xs">Số tài khoản</Label>
+                            <p className="font-mono">{setting.bank_details.account_number}</p>
+                          </div>
+                        )}
+                        {setting.bank_details.account_name && (
+                          <div>
+                            <Label className="text-xs">Chủ tài khoản</Label>
+                            <p className="font-mono">{setting.bank_details.account_name}</p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="proof">Upload ảnh chứng từ thanh toán</Label>
+                    <Input
+                      id="proof"
+                      type="file"
+                      accept="image/*"
+                      onChange={handleFileChange}
+                    />
+                  </div>
+
+                  <Button
+                    onClick={() => handleSubmitPayment(setting.payment_method)}
+                    disabled={loading || !transactionProof}
+                    className="w-full"
+                  >
+                    <Upload className="mr-2 h-4 w-4" />
+                    {loading ? "Đang xử lý..." : "Gửi yêu cầu thanh toán"}
+                  </Button>
+                </div>
+              </TabsContent>
+            ))}
+          </Tabs>
+        </Card>
+
+        {/* Transaction History */}
+        {pendingTransactions.length > 0 && (
+          <Card className="p-6">
+            <h2 className="text-2xl font-bold mb-4">Lịch sử giao dịch</h2>
+            <div className="space-y-4">
+              {pendingTransactions.map((transaction) => (
+                <div key={transaction.id} className="flex items-center justify-between p-4 bg-muted rounded-lg">
+                  <div className="flex items-center gap-4">
+                    {getPaymentMethodIcon(transaction.payment_method)}
+                    <div>
+                      <p className="font-semibold">{plans[transaction.subscription_plan as keyof typeof plans]?.name || transaction.subscription_plan}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {new Date(transaction.created_at).toLocaleDateString("vi-VN")}
+                      </p>
+                      {transaction.admin_note && (
+                        <p className="text-sm text-muted-foreground mt-1">
+                          Ghi chú: {transaction.admin_note}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-bold">${transaction.amount}</p>
+                    <span className={`inline-block px-2 py-1 rounded text-xs font-semibold ${getStatusBadge(transaction.status)}`}>
+                      {transaction.status === "pending" && "Đang xử lý"}
+                      {transaction.status === "completed" && "Đã duyệt"}
+                      {transaction.status === "rejected" && "Bị từ chối"}
+                      {transaction.status === "expired" && "Hết hạn"}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
+      </main>
+    </div>
+  );
+}

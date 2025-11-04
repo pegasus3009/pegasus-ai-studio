@@ -14,6 +14,87 @@ export type Database = {
   }
   public: {
     Tables: {
+      payment_settings: {
+        Row: {
+          bank_details: Json | null
+          id: string
+          instructions: string | null
+          is_enabled: boolean
+          payment_method: string
+          updated_at: string
+          wallet_address: string | null
+        }
+        Insert: {
+          bank_details?: Json | null
+          id?: string
+          instructions?: string | null
+          is_enabled?: boolean
+          payment_method: string
+          updated_at?: string
+          wallet_address?: string | null
+        }
+        Update: {
+          bank_details?: Json | null
+          id?: string
+          instructions?: string | null
+          is_enabled?: boolean
+          payment_method?: string
+          updated_at?: string
+          wallet_address?: string | null
+        }
+        Relationships: []
+      }
+      payment_transactions: {
+        Row: {
+          admin_note: string | null
+          amount: number
+          bank_info: Json | null
+          created_at: string
+          currency: string
+          expires_at: string | null
+          id: string
+          payment_method: string
+          status: string
+          subscription_plan: string
+          transaction_proof: string | null
+          updated_at: string
+          user_id: string
+          wallet_address: string | null
+        }
+        Insert: {
+          admin_note?: string | null
+          amount: number
+          bank_info?: Json | null
+          created_at?: string
+          currency?: string
+          expires_at?: string | null
+          id?: string
+          payment_method: string
+          status?: string
+          subscription_plan: string
+          transaction_proof?: string | null
+          updated_at?: string
+          user_id: string
+          wallet_address?: string | null
+        }
+        Update: {
+          admin_note?: string | null
+          amount?: number
+          bank_info?: Json | null
+          created_at?: string
+          currency?: string
+          expires_at?: string | null
+          id?: string
+          payment_method?: string
+          status?: string
+          subscription_plan?: string
+          transaction_proof?: string | null
+          updated_at?: string
+          user_id?: string
+          wallet_address?: string | null
+        }
+        Relationships: []
+      }
       processed_images: {
         Row: {
           created_at: string
