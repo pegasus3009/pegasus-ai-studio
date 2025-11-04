@@ -1,0 +1,179 @@
+import { Header } from "@/components/Header";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Upload, Wand2, Download, ImageIcon } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+
+export default function Restoration() {
+  const [originalImage, setOriginalImage] = useState<string | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        setOriginalImage(event.target?.result as string);
+        toast.success("Image uploaded successfully!");
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleRestore = () => {
+    setIsProcessing(true);
+    toast.info("AI restoration in progress...");
+    
+    // Simulate processing
+    setTimeout(() => {
+      setIsProcessing(false);
+      toast.success("Restoration complete!");
+    }, 3000);
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Header />
+      
+      <main className="pt-24 pb-12 px-4">
+        <div className="container mx-auto max-w-7xl">
+          {/* Page Header */}
+          <div className="mb-8 text-center animate-slide-up">
+            <h1 className="text-4xl font-bold mb-2">Photo Restoration</h1>
+            <p className="text-muted-foreground text-lg">
+              Restore and enhance old or damaged photos using advanced AI
+            </p>
+          </div>
+
+          {/* Upload Section */}
+          {!originalImage ? (
+            <Card className="p-12 text-center bg-gradient-card border-2 border-dashed border-primary/30 animate-slide-up">
+              <Upload className="w-16 h-16 mx-auto mb-6 text-primary" />
+              <h2 className="text-2xl font-bold mb-3">Upload Old Photo</h2>
+              <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+                Choose a photo that needs restoration. We'll automatically fix scratches, color fading, and other damage.
+              </p>
+              
+              <label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageUpload}
+                  className="hidden"
+                />
+                <Button size="lg" className="bg-gradient-primary cursor-pointer">
+                  <Upload className="w-5 h-5 mr-2" />
+                  Select Photo
+                </Button>
+              </label>
+            </Card>
+          ) : (
+            <div className="space-y-6 animate-fade-in">
+              {/* Before/After Comparison */}
+              <div className="grid md:grid-cols-2 gap-6">
+                <Card className="p-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <ImageIcon className="w-4 h-4 text-muted-foreground" />
+                    <span className="text-sm font-medium text-muted-foreground">Original</span>
+                  </div>
+                  <div className="aspect-square bg-muted rounded-lg overflow-hidden">
+                    <img
+                      src={originalImage}
+                      alt="Original"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                </Card>
+
+                <Card className="p-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Wand2 className="w-4 h-4 text-primary" />
+                    <span className="text-sm font-medium text-primary">Restored</span>
+                  </div>
+                  <div className="aspect-square bg-gradient-card rounded-lg flex items-center justify-center border border-border">
+                    {isProcessing ? (
+                      <div className="text-center">
+                        <div className="w-12 h-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin mx-auto mb-4" />
+                        <p className="text-sm text-muted-foreground">AI is working its magic...</p>
+                      </div>
+                    ) : (
+                      <div className="text-center text-muted-foreground">
+                        <Wand2 className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                        <p className="text-sm">Click "Restore Photo" to begin</p>
+                      </div>
+                    )}
+                  </div>
+                </Card>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex items-center justify-center gap-4">
+                <label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                    className="hidden"
+                  />
+                  <Button variant="outline" className="cursor-pointer">
+                    <Upload className="w-4 h-4 mr-2" />
+                    Upload Different Photo
+                  </Button>
+                </label>
+
+                <Button
+                  size="lg"
+                  className="bg-cta hover:bg-cta/90"
+                  onClick={handleRestore}
+                  disabled={isProcessing}
+                >
+                  <Wand2 className="w-4 h-4 mr-2" />
+                  {isProcessing ? "Restoring..." : "Restore Photo"}
+                </Button>
+
+                <Button variant="outline" disabled>
+                  <Download className="w-4 h-4 mr-2" />
+                  Download
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Features */}
+          <div className="grid sm:grid-cols-3 gap-6 mt-12">
+            <Card className="p-6 text-center">
+              <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                <Wand2 className="w-6 h-6 text-primary" />
+              </div>
+              <h3 className="font-semibold mb-2">Auto Enhancement</h3>
+              <p className="text-sm text-muted-foreground">
+                AI automatically detects and fixes imperfections
+              </p>
+            </Card>
+
+            <Card className="p-6 text-center">
+              <div className="w-12 h-12 rounded-lg bg-accent/10 flex items-center justify-center mx-auto mb-4">
+                <ImageIcon className="w-6 h-6 text-accent" />
+              </div>
+              <h3 className="font-semibold mb-2">Color Restoration</h3>
+              <p className="text-sm text-muted-foreground">
+                Revive faded colors and restore original vibrancy
+              </p>
+            </Card>
+
+            <Card className="p-6 text-center">
+              <div className="w-12 h-12 rounded-lg bg-cta/10 flex items-center justify-center mx-auto mb-4">
+                <Download className="w-6 h-6 text-cta" />
+              </div>
+              <h3 className="font-semibold mb-2">High Resolution</h3>
+              <p className="text-sm text-muted-foreground">
+                Export restored photos in high quality formats
+              </p>
+            </Card>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

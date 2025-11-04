@@ -1,0 +1,123 @@
+import { Header } from "@/components/Header";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Sparkles, TrendingUp, Upload } from "lucide-react";
+
+const trendCategories = [
+  {
+    id: 1,
+    title: "AI Avatar Styles",
+    description: "Transform into different characters and styles",
+    tag: "Popular",
+    image: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=400&h=400&fit=crop"
+  },
+  {
+    id: 2,
+    title: "Vintage Filters",
+    description: "Classic film and retro photo effects",
+    tag: "Trending",
+    image: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=400&h=400&fit=crop"
+  },
+  {
+    id: 3,
+    title: "Fantasy Effects",
+    description: "Magical and surreal transformations",
+    tag: "Hot",
+    image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=400&h=400&fit=crop"
+  },
+  {
+    id: 4,
+    title: "Professional Portraits",
+    description: "Studio-quality professional headshots",
+    tag: "New",
+    image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop"
+  },
+  {
+    id: 5,
+    title: "Anime Style",
+    description: "Convert photos to anime art style",
+    tag: "Popular",
+    image: "https://images.unsplash.com/photo-1578632767115-351597cf2477?w=400&h=400&fit=crop"
+  },
+  {
+    id: 6,
+    title: "Cinematic Looks",
+    description: "Hollywood movie-inspired color grading",
+    tag: "Trending",
+    image: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=400&h=400&fit=crop"
+  }
+];
+
+export default function Trends() {
+  return (
+    <div className="min-h-screen bg-background">
+      <Header />
+      
+      <main className="pt-24 pb-12 px-4">
+        <div className="container mx-auto max-w-7xl">
+          {/* Page Header */}
+          <div className="mb-12 text-center animate-slide-up">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent/10 border border-accent/20 mb-4">
+              <TrendingUp className="w-4 h-4 text-accent" />
+              <span className="text-sm font-medium">What's Hot</span>
+            </div>
+            <h1 className="text-4xl font-bold mb-3">Trend Library</h1>
+            <p className="text-muted-foreground text-lg">
+              Explore and apply the latest AI photo effects and styles
+            </p>
+          </div>
+
+          {/* Trends Grid */}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {trendCategories.map((trend, index) => (
+              <Card
+                key={trend.id}
+                className="group overflow-hidden border-border hover:border-primary/50 transition-all duration-300 hover:shadow-lg animate-slide-up"
+                style={{ animationDelay: `${index * 100}ms` }}
+              >
+                {/* Image */}
+                <div className="relative aspect-square overflow-hidden">
+                  <img
+                    src={trend.image}
+                    alt={trend.title}
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/20 to-transparent" />
+                  
+                  {/* Badge */}
+                  <Badge className="absolute top-4 right-4 bg-primary/90 text-primary-foreground">
+                    {trend.tag}
+                  </Badge>
+
+                  {/* Content Overlay */}
+                  <div className="absolute bottom-0 left-0 right-0 p-6">
+                    <h3 className="font-bold text-xl mb-2 text-foreground">{trend.title}</h3>
+                    <p className="text-sm text-muted-foreground mb-4">{trend.description}</p>
+                    
+                    <Button size="sm" className="bg-gradient-primary hover:opacity-90 group">
+                      <Sparkles className="w-4 h-4 mr-2" />
+                      Apply Style
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+
+          {/* Upload Section */}
+          <Card className="mt-12 p-8 text-center bg-gradient-card border-2 border-dashed border-primary/30">
+            <Upload className="w-12 h-12 mx-auto mb-4 text-primary" />
+            <h2 className="text-2xl font-bold mb-2">Create Your Own</h2>
+            <p className="text-muted-foreground mb-6">
+              Upload your photo and apply any trend style with one click
+            </p>
+            <Button size="lg" className="bg-cta hover:bg-cta/90">
+              Upload Photo
+            </Button>
+          </Card>
+        </div>
+      </main>
+    </div>
+  );
+}
