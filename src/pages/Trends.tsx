@@ -3,6 +3,10 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Sparkles, TrendingUp, Upload } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { AdBanner } from "@/components/AdBanner";
 
 const trendCategories = [
   {
@@ -50,9 +54,59 @@ const trendCategories = [
 ];
 
 export default function Trends() {
+  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [selectedStyle, setSelectedStyle] = useState<string | null>(null);
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        setUploadedImage(event.target?.result as string);
+        toast.success("Image uploaded! Now select a style to apply.");
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleApplyStyle = async (style: string) => {
+    if (!uploadedImage) {
+      toast.error("Please upload an image first!");
+      return;
+    }
+
+    setIsProcessing(true);
+    setSelectedStyle(style);
+    toast.info(`Applying ${style} style...`);
+
+    try {
+      const { data, error } = await supabase.functions.invoke('process-image', {
+        body: { 
+          imageUrl: uploadedImage, 
+          operation: 'apply-style',
+          prompt: style
+        }
+      });
+
+      if (error) throw error;
+
+      if (data?.processedImageUrl) {
+        toast.success("Style applied successfully!");
+      }
+    } catch (error: any) {
+      console.error('Style application error:', error);
+      toast.error(error.message || "Failed to apply style. Please try again.");
+    } finally {
+      setIsProcessing(false);
+      setSelectedStyle(null);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
+      <AdBanner />
       
       <main className="pt-24 pb-12 px-4">
         <div className="container mx-auto max-w-7xl">
@@ -95,9 +149,14 @@ export default function Trends() {
                     <h3 className="font-bold text-xl mb-2 text-foreground">{trend.title}</h3>
                     <p className="text-sm text-muted-foreground mb-4">{trend.description}</p>
                     
-                    <Button size="sm" className="bg-gradient-primary hover:opacity-90 group">
+                    <Button 
+                      size="sm" 
+                      className="bg-gradient-primary hover:opacity-90"
+                      onClick={() => handleApplyStyle(trend.title)}
+                      disabled={isProcessing || !uploadedImage}
+                    >
                       <Sparkles className="w-4 h-4 mr-2" />
-                      Apply Style
+                      {isProcessing && selectedStyle === trend.title ? 'Processing...' : 'Apply Style'}
                     </Button>
                   </div>
                 </div>
@@ -105,16 +164,24 @@ export default function Trends() {
             ))}
           </div>
 
-          {/* Upload Section */}
           <Card className="mt-12 p-8 text-center bg-gradient-card border-2 border-dashed border-primary/30">
             <Upload className="w-12 h-12 mx-auto mb-4 text-primary" />
-            <h2 className="text-2xl font-bold mb-2">Create Your Own</h2>
+            <h2 className="text-2xl font-bold mb-2">Upload Your Photo</h2>
             <p className="text-muted-foreground mb-6">
-              Upload your photo and apply any trend style with one click
+              {uploadedImage ? "Image uploaded! Click any style above to apply it." : "Upload your photo and apply any trend style with one click"}
             </p>
-            <Button size="lg" className="bg-cta hover:bg-cta/90">
-              Upload Photo
-            </Button>
+            <label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleImageUpload}
+                className="hidden"
+              />
+              <Button size="lg" className="bg-cta hover:bg-cta/90 cursor-pointer">
+                <Upload className="w-5 h-5 mr-2" />
+                {uploadedImage ? 'Change Photo' : 'Upload Photo'}
+              </Button>
+            </label>
           </Card>
         </div>
       </main>

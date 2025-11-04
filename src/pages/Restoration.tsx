@@ -4,9 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Upload, Wand2, Download, ImageIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { AdBanner } from "@/components/AdBanner";
 
 export default function Restoration() {
   const [originalImage, setOriginalImage] = useState<string | null>(null);
+  const [restoredImage, setRestoredImage] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -15,26 +18,45 @@ export default function Restoration() {
       const reader = new FileReader();
       reader.onload = (event) => {
         setOriginalImage(event.target?.result as string);
+        setRestoredImage(null);
         toast.success("Image uploaded successfully!");
       };
       reader.readAsDataURL(file);
     }
   };
 
-  const handleRestore = () => {
+  const handleRestore = async () => {
+    if (!originalImage) return;
+    
     setIsProcessing(true);
     toast.info("AI restoration in progress...");
     
-    // Simulate processing
-    setTimeout(() => {
+    try {
+      const { data, error } = await supabase.functions.invoke('process-image', {
+        body: { 
+          imageUrl: originalImage, 
+          operation: 'restore'
+        }
+      });
+
+      if (error) throw error;
+
+      if (data?.processedImageUrl) {
+        setRestoredImage(data.processedImageUrl);
+        toast.success("Restoration complete!");
+      }
+    } catch (error: any) {
+      console.error('Restoration error:', error);
+      toast.error(error.message || "Restoration failed. Please try again.");
+    } finally {
       setIsProcessing(false);
-      toast.success("Restoration complete!");
-    }, 3000);
+    }
   };
 
   return (
     <div className="min-h-screen bg-background">
       <Header />
+      <AdBanner />
       
       <main className="pt-24 pb-12 px-4">
         <div className="container mx-auto max-w-7xl">
@@ -91,12 +113,18 @@ export default function Restoration() {
                     <Wand2 className="w-4 h-4 text-primary" />
                     <span className="text-sm font-medium text-primary">Restored</span>
                   </div>
-                  <div className="aspect-square bg-gradient-card rounded-lg flex items-center justify-center border border-border">
+                  <div className="aspect-square bg-gradient-card rounded-lg flex items-center justify-center border border-border overflow-hidden">
                     {isProcessing ? (
                       <div className="text-center">
                         <div className="w-12 h-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin mx-auto mb-4" />
                         <p className="text-sm text-muted-foreground">AI is working its magic...</p>
                       </div>
+                    ) : restoredImage ? (
+                      <img
+                        src={restoredImage}
+                        alt="Restored"
+                        className="w-full h-full object-cover"
+                      />
                     ) : (
                       <div className="text-center text-muted-foreground">
                         <Wand2 className="w-12 h-12 mx-auto mb-4 opacity-50" />
@@ -132,7 +160,19 @@ export default function Restoration() {
                   {isProcessing ? "Restoring..." : "Restore Photo"}
                 </Button>
 
-                <Button variant="outline" disabled>
+                <Button 
+                  variant="outline"
+                  disabled={!restoredImage}
+                  onClick={() => {
+                    if (restoredImage) {
+                      const link = document.createElement('a');
+                      link.href = restoredImage;
+                      link.download = `restored-${Date.now()}.png`;
+                      link.click();
+                      toast.success("Image downloaded!");
+                    }
+                  }}
+                >
                   <Download className="w-4 h-4 mr-2" />
                   Download
                 </Button>

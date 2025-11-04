@@ -1,12 +1,16 @@
 import { Header } from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Upload, Download, RotateCw, Crop, Sun, Contrast } from "lucide-react";
+import { Upload, Download, Wand2, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { AdBanner } from "@/components/AdBanner";
 
 export default function Editor() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [processedImage, setProcessedImage] = useState<string | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -14,30 +18,68 @@ export default function Editor() {
       const reader = new FileReader();
       reader.onload = (event) => {
         setSelectedImage(event.target?.result as string);
+        setProcessedImage(null);
         toast.success("Image uploaded successfully!");
       };
       reader.readAsDataURL(file);
     }
   };
 
+  const handleEnhance = async () => {
+    if (!selectedImage) return;
+    
+    setIsProcessing(true);
+    toast.info("AI is enhancing your image...");
+
+    try {
+      const { data, error } = await supabase.functions.invoke('process-image', {
+        body: { 
+          imageUrl: selectedImage, 
+          operation: 'enhance'
+        }
+      });
+
+      if (error) throw error;
+
+      if (data?.processedImageUrl) {
+        setProcessedImage(data.processedImageUrl);
+        toast.success("Image enhanced successfully!");
+      }
+    } catch (error: any) {
+      console.error('Enhancement error:', error);
+      toast.error(error.message || "Enhancement failed. Please try again.");
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleDownload = () => {
+    const imageToDownload = processedImage || selectedImage;
+    if (!imageToDownload) return;
+
+    const link = document.createElement('a');
+    link.href = imageToDownload;
+    link.download = `edited-${Date.now()}.png`;
+    link.click();
+    toast.success("Image downloaded!");
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
+      <AdBanner />
       
       <main className="pt-24 pb-12 px-4">
         <div className="container mx-auto max-w-7xl">
-          {/* Page Header */}
           <div className="mb-8 animate-slide-up">
-            <h1 className="text-4xl font-bold mb-2">Photo Editor</h1>
-            <p className="text-muted-foreground">Edit your images with powerful AI-assisted tools</p>
+            <h1 className="text-4xl font-bold mb-2">AI Photo Editor</h1>
+            <p className="text-muted-foreground">Enhance your images with powerful AI tools</p>
           </div>
 
           <div className="grid lg:grid-cols-[300px_1fr] gap-6">
-            {/* Toolbar */}
             <Card className="p-6 h-fit">
-              <h2 className="font-semibold mb-4">Tools</h2>
+              <h2 className="font-semibold mb-4">AI Tools</h2>
               
-              {/* Upload Button */}
               <label className="block mb-4">
                 <input
                   type="file"
@@ -52,52 +94,79 @@ export default function Editor() {
               </label>
 
               <div className="space-y-2">
-                <Button className="w-full justify-start" variant="ghost" size="sm">
-                  <Crop className="w-4 h-4 mr-2" />
-                  Crop
-                </Button>
-                <Button className="w-full justify-start" variant="ghost" size="sm">
-                  <RotateCw className="w-4 h-4 mr-2" />
-                  Rotate
-                </Button>
-                <Button className="w-full justify-start" variant="ghost" size="sm">
-                  <Sun className="w-4 h-4 mr-2" />
-                  Brightness
-                </Button>
-                <Button className="w-full justify-start" variant="ghost" size="sm">
-                  <Contrast className="w-4 h-4 mr-2" />
-                  Contrast
+                <Button 
+                  className="w-full justify-start bg-gradient-primary" 
+                  onClick={handleEnhance}
+                  disabled={!selectedImage || isProcessing}
+                >
+                  <Sparkles className="w-4 h-4 mr-2" />
+                  {isProcessing ? 'Processing...' : 'AI Enhance'}
                 </Button>
               </div>
 
               <div className="mt-6 pt-6 border-t border-border">
-                <Button className="w-full bg-gradient-primary" disabled={!selectedImage}>
+                <Button 
+                  className="w-full" 
+                  onClick={handleDownload}
+                  disabled={!selectedImage}
+                >
                   <Download className="w-4 h-4 mr-2" />
-                  Export
+                  Download
                 </Button>
               </div>
             </Card>
 
-            {/* Canvas Area */}
-            <Card className="p-8 min-h-[600px] flex items-center justify-center bg-gradient-card">
-              {selectedImage ? (
-                <div className="relative max-w-full max-h-full">
-                  <img
-                    src={selectedImage}
-                    alt="Uploaded"
-                    className="max-w-full max-h-[600px] rounded-lg shadow-lg"
-                  />
-                </div>
-              ) : (
-                <div className="text-center space-y-4">
-                  <Upload className="w-16 h-16 mx-auto text-muted-foreground/50" />
-                  <div>
-                    <p className="text-lg font-medium text-muted-foreground">No image selected</p>
-                    <p className="text-sm text-muted-foreground/70">Upload an image to start editing</p>
-                  </div>
+            <div className="space-y-4">
+              {selectedImage && (
+                <div className="grid md:grid-cols-2 gap-4">
+                  <Card className="p-4">
+                    <p className="text-sm font-medium text-muted-foreground mb-3">Original</p>
+                    <img
+                      src={selectedImage}
+                      alt="Original"
+                      className="w-full rounded-lg"
+                    />
+                  </Card>
+                  
+                  <Card className="p-4">
+                    <p className="text-sm font-medium text-primary mb-3">AI Enhanced</p>
+                    {processedImage ? (
+                      <img
+                        src={processedImage}
+                        alt="Processed"
+                        className="w-full rounded-lg"
+                      />
+                    ) : (
+                      <div className="aspect-square bg-gradient-card rounded-lg flex items-center justify-center border border-border">
+                        {isProcessing ? (
+                          <div className="text-center">
+                            <div className="w-12 h-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin mx-auto mb-4" />
+                            <p className="text-sm text-muted-foreground">AI processing...</p>
+                          </div>
+                        ) : (
+                          <div className="text-center text-muted-foreground">
+                            <Wand2 className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                            <p className="text-sm">Click "AI Enhance" to process</p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </Card>
                 </div>
               )}
-            </Card>
+              
+              {!selectedImage && (
+                <Card className="p-8 min-h-[500px] flex items-center justify-center bg-gradient-card">
+                  <div className="text-center space-y-4">
+                    <Upload className="w-16 h-16 mx-auto text-muted-foreground/50" />
+                    <div>
+                      <p className="text-lg font-medium text-muted-foreground">No image selected</p>
+                      <p className="text-sm text-muted-foreground/70">Upload an image to start editing</p>
+                    </div>
+                  </div>
+                </Card>
+              )}
+            </div>
           </div>
         </div>
       </main>
