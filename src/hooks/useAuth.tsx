@@ -68,10 +68,23 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
       const url = data?.url;
       if (url) {
-        if (window.top) {
-          window.top.location.assign(url);
-        } else {
-          window.location.assign(url);
+        // Try top-level navigation without touching window.top (avoids cross-origin errors)
+        const opened = window.open(url, '_top');
+        if (!opened) {
+          // Fallback: programmatically click an anchor with target="_top"
+          const a = document.createElement('a');
+          a.href = url;
+          a.target = '_top';
+          a.rel = 'noreferrer';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          // Last resort: navigate current frame (may be blocked by Google if iframed)
+          setTimeout(() => {
+            if (window.location.href !== url) {
+              window.location.href = url;
+            }
+          }, 100);
         }
       } else {
         toast.error('Không lấy được URL đăng nhập Google.');
