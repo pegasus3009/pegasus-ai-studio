@@ -2,7 +2,7 @@ import { Header } from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Upload, Download, Wand2, Sparkles } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AdBanner } from "@/components/AdBanner";
@@ -15,7 +15,7 @@ export default function Editor() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [processedImage, setProcessedImage] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-
+  const fileInputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!user) {
       toast.error("Please sign in to use the AI Editor");
@@ -91,18 +91,17 @@ export default function Editor() {
             <Card className="p-6 h-fit">
               <h2 className="font-semibold mb-4">AI Tools</h2>
               
-              <label className="block mb-4">
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleImageUpload}
-                  className="hidden"
-                />
-                <Button className="w-full" variant="outline">
-                  <Upload className="w-4 h-4 mr-2" />
-                  Upload Image
-                </Button>
-              </label>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleImageUpload}
+                className="hidden"
+              />
+              <Button className="w-full" variant="outline" onClick={() => fileInputRef.current?.click()}>
+                <Upload className="w-4 h-4 mr-2" />
+                Upload Image
+              </Button>
 
               <div className="space-y-2">
                 <Button 

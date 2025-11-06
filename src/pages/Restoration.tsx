@@ -2,7 +2,7 @@ import { Header } from "@/components/Header";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Upload, Wand2, Download, ImageIcon } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AdBanner } from "@/components/AdBanner";
@@ -15,6 +15,7 @@ export default function Restoration() {
   const [originalImage, setOriginalImage] = useState<string | null>(null);
   const [restoredImage, setRestoredImage] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!user) {
@@ -80,6 +81,13 @@ export default function Restoration() {
           </div>
 
           {/* Upload Section */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleImageUpload}
+            className="hidden"
+          />
           {!originalImage ? (
             <Card className="p-12 text-center bg-gradient-card border-2 border-dashed border-primary/30 animate-slide-up">
               <Upload className="w-16 h-16 mx-auto mb-6 text-primary" />
@@ -88,18 +96,10 @@ export default function Restoration() {
                 Choose a photo that needs restoration. We'll automatically fix scratches, color fading, and other damage.
               </p>
               
-              <label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleImageUpload}
-                  className="hidden"
-                />
-                <Button size="lg" className="bg-gradient-primary cursor-pointer">
-                  <Upload className="w-5 h-5 mr-2" />
-                  Select Photo
-                </Button>
-              </label>
+              <Button size="lg" className="bg-gradient-primary cursor-pointer" onClick={() => fileInputRef.current?.click()}>
+                <Upload className="w-5 h-5 mr-2" />
+                Select Photo
+              </Button>
             </Card>
           ) : (
             <div className="space-y-6 animate-fade-in">
@@ -148,18 +148,10 @@ export default function Restoration() {
 
               {/* Action Buttons */}
               <div className="flex items-center justify-center gap-4">
-                <label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleImageUpload}
-                    className="hidden"
-                  />
-                  <Button variant="outline" className="cursor-pointer">
-                    <Upload className="w-4 h-4 mr-2" />
-                    Upload Different Photo
-                  </Button>
-                </label>
+                <Button variant="outline" className="cursor-pointer" onClick={() => fileInputRef.current?.click()}>
+                  <Upload className="w-4 h-4 mr-2" />
+                  Upload Different Photo
+                </Button>
 
                 <Button
                   size="lg"

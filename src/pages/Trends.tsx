@@ -3,7 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Sparkles, TrendingUp, Upload } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AdBanner } from "@/components/AdBanner";
@@ -61,6 +61,7 @@ export default function Trends() {
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [selectedStyle, setSelectedStyle] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!user) {
@@ -181,18 +182,17 @@ export default function Trends() {
             <p className="text-muted-foreground mb-6">
               {uploadedImage ? "Image uploaded! Click any style above to apply it." : "Upload your photo and apply any trend style with one click"}
             </p>
-            <label>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleImageUpload}
-                className="hidden"
-              />
-              <Button size="lg" className="bg-cta hover:bg-cta/90 cursor-pointer">
-                <Upload className="w-5 h-5 mr-2" />
-                {uploadedImage ? 'Change Photo' : 'Upload Photo'}
-              </Button>
-            </label>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleImageUpload}
+              className="hidden"
+            />
+            <Button size="lg" className="bg-cta hover:bg-cta/90 cursor-pointer" onClick={() => fileInputRef.current?.click()}>
+              <Upload className="w-5 h-5 mr-2" />
+              {uploadedImage ? 'Change Photo' : 'Upload Photo'}
+            </Button>
           </Card>
         </div>
       </main>
