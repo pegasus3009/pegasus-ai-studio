@@ -1,6 +1,7 @@
 import { Header } from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Upload, Download, Wand2, Sparkles } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
@@ -165,14 +166,20 @@ export default function Editor() {
                       <img
                         src={processedImage}
                         alt="Processed"
-                        className="w-full rounded-lg"
+                        className="w-full rounded-lg animate-fade-in"
                       />
                     ) : (
                       <div className="aspect-square bg-gradient-card rounded-lg flex items-center justify-center border border-border">
                         {isProcessing ? (
-                          <div className="text-center">
-                            <div className="w-12 h-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin mx-auto mb-4" />
-                            <p className="text-sm text-muted-foreground">AI processing...</p>
+                          <div className="w-full h-full p-4 space-y-4 animate-fade-in">
+                            <Skeleton className="w-full h-full rounded-lg" />
+                            <div className="absolute inset-0 flex items-center justify-center">
+                              <div className="text-center">
+                                <Sparkles className="w-12 h-12 mx-auto mb-4 text-primary animate-pulse" />
+                                <p className="text-sm font-medium text-foreground">AI đang xử lý...</p>
+                                <p className="text-xs text-muted-foreground mt-1">Vui lòng chờ</p>
+                              </div>
+                            </div>
                           </div>
                         ) : (
                           <div className="text-center text-muted-foreground">

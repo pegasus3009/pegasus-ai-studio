@@ -2,6 +2,7 @@ import { Header } from "@/components/Header";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Sparkles, TrendingUp, Upload } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
@@ -166,33 +167,48 @@ export default function Trends() {
               >
                 {/* Image */}
                 <div className="relative aspect-square overflow-hidden">
-                  <img
-                    src={trend.image}
-                    alt={trend.title}
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/20 to-transparent" />
-                  
-                  {/* Badge */}
-                  <Badge className="absolute top-4 right-4 bg-primary/90 text-primary-foreground">
-                    {trend.tag}
-                  </Badge>
+                  {isProcessing && selectedStyle === trend.title ? (
+                    <div className="w-full h-full animate-fade-in">
+                      <Skeleton className="w-full h-full" />
+                      <div className="absolute inset-0 flex items-center justify-center bg-background/80">
+                        <div className="text-center">
+                          <Sparkles className="w-12 h-12 mx-auto mb-3 text-primary animate-pulse" />
+                          <p className="text-sm font-medium text-foreground">Đang áp dụng {trend.title}...</p>
+                          <p className="text-xs text-muted-foreground mt-1">Vui lòng chờ</p>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <img
+                        src={trend.image}
+                        alt={trend.title}
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/20 to-transparent" />
+                      
+                      {/* Badge */}
+                      <Badge className="absolute top-4 right-4 bg-primary/90 text-primary-foreground">
+                        {trend.tag}
+                      </Badge>
 
-                  {/* Content Overlay */}
-                  <div className="absolute bottom-0 left-0 right-0 p-6">
-                    <h3 className="font-bold text-xl mb-2 text-foreground">{trend.title}</h3>
-                    <p className="text-sm text-muted-foreground mb-4">{trend.description}</p>
-                    
-                    <Button 
-                      size="sm" 
-                      className="bg-gradient-primary hover:opacity-90"
-                      onClick={() => handleApplyStyle(trend.title)}
-                      disabled={isProcessing || !uploadedImage}
-                    >
-                      <Sparkles className="w-4 h-4 mr-2" />
-                      {isProcessing && selectedStyle === trend.title ? 'Processing...' : 'Apply Style'}
-                    </Button>
-                  </div>
+                      {/* Content Overlay */}
+                      <div className="absolute bottom-0 left-0 right-0 p-6">
+                        <h3 className="font-bold text-xl mb-2 text-foreground">{trend.title}</h3>
+                        <p className="text-sm text-muted-foreground mb-4">{trend.description}</p>
+                        
+                        <Button 
+                          size="sm" 
+                          className="bg-gradient-primary hover:opacity-90"
+                          onClick={() => handleApplyStyle(trend.title)}
+                          disabled={isProcessing || !uploadedImage}
+                        >
+                          <Sparkles className="w-4 h-4 mr-2" />
+                          Apply Style
+                        </Button>
+                      </div>
+                    </>
+                  )}
                 </div>
               </Card>
             ))}
