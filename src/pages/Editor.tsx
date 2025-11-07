@@ -43,22 +43,43 @@ export default function Editor() {
     toast.info("AI is enhancing your image...");
 
     try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.error("Please sign in to use AI enhancement");
+        navigate("/auth");
+        return;
+      }
+
       const { data, error } = await supabase.functions.invoke('process-image', {
         body: { 
           imageUrl: selectedImage, 
           operation: 'enhance'
+        },
+        headers: {
+          Authorization: `Bearer ${session.access_token}`
         }
       });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Enhancement error:', error);
+        throw error;
+      }
 
       if (data?.processedImageUrl) {
         setProcessedImage(data.processedImageUrl);
         toast.success("Image enhanced successfully!");
+      } else {
+        throw new Error("No processed image returned");
       }
     } catch (error: any) {
       console.error('Enhancement error:', error);
-      toast.error(error.message || "Enhancement failed. Please try again.");
+      if (error.message?.includes('Rate limit')) {
+        toast.error("AI usage limit reached. Please try again later.");
+      } else if (error.message?.includes('credits')) {
+        toast.error("AI credits depleted. Please add credits to continue.");
+      } else {
+        toast.error(error.message || "Enhancement failed. Please try again.");
+      }
     } finally {
       setIsProcessing(false);
     }

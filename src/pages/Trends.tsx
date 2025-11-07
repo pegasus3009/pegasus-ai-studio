@@ -93,22 +93,44 @@ export default function Trends() {
     toast.info(`Applying ${style} style...`);
 
     try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.error("Please sign in to apply styles");
+        navigate("/auth");
+        return;
+      }
+
       const { data, error } = await supabase.functions.invoke('process-image', {
         body: { 
           imageUrl: uploadedImage, 
           operation: 'apply-style',
           prompt: style
+        },
+        headers: {
+          Authorization: `Bearer ${session.access_token}`
         }
       });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Style application error:', error);
+        throw error;
+      }
 
       if (data?.processedImageUrl) {
         toast.success("Style applied successfully!");
+        // Could display the processed image here
+      } else {
+        throw new Error("No processed image returned");
       }
     } catch (error: any) {
       console.error('Style application error:', error);
-      toast.error(error.message || "Failed to apply style. Please try again.");
+      if (error.message?.includes('Rate limit')) {
+        toast.error("AI usage limit reached. Please try again later.");
+      } else if (error.message?.includes('credits')) {
+        toast.error("AI credits depleted. Please add credits to continue.");
+      } else {
+        toast.error(error.message || "Failed to apply style. Please try again.");
+      }
     } finally {
       setIsProcessing(false);
       setSelectedStyle(null);
