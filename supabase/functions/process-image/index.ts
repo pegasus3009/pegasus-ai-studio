@@ -12,8 +12,8 @@ serve(async (req) => {
   }
 
   try {
-    const { imageUrl, operation, prompt } = await req.json();
-    console.log('Processing image:', { operation, hasPrompt: !!prompt });
+    const { imageUrl, operation, prompt, options } = await req.json();
+    console.log('Processing image:', { operation, hasPrompt: !!prompt, options });
 
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) {
@@ -47,7 +47,32 @@ serve(async (req) => {
     let content: any[] = [];
 
     if (operation === 'restore') {
-      aiPrompt = 'Restore this old photo by removing scratches, fixing fading, enhancing colors, and improving overall quality. Keep the original composition but make it look professional and vibrant.';
+      // Build detailed restoration prompt based on options
+      const tasks: string[] = [];
+      
+      if (options?.colorize) {
+        tasks.push('Add realistic natural colors to black and white photos using AI colorization');
+      }
+      if (options?.smooth) {
+        tasks.push('Smooth skin tones and reduce noise while preserving important details');
+      }
+      if (options?.contrast) {
+        tasks.push('Enhance contrast and dynamic range to make the image more vibrant');
+      }
+      if (options?.sharpen) {
+        tasks.push('Increase sharpness and clarity, especially on faces and important subjects');
+      }
+      if (options?.fixDefects) {
+        tasks.push('Automatically detect and repair scratches, tears, stains, fading, and other damage');
+      }
+      
+      // Default comprehensive restoration if no options specified
+      if (tasks.length === 0) {
+        aiPrompt = `Professional photo restoration: Analyze this old or damaged photo and comprehensively restore it. Remove scratches, tears, dust, stains. Fix fading and color degradation. If black and white, add realistic natural colors. Enhance contrast, sharpness and clarity. Smooth noise while preserving texture. Make faces clear and vibrant. Keep original composition but transform quality to professional modern standard.`;
+      } else {
+        aiPrompt = `Professional photo restoration with specific tasks: ${tasks.join('. ')}. Keep the original composition and subjects, but apply these enhancements to achieve professional quality.`;
+      }
+      
       content = [
         { type: 'text', text: aiPrompt },
         { type: 'image_url', image_url: { url: imageUrl } }
@@ -59,7 +84,7 @@ serve(async (req) => {
         { type: 'image_url', image_url: { url: imageUrl } }
       ];
     } else if (operation === 'enhance') {
-      aiPrompt = 'Enhance this image by improving lighting, sharpness, colors, and overall quality. Make it look professional.';
+      aiPrompt = 'Professional photo enhancement: Analyze and enhance this image. Improve lighting balance and exposure. Increase sharpness and clarity. Enhance color vibrancy and saturation. Optimize contrast and dynamic range. Reduce noise while preserving details. Make it look professionally edited with natural results.';
       content = [
         { type: 'text', text: aiPrompt },
         { type: 'image_url', image_url: { url: imageUrl } }
@@ -113,7 +138,7 @@ serve(async (req) => {
         processed_url: processedImageUrl,
         operation_type: operation,
         status: 'completed',
-        metadata: { prompt }
+        metadata: { prompt, options }
       });
 
     if (dbError) {

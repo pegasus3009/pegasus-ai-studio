@@ -2,6 +2,8 @@ import { Header } from "@/components/Header";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { Upload, Wand2, Download, ImageIcon, Sparkles } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
@@ -19,6 +21,13 @@ export default function Restoration() {
   const [restoredImage, setRestoredImage] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [restoreOptions, setRestoreOptions] = useState({
+    colorize: true,
+    smooth: true,
+    contrast: true,
+    sharpen: true,
+    fixDefects: true
+  });
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -84,7 +93,8 @@ export default function Restoration() {
       const { data, error } = await supabase.functions.invoke('process-image', {
         body: { 
           imageUrl: originalImage, 
-          operation: 'restore'
+          operation: 'restore',
+          options: restoreOptions
         },
         headers: {
           Authorization: `Bearer ${session.access_token}`
@@ -164,6 +174,76 @@ export default function Restoration() {
             </Card>
           ) : (
             <div className="space-y-6 animate-fade-in">
+              {/* Restore Options */}
+              <Card className="p-6">
+                <h3 className="font-semibold mb-4 flex items-center gap-2">
+                  <Wand2 className="w-5 h-5 text-primary" />
+                  Tùy chọn khôi phục
+                </h3>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="flex items-center space-x-2">
+                    <Checkbox 
+                      id="colorize" 
+                      checked={restoreOptions.colorize}
+                      onCheckedChange={(checked) => 
+                        setRestoreOptions(prev => ({ ...prev, colorize: checked as boolean }))
+                      }
+                    />
+                    <Label htmlFor="colorize" className="cursor-pointer">
+                      Tô màu ảnh trắng đen
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox 
+                      id="smooth" 
+                      checked={restoreOptions.smooth}
+                      onCheckedChange={(checked) => 
+                        setRestoreOptions(prev => ({ ...prev, smooth: checked as boolean }))
+                      }
+                    />
+                    <Label htmlFor="smooth" className="cursor-pointer">
+                      Làm mịn & giảm nhiễu
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox 
+                      id="contrast" 
+                      checked={restoreOptions.contrast}
+                      onCheckedChange={(checked) => 
+                        setRestoreOptions(prev => ({ ...prev, contrast: checked as boolean }))
+                      }
+                    />
+                    <Label htmlFor="contrast" className="cursor-pointer">
+                      Tăng tương phản
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox 
+                      id="sharpen" 
+                      checked={restoreOptions.sharpen}
+                      onCheckedChange={(checked) => 
+                        setRestoreOptions(prev => ({ ...prev, sharpen: checked as boolean }))
+                      }
+                    />
+                    <Label htmlFor="sharpen" className="cursor-pointer">
+                      Tăng độ sắc nét
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2 sm:col-span-2">
+                    <Checkbox 
+                      id="fixDefects" 
+                      checked={restoreOptions.fixDefects}
+                      onCheckedChange={(checked) => 
+                        setRestoreOptions(prev => ({ ...prev, fixDefects: checked as boolean }))
+                      }
+                    />
+                    <Label htmlFor="fixDefects" className="cursor-pointer">
+                      Tự động sửa vết xước, rách, phai màu
+                    </Label>
+                  </div>
+                </div>
+              </Card>
+
               {/* Before/After Comparison */}
               <div className="grid md:grid-cols-2 gap-6">
                 <Card className="p-4">
