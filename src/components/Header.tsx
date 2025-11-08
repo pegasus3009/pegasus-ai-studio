@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Sparkles, Menu, User, LogOut } from "lucide-react";
+import { Sparkles, Menu, User, LogOut, Crown } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -44,6 +44,10 @@ export const Header = () => {
             <Link to="/history" className="text-sm font-medium text-foreground hover:text-primary transition-colors">
               History
             </Link>
+            <Link to="/premium" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-1">
+              <Crown className="w-4 h-4" />
+              Premium
+            </Link>
           </nav>
 
           {/* Desktop Actions */}
@@ -67,6 +71,13 @@ export const Header = () => {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuItem asChild>
+                    <Link to="/premium" className="cursor-pointer text-primary font-medium">
+                      <Crown className="w-4 h-4 mr-2" />
+                      Nâng cấp Premium
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
                     <Link to="/profile" className="cursor-pointer">
                       <User className="w-4 h-4 mr-2" />
@@ -120,6 +131,10 @@ export const Header = () => {
               </Link>
               <Link to="/history" className="text-sm font-medium text-foreground hover:text-primary transition-colors">
                 History
+              </Link>
+              <Link to="/premium" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-1">
+                <Crown className="w-4 h-4" />
+                Premium
               </Link>
               <div className="flex flex-col gap-2 pt-2 border-t border-border">
                 {user ? (
