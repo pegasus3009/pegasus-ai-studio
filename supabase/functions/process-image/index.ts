@@ -12,8 +12,8 @@ serve(async (req) => {
   }
 
   try {
-    const { imageUrl, operation, prompt, options } = await req.json();
-    console.log('Processing image:', { operation, hasPrompt: !!prompt, options });
+    const { imageUrl, operation, prompt, options, referenceImage } = await req.json();
+    console.log('Processing image:', { operation, hasPrompt: !!prompt, options, hasReference: !!referenceImage });
 
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) {
@@ -140,6 +140,22 @@ serve(async (req) => {
       }
       
       aiPrompt = enhancePrompt;
+    } else if (operation === 'mimic-style' || operation === 'copy-style') {
+      // Style Transfer / Copy Style operation
+      aiPrompt = `Analyze the artistic style, color palette, lighting, texture, composition, and visual characteristics of the reference image. Then apply all these stylistic elements to the base image while preserving the original subject, structure, and content of the base image. Transfer the mood, atmosphere, color grading, artistic treatment, and aesthetic qualities from the reference to the base image. Make it look like the base image was created in the same style as the reference image. Ensure seamless style transfer with natural, professional results.`;
+      
+      content = [
+        { type: 'text', text: aiPrompt },
+        { type: 'image_url', image_url: { url: imageUrl } },
+        { type: 'image_url', image_url: { url: referenceImage } }
+      ];
+    } else if (operation === 'trend') {
+      // Trend styles from Trends page
+      aiPrompt = prompt || 'Apply a trendy style transformation to this image';
+      content = [
+        { type: 'text', text: aiPrompt },
+        { type: 'image_url', image_url: { url: imageUrl } }
+      ];
     }
 
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {

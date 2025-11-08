@@ -2,12 +2,13 @@ import { Header } from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Upload, Download, Wand2, Sparkles } from "lucide-react";
+import { Upload, Download, Wand2, Sparkles, Copy } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -31,9 +32,17 @@ export default function Editor() {
   const [faceImage, setFaceImage] = useState<string | null>(null);
   const [personImage, setPersonImage] = useState<string | null>(null);
   const [personPrompt, setPersonPrompt] = useState("");
+  
+  // Style Mimic states
+  const [baseImage, setBaseImage] = useState<string | null>(null);
+  const [referenceImage, setReferenceImage] = useState<string | null>(null);
+  const [mimicResult, setMimicResult] = useState<string | null>(null);
+  
   const fileInputRef = useRef<HTMLInputElement>(null);
   const faceInputRef = useRef<HTMLInputElement>(null);
   const personInputRef = useRef<HTMLInputElement>(null);
+  const baseImageRef = useRef<HTMLInputElement>(null);
+  const referenceImageRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!user) {
       toast.error("Please sign in to use the AI Editor");
@@ -87,6 +96,51 @@ export default function Editor() {
       reader.onload = (event) => {
         setPersonImage(event.target?.result as string);
         toast.success("Ảnh nhân vật đã được tải lên!");
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleBaseImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
+      if (!validTypes.includes(file.type)) {
+        toast.error("Định dạng không hỗ trợ! Vui lòng chọn file JPG, PNG, WEBP hoặc GIF.");
+        return;
+      }
+      const maxSize = 10 * 1024 * 1024;
+      if (file.size > maxSize) {
+        toast.error("Kích thước file quá lớn! Vui lòng chọn ảnh nhỏ hơn 10MB.");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        setBaseImage(event.target?.result as string);
+        setMimicResult(null);
+        toast.success("Ảnh gốc đã được tải lên!");
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleReferenceImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
+      if (!validTypes.includes(file.type)) {
+        toast.error("Định dạng không hỗ trợ! Vui lòng chọn file JPG, PNG, WEBP hoặc GIF.");
+        return;
+      }
+      const maxSize = 10 * 1024 * 1024;
+      if (file.size > maxSize) {
+        toast.error("Kích thước file quá lớn! Vui lòng chọn ảnh nhỏ hơn 10MB.");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        setReferenceImage(event.target?.result as string);
+        toast.success("Ảnh tham chiếu đã được tải lên!");
       };
       reader.readAsDataURL(file);
     }
@@ -174,6 +228,74 @@ export default function Editor() {
     }
   };
 
+  const handleMimicStyle = async () => {
+    if (!baseImage || !referenceImage) {
+      toast.error("Vui lòng tải lên cả ảnh gốc và ảnh tham chiếu!");
+      return;
+    }
+
+    setIsProcessing(true);
+    setProgress(0);
+    toast.info("AI đang bắt chước phong cách...");
+
+    const progressInterval = setInterval(() => {
+      setProgress(prev => {
+        if (prev >= 90) {
+          clearInterval(progressInterval);
+          return 90;
+        }
+        return prev + Math.random() * 15;
+      });
+    }, 500);
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.error("Vui lòng đăng nhập để sử dụng AI");
+        navigate("/auth");
+        return;
+      }
+
+      const { data, error } = await supabase.functions.invoke('process-image', {
+        body: { 
+          imageUrl: baseImage,
+          referenceImage: referenceImage,
+          operation: 'mimic-style'
+        },
+        headers: {
+          Authorization: `Bearer ${session.access_token}`
+        }
+      });
+
+      if (error) {
+        console.error('Style mimic error:', error);
+        throw error;
+      }
+
+      if (data?.processedImageUrl) {
+        setProgress(100);
+        setMimicResult(data.processedImageUrl);
+        toast.success("Bắt chước phong cách thành công!");
+      } else {
+        throw new Error("No processed image returned");
+      }
+    } catch (error: any) {
+      clearInterval(progressInterval);
+      console.error('Style mimic error:', error);
+      if (error.message?.includes('Rate limit')) {
+        toast.error("Đã vượt quá giới hạn AI. Vui lòng thử lại sau.");
+      } else if (error.message?.includes('credits')) {
+        toast.error("Hết credit AI. Vui lòng nâng cấp gói Premium.");
+      } else {
+        toast.error(error.message || "Không thể bắt chước phong cách. Vui lòng thử lại.");
+      }
+    } finally {
+      clearInterval(progressInterval);
+      setIsProcessing(false);
+      setTimeout(() => setProgress(0), 1000);
+    }
+  };
+
   const handleDownload = () => {
     const imageToDownload = processedImage || selectedImage;
     if (!imageToDownload) return;
@@ -183,6 +305,15 @@ export default function Editor() {
     link.download = `edited-${Date.now()}.png`;
     link.click();
     toast.success("Image downloaded!");
+  };
+
+  const handleDownloadMimic = () => {
+    if (!mimicResult) return;
+    const link = document.createElement('a');
+    link.href = mimicResult;
+    link.download = `mimic-style-${Date.now()}.png`;
+    link.click();
+    toast.success("Ảnh đã được tải xuống!");
   };
 
   return (
@@ -198,9 +329,16 @@ export default function Editor() {
               <p className="text-muted-foreground">Enhance your images with powerful AI tools (Max 10MB)</p>
             </div>
 
-            <div className="grid lg:grid-cols-[380px_1fr] gap-6">
-              <Card className="p-6 h-fit space-y-4">
-                <h2 className="font-semibold mb-4">AI Tools</h2>
+            <Tabs defaultValue="enhance" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 mb-6">
+                <TabsTrigger value="enhance">AI Enhance</TabsTrigger>
+                <TabsTrigger value="mimic">Bắt chước</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="enhance">
+                <div className="grid lg:grid-cols-[380px_1fr] gap-6">
+                  <Card className="p-6 h-fit space-y-4">
+                    <h2 className="font-semibold mb-4">AI Tools</h2>
               
               <input
                 ref={fileInputRef}
@@ -432,6 +570,185 @@ export default function Editor() {
               )}
             </div>
           </div>
+        </TabsContent>
+
+            <TabsContent value="mimic">
+              <div className="grid lg:grid-cols-[380px_1fr] gap-6">
+                <Card className="p-6 h-fit space-y-4">
+                  <h2 className="font-semibold mb-4">Bắt chước phong cách</h2>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Tải lên ảnh gốc và ảnh tham chiếu. AI sẽ áp dụng phong cách của ảnh tham chiếu lên ảnh gốc của bạn.
+                  </p>
+
+                  <div className="space-y-3">
+                    <Label>Ảnh gốc (Base)</Label>
+                    <input
+                      ref={baseImageRef}
+                      id="base-image-input"
+                      type="file"
+                      accept="image/*"
+                      onChange={handleBaseImageUpload}
+                      className="sr-only"
+                    />
+                    <label htmlFor="base-image-input" className="w-full block">
+                      <Button className="w-full pointer-events-none" variant="outline" asChild>
+                        <span className="cursor-pointer pointer-events-auto">
+                          <Upload className="w-4 h-4 mr-2" />
+                          {baseImage ? "✓ Đã tải ảnh gốc" : "Tải ảnh gốc"}
+                        </span>
+                      </Button>
+                    </label>
+                    {baseImage && (
+                      <div className="mt-2 border rounded-lg overflow-hidden">
+                        <img src={baseImage} alt="Base" className="w-full h-32 object-cover" />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-3">
+                    <Label>Ảnh tham chiếu (Style)</Label>
+                    <input
+                      ref={referenceImageRef}
+                      id="reference-image-input"
+                      type="file"
+                      accept="image/*"
+                      onChange={handleReferenceImageUpload}
+                      className="sr-only"
+                    />
+                    <label htmlFor="reference-image-input" className="w-full block">
+                      <Button className="w-full pointer-events-none" variant="outline" asChild>
+                        <span className="cursor-pointer pointer-events-auto">
+                          <Upload className="w-4 h-4 mr-2" />
+                          {referenceImage ? "✓ Đã tải ảnh tham chiếu" : "Tải ảnh tham chiếu"}
+                        </span>
+                      </Button>
+                    </label>
+                    {referenceImage && (
+                      <div className="mt-2 border rounded-lg overflow-hidden">
+                        <img src={referenceImage} alt="Reference" className="w-full h-32 object-cover" />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-2 pt-3 border-t border-border">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <div className="w-full">
+                          <Button 
+                            className="w-full justify-start bg-gradient-primary" 
+                            onClick={handleMimicStyle}
+                            disabled={!baseImage || !referenceImage || isProcessing}
+                          >
+                            <Copy className="w-4 h-4 mr-2" />
+                            {isProcessing ? 'Đang xử lý...' : 'Bắt chước phong cách'}
+                          </Button>
+                        </div>
+                      </TooltipTrigger>
+                      {(!baseImage || !referenceImage || isProcessing) && (
+                        <TooltipContent>
+                          <p>
+                            {!baseImage || !referenceImage 
+                              ? "Vui lòng tải lên cả 2 ảnh" 
+                              : "Đang xử lý..."}
+                          </p>
+                        </TooltipContent>
+                      )}
+                    </Tooltip>
+                  </div>
+
+                  <div className="pt-3 border-t border-border">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <div className="w-full">
+                          <Button 
+                            className="w-full" 
+                            onClick={handleDownloadMimic}
+                            disabled={!mimicResult}
+                          >
+                            <Download className="w-4 h-4 mr-2" />
+                            Tải xuống
+                          </Button>
+                        </div>
+                      </TooltipTrigger>
+                      {!mimicResult && (
+                        <TooltipContent>
+                          <p>Chưa có ảnh kết quả</p>
+                        </TooltipContent>
+                      )}
+                    </Tooltip>
+                  </div>
+                </Card>
+
+                <div className="space-y-4">
+                  {(baseImage || referenceImage) && (
+                    <div className="grid md:grid-cols-3 gap-4">
+                      <Card className="p-4">
+                        <p className="text-sm font-medium text-muted-foreground mb-3">Ảnh gốc</p>
+                        {baseImage ? (
+                          <img src={baseImage} alt="Base" className="w-full rounded-lg" />
+                        ) : (
+                          <div className="aspect-square bg-muted rounded-lg flex items-center justify-center">
+                            <p className="text-xs text-muted-foreground">Chưa có</p>
+                          </div>
+                        )}
+                      </Card>
+
+                      <Card className="p-4">
+                        <p className="text-sm font-medium text-muted-foreground mb-3">Ảnh tham chiếu</p>
+                        {referenceImage ? (
+                          <img src={referenceImage} alt="Reference" className="w-full rounded-lg" />
+                        ) : (
+                          <div className="aspect-square bg-muted rounded-lg flex items-center justify-center">
+                            <p className="text-xs text-muted-foreground">Chưa có</p>
+                          </div>
+                        )}
+                      </Card>
+                      
+                      <Card className="p-4">
+                        <p className="text-sm font-medium text-primary mb-3">Kết quả</p>
+                        {mimicResult ? (
+                          <img src={mimicResult} alt="Result" className="w-full rounded-lg animate-fade-in" />
+                        ) : (
+                          <div className="aspect-square bg-gradient-card rounded-lg flex items-center justify-center border border-border">
+                            {isProcessing ? (
+                              <div className="w-full h-full p-4 space-y-4 animate-fade-in">
+                                <Skeleton className="w-full h-full rounded-lg" />
+                                <div className="absolute inset-0 flex items-center justify-center">
+                                  <div className="text-center px-8 w-full max-w-xs">
+                                    <Copy className="w-12 h-12 mx-auto mb-4 text-primary animate-pulse" />
+                                    <p className="text-sm font-medium text-foreground mb-2">Đang bắt chước...</p>
+                                    <Progress value={progress} className="mb-2" />
+                                    <p className="text-xs text-muted-foreground">{Math.round(progress)}% hoàn thành</p>
+                                  </div>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="text-center text-muted-foreground">
+                                <Wand2 className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                                <p className="text-sm">Chờ xử lý</p>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </Card>
+                    </div>
+                  )}
+                  
+                  {!baseImage && !referenceImage && (
+                    <Card className="p-8 min-h-[500px] flex items-center justify-center bg-gradient-card">
+                      <div className="text-center space-y-4">
+                        <Copy className="w-16 h-16 mx-auto text-muted-foreground/50" />
+                        <div>
+                          <p className="text-lg font-medium text-muted-foreground">Chưa có ảnh</p>
+                          <p className="text-sm text-muted-foreground/70">Tải lên 2 ảnh để bắt đầu</p>
+                        </div>
+                      </div>
+                    </Card>
+                  )}
+                </div>
+              </div>
+            </TabsContent>
+          </Tabs>
           </div>
         </main>
       </div>
