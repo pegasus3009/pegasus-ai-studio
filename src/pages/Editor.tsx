@@ -37,12 +37,65 @@ export default function Editor() {
   const [baseImage, setBaseImage] = useState<string | null>(null);
   const [referenceImage, setReferenceImage] = useState<string | null>(null);
   const [mimicResult, setMimicResult] = useState<string | null>(null);
+  const [selectedStylePreset, setSelectedStylePreset] = useState<string | null>(null);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const faceInputRef = useRef<HTMLInputElement>(null);
   const personInputRef = useRef<HTMLInputElement>(null);
   const baseImageRef = useRef<HTMLInputElement>(null);
   const referenceImageRef = useRef<HTMLInputElement>(null);
+
+  // Style presets library
+  const stylePresets = [
+    {
+      id: 'van-gogh',
+      name: 'Van Gogh',
+      description: 'Starry night impressionist style',
+      imageUrl: 'https://images.unsplash.com/photo-1578301978162-7aae4d755744?w=400&h=400&fit=crop'
+    },
+    {
+      id: 'anime',
+      name: 'Anime',
+      description: 'Japanese anime art style',
+      imageUrl: 'https://images.unsplash.com/photo-1578632767115-351597cf2477?w=400&h=400&fit=crop'
+    },
+    {
+      id: 'watercolor',
+      name: 'Watercolor',
+      description: 'Soft watercolor painting',
+      imageUrl: 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=400&h=400&fit=crop'
+    },
+    {
+      id: 'oil-painting',
+      name: 'Oil Painting',
+      description: 'Classic oil painting texture',
+      imageUrl: 'https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=400&h=400&fit=crop'
+    },
+    {
+      id: 'sketch',
+      name: 'Pencil Sketch',
+      description: 'Hand-drawn pencil sketch',
+      imageUrl: 'https://images.unsplash.com/photo-1604871000636-074fa5117945?w=400&h=400&fit=crop'
+    },
+    {
+      id: 'pop-art',
+      name: 'Pop Art',
+      description: 'Bold pop art style',
+      imageUrl: 'https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=400&h=400&fit=crop'
+    },
+    {
+      id: 'cyberpunk',
+      name: 'Cyberpunk',
+      description: 'Neon cyberpunk aesthetic',
+      imageUrl: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=400&h=400&fit=crop'
+    },
+    {
+      id: 'vintage',
+      name: 'Vintage Film',
+      description: 'Retro vintage photography',
+      imageUrl: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=400&h=400&fit=crop'
+    }
+  ];
   useEffect(() => {
     if (!user) {
       toast.error("Please sign in to use the AI Editor");
@@ -140,10 +193,17 @@ export default function Editor() {
       const reader = new FileReader();
       reader.onload = (event) => {
         setReferenceImage(event.target?.result as string);
+        setSelectedStylePreset(null); // Clear preset when uploading custom image
         toast.success("Ảnh tham chiếu đã được tải lên!");
       };
       reader.readAsDataURL(file);
     }
+  };
+
+  const handleSelectStylePreset = (preset: typeof stylePresets[0]) => {
+    setReferenceImage(preset.imageUrl);
+    setSelectedStylePreset(preset.id);
+    toast.success(`Đã chọn phong cách ${preset.name}!`);
   };
 
   const handleEnhance = async () => {
@@ -573,111 +633,157 @@ export default function Editor() {
         </TabsContent>
 
             <TabsContent value="mimic">
-              <div className="grid lg:grid-cols-[380px_1fr] gap-6">
-                <Card className="p-6 h-fit space-y-4">
-                  <h2 className="font-semibold mb-4">Bắt chước phong cách</h2>
+              <div className="space-y-6">
+                {/* Style Presets Library */}
+                <Card className="p-6">
+                  <h2 className="font-semibold mb-2">Thư viện phong cách</h2>
                   <p className="text-sm text-muted-foreground mb-4">
-                    Tải lên ảnh gốc và ảnh tham chiếu. AI sẽ áp dụng phong cách của ảnh tham chiếu lên ảnh gốc của bạn.
+                    Chọn phong cách nghệ thuật có sẵn hoặc tải ảnh tham chiếu riêng
                   </p>
-
-                  <div className="space-y-3">
-                    <Label>Ảnh gốc (Base)</Label>
-                    <input
-                      ref={baseImageRef}
-                      id="base-image-input"
-                      type="file"
-                      accept="image/*"
-                      onChange={handleBaseImageUpload}
-                      className="sr-only"
-                    />
-                    <label htmlFor="base-image-input" className="w-full block">
-                      <Button className="w-full pointer-events-none" variant="outline" asChild>
-                        <span className="cursor-pointer pointer-events-auto">
-                          <Upload className="w-4 h-4 mr-2" />
-                          {baseImage ? "✓ Đã tải ảnh gốc" : "Tải ảnh gốc"}
-                        </span>
-                      </Button>
-                    </label>
-                    {baseImage && (
-                      <div className="mt-2 border rounded-lg overflow-hidden">
-                        <img src={baseImage} alt="Base" className="w-full h-32 object-cover" />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="space-y-3">
-                    <Label>Ảnh tham chiếu (Style)</Label>
-                    <input
-                      ref={referenceImageRef}
-                      id="reference-image-input"
-                      type="file"
-                      accept="image/*"
-                      onChange={handleReferenceImageUpload}
-                      className="sr-only"
-                    />
-                    <label htmlFor="reference-image-input" className="w-full block">
-                      <Button className="w-full pointer-events-none" variant="outline" asChild>
-                        <span className="cursor-pointer pointer-events-auto">
-                          <Upload className="w-4 h-4 mr-2" />
-                          {referenceImage ? "✓ Đã tải ảnh tham chiếu" : "Tải ảnh tham chiếu"}
-                        </span>
-                      </Button>
-                    </label>
-                    {referenceImage && (
-                      <div className="mt-2 border rounded-lg overflow-hidden">
-                        <img src={referenceImage} alt="Reference" className="w-full h-32 object-cover" />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="space-y-2 pt-3 border-t border-border">
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <div className="w-full">
-                          <Button 
-                            className="w-full justify-start bg-gradient-primary" 
-                            onClick={handleMimicStyle}
-                            disabled={!baseImage || !referenceImage || isProcessing}
-                          >
-                            <Copy className="w-4 h-4 mr-2" />
-                            {isProcessing ? 'Đang xử lý...' : 'Bắt chước phong cách'}
-                          </Button>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                    {stylePresets.map((preset) => (
+                      <Card
+                        key={preset.id}
+                        className={`cursor-pointer overflow-hidden transition-all hover:shadow-lg hover:scale-105 ${
+                          selectedStylePreset === preset.id
+                            ? 'ring-2 ring-primary shadow-lg'
+                            : 'hover:ring-1 hover:ring-border'
+                        }`}
+                        onClick={() => handleSelectStylePreset(preset)}
+                      >
+                        <div className="relative aspect-square">
+                          <img
+                            src={preset.imageUrl}
+                            alt={preset.name}
+                            className="w-full h-full object-cover"
+                          />
+                          {selectedStylePreset === preset.id && (
+                            <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
+                              <div className="bg-primary text-primary-foreground rounded-full p-2">
+                                <Sparkles className="w-4 h-4" />
+                              </div>
+                            </div>
+                          )}
                         </div>
-                      </TooltipTrigger>
-                      {(!baseImage || !referenceImage || isProcessing) && (
-                        <TooltipContent>
-                          <p>
-                            {!baseImage || !referenceImage 
-                              ? "Vui lòng tải lên cả 2 ảnh" 
-                              : "Đang xử lý..."}
-                          </p>
-                        </TooltipContent>
-                      )}
-                    </Tooltip>
-                  </div>
-
-                  <div className="pt-3 border-t border-border">
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <div className="w-full">
-                          <Button 
-                            className="w-full" 
-                            onClick={handleDownloadMimic}
-                            disabled={!mimicResult}
-                          >
-                            <Download className="w-4 h-4 mr-2" />
-                            Tải xuống
-                          </Button>
+                        <div className="p-2">
+                          <p className="text-xs font-medium truncate">{preset.name}</p>
+                          <p className="text-[10px] text-muted-foreground truncate">{preset.description}</p>
                         </div>
-                      </TooltipTrigger>
-                      {!mimicResult && (
-                        <TooltipContent>
-                          <p>Chưa có ảnh kết quả</p>
-                        </TooltipContent>
-                      )}
-                    </Tooltip>
+                      </Card>
+                    ))}
                   </div>
                 </Card>
+
+                <div className="grid lg:grid-cols-[380px_1fr] gap-6">
+                  <Card className="p-6 h-fit space-y-4">
+                    <h2 className="font-semibold mb-4">Bắt chước phong cách</h2>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Tải lên ảnh gốc. Chọn phong cách từ thư viện hoặc tải ảnh tham chiếu riêng.
+                    </p>
+
+                    <div className="space-y-3">
+                      <Label>Ảnh gốc (Base)</Label>
+                      <input
+                        ref={baseImageRef}
+                        id="base-image-input"
+                        type="file"
+                        accept="image/*"
+                        onChange={handleBaseImageUpload}
+                        className="sr-only"
+                      />
+                      <label htmlFor="base-image-input" className="w-full block">
+                        <Button className="w-full pointer-events-none" variant="outline" asChild>
+                          <span className="cursor-pointer pointer-events-auto">
+                            <Upload className="w-4 h-4 mr-2" />
+                            {baseImage ? "✓ Đã tải ảnh gốc" : "Tải ảnh gốc"}
+                          </span>
+                        </Button>
+                      </label>
+                      {baseImage && (
+                        <div className="mt-2 border rounded-lg overflow-hidden">
+                          <img src={baseImage} alt="Base" className="w-full h-32 object-cover" />
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="space-y-3">
+                      <Label>Ảnh tham chiếu (tùy chọn)</Label>
+                      <p className="text-xs text-muted-foreground">
+                        {selectedStylePreset 
+                          ? "Đã chọn phong cách từ thư viện" 
+                          : "Tải ảnh riêng nếu không dùng phong cách có sẵn"}
+                      </p>
+                      <input
+                        ref={referenceImageRef}
+                        id="reference-image-input"
+                        type="file"
+                        accept="image/*"
+                        onChange={handleReferenceImageUpload}
+                        className="sr-only"
+                      />
+                      <label htmlFor="reference-image-input" className="w-full block">
+                        <Button className="w-full pointer-events-none" variant="outline" asChild>
+                          <span className="cursor-pointer pointer-events-auto">
+                            <Upload className="w-4 h-4 mr-2" />
+                            {referenceImage && !selectedStylePreset ? "✓ Đã tải ảnh tham chiếu" : "Tải ảnh tham chiếu"}
+                          </span>
+                        </Button>
+                      </label>
+                      {referenceImage && !selectedStylePreset && (
+                        <div className="mt-2 border rounded-lg overflow-hidden">
+                          <img src={referenceImage} alt="Reference" className="w-full h-32 object-cover" />
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="space-y-2 pt-3 border-t border-border">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <div className="w-full">
+                            <Button 
+                              className="w-full justify-start bg-gradient-primary" 
+                              onClick={handleMimicStyle}
+                              disabled={!baseImage || !referenceImage || isProcessing}
+                            >
+                              <Copy className="w-4 h-4 mr-2" />
+                              {isProcessing ? 'Đang xử lý...' : 'Bắt chước phong cách'}
+                            </Button>
+                          </div>
+                        </TooltipTrigger>
+                        {(!baseImage || !referenceImage || isProcessing) && (
+                          <TooltipContent>
+                            <p>
+                              {!baseImage || !referenceImage 
+                                ? "Vui lòng tải lên cả 2 ảnh" 
+                                : "Đang xử lý..."}
+                            </p>
+                          </TooltipContent>
+                        )}
+                      </Tooltip>
+                    </div>
+
+                    <div className="pt-3 border-t border-border">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <div className="w-full">
+                            <Button 
+                              className="w-full" 
+                              onClick={handleDownloadMimic}
+                              disabled={!mimicResult}
+                            >
+                              <Download className="w-4 h-4 mr-2" />
+                              Tải xuống
+                            </Button>
+                          </div>
+                        </TooltipTrigger>
+                        {!mimicResult && (
+                          <TooltipContent>
+                            <p>Chưa có ảnh kết quả</p>
+                          </TooltipContent>
+                        )}
+                      </Tooltip>
+                    </div>
+                  </Card>
 
                 <div className="space-y-4">
                   {(baseImage || referenceImage) && (
@@ -747,7 +853,8 @@ export default function Editor() {
                   )}
                 </div>
               </div>
-            </TabsContent>
+            </div>
+          </TabsContent>
           </Tabs>
           </div>
         </main>
