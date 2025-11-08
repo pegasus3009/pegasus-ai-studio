@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Upload, Download, Wand2, Sparkles } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Progress } from "@/components/ui/progress";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,6 +18,7 @@ export default function Editor() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [processedImage, setProcessedImage] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [progress, setProgress] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!user) {
@@ -56,7 +58,19 @@ export default function Editor() {
     if (!selectedImage) return;
     
     setIsProcessing(true);
+    setProgress(0);
     toast.info("AI is enhancing your image...");
+
+    // Simulate progress animation
+    const progressInterval = setInterval(() => {
+      setProgress(prev => {
+        if (prev >= 90) {
+          clearInterval(progressInterval);
+          return 90;
+        }
+        return prev + Math.random() * 15;
+      });
+    }, 500);
 
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -82,12 +96,14 @@ export default function Editor() {
       }
 
       if (data?.processedImageUrl) {
+        setProgress(100);
         setProcessedImage(data.processedImageUrl);
         toast.success("Image enhanced successfully!");
       } else {
         throw new Error("No processed image returned");
       }
     } catch (error: any) {
+      clearInterval(progressInterval);
       console.error('Enhancement error:', error);
       if (error.message?.includes('Rate limit')) {
         toast.error("AI usage limit reached. Please try again later.");
@@ -97,7 +113,9 @@ export default function Editor() {
         toast.error(error.message || "Enhancement failed. Please try again.");
       }
     } finally {
+      clearInterval(progressInterval);
       setIsProcessing(false);
+      setTimeout(() => setProgress(0), 1000);
     }
   };
 
@@ -217,10 +235,11 @@ export default function Editor() {
                           <div className="w-full h-full p-4 space-y-4 animate-fade-in">
                             <Skeleton className="w-full h-full rounded-lg" />
                             <div className="absolute inset-0 flex items-center justify-center">
-                              <div className="text-center">
+                              <div className="text-center px-8 w-full max-w-xs">
                                 <Sparkles className="w-12 h-12 mx-auto mb-4 text-primary animate-pulse" />
-                                <p className="text-sm font-medium text-foreground">AI đang xử lý...</p>
-                                <p className="text-xs text-muted-foreground mt-1">Vui lòng chờ</p>
+                                <p className="text-sm font-medium text-foreground mb-2">AI đang xử lý...</p>
+                                <Progress value={progress} className="mb-2" />
+                                <p className="text-xs text-muted-foreground">{Math.round(progress)}% hoàn thành</p>
                               </div>
                             </div>
                           </div>

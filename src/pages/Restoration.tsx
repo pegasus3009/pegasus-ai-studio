@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Upload, Wand2, Download, ImageIcon, Sparkles } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Progress } from "@/components/ui/progress";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,6 +18,7 @@ export default function Restoration() {
   const [originalImage, setOriginalImage] = useState<string | null>(null);
   const [restoredImage, setRestoredImage] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [progress, setProgress] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -57,7 +59,19 @@ export default function Restoration() {
     if (!originalImage) return;
     
     setIsProcessing(true);
+    setProgress(0);
     toast.info("AI restoration in progress...");
+    
+    // Simulate progress animation
+    const progressInterval = setInterval(() => {
+      setProgress(prev => {
+        if (prev >= 90) {
+          clearInterval(progressInterval);
+          return 90;
+        }
+        return prev + Math.random() * 15;
+      });
+    }, 500);
     
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -83,12 +97,14 @@ export default function Restoration() {
       }
 
       if (data?.processedImageUrl) {
+        setProgress(100);
         setRestoredImage(data.processedImageUrl);
         toast.success("Restoration complete!");
       } else {
         throw new Error("No processed image returned");
       }
     } catch (error: any) {
+      clearInterval(progressInterval);
       console.error('Restoration error:', error);
       if (error.message?.includes('Rate limit')) {
         toast.error("AI usage limit reached. Please try again later.");
@@ -98,7 +114,9 @@ export default function Restoration() {
         toast.error(error.message || "Restoration failed. Please try again.");
       }
     } finally {
+      clearInterval(progressInterval);
       setIsProcessing(false);
+      setTimeout(() => setProgress(0), 1000);
     }
   };
 
@@ -172,10 +190,11 @@ export default function Restoration() {
                       <div className="w-full h-full animate-fade-in">
                         <Skeleton className="w-full h-full rounded-lg" />
                         <div className="absolute inset-0 flex items-center justify-center">
-                          <div className="text-center">
+                          <div className="text-center px-8 w-full max-w-xs">
                             <Sparkles className="w-12 h-12 mx-auto mb-4 text-primary animate-pulse" />
-                            <p className="text-sm font-medium text-foreground">Đang khôi phục ảnh...</p>
-                            <p className="text-xs text-muted-foreground mt-1">AI đang xử lý</p>
+                            <p className="text-sm font-medium text-foreground mb-2">Đang khôi phục ảnh...</p>
+                            <Progress value={progress} className="mb-2" />
+                            <p className="text-xs text-muted-foreground">{Math.round(progress)}% hoàn thành</p>
                           </div>
                         </div>
                       </div>

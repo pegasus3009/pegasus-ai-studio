@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Progress } from "@/components/ui/progress";
 import { Sparkles, TrendingUp, Upload } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
@@ -63,6 +64,7 @@ export default function Trends() {
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [selectedStyle, setSelectedStyle] = useState<string | null>(null);
+  const [progress, setProgress] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -106,7 +108,19 @@ export default function Trends() {
 
     setIsProcessing(true);
     setSelectedStyle(style);
+    setProgress(0);
     toast.info(`Applying ${style} style...`);
+
+    // Simulate progress animation
+    const progressInterval = setInterval(() => {
+      setProgress(prev => {
+        if (prev >= 90) {
+          clearInterval(progressInterval);
+          return 90;
+        }
+        return prev + Math.random() * 15;
+      });
+    }, 500);
 
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -133,12 +147,14 @@ export default function Trends() {
       }
 
       if (data?.processedImageUrl) {
+        setProgress(100);
         toast.success("Style applied successfully!");
         // Could display the processed image here
       } else {
         throw new Error("No processed image returned");
       }
     } catch (error: any) {
+      clearInterval(progressInterval);
       console.error('Style application error:', error);
       if (error.message?.includes('Rate limit')) {
         toast.error("AI usage limit reached. Please try again later.");
@@ -148,8 +164,10 @@ export default function Trends() {
         toast.error(error.message || "Failed to apply style. Please try again.");
       }
     } finally {
+      clearInterval(progressInterval);
       setIsProcessing(false);
       setSelectedStyle(null);
+      setTimeout(() => setProgress(0), 1000);
     }
   };
 
@@ -187,10 +205,11 @@ export default function Trends() {
                     <div className="w-full h-full animate-fade-in">
                       <Skeleton className="w-full h-full" />
                       <div className="absolute inset-0 flex items-center justify-center bg-background/80">
-                        <div className="text-center">
+                        <div className="text-center px-8 w-full max-w-xs">
                           <Sparkles className="w-12 h-12 mx-auto mb-3 text-primary animate-pulse" />
-                          <p className="text-sm font-medium text-foreground">Đang áp dụng {trend.title}...</p>
-                          <p className="text-xs text-muted-foreground mt-1">Vui lòng chờ</p>
+                          <p className="text-sm font-medium text-foreground mb-2">Đang áp dụng {trend.title}...</p>
+                          <Progress value={progress} className="mb-2" />
+                          <p className="text-xs text-muted-foreground">{Math.round(progress)}% hoàn thành</p>
                         </div>
                       </div>
                     </div>
