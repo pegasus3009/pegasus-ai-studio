@@ -1,47 +1,234 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Header } from "@/components/Header";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Settings, DollarSign, Key, BarChart } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
+
+interface SystemSettings {
+  platform_name: string;
+  support_email: string;
+  api_providers: {
+    lovable: { enabled: boolean };
+    openai: { enabled: boolean; key: string };
+    stable_diffusion: { enabled: boolean; key: string };
+  };
+  ads_config: {
+    adsense: { enabled: boolean; client_id: string };
+    admob: { enabled: boolean; app_id: string };
+  };
+}
+
+interface Stats {
+  totalUsers: number;
+  imagesProcessed: number;
+  activeSubscriptions: number;
+  revenue: number;
+}
 
 export default function Admin() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(true);
+  const [settings, setSettings] = useState<SystemSettings>({
+    platform_name: "Pegasus AI",
+    support_email: "support@pegasus-ai.com",
+    api_providers: {
+      lovable: { enabled: true },
+      openai: { enabled: false, key: "" },
+      stable_diffusion: { enabled: false, key: "" }
+    },
+    ads_config: {
+      adsense: { enabled: false, client_id: "" },
+      admob: { enabled: false, app_id: "" }
+    }
+  });
+  const [stats, setStats] = useState<Stats>({
+    totalUsers: 0,
+    imagesProcessed: 0,
+    activeSubscriptions: 0,
+    revenue: 0
+  });
+
+  useEffect(() => {
+    if (!user) {
+      navigate("/auth");
+      return;
+    }
+    checkAdminAndFetch();
+  }, [user, navigate]);
+
+  const checkAdminAndFetch = async () => {
+    const { data: roleData } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user!.id)
+      .eq("role", "admin")
+      .single();
+
+    if (!roleData) {
+      toast.error("Bạn không có quyền truy cập trang này");
+      navigate("/");
+      return;
+    }
+
+    await Promise.all([fetchSettings(), fetchStats()]);
+    setLoading(false);
+  };
+
+  const fetchSettings = async () => {
+    const { data } = await supabase
+      .from("system_settings")
+      .select("*");
+
+    if (data) {
+      const settingsMap: any = {};
+      data.forEach(setting => {
+        const value = setting.setting_value as any;
+        if (setting.setting_key === "platform_name") {
+          settingsMap.platform_name = value.value;
+        } else if (setting.setting_key === "support_email") {
+          settingsMap.support_email = value.value;
+        } else if (setting.setting_key === "api_providers") {
+          settingsMap.api_providers = value;
+        } else if (setting.setting_key === "ads_config") {
+          settingsMap.ads_config = value;
+        }
+      });
+      setSettings(prev => ({ ...prev, ...settingsMap }));
+    }
+  };
+
+  const fetchStats = async () => {
+    const [usersRes, imagesRes, subsRes, revenueRes] = await Promise.all([
+      supabase.from("profiles").select("id", { count: "exact", head: true }),
+      supabase.from("processed_images").select("id", { count: "exact", head: true }),
+      supabase.from("subscriptions").select("id", { count: "exact", head: true }).eq("status", "active").neq("plan", "free"),
+      supabase.from("payment_transactions").select("amount").eq("status", "completed")
+    ]);
+
+    const revenue = revenueRes.data?.reduce((sum, t) => sum + Number(t.amount), 0) || 0;
+
+    setStats({
+      totalUsers: usersRes.count || 0,
+      imagesProcessed: imagesRes.count || 0,
+      activeSubscriptions: subsRes.count || 0,
+      revenue
+    });
+  };
+
+  const updateSetting = async (key: string, value: any) => {
+    const { error } = await supabase
+      .from("system_settings")
+      .update({ setting_value: value, updated_by: user!.id })
+      .eq("setting_key", key);
+
+    if (error) {
+      toast.error("Không thể cập nhật cài đặt");
+    } else {
+      toast.success("Đã lưu cài đặt");
+      fetchSettings();
+    }
+  };
+
+  const handleSaveGeneral = async () => {
+    await Promise.all([
+      updateSetting("platform_name", { value: settings.platform_name }),
+      updateSetting("support_email", { value: settings.support_email })
+    ]);
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <main className="pt-24 pb-12 px-4">
+          <div className="container mx-auto max-w-7xl">
+            <p className="text-center text-muted-foreground">Đang tải...</p>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
       
       <main className="pt-24 pb-12 px-4">
         <div className="container mx-auto max-w-7xl">
-          {/* Page Header */}
           <div className="mb-8 animate-slide-up">
             <h1 className="text-4xl font-bold mb-2">Admin Panel</h1>
-            <p className="text-muted-foreground">Manage your Pegasus AI platform settings</p>
+            <p className="text-muted-foreground">Quản lý cấu hình hệ thống Pegasus AI</p>
           </div>
 
-          <Tabs defaultValue="api" className="space-y-6">
+          <Tabs defaultValue="settings" className="space-y-6">
             <TabsList className="grid w-full max-w-md grid-cols-4">
+              <TabsTrigger value="settings">
+                <Settings className="w-4 h-4 mr-2" />
+                Cài đặt
+              </TabsTrigger>
               <TabsTrigger value="api">
                 <Key className="w-4 h-4 mr-2" />
                 API
               </TabsTrigger>
               <TabsTrigger value="ads">
                 <DollarSign className="w-4 h-4 mr-2" />
-                Ads
-              </TabsTrigger>
-              <TabsTrigger value="settings">
-                <Settings className="w-4 h-4 mr-2" />
-                Settings
+                Quảng cáo
               </TabsTrigger>
               <TabsTrigger value="stats">
                 <BarChart className="w-4 h-4 mr-2" />
-                Stats
+                Thống kê
               </TabsTrigger>
             </TabsList>
 
+            <TabsContent value="settings" className="animate-fade-in">
+              <Card className="p-6">
+                <h2 className="text-xl font-semibold mb-4">Cài đặt chung</h2>
+                <p className="text-muted-foreground mb-6">
+                  Cấu hình thông tin cơ bản của nền tảng
+                </p>
+                
+                <div className="space-y-6">
+                  <div>
+                    <Label htmlFor="platform_name">Tên nền tảng</Label>
+                    <Input
+                      id="platform_name"
+                      value={settings.platform_name}
+                      onChange={(e) => setSettings(prev => ({ ...prev, platform_name: e.target.value }))}
+                      className="mt-2"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="support_email">Email hỗ trợ</Label>
+                    <Input
+                      id="support_email"
+                      type="email"
+                      value={settings.support_email}
+                      onChange={(e) => setSettings(prev => ({ ...prev, support_email: e.target.value }))}
+                      className="mt-2"
+                    />
+                  </div>
+
+                  <Button onClick={handleSaveGeneral} className="bg-gradient-primary">
+                    Lưu thay đổi
+                  </Button>
+                </div>
+              </Card>
+            </TabsContent>
+
             <TabsContent value="api" className="animate-fade-in">
               <Card className="p-6">
-                <h2 className="text-xl font-semibold mb-4">API Configuration</h2>
+                <h2 className="text-xl font-semibold mb-4">Cấu hình API</h2>
                 <p className="text-muted-foreground mb-6">
-                  Configure external AI services and API endpoints
+                  Quản lý các dịch vụ AI và API endpoint
                 </p>
                 
                 <div className="space-y-4">
@@ -49,29 +236,77 @@ export default function Admin() {
                     <div className="flex items-center justify-between">
                       <div>
                         <h3 className="font-medium">Lovable AI</h3>
-                        <p className="text-sm text-muted-foreground">Default AI provider</p>
+                        <p className="text-sm text-muted-foreground">
+                          {settings.api_providers.lovable.enabled ? "Đang hoạt động" : "Không hoạt động"}
+                        </p>
                       </div>
-                      <Button variant="outline" size="sm">Configure</Button>
+                      <Button variant="outline" size="sm" disabled>Mặc định</Button>
                     </div>
                   </div>
 
-                  <div className="p-4 border border-border rounded-lg opacity-60">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h3 className="font-medium">OpenAI</h3>
-                        <p className="text-sm text-muted-foreground">Not configured</p>
+                  <div className="p-4 border border-border rounded-lg">
+                    <div>
+                      <div className="flex items-center justify-between mb-4">
+                        <div>
+                          <h3 className="font-medium">OpenAI</h3>
+                          <p className="text-sm text-muted-foreground">
+                            {settings.api_providers.openai.enabled ? "Đã cấu hình" : "Chưa cấu hình"}
+                          </p>
+                        </div>
                       </div>
-                      <Button variant="outline" size="sm">Add API Key</Button>
+                      <Input
+                        placeholder="API Key"
+                        type="password"
+                        value={settings.api_providers.openai.key}
+                        onChange={(e) => setSettings(prev => ({
+                          ...prev,
+                          api_providers: {
+                            ...prev.api_providers,
+                            openai: { ...prev.api_providers.openai, key: e.target.value, enabled: !!e.target.value }
+                          }
+                        }))}
+                        className="mb-2"
+                      />
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => updateSetting("api_providers", settings.api_providers)}
+                      >
+                        Lưu
+                      </Button>
                     </div>
                   </div>
 
-                  <div className="p-4 border border-border rounded-lg opacity-60">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h3 className="font-medium">Stable Diffusion</h3>
-                        <p className="text-sm text-muted-foreground">Not configured</p>
+                  <div className="p-4 border border-border rounded-lg">
+                    <div>
+                      <div className="flex items-center justify-between mb-4">
+                        <div>
+                          <h3 className="font-medium">Stable Diffusion</h3>
+                          <p className="text-sm text-muted-foreground">
+                            {settings.api_providers.stable_diffusion.enabled ? "Đã cấu hình" : "Chưa cấu hình"}
+                          </p>
+                        </div>
                       </div>
-                      <Button variant="outline" size="sm">Add API Key</Button>
+                      <Input
+                        placeholder="API Key"
+                        type="password"
+                        value={settings.api_providers.stable_diffusion.key}
+                        onChange={(e) => setSettings(prev => ({
+                          ...prev,
+                          api_providers: {
+                            ...prev.api_providers,
+                            stable_diffusion: { ...prev.api_providers.stable_diffusion, key: e.target.value, enabled: !!e.target.value }
+                          }
+                        }))}
+                        className="mb-2"
+                      />
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => updateSetting("api_providers", settings.api_providers)}
+                      >
+                        Lưu
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -80,58 +315,63 @@ export default function Admin() {
 
             <TabsContent value="ads" className="animate-fade-in">
               <Card className="p-6">
-                <h2 className="text-xl font-semibold mb-4">Advertisement Settings</h2>
+                <h2 className="text-xl font-semibold mb-4">Cài đặt quảng cáo</h2>
                 <p className="text-muted-foreground mb-6">
-                  Configure ad networks and monetization options
+                  Cấu hình mạng quảng cáo và tùy chọn kiếm tiền
                 </p>
                 
                 <div className="space-y-4">
                   <div className="p-4 border border-border rounded-lg">
                     <h3 className="font-medium mb-2">Google AdSense</h3>
                     <p className="text-sm text-muted-foreground mb-4">
-                      Status: Not configured
+                      Trạng thái: {settings.ads_config.adsense.enabled ? "Đã cấu hình" : "Chưa cấu hình"}
                     </p>
-                    <Button variant="outline" size="sm">Setup AdSense</Button>
+                    <Input
+                      placeholder="Client ID"
+                      value={settings.ads_config.adsense.client_id}
+                      onChange={(e) => setSettings(prev => ({
+                        ...prev,
+                        ads_config: {
+                          ...prev.ads_config,
+                          adsense: { client_id: e.target.value, enabled: !!e.target.value }
+                        }
+                      }))}
+                      className="mb-2"
+                    />
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => updateSetting("ads_config", settings.ads_config)}
+                    >
+                      Lưu
+                    </Button>
                   </div>
 
                   <div className="p-4 border border-border rounded-lg">
                     <h3 className="font-medium mb-2">AdMob (Mobile)</h3>
                     <p className="text-sm text-muted-foreground mb-4">
-                      Status: Not configured
+                      Trạng thái: {settings.ads_config.admob.enabled ? "Đã cấu hình" : "Chưa cấu hình"}
                     </p>
-                    <Button variant="outline" size="sm">Setup AdMob</Button>
-                  </div>
-                </div>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="settings" className="animate-fade-in">
-              <Card className="p-6">
-                <h2 className="text-xl font-semibold mb-4">General Settings</h2>
-                <p className="text-muted-foreground mb-6">
-                  Platform configuration and preferences
-                </p>
-                
-                <div className="space-y-6">
-                  <div>
-                    <label className="text-sm font-medium mb-2 block">Platform Name</label>
-                    <input
-                      type="text"
-                      defaultValue="Pegasus AI"
-                      className="w-full px-3 py-2 border border-border rounded-lg bg-background"
+                    <Input
+                      placeholder="App ID"
+                      value={settings.ads_config.admob.app_id}
+                      onChange={(e) => setSettings(prev => ({
+                        ...prev,
+                        ads_config: {
+                          ...prev.ads_config,
+                          admob: { app_id: e.target.value, enabled: !!e.target.value }
+                        }
+                      }))}
+                      className="mb-2"
                     />
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => updateSetting("ads_config", settings.ads_config)}
+                    >
+                      Lưu
+                    </Button>
                   </div>
-
-                  <div>
-                    <label className="text-sm font-medium mb-2 block">Support Email</label>
-                    <input
-                      type="email"
-                      placeholder="support@pegasus-ai.com"
-                      className="w-full px-3 py-2 border border-border rounded-lg bg-background"
-                    />
-                  </div>
-
-                  <Button className="bg-gradient-primary">Save Changes</Button>
                 </div>
               </Card>
             </TabsContent>
@@ -139,23 +379,23 @@ export default function Admin() {
             <TabsContent value="stats" className="animate-fade-in">
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 <Card className="p-6">
-                  <p className="text-sm text-muted-foreground mb-2">Total Users</p>
-                  <p className="text-3xl font-bold">0</p>
+                  <p className="text-sm text-muted-foreground mb-2">Tổng số người dùng</p>
+                  <p className="text-3xl font-bold">{stats.totalUsers}</p>
                 </Card>
 
                 <Card className="p-6">
-                  <p className="text-sm text-muted-foreground mb-2">Images Processed</p>
-                  <p className="text-3xl font-bold">0</p>
+                  <p className="text-sm text-muted-foreground mb-2">Ảnh đã xử lý</p>
+                  <p className="text-3xl font-bold">{stats.imagesProcessed}</p>
                 </Card>
 
                 <Card className="p-6">
-                  <p className="text-sm text-muted-foreground mb-2">Active Subscriptions</p>
-                  <p className="text-3xl font-bold">0</p>
+                  <p className="text-sm text-muted-foreground mb-2">Subscription đang hoạt động</p>
+                  <p className="text-3xl font-bold">{stats.activeSubscriptions}</p>
                 </Card>
 
                 <Card className="p-6">
-                  <p className="text-sm text-muted-foreground mb-2">Revenue (This Month)</p>
-                  <p className="text-3xl font-bold">$0</p>
+                  <p className="text-sm text-muted-foreground mb-2">Doanh thu</p>
+                  <p className="text-3xl font-bold">${stats.revenue.toFixed(2)}</p>
                 </Card>
               </div>
             </TabsContent>
