@@ -38,6 +38,7 @@ export default function Editor() {
   const [referenceImage, setReferenceImage] = useState<string | null>(null);
   const [mimicResult, setMimicResult] = useState<string | null>(null);
   const [selectedStylePreset, setSelectedStylePreset] = useState<string | null>(null);
+  const [mimicPrompt, setMimicPrompt] = useState("");
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const faceInputRef = useRef<HTMLInputElement>(null);
@@ -320,7 +321,8 @@ export default function Editor() {
         body: { 
           imageUrl: baseImage,
           referenceImage: referenceImage,
-          operation: 'mimic-style'
+          operation: 'mimic-style',
+          prompt: mimicPrompt
         },
         headers: {
           Authorization: `Bearer ${session.access_token}`
@@ -734,6 +736,21 @@ export default function Editor() {
                           <img src={referenceImage} alt="Reference" className="w-full h-32 object-cover" />
                         </div>
                       )}
+                    </div>
+
+                    <div className="space-y-3 pt-3 border-t border-border">
+                      <Label htmlFor="mimic-prompt">Mô tả phong cách (tùy chọn)</Label>
+                      <Textarea
+                        id="mimic-prompt"
+                        placeholder="VD: phong cách anime Ghibli, màu pastel nhẹ nhàng, ánh sáng vàng ấm..."
+                        value={mimicPrompt}
+                        onChange={(e) => setMimicPrompt(e.target.value)}
+                        className="min-h-[80px]"
+                        disabled={isProcessing}
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Mô tả chi tiết phong cách, trend, hoặc hiệu ứng bạn muốn áp dụng
+                      </p>
                     </div>
 
                     <div className="space-y-2 pt-3 border-t border-border">

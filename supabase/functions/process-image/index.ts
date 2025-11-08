@@ -142,13 +142,22 @@ serve(async (req) => {
       aiPrompt = enhancePrompt;
     } else if (operation === 'mimic-style' || operation === 'copy-style') {
       // Style Transfer / Copy Style operation
-      aiPrompt = `Analyze the artistic style, color palette, lighting, texture, composition, and visual characteristics of the reference image. Then apply all these stylistic elements to the base image while preserving the original subject, structure, and content of the base image. Transfer the mood, atmosphere, color grading, artistic treatment, and aesthetic qualities from the reference to the base image. Make it look like the base image was created in the same style as the reference image. Ensure seamless style transfer with natural, professional results.`;
+      let stylePrompt = `Analyze the artistic style, color palette, lighting, texture, composition, and visual characteristics of the reference image. Then apply all these stylistic elements to the base image while preserving the original subject, structure, and content of the base image. Transfer the mood, atmosphere, color grading, artistic treatment, and aesthetic qualities from the reference to the base image. Make it look like the base image was created in the same style as the reference image.`;
+      
+      // Add custom prompt if provided
+      if (prompt) {
+        stylePrompt += ` Additional style instructions: ${prompt}.`;
+      }
+      
+      stylePrompt += ` Ensure seamless style transfer with natural, professional results.`;
       
       content = [
-        { type: 'text', text: aiPrompt },
+        { type: 'text', text: stylePrompt },
         { type: 'image_url', image_url: { url: imageUrl } },
         { type: 'image_url', image_url: { url: referenceImage } }
       ];
+      
+      aiPrompt = stylePrompt;
     } else if (operation === 'trend') {
       // Trend styles from Trends page
       aiPrompt = prompt || 'Apply a trendy style transformation to this image';
