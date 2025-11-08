@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      favorite_styles: {
+        Row: {
+          base_image_url: string
+          created_at: string
+          id: string
+          name: string
+          style_intensity: number
+          style_presets: Json
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          base_image_url: string
+          created_at?: string
+          id?: string
+          name: string
+          style_intensity?: number
+          style_presets?: Json
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          base_image_url?: string
+          created_at?: string
+          id?: string
+          name?: string
+          style_intensity?: number
+          style_presets?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       payment_settings: {
         Row: {
           bank_details: Json | null

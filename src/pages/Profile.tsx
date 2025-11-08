@@ -5,10 +5,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
+import { useSubscription } from "@/hooks/useSubscription";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { User, Key, CreditCard, Image, Trash2, Eye, EyeOff } from "lucide-react";
+import { User, Key, CreditCard, Image, Trash2, Eye, EyeOff, Crown } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Link } from "react-router-dom";
 
 interface ApiKey {
   id: string;
@@ -26,15 +29,14 @@ interface Subscription {
 
 export default function Profile() {
   const { user } = useAuth();
+  const { subscription, isPremium } = useSubscription();
   const [apiKeys, setApiKeys] = useState<ApiKey[]>([]);
-  const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [newApiKey, setNewApiKey] = useState({ provider: '', key: '' });
   const [showKey, setShowKey] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (user) {
       fetchApiKeys();
-      fetchSubscription();
     }
   }, [user]);
 
@@ -50,21 +52,6 @@ export default function Profile() {
     }
 
     setApiKeys(data || []);
-  };
-
-  const fetchSubscription = async () => {
-    const { data, error } = await supabase
-      .from('subscriptions')
-      .select('*')
-      .eq('user_id', user?.id)
-      .single();
-
-    if (error) {
-      console.error('Error fetching subscription:', error);
-      return;
-    }
-
-    setSubscription(data);
   };
 
   const handleAddApiKey = async () => {
@@ -147,8 +134,16 @@ export default function Profile() {
                         className="w-16 h-16 rounded-full"
                       />
                     )}
-                    <div>
-                      <p className="font-medium">{user?.user_metadata?.full_name || 'User'}</p>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        <p className="font-medium">{user?.user_metadata?.full_name || 'User'}</p>
+                        {isPremium && (
+                          <Badge className="bg-gradient-primary text-xs">
+                            <Crown className="w-3 h-3 mr-1" />
+                            Premium
+                          </Badge>
+                        )}
+                      </div>
                       <p className="text-sm text-muted-foreground">{user?.email}</p>
                     </div>
                   </div>
@@ -246,31 +241,41 @@ export default function Profile() {
                   <div className="space-y-4">
                     <div className="p-4 border border-border rounded-lg">
                       <div className="flex items-center justify-between mb-2">
-                        <span className="text-lg font-semibold capitalize">{subscription.plan} Plan</span>
-                        <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                          subscription.status === 'active' 
-                            ? 'bg-primary/10 text-primary' 
-                            : 'bg-muted text-muted-foreground'
-                        }`}>
+                        <div className="flex items-center gap-2">
+                          <span className="text-lg font-semibold capitalize">{subscription.plan} Plan</span>
+                          {isPremium && (
+                            <Crown className="w-5 h-5 text-primary" />
+                          )}
+                        </div>
+                        <Badge variant={subscription.status === 'active' ? 'default' : 'secondary'}>
                           {subscription.status}
-                        </span>
+                        </Badge>
                       </div>
                       
-                      {subscription.plan === 'free' && (
+                      {subscription.plan === 'free' ? (
                         <p className="text-sm text-muted-foreground">
-                          Upgrade to remove ads and get unlimited processing
+                          Nâng cấp để bỏ quảng cáo và mở khóa AI không giới hạn
+                        </p>
+                      ) : (
+                        <p className="text-sm text-muted-foreground">
+                          Cảm ơn bạn đã là thành viên Premium! 🎉
                         </p>
                       )}
                     </div>
 
                     {subscription.plan === 'free' && (
                       <div className="space-y-3">
-                        <Button size="lg" className="w-full bg-cta hover:bg-cta/90">
-                          Upgrade to Monthly - $9.99/month
-                        </Button>
-                        <Button size="lg" variant="outline" className="w-full">
-                          Upgrade to Yearly - $99/year (Save 17%)
-                        </Button>
+                        <Link to="/pricing">
+                          <Button size="lg" className="w-full bg-gradient-primary hover:opacity-90">
+                            <Crown className="w-5 h-5 mr-2" />
+                            Xem so sánh gói dịch vụ
+                          </Button>
+                        </Link>
+                        <Link to="/premium">
+                          <Button size="lg" variant="outline" className="w-full">
+                            Nâng cấp Premium ngay
+                          </Button>
+                        </Link>
                       </div>
                     )}
                   </div>

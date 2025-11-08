@@ -14,7 +14,9 @@ import AdminDashboard from "./pages/AdminDashboard";
 import Auth from "./pages/Auth";
 import Profile from "./pages/Profile";
 import Premium from "./pages/Premium";
+import PricingComparison from "./pages/PricingComparison";
 import AdminPayments from "./pages/AdminPayments";
+import AdminRevenue from "./pages/AdminRevenue";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -35,9 +37,11 @@ const App = () => (
             <Route path="/admin" element={<Admin />} />
             <Route path="/admin/dashboard" element={<AdminDashboard />} />
             <Route path="/admin/payments" element={<AdminPayments />} />
+            <Route path="/admin/revenue" element={<AdminRevenue />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/premium" element={<Premium />} />
+            <Route path="/pricing" element={<PricingComparison />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

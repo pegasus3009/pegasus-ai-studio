@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Sparkles, Menu, User, LogOut, Crown } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { useSubscription } from "@/hooks/useSubscription";
+import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,6 +16,7 @@ import {
 export const Header = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user, signOut } = useAuth();
+  const { isPremium } = useSubscription();
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
@@ -68,6 +71,11 @@ export const Header = () => {
                     <span className="max-w-[100px] truncate">
                       {user.user_metadata?.full_name || user.email}
                     </span>
+                    {isPremium && (
+                      <Badge variant="default" className="ml-1 bg-gradient-primary text-xs">
+                        <Crown className="w-3 h-3" />
+                      </Badge>
+                    )}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
