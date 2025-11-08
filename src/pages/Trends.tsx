@@ -19,42 +19,48 @@ const trendCategories = [
     title: "AI Avatar Styles",
     description: "Transform into different characters and styles",
     tag: "Popular",
-    image: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=400&h=400&fit=crop"
+    image: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=400&h=400&fit=crop",
+    prompt: "Transform this photo into a stylized AI avatar with enhanced features, smooth skin tones, artistic lighting, and a modern digital art aesthetic. Keep the person's identity recognizable while adding creative enhancements."
   },
   {
     id: 2,
     title: "Vintage Filters",
     description: "Classic film and retro photo effects",
     tag: "Trending",
-    image: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=400&h=400&fit=crop"
+    image: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=400&h=400&fit=crop",
+    prompt: "Apply vintage film effects to this photo: add warm color grading with faded highlights, subtle grain texture, soft vignette, and nostalgic 1970s-1990s analog film characteristics. Create an authentic retro aesthetic."
   },
   {
     id: 3,
     title: "Fantasy Effects",
     description: "Magical and surreal transformations",
     tag: "Hot",
-    image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=400&h=400&fit=crop"
+    image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=400&h=400&fit=crop",
+    prompt: "Transform this photo into a magical fantasy scene with ethereal lighting, mystical atmosphere, sparkling particles, enchanted colors, and surreal elements. Add fantasy elements like glowing effects or magical ambiance while maintaining the subject's essence."
   },
   {
     id: 4,
     title: "Professional Portraits",
     description: "Studio-quality professional headshots",
     tag: "New",
-    image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop"
+    image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop",
+    prompt: "Convert this photo into a professional studio-quality portrait: enhance skin retouching, add professional studio lighting, optimize composition, clean background, improve sharpness, and create a polished corporate headshot look suitable for LinkedIn or business use."
   },
   {
     id: 5,
     title: "Anime Style",
     description: "Convert photos to anime art style",
     tag: "Popular",
-    image: "https://images.unsplash.com/photo-1578632767115-351597cf2477?w=400&h=400&fit=crop"
+    image: "https://images.unsplash.com/photo-1578632767115-351597cf2477?w=400&h=400&fit=crop",
+    prompt: "Transform this photo into anime art style with characteristic large expressive eyes, smooth cel-shaded coloring, clean line art, vibrant colors, and typical anime aesthetic. Maintain the person's distinctive features while applying Japanese animation style."
   },
   {
     id: 6,
     title: "Cinematic Looks",
     description: "Hollywood movie-inspired color grading",
     tag: "Trending",
-    image: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=400&h=400&fit=crop"
+    image: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=400&h=400&fit=crop",
+    prompt: "Apply Hollywood cinematic color grading to this photo: add dramatic teal and orange tones, enhance contrast, create film-like depth, add subtle lens flare effects, and achieve a professional movie poster aesthetic with moody atmospheric lighting."
   }
 ];
 
@@ -100,16 +106,16 @@ export default function Trends() {
     }
   };
 
-  const handleApplyStyle = async (style: string) => {
+  const handleApplyStyle = async (trendTitle: string, trendPrompt: string) => {
     if (!uploadedImage) {
-      toast.error("Please upload an image first!");
+      toast.error("Vui lòng tải ảnh lên trước!");
       return;
     }
 
     setIsProcessing(true);
-    setSelectedStyle(style);
+    setSelectedStyle(trendTitle);
     setProgress(0);
-    toast.info(`Applying ${style} style...`);
+    toast.info(`Đang áp dụng ${trendTitle}...`);
 
     // Simulate progress animation
     const progressInterval = setInterval(() => {
@@ -125,7 +131,7 @@ export default function Trends() {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
-        toast.error("Please sign in to apply styles");
+        toast.error("Vui lòng đăng nhập để áp dụng phong cách");
         navigate("/auth");
         return;
       }
@@ -133,8 +139,9 @@ export default function Trends() {
       const { data, error } = await supabase.functions.invoke('process-image', {
         body: { 
           imageUrl: uploadedImage, 
-          operation: 'apply-style',
-          prompt: style
+          operation: 'trend',
+          prompt: trendPrompt,
+          trendId: trendTitle
         },
         headers: {
           Authorization: `Bearer ${session.access_token}`
@@ -148,8 +155,11 @@ export default function Trends() {
 
       if (data?.processedImageUrl) {
         setProgress(100);
-        toast.success("Style applied successfully!");
-        // Could display the processed image here
+        toast.success("Áp dụng phong cách thành công!");
+        // Could display the processed image here or navigate to history
+        setTimeout(() => {
+          navigate("/history");
+        }, 1500);
       } else {
         throw new Error("No processed image returned");
       }
@@ -157,11 +167,11 @@ export default function Trends() {
       clearInterval(progressInterval);
       console.error('Style application error:', error);
       if (error.message?.includes('Rate limit')) {
-        toast.error("AI usage limit reached. Please try again later.");
+        toast.error("Đã vượt quá giới hạn AI. Vui lòng thử lại sau.");
       } else if (error.message?.includes('credits')) {
-        toast.error("AI credits depleted. Please add credits to continue.");
+        toast.error("Hết credit AI. Vui lòng nâng cấp gói Premium.");
       } else {
-        toast.error(error.message || "Failed to apply style. Please try again.");
+        toast.error(error.message || "Không thể áp dụng phong cách. Vui lòng thử lại.");
       }
     } finally {
       clearInterval(progressInterval);
@@ -190,6 +200,40 @@ export default function Trends() {
                 Khám phá và áp dụng các hiệu ứng ảnh AI mới nhất (Tối đa 10MB)
               </p>
             </div>
+
+            {/* Upload Section - Moved to top */}
+            <Card className="mb-12 p-8 text-center bg-gradient-card border-2 border-dashed border-primary/30 animate-slide-up">
+              <Upload className="w-12 h-12 mx-auto mb-4 text-primary" />
+              <h2 className="text-2xl font-bold mb-2">Tải ảnh lên</h2>
+              <p className="text-muted-foreground mb-6">
+                {uploadedImage ? "✓ Ảnh đã tải lên! Chọn phong cách bên dưới để áp dụng." : "Tải ảnh của bạn lên và chọn phong cách yêu thích"}
+              </p>
+              <input
+                ref={fileInputRef}
+                id="trends-file-input"
+                type="file"
+                accept="image/*"
+                onChange={handleImageUpload}
+                className="sr-only"
+              />
+              <label htmlFor="trends-file-input">
+                <Button size="lg" className="bg-cta hover:bg-cta/90 pointer-events-none" asChild>
+                  <span className="cursor-pointer pointer-events-auto">
+                    <Upload className="w-5 h-5 mr-2" />
+                    {uploadedImage ? 'Đổi ảnh' : 'Tải ảnh lên'}
+                  </span>
+                </Button>
+              </label>
+              {uploadedImage && (
+                <div className="mt-6">
+                  <img 
+                    src={uploadedImage} 
+                    alt="Uploaded preview" 
+                    className="max-h-48 mx-auto rounded-lg border-2 border-primary/20"
+                  />
+                </div>
+              )}
+            </Card>
 
           {/* Trends Grid */}
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -237,11 +281,11 @@ export default function Trends() {
                             <Button 
                               size="sm" 
                               className="bg-gradient-primary hover:opacity-90"
-                              onClick={() => handleApplyStyle(trend.title)}
+                              onClick={() => handleApplyStyle(trend.title, trend.prompt)}
                               disabled={isProcessing || !uploadedImage}
                             >
                               <Sparkles className="w-4 h-4 mr-2" />
-                              Apply Style
+                              Áp dụng
                             </Button>
                           </TooltipTrigger>
                           {(!uploadedImage || isProcessing) && (
@@ -257,30 +301,6 @@ export default function Trends() {
               </Card>
             ))}
           </div>
-
-          <Card className="mt-12 p-8 text-center bg-gradient-card border-2 border-dashed border-primary/30">
-            <Upload className="w-12 h-12 mx-auto mb-4 text-primary" />
-            <h2 className="text-2xl font-bold mb-2">Upload Your Photo</h2>
-            <p className="text-muted-foreground mb-6">
-              {uploadedImage ? "Image uploaded! Click any style above to apply it." : "Upload your photo and apply any trend style with one click"}
-            </p>
-            <input
-              ref={fileInputRef}
-              id="trends-file-input"
-              type="file"
-              accept="image/*"
-              onChange={handleImageUpload}
-              className="sr-only"
-            />
-            <label htmlFor="trends-file-input">
-              <Button size="lg" className="bg-cta hover:bg-cta/90 pointer-events-none" asChild>
-                <span className="cursor-pointer pointer-events-auto">
-                  <Upload className="w-5 h-5 mr-2" />
-                  {uploadedImage ? 'Change Photo' : 'Upload Photo'}
-                </span>
-              </Button>
-            </label>
-          </Card>
         </div>
       </main>
     </div>
