@@ -2,13 +2,15 @@ import { Header } from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Upload, Download, Wand2, Sparkles, Copy } from "lucide-react";
+import { Upload, Download, Wand2, Sparkles, Copy, Heart, Trash2, Plus, Minus } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Slider } from "@/components/ui/slider";
+import { Badge } from "@/components/ui/badge";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -39,6 +41,10 @@ export default function Editor() {
   const [mimicResult, setMimicResult] = useState<string | null>(null);
   const [selectedStylePreset, setSelectedStylePreset] = useState<string | null>(null);
   const [mimicPrompt, setMimicPrompt] = useState("");
+  const [styleIntensity, setStyleIntensity] = useState(100);
+  const [selectedStyles, setSelectedStyles] = useState<Array<{id: string, name: string, weight: number}>>([]);
+  const [favorites, setFavorites] = useState<any[]>([]);
+  const [showFavorites, setShowFavorites] = useState(false);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const faceInputRef = useRef<HTMLInputElement>(null);
@@ -97,12 +103,104 @@ export default function Editor() {
       imageUrl: 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=400&h=400&fit=crop'
     }
   ];
+  
   useEffect(() => {
     if (!user) {
       toast.error("Please sign in to use the AI Editor");
       navigate("/auth");
+    } else {
+      loadFavorites();
     }
   }, [user, navigate]);
+
+  const loadFavorites = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('favorite_styles' as any)
+        .select('*')
+        .order('created_at', { ascending: false });
+      
+      if (error) throw error;
+      setFavorites(data || []);
+    } catch (error) {
+      console.error('Error loading favorites:', error);
+    }
+  };
+
+  const handleSaveFavorite = async () => {
+    if (!baseImage || selectedStyles.length === 0) {
+      toast.error("Vui lòng chọn ảnh gốc và ít nhất 1 phong cách!");
+      return;
+    }
+
+    const favoriteName = prompt("Đặt tên cho tổ hợp yêu thích:");
+    if (!favoriteName) return;
+
+    try {
+      const { error } = await supabase
+        .from('favorite_styles' as any)
+        .insert({
+          user_id: user!.id,
+          name: favoriteName,
+          base_image_url: baseImage,
+          result_image_url: mimicResult,
+          style_presets: selectedStyles,
+          custom_prompt: mimicPrompt,
+          intensity: styleIntensity
+        });
+
+      if (error) throw error;
+      
+      toast.success("Đã lưu vào thư viện yêu thích!");
+      loadFavorites();
+    } catch (error: any) {
+      console.error('Error saving favorite:', error);
+      toast.error(error.message || "Không thể lưu. Vui lòng thử lại.");
+    }
+  };
+
+  const handleLoadFavorite = (fav: any) => {
+    setBaseImage(fav.base_image_url);
+    setSelectedStyles(fav.style_presets);
+    setMimicPrompt(fav.custom_prompt || "");
+    setStyleIntensity(fav.intensity || 100);
+    
+    // Set reference image from first style
+    if (fav.style_presets && fav.style_presets.length > 0) {
+      const firstStyle = stylePresets.find(p => p.id === fav.style_presets[0].id);
+      if (firstStyle) {
+        setReferenceImage(firstStyle.imageUrl);
+        setSelectedStylePreset(firstStyle.id);
+      }
+    }
+    
+    if (fav.result_image_url) {
+      setMimicResult(fav.result_image_url);
+    }
+    
+    setShowFavorites(false);
+    toast.success(`Đã tải tổ hợp "${fav.name}"!`);
+  };
+
+  const handleDeleteFavorite = async (id: string) => {
+    if (!confirm("Xóa tổ hợp này khỏi thư viện?")) return;
+
+    try {
+      const { error } = await supabase
+        .from('favorite_styles' as any)
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+      
+      toast.success("Đã xóa khỏi thư viện!");
+      loadFavorites();
+    } catch (error: any) {
+      console.error('Error deleting favorite:', error);
+      toast.error(error.message || "Không thể xóa. Vui lòng thử lại.");
+    }
+  };
+
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -204,7 +302,47 @@ export default function Editor() {
   const handleSelectStylePreset = (preset: typeof stylePresets[0]) => {
     setReferenceImage(preset.imageUrl);
     setSelectedStylePreset(preset.id);
+    
+    // Single selection mode - clear and add only this style
+    setSelectedStyles([{ id: preset.id, name: preset.name, weight: 100 }]);
     toast.success(`Đã chọn phong cách ${preset.name}!`);
+  };
+
+  const handleToggleMultiStyle = (preset: typeof stylePresets[0]) => {
+    const exists = selectedStyles.find(s => s.id === preset.id);
+    if (exists) {
+      // Remove style
+      const newStyles = selectedStyles.filter(s => s.id !== preset.id);
+      setSelectedStyles(newStyles);
+      
+      // Update reference image blend
+      if (newStyles.length > 0) {
+        const topStyle = stylePresets.find(p => p.id === newStyles[0].id);
+        if (topStyle) setReferenceImage(topStyle.imageUrl);
+      } else {
+        setReferenceImage(null);
+        setSelectedStylePreset(null);
+      }
+    } else {
+      // Add style with default weight
+      const totalWeight = selectedStyles.reduce((sum, s) => sum + s.weight, 0);
+      const newWeight = totalWeight > 0 ? Math.floor(100 / (selectedStyles.length + 1)) : 100;
+      
+      // Normalize existing weights
+      const normalized = selectedStyles.map(s => ({
+        ...s,
+        weight: Math.floor((s.weight / totalWeight) * (100 - newWeight))
+      }));
+      
+      setSelectedStyles([...normalized, { id: preset.id, name: preset.name, weight: newWeight }]);
+      toast.success(`Đã thêm ${preset.name}!`);
+    }
+  };
+
+  const handleUpdateStyleWeight = (styleId: string, newWeight: number) => {
+    setSelectedStyles(prev => 
+      prev.map(s => s.id === styleId ? { ...s, weight: newWeight } : s)
+    );
   };
 
   const handleEnhance = async () => {
@@ -322,7 +460,9 @@ export default function Editor() {
           imageUrl: baseImage,
           referenceImage: referenceImage,
           operation: 'mimic-style',
-          prompt: mimicPrompt
+          prompt: mimicPrompt,
+          intensity: styleIntensity,
+          blendStyles: selectedStyles.length > 1 ? selectedStyles : null
         },
         headers: {
           Authorization: `Bearer ${session.access_token}`
@@ -636,6 +776,75 @@ export default function Editor() {
 
             <TabsContent value="mimic">
               <div className="space-y-6">
+                {/* Favorites Gallery Toggle */}
+                <div className="flex justify-between items-center">
+                  <div>
+                    <h2 className="text-2xl font-bold">Bắt chước phong cách</h2>
+                    <p className="text-sm text-muted-foreground">Kết hợp và điều chỉnh phong cách nghệ thuật</p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    onClick={() => setShowFavorites(!showFavorites)}
+                  >
+                    <Heart className="w-4 h-4 mr-2" />
+                    Thư viện yêu thích ({favorites.length})
+                  </Button>
+                </div>
+
+                {/* Favorites Gallery */}
+                {showFavorites && (
+                  <Card className="p-6">
+                    <h3 className="font-semibold mb-4">Tổ hợp đã lưu</h3>
+                    {favorites.length === 0 ? (
+                      <p className="text-sm text-muted-foreground text-center py-8">
+                        Chưa có tổ hợp nào được lưu
+                      </p>
+                    ) : (
+                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                        {favorites.map((fav) => (
+                          <Card 
+                            key={fav.id}
+                            className="cursor-pointer hover:shadow-lg transition-all group relative"
+                            onClick={() => handleLoadFavorite(fav)}
+                          >
+                            <div className="aspect-square relative overflow-hidden rounded-t-lg">
+                              <img
+                                src={fav.result_image_url || fav.base_image_url}
+                                alt={fav.name}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                            <div className="p-3">
+                              <p className="font-medium text-sm truncate">{fav.name}</p>
+                              <div className="flex flex-wrap gap-1 mt-2">
+                                {fav.style_presets.map((style: any) => (
+                                  <Badge key={style.id} variant="secondary" className="text-xs">
+                                    {style.name} {style.weight}%
+                                  </Badge>
+                                ))}
+                              </div>
+                              <p className="text-xs text-muted-foreground mt-1">
+                                Intensity: {fav.intensity}%
+                              </p>
+                            </div>
+                            <Button
+                              variant="destructive"
+                              size="icon"
+                              className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteFavorite(fav.id);
+                              }}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </Card>
+                        ))}
+                      </div>
+                    )}
+                  </Card>
+                )}
+
                 {/* Style Presets Library */}
                 <Card className="p-6">
                   <h2 className="font-semibold mb-2">Thư viện phong cách</h2>
@@ -753,6 +962,25 @@ export default function Editor() {
                       </p>
                     </div>
 
+                    <div className="space-y-3 pt-3 border-t border-border">
+                      <div className="flex justify-between items-center">
+                        <Label>Cường độ phong cách</Label>
+                        <span className="text-sm font-bold text-primary">{styleIntensity}%</span>
+                      </div>
+                      <Slider
+                        value={[styleIntensity]}
+                        onValueChange={(values) => setStyleIntensity(values[0])}
+                        max={100}
+                        min={0}
+                        step={5}
+                        disabled={isProcessing}
+                        className="cursor-pointer"
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Điều chỉnh mức độ áp dụng phong cách (0% = giữ nguyên, 100% = áp dụng hoàn toàn)
+                      </p>
+                    </div>
+
                     <div className="space-y-2 pt-3 border-t border-border">
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -779,7 +1007,7 @@ export default function Editor() {
                       </Tooltip>
                     </div>
 
-                    <div className="pt-3 border-t border-border">
+                    <div className="pt-3 border-t border-border space-y-2">
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <div className="w-full">
@@ -796,6 +1024,27 @@ export default function Editor() {
                         {!mimicResult && (
                           <TooltipContent>
                             <p>Chưa có ảnh kết quả</p>
+                          </TooltipContent>
+                        )}
+                      </Tooltip>
+
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <div className="w-full">
+                            <Button 
+                              variant="outline"
+                              className="w-full" 
+                              onClick={handleSaveFavorite}
+                              disabled={!baseImage || selectedStyles.length === 0}
+                            >
+                              <Heart className="w-4 h-4 mr-2" />
+                              Lưu tổ hợp
+                            </Button>
+                          </div>
+                        </TooltipTrigger>
+                        {(!baseImage || selectedStyles.length === 0) && (
+                          <TooltipContent>
+                            <p>Vui lòng chọn ảnh và phong cách để lưu</p>
                           </TooltipContent>
                         )}
                       </Tooltip>

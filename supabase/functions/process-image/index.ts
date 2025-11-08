@@ -13,7 +13,7 @@ serve(async (req) => {
 
   try {
     const { imageUrl, operation, prompt, options, referenceImage } = await req.json();
-    console.log('Processing image:', { operation, hasPrompt: !!prompt, options, hasReference: !!referenceImage });
+    console.log('Processing image:', { operation, hasPrompt: !!prompt, options, hasReference: !!referenceImage, intensity: options?.intensity, blendStyles: options?.blendStyles });
 
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) {
@@ -147,6 +147,18 @@ serve(async (req) => {
       // Add custom prompt if provided
       if (prompt) {
         stylePrompt += ` Additional style instructions: ${prompt}.`;
+      }
+
+      // Add intensity control
+      const intensity = options?.intensity || 100;
+      if (intensity < 100) {
+        stylePrompt += ` Apply the style transformation at ${intensity}% intensity - blend ${intensity}% of the style with ${100 - intensity}% of the original image characteristics to create a balanced result.`;
+      }
+
+      // Handle blend multiple styles
+      if (options?.blendStyles && Array.isArray(options.blendStyles) && options.blendStyles.length > 1) {
+        const stylesDesc = options.blendStyles.map((s: any) => `${s.name} style at ${s.weight}%`).join(', ');
+        stylePrompt += ` IMPORTANT: Blend multiple artistic styles together: ${stylesDesc}. Harmoniously merge these different style characteristics according to their weight percentages to create a unique combined aesthetic.`;
       }
       
       stylePrompt += ` Ensure seamless style transfer with natural, professional results.`;
