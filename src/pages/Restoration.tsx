@@ -105,10 +105,11 @@ export default function Restoration() {
           {/* Upload Section */}
           <input
             ref={fileInputRef}
+            id="restoration-file-input"
             type="file"
             accept="image/*"
             onChange={handleImageUpload}
-            className="hidden"
+            className="sr-only"
           />
           {!originalImage ? (
             <Card className="p-12 text-center bg-gradient-card border-2 border-dashed border-primary/30 animate-slide-up">
@@ -118,10 +119,12 @@ export default function Restoration() {
                 Choose a photo that needs restoration. We'll automatically fix scratches, color fading, and other damage.
               </p>
               
-              <Button size="lg" className="bg-gradient-primary cursor-pointer" onClick={() => fileInputRef.current?.click()}>
-                <Upload className="w-5 h-5 mr-2" />
-                Select Photo
-              </Button>
+              <label htmlFor="restoration-file-input" className="inline-block">
+                <Button size="lg" className="bg-gradient-primary cursor-pointer">
+                  <Upload className="w-5 h-5 mr-2" />
+                  Select Photo
+                </Button>
+              </label>
             </Card>
           ) : (
             <div className="space-y-6 animate-fade-in">
@@ -176,10 +179,12 @@ export default function Restoration() {
 
               {/* Action Buttons */}
               <div className="flex items-center justify-center gap-4">
-                <Button variant="outline" className="cursor-pointer" onClick={() => fileInputRef.current?.click()}>
-                  <Upload className="w-4 h-4 mr-2" />
-                  Upload Different Photo
-                </Button>
+                <label htmlFor="restoration-file-input" className="cursor-pointer">
+                  <Button variant="outline" className="cursor-pointer">
+                    <Upload className="w-4 h-4 mr-2" />
+                    Upload Different Photo
+                  </Button>
+                </label>
 
                 <Button
                   size="lg"

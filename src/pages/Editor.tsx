@@ -115,15 +115,18 @@ export default function Editor() {
               
               <input
                 ref={fileInputRef}
+                id="editor-file-input"
                 type="file"
                 accept="image/*"
                 onChange={handleImageUpload}
-                className="hidden"
+                className="sr-only"
               />
-              <Button className="w-full" variant="outline" onClick={() => fileInputRef.current?.click()}>
-                <Upload className="w-4 h-4 mr-2" />
-                Upload Image
-              </Button>
+              <label htmlFor="editor-file-input" className="w-full">
+                <Button className="w-full" variant="outline">
+                  <Upload className="w-4 h-4 mr-2" />
+                  Upload Image
+                </Button>
+              </label>
 
               <div className="space-y-2">
                 <Button 

@@ -222,15 +222,18 @@ export default function Trends() {
             </p>
             <input
               ref={fileInputRef}
+              id="trends-file-input"
               type="file"
               accept="image/*"
               onChange={handleImageUpload}
-              className="hidden"
+              className="sr-only"
             />
-            <Button size="lg" className="bg-cta hover:bg-cta/90 cursor-pointer" onClick={() => fileInputRef.current?.click()}>
-              <Upload className="w-5 h-5 mr-2" />
-              {uploadedImage ? 'Change Photo' : 'Upload Photo'}
-            </Button>
+            <label htmlFor="trends-file-input">
+              <Button size="lg" className="bg-cta hover:bg-cta/90 cursor-pointer">
+                <Upload className="w-5 h-5 mr-2" />
+                {uploadedImage ? 'Change Photo' : 'Upload Photo'}
+              </Button>
+            </label>
           </Card>
         </div>
       </main>
