@@ -3,6 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Sparkles, TrendingUp, Upload } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
@@ -74,10 +75,24 @@ export default function Trends() {
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      // Validate file type
+      const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
+      if (!validTypes.includes(file.type)) {
+        toast.error("Định dạng không hỗ trợ! Vui lòng chọn file JPG, PNG, WEBP hoặc GIF.");
+        return;
+      }
+
+      // Validate file size (10MB max)
+      const maxSize = 10 * 1024 * 1024; // 10MB in bytes
+      if (file.size > maxSize) {
+        toast.error("Kích thước file quá lớn! Vui lòng chọn ảnh nhỏ hơn 10MB.");
+        return;
+      }
+
       const reader = new FileReader();
       reader.onload = (event) => {
         setUploadedImage(event.target?.result as string);
-        toast.success("Image uploaded! Now select a style to apply.");
+        toast.success("Ảnh đã được tải lên thành công! Chọn phong cách để áp dụng.");
       };
       reader.readAsDataURL(file);
     }
@@ -139,23 +154,24 @@ export default function Trends() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <AdBanner />
-      
-      <main className="pt-24 pb-12 px-4">
-        <div className="container mx-auto max-w-7xl">
-          {/* Page Header */}
-          <div className="mb-12 text-center animate-slide-up">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent/10 border border-accent/20 mb-4">
-              <TrendingUp className="w-4 h-4 text-accent" />
-              <span className="text-sm font-medium">What's Hot</span>
+    <TooltipProvider>
+      <div className="min-h-screen bg-background">
+        <Header />
+        <AdBanner />
+        
+        <main className="pt-24 pb-12 px-4">
+          <div className="container mx-auto max-w-7xl">
+            {/* Page Header */}
+            <div className="mb-12 text-center animate-slide-up">
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent/10 border border-accent/20 mb-4">
+                <TrendingUp className="w-4 h-4 text-accent" />
+                <span className="text-sm font-medium">What's Hot</span>
+              </div>
+              <h1 className="text-4xl font-bold mb-3">Trend Library</h1>
+              <p className="text-muted-foreground text-lg">
+                Khám phá và áp dụng các hiệu ứng ảnh AI mới nhất (Tối đa 10MB)
+              </p>
             </div>
-            <h1 className="text-4xl font-bold mb-3">Trend Library</h1>
-            <p className="text-muted-foreground text-lg">
-              Explore and apply the latest AI photo effects and styles
-            </p>
-          </div>
 
           {/* Trends Grid */}
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -197,15 +213,24 @@ export default function Trends() {
                         <h3 className="font-bold text-xl mb-2 text-foreground">{trend.title}</h3>
                         <p className="text-sm text-muted-foreground mb-4">{trend.description}</p>
                         
-                        <Button 
-                          size="sm" 
-                          className="bg-gradient-primary hover:opacity-90"
-                          onClick={() => handleApplyStyle(trend.title)}
-                          disabled={isProcessing || !uploadedImage}
-                        >
-                          <Sparkles className="w-4 h-4 mr-2" />
-                          Apply Style
-                        </Button>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button 
+                              size="sm" 
+                              className="bg-gradient-primary hover:opacity-90"
+                              onClick={() => handleApplyStyle(trend.title)}
+                              disabled={isProcessing || !uploadedImage}
+                            >
+                              <Sparkles className="w-4 h-4 mr-2" />
+                              Apply Style
+                            </Button>
+                          </TooltipTrigger>
+                          {(!uploadedImage || isProcessing) && (
+                            <TooltipContent>
+                              <p>{!uploadedImage ? "Vui lòng tải ảnh lên trước" : "Đang xử lý..."}</p>
+                            </TooltipContent>
+                          )}
+                        </Tooltip>
                       </div>
                     </>
                   )}
@@ -229,14 +254,17 @@ export default function Trends() {
               className="sr-only"
             />
             <label htmlFor="trends-file-input">
-              <Button size="lg" className="bg-cta hover:bg-cta/90 cursor-pointer">
-                <Upload className="w-5 h-5 mr-2" />
-                {uploadedImage ? 'Change Photo' : 'Upload Photo'}
+              <Button size="lg" className="bg-cta hover:bg-cta/90 pointer-events-none" asChild>
+                <span className="cursor-pointer pointer-events-auto">
+                  <Upload className="w-5 h-5 mr-2" />
+                  {uploadedImage ? 'Change Photo' : 'Upload Photo'}
+                </span>
               </Button>
             </label>
           </Card>
         </div>
       </main>
     </div>
+    </TooltipProvider>
   );
 }

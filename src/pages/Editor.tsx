@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Upload, Download, Wand2, Sparkles } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -27,11 +28,25 @@ export default function Editor() {
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      // Validate file type
+      const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
+      if (!validTypes.includes(file.type)) {
+        toast.error("Định dạng không hỗ trợ! Vui lòng chọn file JPG, PNG, WEBP hoặc GIF.");
+        return;
+      }
+
+      // Validate file size (10MB max)
+      const maxSize = 10 * 1024 * 1024; // 10MB in bytes
+      if (file.size > maxSize) {
+        toast.error("Kích thước file quá lớn! Vui lòng chọn ảnh nhỏ hơn 10MB.");
+        return;
+      }
+
       const reader = new FileReader();
       reader.onload = (event) => {
         setSelectedImage(event.target?.result as string);
         setProcessedImage(null);
-        toast.success("Image uploaded successfully!");
+        toast.success("Ảnh đã được tải lên thành công!");
       };
       reader.readAsDataURL(file);
     }
@@ -98,20 +113,21 @@ export default function Editor() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <AdBanner />
-      
-      <main className="pt-24 pb-12 px-4">
-        <div className="container mx-auto max-w-7xl">
-          <div className="mb-8 animate-slide-up">
-            <h1 className="text-4xl font-bold mb-2">AI Photo Editor</h1>
-            <p className="text-muted-foreground">Enhance your images with powerful AI tools</p>
-          </div>
+    <TooltipProvider>
+      <div className="min-h-screen bg-background">
+        <Header />
+        <AdBanner />
+        
+        <main className="pt-24 pb-12 px-4">
+          <div className="container mx-auto max-w-7xl">
+            <div className="mb-8 animate-slide-up">
+              <h1 className="text-4xl font-bold mb-2">AI Photo Editor</h1>
+              <p className="text-muted-foreground">Enhance your images with powerful AI tools (Max 10MB)</p>
+            </div>
 
-          <div className="grid lg:grid-cols-[300px_1fr] gap-6">
-            <Card className="p-6 h-fit">
-              <h2 className="font-semibold mb-4">AI Tools</h2>
+            <div className="grid lg:grid-cols-[300px_1fr] gap-6">
+              <Card className="p-6 h-fit">
+                <h2 className="font-semibold mb-4">AI Tools</h2>
               
               <input
                 ref={fileInputRef}
@@ -121,33 +137,57 @@ export default function Editor() {
                 onChange={handleImageUpload}
                 className="sr-only"
               />
-              <label htmlFor="editor-file-input" className="w-full">
-                <Button className="w-full" variant="outline">
-                  <Upload className="w-4 h-4 mr-2" />
-                  Upload Image
+              <label htmlFor="editor-file-input" className="w-full block">
+                <Button className="w-full pointer-events-none" variant="outline" asChild>
+                  <span className="cursor-pointer pointer-events-auto">
+                    <Upload className="w-4 h-4 mr-2" />
+                    Upload Image
+                  </span>
                 </Button>
               </label>
 
               <div className="space-y-2">
-                <Button 
-                  className="w-full justify-start bg-gradient-primary" 
-                  onClick={handleEnhance}
-                  disabled={!selectedImage || isProcessing}
-                >
-                  <Sparkles className="w-4 h-4 mr-2" />
-                  {isProcessing ? 'Processing...' : 'AI Enhance'}
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="w-full">
+                      <Button 
+                        className="w-full justify-start bg-gradient-primary" 
+                        onClick={handleEnhance}
+                        disabled={!selectedImage || isProcessing}
+                      >
+                        <Sparkles className="w-4 h-4 mr-2" />
+                        {isProcessing ? 'Processing...' : 'AI Enhance'}
+                      </Button>
+                    </div>
+                  </TooltipTrigger>
+                  {(!selectedImage || isProcessing) && (
+                    <TooltipContent>
+                      <p>{!selectedImage ? "Vui lòng tải ảnh lên trước" : "Đang xử lý..."}</p>
+                    </TooltipContent>
+                  )}
+                </Tooltip>
               </div>
 
               <div className="mt-6 pt-6 border-t border-border">
-                <Button 
-                  className="w-full" 
-                  onClick={handleDownload}
-                  disabled={!selectedImage}
-                >
-                  <Download className="w-4 h-4 mr-2" />
-                  Download
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="w-full">
+                      <Button 
+                        className="w-full" 
+                        onClick={handleDownload}
+                        disabled={!selectedImage}
+                      >
+                        <Download className="w-4 h-4 mr-2" />
+                        Download
+                      </Button>
+                    </div>
+                  </TooltipTrigger>
+                  {!selectedImage && (
+                    <TooltipContent>
+                      <p>Vui lòng tải ảnh lên trước</p>
+                    </TooltipContent>
+                  )}
+                </Tooltip>
               </div>
             </Card>
 
@@ -209,8 +249,9 @@ export default function Editor() {
               )}
             </div>
           </div>
-        </div>
-      </main>
-    </div>
+          </div>
+        </main>
+      </div>
+    </TooltipProvider>
   );
 }

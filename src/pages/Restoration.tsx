@@ -3,6 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Upload, Wand2, Download, ImageIcon, Sparkles } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -28,11 +29,25 @@ export default function Restoration() {
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      // Validate file type
+      const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
+      if (!validTypes.includes(file.type)) {
+        toast.error("Định dạng không hỗ trợ! Vui lòng chọn file JPG, PNG, WEBP hoặc GIF.");
+        return;
+      }
+
+      // Validate file size (10MB max)
+      const maxSize = 10 * 1024 * 1024; // 10MB in bytes
+      if (file.size > maxSize) {
+        toast.error("Kích thước file quá lớn! Vui lòng chọn ảnh nhỏ hơn 10MB.");
+        return;
+      }
+
       const reader = new FileReader();
       reader.onload = (event) => {
         setOriginalImage(event.target?.result as string);
         setRestoredImage(null);
-        toast.success("Image uploaded successfully!");
+        toast.success("Ảnh đã được tải lên thành công!");
       };
       reader.readAsDataURL(file);
     }
@@ -88,19 +103,20 @@ export default function Restoration() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <AdBanner />
-      
-      <main className="pt-24 pb-12 px-4">
-        <div className="container mx-auto max-w-7xl">
-          {/* Page Header */}
-          <div className="mb-8 text-center animate-slide-up">
-            <h1 className="text-4xl font-bold mb-2">Photo Restoration</h1>
-            <p className="text-muted-foreground text-lg">
-              Restore and enhance old or damaged photos using advanced AI
-            </p>
-          </div>
+    <TooltipProvider>
+      <div className="min-h-screen bg-background">
+        <Header />
+        <AdBanner />
+        
+        <main className="pt-24 pb-12 px-4">
+          <div className="container mx-auto max-w-7xl">
+            {/* Page Header */}
+            <div className="mb-8 text-center animate-slide-up">
+              <h1 className="text-4xl font-bold mb-2">Photo Restoration</h1>
+              <p className="text-muted-foreground text-lg">
+                Restore and enhance old or damaged photos using advanced AI (Max 10MB)
+              </p>
+            </div>
 
           {/* Upload Section */}
           <input
@@ -120,9 +136,11 @@ export default function Restoration() {
               </p>
               
               <label htmlFor="restoration-file-input" className="inline-block">
-                <Button size="lg" className="bg-gradient-primary cursor-pointer">
-                  <Upload className="w-5 h-5 mr-2" />
-                  Select Photo
+                <Button size="lg" className="bg-gradient-primary pointer-events-none" asChild>
+                  <span className="cursor-pointer pointer-events-auto">
+                    <Upload className="w-5 h-5 mr-2" />
+                    Select Photo
+                  </span>
                 </Button>
               </label>
             </Card>
@@ -180,38 +198,58 @@ export default function Restoration() {
               {/* Action Buttons */}
               <div className="flex items-center justify-center gap-4">
                 <label htmlFor="restoration-file-input" className="cursor-pointer">
-                  <Button variant="outline" className="cursor-pointer">
-                    <Upload className="w-4 h-4 mr-2" />
-                    Upload Different Photo
+                  <Button variant="outline" className="pointer-events-none" asChild>
+                    <span className="cursor-pointer pointer-events-auto">
+                      <Upload className="w-4 h-4 mr-2" />
+                      Upload Different Photo
+                    </span>
                   </Button>
                 </label>
 
-                <Button
-                  size="lg"
-                  className="bg-cta hover:bg-cta/90"
-                  onClick={handleRestore}
-                  disabled={isProcessing}
-                >
-                  <Wand2 className="w-4 h-4 mr-2" />
-                  {isProcessing ? "Restoring..." : "Restore Photo"}
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      size="lg"
+                      className="bg-cta hover:bg-cta/90"
+                      onClick={handleRestore}
+                      disabled={isProcessing}
+                    >
+                      <Wand2 className="w-4 h-4 mr-2" />
+                      {isProcessing ? "Restoring..." : "Restore Photo"}
+                    </Button>
+                  </TooltipTrigger>
+                  {isProcessing && (
+                    <TooltipContent>
+                      <p>Đang xử lý ảnh...</p>
+                    </TooltipContent>
+                  )}
+                </Tooltip>
 
-                <Button 
-                  variant="outline"
-                  disabled={!restoredImage}
-                  onClick={() => {
-                    if (restoredImage) {
-                      const link = document.createElement('a');
-                      link.href = restoredImage;
-                      link.download = `restored-${Date.now()}.png`;
-                      link.click();
-                      toast.success("Image downloaded!");
-                    }
-                  }}
-                >
-                  <Download className="w-4 h-4 mr-2" />
-                  Download
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button 
+                      variant="outline"
+                      disabled={!restoredImage}
+                      onClick={() => {
+                        if (restoredImage) {
+                          const link = document.createElement('a');
+                          link.href = restoredImage;
+                          link.download = `restored-${Date.now()}.png`;
+                          link.click();
+                          toast.success("Image downloaded!");
+                        }
+                      }}
+                    >
+                      <Download className="w-4 h-4 mr-2" />
+                      Download
+                    </Button>
+                  </TooltipTrigger>
+                  {!restoredImage && (
+                    <TooltipContent>
+                      <p>Vui lòng khôi phục ảnh trước</p>
+                    </TooltipContent>
+                  )}
+                </Tooltip>
               </div>
             </div>
           )}
@@ -248,8 +286,9 @@ export default function Restoration() {
               </p>
             </Card>
           </div>
-        </div>
-      </main>
-    </div>
+          </div>
+        </main>
+      </div>
+    </TooltipProvider>
   );
 }
