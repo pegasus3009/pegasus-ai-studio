@@ -8,6 +8,7 @@ import Index from "./pages/Index";
 import Editor from "./pages/Editor";
 import Trends from "./pages/Trends";
 import Restoration from "./pages/Restoration";
+import History from "./pages/History";
 import Admin from "./pages/Admin";
 import AdminDashboard from "./pages/AdminDashboard";
 import Auth from "./pages/Auth";
@@ -30,6 +31,7 @@ const App = () => (
             <Route path="/editor" element={<Editor />} />
             <Route path="/trends" element={<Trends />} />
             <Route path="/restoration" element={<Restoration />} />
+            <Route path="/history" element={<History />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/admin/dashboard" element={<AdminDashboard />} />
             <Route path="/admin/payments" element={<AdminPayments />} />

@@ -41,6 +41,9 @@ export const Header = () => {
             <Link to="/trends" className="text-sm font-medium text-foreground hover:text-primary transition-colors">
               Trends
             </Link>
+            <Link to="/history" className="text-sm font-medium text-foreground hover:text-primary transition-colors">
+              History
+            </Link>
           </nav>
 
           {/* Desktop Actions */}
@@ -114,6 +117,9 @@ export const Header = () => {
               </Link>
               <Link to="/trends" className="text-sm font-medium text-foreground hover:text-primary transition-colors">
                 Trends
+              </Link>
+              <Link to="/history" className="text-sm font-medium text-foreground hover:text-primary transition-colors">
+                History
               </Link>
               <div className="flex flex-col gap-2 pt-2 border-t border-border">
                 {user ? (
