@@ -90,11 +90,56 @@ serve(async (req) => {
         { type: 'image_url', image_url: { url: imageUrl } }
       ];
     } else if (operation === 'enhance') {
-      aiPrompt = 'Professional photo enhancement: Analyze and enhance this image. Improve lighting balance and exposure. Increase sharpness and clarity. Enhance color vibrancy and saturation. Optimize contrast and dynamic range. Reduce noise while preserving details. Make it look professionally edited with natural results.';
-      content = [
-        { type: 'text', text: aiPrompt },
-        { type: 'image_url', image_url: { url: imageUrl } }
-      ];
+      // Build enhance prompt based on custom prompt and options
+      let enhancePrompt = '';
+      
+      if (prompt) {
+        // User provided custom instructions
+        enhancePrompt = `Professional photo enhancement with custom instructions: ${prompt}. `;
+      } else {
+        // Default enhancement
+        enhancePrompt = 'Professional photo enhancement: Analyze and enhance this image. Improve lighting balance and exposure. Increase sharpness and clarity. Enhance color vibrancy and saturation. Optimize contrast and dynamic range. Reduce noise while preserving details. ';
+      }
+
+      // Add advanced options
+      if (options?.preserveFace) {
+        enhancePrompt += 'CRITICAL: Preserve all original facial features exactly as they are - skin tone, facial structure, eyes, nose, mouth, and overall appearance must remain completely unchanged. Only enhance lighting and quality around the face without altering any facial characteristics. ';
+      }
+
+      if (options?.replaceFace && options?.faceImage) {
+        enhancePrompt += 'Replace the main subject\'s face with the face from the reference image provided. Match skin tone, lighting, and blend seamlessly while maintaining natural proportions and the original photo\'s style. ';
+        content = [
+          { type: 'text', text: enhancePrompt },
+          { type: 'image_url', image_url: { url: imageUrl } },
+          { type: 'image_url', image_url: { url: options.faceImage } }
+        ];
+      } else if (options?.addPerson) {
+        if (options?.personImage) {
+          enhancePrompt += 'Add the person from the reference image into this scene. Place them naturally in the composition with proper lighting, shadows, perspective, and depth to make them look like they were originally part of the photo. ';
+          content = [
+            { type: 'text', text: enhancePrompt },
+            { type: 'image_url', image_url: { url: imageUrl } },
+            { type: 'image_url', image_url: { url: options.personImage } }
+          ];
+        } else if (options?.personPrompt) {
+          enhancePrompt += `Add a person to this scene based on the following description: ${options.personPrompt}. Integrate them naturally with proper lighting, shadows, perspective, and make them look like they belong in the original photo. `;
+          content = [
+            { type: 'text', text: enhancePrompt },
+            { type: 'image_url', image_url: { url: imageUrl } }
+          ];
+        }
+      }
+
+      // Default content if no special options
+      if (!content.length) {
+        enhancePrompt += 'Make it look professionally edited with natural, authentic results.';
+        content = [
+          { type: 'text', text: enhancePrompt },
+          { type: 'image_url', image_url: { url: imageUrl } }
+        ];
+      }
+      
+      aiPrompt = enhancePrompt;
     }
 
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
