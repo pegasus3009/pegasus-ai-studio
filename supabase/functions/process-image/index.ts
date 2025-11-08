@@ -51,26 +51,32 @@ serve(async (req) => {
       const tasks: string[] = [];
       
       if (options?.colorize) {
-        tasks.push('Add realistic natural colors to black and white photos using AI colorization');
+        tasks.push('Intelligently colorize black and white photos with historically accurate and natural colors. Analyze the era, clothing, and context to choose realistic skin tones, fabric colors, and environmental hues. Make colors look authentic, not oversaturated or artificial');
       }
       if (options?.smooth) {
-        tasks.push('Smooth skin tones and reduce noise while preserving important details');
+        tasks.push('Smooth skin tones and reduce noise while preserving important facial features, textures, and details. Use advanced denoising that maintains sharpness');
       }
       if (options?.contrast) {
-        tasks.push('Enhance contrast and dynamic range to make the image more vibrant');
+        tasks.push('Enhance contrast and dynamic range intelligently. Balance highlights and shadows to reveal hidden details while avoiding blown-out areas');
       }
       if (options?.sharpen) {
-        tasks.push('Increase sharpness and clarity, especially on faces and important subjects');
+        tasks.push('Increase sharpness and clarity using smart sharpening. Focus especially on faces, eyes, and important subjects while avoiding over-sharpening artifacts');
       }
       if (options?.fixDefects) {
-        tasks.push('Automatically detect and repair scratches, tears, stains, fading, and other damage');
+        tasks.push('Use AI inpainting to automatically detect and seamlessly repair scratches, tears, stains, fading, creases, spots, and other physical damage. Fill missing areas naturally');
+      }
+      if (options?.fixBackground) {
+        tasks.push('Restore and enhance the background. Remove distracting elements, fix damaged background areas, clean up noise and artifacts, and make the background complement the main subject naturally');
+      }
+      if (options?.enhanceContext) {
+        tasks.push('Enhance the environmental context and atmosphere. Improve lighting consistency, adjust depth of field naturally, enhance spatial relationships, and make the overall scene more cohesive and professional');
       }
       
       // Default comprehensive restoration if no options specified
       if (tasks.length === 0) {
-        aiPrompt = `Professional photo restoration: Analyze this old or damaged photo and comprehensively restore it. Remove scratches, tears, dust, stains. Fix fading and color degradation. If black and white, add realistic natural colors. Enhance contrast, sharpness and clarity. Smooth noise while preserving texture. Make faces clear and vibrant. Keep original composition but transform quality to professional modern standard.`;
+        aiPrompt = `Professional photo restoration: Analyze this old or damaged photo and comprehensively restore it. Remove scratches, tears, dust, stains. Fix fading and color degradation. If black and white, add realistic natural colors using historical context. Enhance contrast, sharpness and clarity. Smooth noise while preserving texture. Make faces clear and vibrant. Restore background naturally. Keep original composition but transform quality to professional modern standard.`;
       } else {
-        aiPrompt = `Professional photo restoration with specific tasks: ${tasks.join('. ')}. Keep the original composition and subjects, but apply these enhancements to achieve professional quality.`;
+        aiPrompt = `Professional photo restoration with specific enhancements: ${tasks.join('. ')}. Maintain the original composition, subjects, and historical accuracy. Apply these improvements to achieve professional quality with natural, authentic results.`;
       }
       
       content = [

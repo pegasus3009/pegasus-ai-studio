@@ -26,7 +26,9 @@ export default function Restoration() {
     smooth: true,
     contrast: true,
     sharpen: true,
-    fixDefects: true
+    fixDefects: true,
+    fixBackground: true,
+    enhanceContext: true
   });
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -190,7 +192,7 @@ export default function Restoration() {
                       }
                     />
                     <Label htmlFor="colorize" className="cursor-pointer">
-                      Tô màu ảnh trắng đen
+                      Tô màu ảnh trắng đen (tự nhiên)
                     </Label>
                   </div>
                   <div className="flex items-center space-x-2">
@@ -239,6 +241,30 @@ export default function Restoration() {
                     />
                     <Label htmlFor="fixDefects" className="cursor-pointer">
                       Tự động sửa vết xước, rách, phai màu
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox 
+                      id="fixBackground" 
+                      checked={restoreOptions.fixBackground}
+                      onCheckedChange={(checked) => 
+                        setRestoreOptions(prev => ({ ...prev, fixBackground: checked as boolean }))
+                      }
+                    />
+                    <Label htmlFor="fixBackground" className="cursor-pointer">
+                      Khôi phục & làm sạch nền
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox 
+                      id="enhanceContext" 
+                      checked={restoreOptions.enhanceContext}
+                      onCheckedChange={(checked) => 
+                        setRestoreOptions(prev => ({ ...prev, enhanceContext: checked as boolean }))
+                      }
+                    />
+                    <Label htmlFor="enhanceContext" className="cursor-pointer">
+                      Cải thiện bối cảnh & ánh sáng
                     </Label>
                   </div>
                 </div>
