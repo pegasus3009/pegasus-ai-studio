@@ -17,6 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { AdBanner } from "@/components/AdBanner";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { cropAndResizeImage } from "@/lib/imageUtils";
 
 export default function Editor() {
   const { user } = useAuth();
@@ -52,6 +53,10 @@ export default function Editor() {
   const [idPhotoGender, setIdPhotoGender] = useState<'male' | 'female'>('male');
   const [idPhotoAttire, setIdPhotoAttire] = useState<string>('vest-white-shirt');
   const [idPhotoBackground, setIdPhotoBackground] = useState<'blue' | 'white'>('blue');
+  const [idPhotoBrightness, setIdPhotoBrightness] = useState<number>(0);
+  const [idPhotoContrast, setIdPhotoContrast] = useState<number>(0);
+  const [idPhotoSkinTone, setIdPhotoSkinTone] = useState<number>(0);
+  const [idPhotoSize, setIdPhotoSize] = useState<'3x4' | '4x6'>('3x4');
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const faceInputRef = useRef<HTMLInputElement>(null);
@@ -631,13 +636,28 @@ export default function Editor() {
     }
   };
 
-  const handleDownloadIdPhoto = () => {
+  const handleDownloadIdPhoto = async () => {
     if (!idPhotoResult) return;
-    const link = document.createElement('a');
-    link.href = idPhotoResult;
-    link.download = `id-photo-${Date.now()}.png`;
-    link.click();
-    toast.success("Ảnh thẻ đã được tải xuống!");
+    
+    try {
+      toast.info("Đang xử lý ảnh...");
+      const processedImage = await cropAndResizeImage(
+        idPhotoResult,
+        idPhotoSize,
+        idPhotoBrightness,
+        idPhotoContrast,
+        idPhotoSkinTone
+      );
+      
+      const link = document.createElement('a');
+      link.href = processedImage;
+      link.download = `id-photo-${idPhotoSize}-${Date.now()}.jpg`;
+      link.click();
+      toast.success("Ảnh thẻ đã được tải xuống!");
+    } catch (error) {
+      console.error('Error processing download:', error);
+      toast.error("Không thể xử lý ảnh. Vui lòng thử lại.");
+    }
   };
 
   return (
@@ -1242,6 +1262,28 @@ export default function Editor() {
                   Tải ảnh chân dung và chọn phong cách trang phục để tạo ảnh thẻ chuẩn
                 </p>
 
+                {/* Template Preview Section */}
+                <div className="bg-muted/30 p-4 rounded-lg space-y-2">
+                  <Label className="text-xs font-semibold">Kết quả mong đợi:</Label>
+                  <div className="text-xs text-muted-foreground space-y-1">
+                    {idPhotoAttire === 'vest-white-shirt' && (
+                      <p>• Áo vest đen + sơ mi trắng + cà vạt</p>
+                    )}
+                    {idPhotoAttire === 'ao-dai' && (
+                      <p>• Áo dài truyền thống Việt Nam</p>
+                    )}
+                    {idPhotoAttire === 'female-vest' && (
+                      <p>• Áo vest nữ công sở + áo sơ mi</p>
+                    )}
+                    {idPhotoAttire === 'shirt' && (
+                      <p>• Áo sơ mi trắng chuyên nghiệp</p>
+                    )}
+                    <p>• Nền {idPhotoBackground === 'blue' ? 'xanh dương' : 'trắng'}</p>
+                    <p>• Ánh sáng studio chuẩn</p>
+                    <p>• Chân dung chính diện</p>
+                  </div>
+                </div>
+
                 <input
                   ref={idPhotoInputRef}
                   id="id-photo-input"
@@ -1355,6 +1397,96 @@ export default function Editor() {
                     </Button>
                   </div>
                 </div>
+
+                {/* Photo Size Selection */}
+                <div className="space-y-3 pt-3 border-t border-border">
+                  <Label>Kích thước ảnh thẻ</Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      variant={idPhotoSize === '3x4' ? 'default' : 'outline'}
+                      onClick={() => setIdPhotoSize('3x4')}
+                      disabled={isProcessing}
+                    >
+                      3x4
+                    </Button>
+                    <Button
+                      variant={idPhotoSize === '4x6' ? 'default' : 'outline'}
+                      onClick={() => setIdPhotoSize('4x6')}
+                      disabled={isProcessing}
+                    >
+                      4x6
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Image Adjustments */}
+                {idPhotoResult && (
+                  <div className="space-y-4 pt-3 border-t border-border">
+                    <Label>Điều chỉnh ảnh</Label>
+                    
+                    <div className="space-y-3">
+                      <div className="space-y-2">
+                        <div className="flex justify-between">
+                          <Label htmlFor="brightness" className="text-xs">Độ sáng</Label>
+                          <span className="text-xs text-muted-foreground">{idPhotoBrightness}</span>
+                        </div>
+                        <Slider
+                          id="brightness"
+                          min={-50}
+                          max={50}
+                          step={1}
+                          value={[idPhotoBrightness]}
+                          onValueChange={(value) => setIdPhotoBrightness(value[0])}
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <div className="flex justify-between">
+                          <Label htmlFor="contrast" className="text-xs">Độ tương phản</Label>
+                          <span className="text-xs text-muted-foreground">{idPhotoContrast}</span>
+                        </div>
+                        <Slider
+                          id="contrast"
+                          min={-50}
+                          max={50}
+                          step={1}
+                          value={[idPhotoContrast]}
+                          onValueChange={(value) => setIdPhotoContrast(value[0])}
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <div className="flex justify-between">
+                          <Label htmlFor="skin-tone" className="text-xs">Màu da</Label>
+                          <span className="text-xs text-muted-foreground">
+                            {idPhotoSkinTone > 0 ? '+' : ''}{idPhotoSkinTone}
+                          </span>
+                        </div>
+                        <Slider
+                          id="skin-tone"
+                          min={-30}
+                          max={30}
+                          step={1}
+                          value={[idPhotoSkinTone]}
+                          onValueChange={(value) => setIdPhotoSkinTone(value[0])}
+                        />
+                      </div>
+
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full"
+                        onClick={() => {
+                          setIdPhotoBrightness(0);
+                          setIdPhotoContrast(0);
+                          setIdPhotoSkinTone(0);
+                        }}
+                      >
+                        Đặt lại
+                      </Button>
+                    </div>
+                  </div>
+                )}
 
                 <div className="space-y-2 pt-3 border-t border-border">
                   <Tooltip>
