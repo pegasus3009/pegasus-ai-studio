@@ -46,11 +46,19 @@ export default function Editor() {
   const [favorites, setFavorites] = useState<any[]>([]);
   const [showFavorites, setShowFavorites] = useState(false);
   
+  // ID Photo states
+  const [idPhotoImage, setIdPhotoImage] = useState<string | null>(null);
+  const [idPhotoResult, setIdPhotoResult] = useState<string | null>(null);
+  const [idPhotoGender, setIdPhotoGender] = useState<'male' | 'female'>('male');
+  const [idPhotoAttire, setIdPhotoAttire] = useState<string>('vest-white-shirt');
+  const [idPhotoBackground, setIdPhotoBackground] = useState<'blue' | 'white'>('blue');
+  
   const fileInputRef = useRef<HTMLInputElement>(null);
   const faceInputRef = useRef<HTMLInputElement>(null);
   const personInputRef = useRef<HTMLInputElement>(null);
   const baseImageRef = useRef<HTMLInputElement>(null);
   const referenceImageRef = useRef<HTMLInputElement>(null);
+  const idPhotoInputRef = useRef<HTMLInputElement>(null);
 
   // Style presets library
   const stylePresets = [
@@ -299,6 +307,29 @@ export default function Editor() {
     }
   };
 
+  const handleIdPhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+      if (!validTypes.includes(file.type)) {
+        toast.error("Định dạng không hỗ trợ! Vui lòng chọn file JPG, PNG hoặc WEBP.");
+        return;
+      }
+      const maxSize = 10 * 1024 * 1024;
+      if (file.size > maxSize) {
+        toast.error("Kích thước file quá lớn! Vui lòng chọn ảnh nhỏ hơn 10MB.");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        setIdPhotoImage(event.target?.result as string);
+        setIdPhotoResult(null);
+        toast.success("Ảnh đã được tải lên!");
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const handleSelectStylePreset = (preset: typeof stylePresets[0]) => {
     setReferenceImage(preset.imageUrl);
     setSelectedStylePreset(preset.id);
@@ -518,6 +549,97 @@ export default function Editor() {
     toast.success("Ảnh đã được tải xuống!");
   };
 
+  const handleCreateIdPhoto = async () => {
+    if (!idPhotoImage) {
+      toast.error("Vui lòng tải lên ảnh chân dung!");
+      return;
+    }
+
+    setIsProcessing(true);
+    setProgress(0);
+    toast.info("Đang tạo ảnh thẻ chuyên nghiệp...");
+
+    const progressInterval = setInterval(() => {
+      setProgress(prev => {
+        if (prev >= 90) {
+          clearInterval(progressInterval);
+          return 90;
+        }
+        return prev + Math.random() * 15;
+      });
+    }, 500);
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.error("Vui lòng đăng nhập để sử dụng AI");
+        navigate("/auth");
+        return;
+      }
+
+      const attireDescriptions = {
+        'vest-white-shirt': 'formal black vest suit jacket with white dress shirt and tie',
+        'ao-dai': 'traditional Vietnamese áo dài (long dress with pants)',
+        'female-vest': 'formal female vest suit with white blouse',
+        'shirt': 'professional white dress shirt'
+      };
+
+      const prompt = `Create a professional ID photo with: ${attireDescriptions[idPhotoAttire as keyof typeof attireDescriptions]}, ${idPhotoBackground} background, formal studio lighting, centered portrait, professional headshot style`;
+
+      const { data, error } = await supabase.functions.invoke('process-image', {
+        body: { 
+          imageUrl: idPhotoImage,
+          operation: 'enhance',
+          prompt: prompt,
+          options: {
+            preserveFace: true,
+            idPhoto: true,
+            backgroundColor: idPhotoBackground
+          }
+        },
+        headers: {
+          Authorization: `Bearer ${session.access_token}`
+        }
+      });
+
+      if (error) {
+        console.error('ID photo creation error:', error);
+        throw error;
+      }
+
+      if (data?.processedImageUrl) {
+        setProgress(100);
+        setIdPhotoResult(data.processedImageUrl);
+        toast.success("Ảnh thẻ đã được tạo thành công!");
+      } else {
+        throw new Error("No processed image returned");
+      }
+    } catch (error: any) {
+      clearInterval(progressInterval);
+      console.error('ID photo creation error:', error);
+      if (error.message?.includes('Rate limit')) {
+        toast.error("Đã vượt quá giới hạn AI. Vui lòng thử lại sau.");
+      } else if (error.message?.includes('credits')) {
+        toast.error("Hết credit AI. Vui lòng nâng cấp gói Premium.");
+      } else {
+        toast.error(error.message || "Không thể tạo ảnh thẻ. Vui lòng thử lại.");
+      }
+    } finally {
+      clearInterval(progressInterval);
+      setIsProcessing(false);
+      setTimeout(() => setProgress(0), 1000);
+    }
+  };
+
+  const handleDownloadIdPhoto = () => {
+    if (!idPhotoResult) return;
+    const link = document.createElement('a');
+    link.href = idPhotoResult;
+    link.download = `id-photo-${Date.now()}.png`;
+    link.click();
+    toast.success("Ảnh thẻ đã được tải xuống!");
+  };
+
   return (
     <TooltipProvider>
       <div className="min-h-screen bg-background">
@@ -532,9 +654,10 @@ export default function Editor() {
             </div>
 
             <Tabs defaultValue="enhance" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 mb-6">
+              <TabsList className="grid w-full grid-cols-3 mb-6">
                 <TabsTrigger value="enhance">AI Enhance</TabsTrigger>
                 <TabsTrigger value="mimic">Bắt chước</TabsTrigger>
+                <TabsTrigger value="id-photo">Ảnh thẻ</TabsTrigger>
               </TabsList>
 
               <TabsContent value="enhance">
@@ -1107,6 +1230,234 @@ export default function Editor() {
                     </Card>
                   )}
                 </div>
+              </div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="id-photo">
+            <div className="grid lg:grid-cols-[380px_1fr] gap-6">
+              <Card className="p-6 h-fit space-y-4">
+                <h2 className="font-semibold mb-2">Tạo ảnh thẻ chuyên nghiệp</h2>
+                <p className="text-sm text-muted-foreground mb-4">
+                  Tải ảnh chân dung và chọn phong cách trang phục để tạo ảnh thẻ chuẩn
+                </p>
+
+                <input
+                  ref={idPhotoInputRef}
+                  id="id-photo-input"
+                  type="file"
+                  accept="image/*"
+                  onChange={handleIdPhotoUpload}
+                  className="sr-only"
+                />
+                <label htmlFor="id-photo-input" className="w-full block">
+                  <Button className="w-full pointer-events-none" variant="outline" asChild>
+                    <span className="cursor-pointer pointer-events-auto">
+                      <Upload className="w-4 h-4 mr-2" />
+                      Tải ảnh chân dung
+                    </span>
+                  </Button>
+                </label>
+
+                <div className="space-y-3 pt-3 border-t border-border">
+                  <Label>Giới tính</Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      variant={idPhotoGender === 'male' ? 'default' : 'outline'}
+                      onClick={() => {
+                        setIdPhotoGender('male');
+                        setIdPhotoAttire('vest-white-shirt');
+                      }}
+                      disabled={isProcessing}
+                    >
+                      Nam
+                    </Button>
+                    <Button
+                      variant={idPhotoGender === 'female' ? 'default' : 'outline'}
+                      onClick={() => {
+                        setIdPhotoGender('female');
+                        setIdPhotoAttire('ao-dai');
+                      }}
+                      disabled={isProcessing}
+                    >
+                      Nữ
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <Label>Trang phục</Label>
+                  {idPhotoGender === 'male' ? (
+                    <div className="space-y-2">
+                      <Button
+                        variant={idPhotoAttire === 'vest-white-shirt' ? 'default' : 'outline'}
+                        className="w-full justify-start"
+                        onClick={() => setIdPhotoAttire('vest-white-shirt')}
+                        disabled={isProcessing}
+                      >
+                        Áo vest + Sơ mi trắng
+                      </Button>
+                      <Button
+                        variant={idPhotoAttire === 'shirt' ? 'default' : 'outline'}
+                        className="w-full justify-start"
+                        onClick={() => setIdPhotoAttire('shirt')}
+                        disabled={isProcessing}
+                      >
+                        Sơ mi trắng
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <Button
+                        variant={idPhotoAttire === 'ao-dai' ? 'default' : 'outline'}
+                        className="w-full justify-start"
+                        onClick={() => setIdPhotoAttire('ao-dai')}
+                        disabled={isProcessing}
+                      >
+                        Áo dài truyền thống
+                      </Button>
+                      <Button
+                        variant={idPhotoAttire === 'female-vest' ? 'default' : 'outline'}
+                        className="w-full justify-start"
+                        onClick={() => setIdPhotoAttire('female-vest')}
+                        disabled={isProcessing}
+                      >
+                        Áo vest nữ
+                      </Button>
+                      <Button
+                        variant={idPhotoAttire === 'shirt' ? 'default' : 'outline'}
+                        className="w-full justify-start"
+                        onClick={() => setIdPhotoAttire('shirt')}
+                        disabled={isProcessing}
+                      >
+                        Sơ mi
+                      </Button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-3">
+                  <Label>Màu nền</Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      variant={idPhotoBackground === 'blue' ? 'default' : 'outline'}
+                      onClick={() => setIdPhotoBackground('blue')}
+                      disabled={isProcessing}
+                    >
+                      Xanh dương
+                    </Button>
+                    <Button
+                      variant={idPhotoBackground === 'white' ? 'default' : 'outline'}
+                      onClick={() => setIdPhotoBackground('white')}
+                      disabled={isProcessing}
+                    >
+                      Trắng
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="space-y-2 pt-3 border-t border-border">
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <div className="w-full">
+                        <Button 
+                          className="w-full justify-start bg-gradient-primary" 
+                          onClick={handleCreateIdPhoto}
+                          disabled={!idPhotoImage || isProcessing}
+                        >
+                          <Sparkles className="w-4 h-4 mr-2" />
+                          {isProcessing ? 'Đang xử lý...' : 'Tạo ảnh thẻ'}
+                        </Button>
+                      </div>
+                    </TooltipTrigger>
+                    {(!idPhotoImage || isProcessing) && (
+                      <TooltipContent>
+                        <p>{!idPhotoImage ? "Vui lòng tải ảnh lên trước" : "Đang xử lý..."}</p>
+                      </TooltipContent>
+                    )}
+                  </Tooltip>
+                </div>
+
+                <div className="pt-3 border-t border-border">
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <div className="w-full">
+                        <Button 
+                          className="w-full" 
+                          onClick={handleDownloadIdPhoto}
+                          disabled={!idPhotoResult}
+                        >
+                          <Download className="w-4 h-4 mr-2" />
+                          Tải xuống
+                        </Button>
+                      </div>
+                    </TooltipTrigger>
+                    {!idPhotoResult && (
+                      <TooltipContent>
+                        <p>Chưa có ảnh kết quả</p>
+                      </TooltipContent>
+                    )}
+                  </Tooltip>
+                </div>
+              </Card>
+
+              <div className="space-y-4">
+                {idPhotoImage && (
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <Card className="p-4">
+                      <p className="text-sm font-medium text-muted-foreground mb-3">Ảnh gốc</p>
+                      <img
+                        src={idPhotoImage}
+                        alt="Original"
+                        className="w-full rounded-lg"
+                      />
+                    </Card>
+                    
+                    <Card className="p-4">
+                      <p className="text-sm font-medium text-primary mb-3">Ảnh thẻ</p>
+                      {idPhotoResult ? (
+                        <img
+                          src={idPhotoResult}
+                          alt="ID Photo"
+                          className="w-full rounded-lg animate-fade-in"
+                        />
+                      ) : (
+                        <div className="aspect-square bg-gradient-card rounded-lg flex items-center justify-center border border-border">
+                          {isProcessing ? (
+                            <div className="w-full h-full p-4 space-y-4 animate-fade-in">
+                              <Skeleton className="w-full h-full rounded-lg" />
+                              <div className="absolute inset-0 flex items-center justify-center">
+                                <div className="text-center px-8 w-full max-w-xs">
+                                  <Sparkles className="w-12 h-12 mx-auto mb-4 text-primary animate-pulse" />
+                                  <p className="text-sm font-medium text-foreground mb-2">Đang tạo ảnh thẻ...</p>
+                                  <Progress value={progress} className="mb-2" />
+                                  <p className="text-xs text-muted-foreground">{Math.round(progress)}% hoàn thành</p>
+                                </div>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="text-center text-muted-foreground">
+                              <Wand2 className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                              <p className="text-sm">Click "Tạo ảnh thẻ" để bắt đầu</p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </Card>
+                  </div>
+                )}
+                
+                {!idPhotoImage && (
+                  <Card className="p-8 min-h-[500px] flex items-center justify-center bg-gradient-card">
+                    <div className="text-center space-y-4">
+                      <Upload className="w-16 h-16 mx-auto text-muted-foreground/50" />
+                      <div>
+                        <p className="text-lg font-medium text-muted-foreground">Chưa có ảnh</p>
+                        <p className="text-sm text-muted-foreground/70">Tải ảnh chân dung để tạo ảnh thẻ</p>
+                      </div>
+                    </div>
+                  </Card>
+                )}
               </div>
             </div>
           </TabsContent>
