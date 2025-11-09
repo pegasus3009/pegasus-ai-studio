@@ -606,7 +606,13 @@ export default function Editor() {
 
       if (error) {
         console.error('Preview generation error:', error);
-        throw error;
+        const errorMsg = error.message || 'Không thể tạo preview';
+        if (errorMsg.includes('not available in your region')) {
+          toast.error('Tính năng preview không khả dụng tại khu vực của bạn. Bạn vẫn có thể áp dụng phong cách trực tiếp.');
+        } else {
+          throw error;
+        }
+        return;
       }
 
       if (data?.previewImage) {
