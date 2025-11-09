@@ -7,17 +7,30 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Sparkles } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 export default function Auth() {
   const { signInWithGoogle, signIn, signUp, resetPassword, user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
   const [isResetLoading, setIsResetLoading] = useState(false);
+  const [referralCode, setReferralCode] = useState<string | null>(null);
+
+  // Check for referral code in URL
+  useEffect(() => {
+    const refCode = searchParams.get('ref');
+    if (refCode) {
+      setReferralCode(refCode);
+      toast.success(`Mã giới thiệu đã được áp dụng: ${refCode}. Bạn sẽ nhận 5 ảnh miễn phí khi đăng ký!`);
+    }
+  }, [searchParams]);
 
   // Redirect if already authenticated
   useEffect(() => {
@@ -40,7 +53,24 @@ export default function Auth() {
     e.preventDefault();
     setIsLoading(true);
     try {
-      await signUp(email, password);
+      const result = await signUp(email, password);
+      
+      // Process referral bonus if there's a referral code and user was created
+      if (result?.data?.user && referralCode) {
+        try {
+          // Wait a moment for the profile to be created by trigger
+          setTimeout(async () => {
+            await supabase.rpc('process_referral_bonus', {
+              _referred_user_id: result.data.user!.id,
+              _referral_code: referralCode
+            });
+            toast.success('Chúc mừng! Bạn đã nhận 5 ảnh miễn phí từ giới thiệu!');
+          }, 2000);
+        } catch (error) {
+          console.error('Error processing referral:', error);
+        }
+      }
+      
       setEmail('');
       setPassword('');
     } finally {
@@ -218,6 +248,12 @@ export default function Auth() {
           </TabsContent>
 
           <TabsContent value="signup" className="space-y-4">
+            {referralCode && (
+              <div className="bg-primary/10 border border-primary/20 p-3 rounded-lg text-sm">
+                <p className="font-semibold text-primary">🎁 Mã giới thiệu: {referralCode}</p>
+                <p className="text-muted-foreground text-xs mt-1">Bạn sẽ nhận 5 ảnh miễn phí khi đăng ký!</p>
+              </div>
+            )}
             <form onSubmit={handleEmailSignUp} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="signup-email">Email</Label>

@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Sparkles, Menu, User, LogOut, Crown, Zap } from "lucide-react";
+import { Sparkles, Menu, User, LogOut, Crown, Zap, Users } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
@@ -61,6 +61,12 @@ export const Header = () => {
               <Crown className="w-4 h-4" />
               Premium
             </Link>
+            {user && (
+              <Link to="/referral" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-1">
+                <Users className="w-4 h-4" />
+                Giới thiệu
+              </Link>
+            )}
           </nav>
 
           {/* Desktop Actions */}
@@ -125,6 +131,12 @@ export const Header = () => {
                       Nâng cấp Premium
                     </Link>
                   </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/referral" className="cursor-pointer">
+                      <Users className="w-4 h-4 mr-2" />
+                      Giới thiệu bạn bè
+                    </Link>
+                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
                     <Link to="/profile" className="cursor-pointer">
@@ -184,6 +196,12 @@ export const Header = () => {
                 <Crown className="w-4 h-4" />
                 Premium
               </Link>
+              {user && (
+                <Link to="/referral" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-1">
+                  <Users className="w-4 h-4" />
+                  Giới thiệu
+                </Link>
+              )}
               <div className="flex flex-col gap-2 pt-2 border-t border-border">
                 <LanguageSelector />
                 {user ? (

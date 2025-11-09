@@ -247,6 +247,7 @@ export type Database = {
           created_at: string
           full_name: string | null
           id: string
+          referral_code: string | null
           updated_at: string
         }
         Insert: {
@@ -254,6 +255,7 @@ export type Database = {
           created_at?: string
           full_name?: string | null
           id: string
+          referral_code?: string | null
           updated_at?: string
         }
         Update: {
@@ -261,6 +263,7 @@ export type Database = {
           created_at?: string
           full_name?: string | null
           id?: string
+          referral_code?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -294,6 +297,48 @@ export type Database = {
           quota_amount?: number
         }
         Relationships: []
+      }
+      referrals: {
+        Row: {
+          bonus_granted: boolean | null
+          created_at: string | null
+          id: string
+          referred_user_id: string
+          referrer_id: string
+          status: string
+        }
+        Insert: {
+          bonus_granted?: boolean | null
+          created_at?: string | null
+          id?: string
+          referred_user_id: string
+          referrer_id: string
+          status?: string
+        }
+        Update: {
+          bonus_granted?: boolean | null
+          created_at?: string | null
+          id?: string
+          referred_user_id?: string
+          referrer_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referrals_referred_user_id_fkey"
+            columns: ["referred_user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referrals_referrer_id_fkey"
+            columns: ["referrer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       subscriptions: {
         Row: {
@@ -451,6 +496,7 @@ export type Database = {
         Args: { _amount: number; _user_id: string }
         Returns: undefined
       }
+      generate_referral_code: { Args: never; Returns: string }
       get_daily_usage: { Args: { _user_id: string }; Returns: number }
       has_role: {
         Args: {
@@ -460,6 +506,10 @@ export type Database = {
         Returns: boolean
       }
       increment_daily_usage: { Args: { _user_id: string }; Returns: number }
+      process_referral_bonus: {
+        Args: { _referral_code: string; _referred_user_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "admin" | "user"

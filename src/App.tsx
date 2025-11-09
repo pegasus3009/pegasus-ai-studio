@@ -21,6 +21,7 @@ import AdminPayments from "./pages/AdminPayments";
 import AdminRevenue from "./pages/AdminRevenue";
 import TopUp from "./pages/TopUp";
 import QuotaDashboard from "./pages/QuotaDashboard";
+import Referral from "./pages/Referral";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -50,6 +51,7 @@ const App = () => (
               <Route path="/pricing" element={<PricingComparison />} />
               <Route path="/topup" element={<TopUp />} />
               <Route path="/quota-dashboard" element={<QuotaDashboard />} />
+              <Route path="/referral" element={<Referral />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>

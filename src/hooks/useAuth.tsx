@@ -9,7 +9,7 @@ interface AuthContextType {
   session: Session | null;
   signInWithGoogle: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string) => Promise<void>;
+  signUp: (email: string, password: string) => Promise<{ data: any; error: any }>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   isLoading: boolean;
@@ -105,7 +105,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       const redirectUrl = `${window.location.origin}/`;
       
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
@@ -114,10 +114,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       });
       if (error) throw error;
       toast.success('Đăng ký thành công! Vui lòng kiểm tra email để xác nhận tài khoản.');
+      return { data, error: null };
     } catch (error: any) {
       toast.error(error.message || 'Đăng ký thất bại');
       console.error('Sign up error:', error);
-      throw error;
+      return { data: null, error };
     }
   };
 
