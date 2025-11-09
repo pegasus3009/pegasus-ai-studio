@@ -50,13 +50,22 @@ export default function Editor() {
   // ID Photo states
   const [idPhotoImage, setIdPhotoImage] = useState<string | null>(null);
   const [idPhotoResult, setIdPhotoResult] = useState<string | null>(null);
-  const [idPhotoGender, setIdPhotoGender] = useState<'male' | 'female'>('male');
+  const [idPhotoGender, setIdPhotoGender] = useState<'male' | 'female' | null>(null);
+  const [suggestedGender, setSuggestedGender] = useState<'male' | 'female' | null>(null);
   const [idPhotoAttire, setIdPhotoAttire] = useState<string>('vest-black-formal');
   const [idPhotoBackground, setIdPhotoBackground] = useState<'blue' | 'white'>('blue');
   const [idPhotoBrightness, setIdPhotoBrightness] = useState<number>(0);
   const [idPhotoContrast, setIdPhotoContrast] = useState<number>(0);
   const [idPhotoSkinTone, setIdPhotoSkinTone] = useState<number>(0);
   const [idPhotoSize, setIdPhotoSize] = useState<'3x4' | '4x6'>('3x4');
+  const [idPhotoHistory, setIdPhotoHistory] = useState<Array<{
+    id: string;
+    imageUrl: string;
+    gender: 'male' | 'female';
+    attire: string;
+    background: 'blue' | 'white';
+    timestamp: number;
+  }>>([]);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const faceInputRef = useRef<HTMLInputElement>(null);
@@ -312,7 +321,32 @@ export default function Editor() {
     }
   };
 
-  const handleIdPhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const detectGender = async (imageUrl: string) => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+
+      const { data, error } = await supabase.functions.invoke('process-image', {
+        body: { 
+          imageUrl: imageUrl,
+          operation: 'detect-gender'
+        },
+        headers: {
+          Authorization: `Bearer ${session.access_token}`
+        }
+      });
+
+      if (!error && data?.gender) {
+        setSuggestedGender(data.gender);
+        setIdPhotoGender(data.gender);
+        setIdPhotoAttire(data.gender === 'male' ? 'vest-black-formal' : 'ao-dai-red');
+      }
+    } catch (error) {
+      console.error('Gender detection error:', error);
+    }
+  };
+
+  const handleIdPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
@@ -326,10 +360,16 @@ export default function Editor() {
         return;
       }
       const reader = new FileReader();
-      reader.onload = (event) => {
-        setIdPhotoImage(event.target?.result as string);
+      reader.onload = async (event) => {
+        const imageData = event.target?.result as string;
+        setIdPhotoImage(imageData);
         setIdPhotoResult(null);
-        toast.success("Ảnh đã được tải lên!");
+        setIdPhotoGender(null);
+        setSuggestedGender(null);
+        toast.success("Ảnh đã được tải lên! Đang phát hiện giới tính...");
+        
+        // Auto-detect gender
+        await detectGender(imageData);
       };
       reader.readAsDataURL(file);
     }
@@ -623,6 +663,18 @@ export default function Editor() {
       if (data?.processedImageUrl) {
         setProgress(100);
         setIdPhotoResult(data.processedImageUrl);
+        
+        // Save to history
+        const historyItem = {
+          id: Date.now().toString(),
+          imageUrl: data.processedImageUrl,
+          gender: idPhotoGender!,
+          attire: idPhotoAttire,
+          background: idPhotoBackground,
+          timestamp: Date.now()
+        };
+        setIdPhotoHistory(prev => [historyItem, ...prev].slice(0, 10)); // Keep last 10
+        
         toast.success("Ảnh thẻ đã được tạo thành công!");
       } else {
         throw new Error("No processed image returned");
@@ -1270,11 +1322,374 @@ export default function Editor() {
                   Tải ảnh chân dung và chọn phong cách trang phục để tạo ảnh thẻ chuẩn
                 </p>
 
-                {/* Template Preview Section */}
-                <div className="bg-muted/30 p-4 rounded-lg space-y-3">
-                  <Label className="text-xs font-semibold">Mẫu ảnh thẻ ({idPhotoBackground === 'blue' ? 'Nền xanh' : 'Nền trắng'}):</Label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {idPhotoGender === 'male' && idPhotoAttire.startsWith('vest') && (
+                {/* Step 1: Upload Image */}
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="default" className="h-6 w-6 rounded-full p-0 flex items-center justify-center">1</Badge>
+                    <Label className="font-semibold">Tải ảnh chân dung</Label>
+                  </div>
+                  <input
+                    ref={idPhotoInputRef}
+                    id="id-photo-input"
+                    type="file"
+                    accept="image/*"
+                    onChange={handleIdPhotoUpload}
+                    className="sr-only"
+                  />
+                  <label htmlFor="id-photo-input" className="w-full block">
+                    <Button className="w-full pointer-events-none" variant="outline" asChild>
+                      <span className="cursor-pointer pointer-events-auto">
+                        <Upload className="w-4 h-4 mr-2" />
+                        {idPhotoImage ? "✓ Đã tải ảnh" : "Tải ảnh chân dung"}
+                      </span>
+                    </Button>
+                  </label>
+                </div>
+
+                {/* Step 2: Select Gender */}
+                {idPhotoImage && (
+                  <div className="space-y-3 pt-3 border-t border-border animate-fade-in">
+                    <div className="flex items-center gap-2">
+                      <Badge variant="default" className="h-6 w-6 rounded-full p-0 flex items-center justify-center">2</Badge>
+                      <Label className="font-semibold">Chọn giới tính</Label>
+                    </div>
+                    {suggestedGender && (
+                      <p className="text-xs text-muted-foreground">
+                        💡 Gợi ý: {suggestedGender === 'male' ? 'Nam' : 'Nữ'}
+                      </p>
+                    )}
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button
+                        variant={idPhotoGender === 'male' ? 'default' : 'outline'}
+                        onClick={() => {
+                          setIdPhotoGender('male');
+                          setIdPhotoAttire('vest-black-formal');
+                        }}
+                        disabled={isProcessing}
+                      >
+                        Nam
+                      </Button>
+                      <Button
+                        variant={idPhotoGender === 'female' ? 'default' : 'outline'}
+                        onClick={() => {
+                          setIdPhotoGender('female');
+                          setIdPhotoAttire('ao-dai-red');
+                        }}
+                        disabled={isProcessing}
+                      >
+                        Nữ
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Step 3: Select Background */}
+                {idPhotoGender && (
+                  <div className="space-y-3 pt-3 border-t border-border animate-fade-in">
+                    <div className="flex items-center gap-2">
+                      <Badge variant="default" className="h-6 w-6 rounded-full p-0 flex items-center justify-center">3</Badge>
+                      <Label className="font-semibold">Chọn màu nền</Label>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button
+                        variant={idPhotoBackground === 'blue' ? 'default' : 'outline'}
+                        onClick={() => setIdPhotoBackground('blue')}
+                        disabled={isProcessing}
+                      >
+                        🔵 Xanh dương
+                      </Button>
+                      <Button
+                        variant={idPhotoBackground === 'white' ? 'default' : 'outline'}
+                        onClick={() => setIdPhotoBackground('white')}
+                        disabled={isProcessing}
+                      >
+                        ⚪ Trắng
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Step 4: Select Attire Type and Preview */}
+                {idPhotoGender && (
+                  <div className="space-y-3 pt-3 border-t border-border animate-fade-in">
+                    <div className="flex items-center gap-2">
+                      <Badge variant="default" className="h-6 w-6 rounded-full p-0 flex items-center justify-center">4</Badge>
+                      <Label className="font-semibold">Chọn loại trang phục</Label>
+                    </div>
+                    
+                    {idPhotoGender === 'male' ? (
+                      <>
+                        <div className="grid grid-cols-2 gap-2">
+                          <Button
+                            variant={idPhotoAttire.startsWith('vest') ? 'default' : 'outline'}
+                            className="w-full"
+                            onClick={() => setIdPhotoAttire('vest-black-formal')}
+                            disabled={isProcessing}
+                          >
+                            Vest
+                          </Button>
+                          <Button
+                            variant={idPhotoAttire.startsWith('shirt') ? 'default' : 'outline'}
+                            className="w-full"
+                            onClick={() => setIdPhotoAttire('shirt-white-classic')}
+                            disabled={isProcessing}
+                          >
+                            Sơ mi
+                          </Button>
+                        </div>
+                        
+                        {/* Vest Variants */}
+                        {idPhotoAttire.startsWith('vest') && (
+                          <div className="grid grid-cols-3 gap-2 mt-2 animate-fade-in">
+                            <div className={`p-2 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'vest-black-formal' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                                 onClick={() => setIdPhotoAttire('vest-black-formal')}>
+                              <div className="aspect-[3/4] bg-gradient-to-b from-slate-800 to-slate-900 rounded flex items-center justify-center mb-1">
+                                <div className="text-center text-[7px] text-white px-1">
+                                  Vest đen<br/>Cà vạt xanh
+                                </div>
+                              </div>
+                              <p className="text-[9px] text-center font-medium">Trang trọng</p>
+                            </div>
+                            <div className={`p-2 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'vest-navy-business' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                                 onClick={() => setIdPhotoAttire('vest-navy-business')}>
+                              <div className="aspect-[3/4] bg-gradient-to-b from-blue-900 to-blue-950 rounded flex items-center justify-center mb-1">
+                                <div className="text-center text-[7px] text-white px-1">
+                                  Vest navy<br/>Cà vạt sọc
+                                </div>
+                              </div>
+                              <p className="text-[9px] text-center font-medium">Công sở</p>
+                            </div>
+                            <div className={`p-2 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'vest-gray-executive' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                                 onClick={() => setIdPhotoAttire('vest-gray-executive')}>
+                              <div className="aspect-[3/4] bg-gradient-to-b from-gray-600 to-gray-800 rounded flex items-center justify-center mb-1">
+                                <div className="text-center text-[7px] text-white px-1">
+                                  Vest xám<br/>Lịch lãm
+                                </div>
+                              </div>
+                              <p className="text-[9px] text-center font-medium">Sang trọng</p>
+                            </div>
+                          </div>
+                        )}
+                        
+                        {/* Shirt Variants */}
+                        {idPhotoAttire.startsWith('shirt') && (
+                          <div className="grid grid-cols-3 gap-2 mt-2 animate-fade-in">
+                            <div className={`p-2 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'shirt-white-classic' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                                 onClick={() => setIdPhotoAttire('shirt-white-classic')}>
+                              <div className="aspect-[3/4] bg-gradient-to-b from-white to-gray-100 rounded flex items-center justify-center mb-1">
+                                <div className="text-center text-[7px] text-gray-700 px-1">
+                                  Sơ mi trắng<br/>Cổ điển
+                                </div>
+                              </div>
+                              <p className="text-[9px] text-center font-medium">Cổ điển</p>
+                            </div>
+                            <div className={`p-2 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'shirt-white-modern' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                                 onClick={() => setIdPhotoAttire('shirt-white-modern')}>
+                              <div className="aspect-[3/4] bg-gradient-to-b from-white to-gray-50 rounded flex items-center justify-center mb-1">
+                                <div className="text-center text-[7px] text-gray-700 px-1">
+                                  Sơ mi trắng<br/>Hiện đại
+                                </div>
+                              </div>
+                              <p className="text-[9px] text-center font-medium">Hiện đại</p>
+                            </div>
+                            <div className={`p-2 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'shirt-light-blue' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                                 onClick={() => setIdPhotoAttire('shirt-light-blue')}>
+                              <div className="aspect-[3/4] bg-gradient-to-b from-blue-100 to-blue-200 rounded flex items-center justify-center mb-1">
+                                <div className="text-center text-[7px] text-blue-900 px-1">
+                                  Sơ mi xanh<br/>Nhạt
+                                </div>
+                              </div>
+                              <p className="text-[9px] text-center font-medium">Công sở</p>
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <div className="grid grid-cols-3 gap-2">
+                          <Button
+                            variant={idPhotoAttire.startsWith('ao-dai') ? 'default' : 'outline'}
+                            className="w-full text-xs"
+                            onClick={() => setIdPhotoAttire('ao-dai-red')}
+                            disabled={isProcessing}
+                          >
+                            Áo dài
+                          </Button>
+                          <Button
+                            variant={idPhotoAttire.startsWith('female-vest') ? 'default' : 'outline'}
+                            className="w-full text-xs"
+                            onClick={() => setIdPhotoAttire('female-vest-black')}
+                            disabled={isProcessing}
+                          >
+                            Vest
+                          </Button>
+                          <Button
+                            variant={idPhotoAttire.startsWith('shirt') ? 'default' : 'outline'}
+                            className="w-full text-xs"
+                            onClick={() => setIdPhotoAttire('shirt-white-classic')}
+                            disabled={isProcessing}
+                          >
+                            Sơ mi
+                          </Button>
+                        </div>
+                        
+                        {/* Áo dài Variants */}
+                        {idPhotoAttire.startsWith('ao-dai') && (
+                          <div className="grid grid-cols-3 gap-2 mt-2 animate-fade-in">
+                            <div className={`p-2 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'ao-dai-red' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                                 onClick={() => setIdPhotoAttire('ao-dai-red')}>
+                              <div className="aspect-[3/4] bg-gradient-to-b from-red-500 to-red-700 rounded flex items-center justify-center mb-1">
+                                <div className="text-center text-[7px] text-white px-1">
+                                  Áo dài<br/>Đỏ
+                                </div>
+                              </div>
+                              <p className="text-[9px] text-center font-medium">Áo dài đỏ</p>
+                            </div>
+                            <div className={`p-2 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'ao-dai-white' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                                 onClick={() => setIdPhotoAttire('ao-dai-white')}>
+                              <div className="aspect-[3/4] bg-gradient-to-b from-white to-gray-100 rounded flex items-center justify-center mb-1">
+                                <div className="text-center text-[7px] text-gray-700 px-1">
+                                  Áo dài<br/>Trắng
+                                </div>
+                              </div>
+                              <p className="text-[9px] text-center font-medium">Áo dài trắng</p>
+                            </div>
+                            <div className={`p-2 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'ao-dai-blue' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                                 onClick={() => setIdPhotoAttire('ao-dai-blue')}>
+                              <div className="aspect-[3/4] bg-gradient-to-b from-blue-600 to-blue-800 rounded flex items-center justify-center mb-1">
+                                <div className="text-center text-[7px] text-white px-1">
+                                  Áo dài<br/>Xanh
+                                </div>
+                              </div>
+                              <p className="text-[9px] text-center font-medium">Áo dài xanh</p>
+                            </div>
+                          </div>
+                        )}
+                        
+                        {/* Female Vest Variants */}
+                        {idPhotoAttire.startsWith('female-vest') && (
+                          <div className="grid grid-cols-3 gap-2 mt-2 animate-fade-in">
+                            <div className={`p-2 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'female-vest-black' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                                 onClick={() => setIdPhotoAttire('female-vest-black')}>
+                              <div className="aspect-[3/4] bg-gradient-to-b from-slate-800 to-slate-900 rounded flex items-center justify-center mb-1">
+                                <div className="text-center text-[7px] text-white px-1">
+                                  Vest đen<br/>Blouse
+                                </div>
+                              </div>
+                              <p className="text-[9px] text-center font-medium">Công sở</p>
+                            </div>
+                            <div className={`p-2 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'female-vest-navy' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                                 onClick={() => setIdPhotoAttire('female-vest-navy')}>
+                              <div className="aspect-[3/4] bg-gradient-to-b from-blue-900 to-blue-950 rounded flex items-center justify-center mb-1">
+                                <div className="text-center text-[7px] text-white px-1">
+                                  Vest navy<br/>Blouse
+                                </div>
+                              </div>
+                              <p className="text-[9px] text-center font-medium">Chuyên nghiệp</p>
+                            </div>
+                            <div className={`p-2 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'female-vest-gray' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                                 onClick={() => setIdPhotoAttire('female-vest-gray')}>
+                              <div className="aspect-[3/4] bg-gradient-to-b from-gray-600 to-gray-800 rounded flex items-center justify-center mb-1">
+                                <div className="text-center text-[7px] text-white px-1">
+                                  Vest xám<br/>Lịch sự
+                                </div>
+                              </div>
+                              <p className="text-[9px] text-center font-medium">Lịch sự</p>
+                            </div>
+                          </div>
+                        )}
+                        
+                        {/* Female Shirt Variants */}
+                        {idPhotoAttire.startsWith('shirt') && (
+                          <div className="grid grid-cols-3 gap-2 mt-2 animate-fade-in">
+                            <div className={`p-2 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'shirt-white-classic' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                                 onClick={() => setIdPhotoAttire('shirt-white-classic')}>
+                              <div className="aspect-[3/4] bg-gradient-to-b from-white to-gray-100 rounded flex items-center justify-center mb-1">
+                                <div className="text-center text-[7px] text-gray-700 px-1">
+                                  Sơ mi trắng<br/>Cổ điển
+                                </div>
+                              </div>
+                              <p className="text-[9px] text-center font-medium">Cổ điển</p>
+                            </div>
+                            <div className={`p-2 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'shirt-white-modern' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                                 onClick={() => setIdPhotoAttire('shirt-white-modern')}>
+                              <div className="aspect-[3/4] bg-gradient-to-b from-white to-gray-50 rounded flex items-center justify-center mb-1">
+                                <div className="text-center text-[7px] text-gray-700 px-1">
+                                  Sơ mi trắng<br/>Hiện đại
+                                </div>
+                              </div>
+                              <p className="text-[9px] text-center font-medium">Hiện đại</p>
+                            </div>
+                            <div className={`p-2 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'shirt-light-blue' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                                 onClick={() => setIdPhotoAttire('shirt-light-blue')}>
+                              <div className="aspect-[3/4] bg-gradient-to-b from-blue-100 to-blue-200 rounded flex items-center justify-center mb-1">
+                                <div className="text-center text-[7px] text-blue-900 px-1">
+                                  Sơ mi xanh<br/>Nhạt
+                                </div>
+                              </div>
+                              <p className="text-[9px] text-center font-medium">Công sở</p>
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {/* Photo Size and Actions */}
+                {idPhotoGender && (
+                  <>
+                    <div className="space-y-3 pt-3 border-t border-border">
+                      <Label>Kích thước ảnh thẻ</Label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button
+                          variant={idPhotoSize === '3x4' ? 'default' : 'outline'}
+                          onClick={() => setIdPhotoSize('3x4')}
+                          disabled={isProcessing}
+                        >
+                          3x4
+                        </Button>
+                        <Button
+                          variant={idPhotoSize === '4x6' ? 'default' : 'outline'}
+                          onClick={() => setIdPhotoSize('4x6')}
+                          disabled={isProcessing}
+                        >
+                          4x6
+                        </Button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 pt-3 border-t border-border">
+                      <Button 
+                        className="w-full justify-start bg-gradient-primary" 
+                        onClick={handleCreateIdPhoto}
+                        disabled={!idPhotoImage || !idPhotoGender || isProcessing}
+                      >
+                        <Sparkles className="w-4 h-4 mr-2" />
+                        {isProcessing ? 'Đang xử lý...' : 'Tạo ảnh thẻ'}
+                      </Button>
+                      
+                      {idPhotoResult && (
+                        <Button 
+                          className="w-full" 
+                          variant="outline"
+                          onClick={() => {
+                            setIdPhotoResult(null);
+                            setIdPhotoBrightness(0);
+                            setIdPhotoContrast(0);
+                            setIdPhotoSkinTone(0);
+                          }}
+                          disabled={isProcessing}
+                        >
+                          🔄 Tạo lại
+                        </Button>
+                      )}
+                    </div>
+                  </>
+                )}
+
+                {/* Image Adjustments */}
+                {idPhotoResult && (
                       <>
                         <div className={`p-3 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'vest-black-formal' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
                              onClick={() => setIdPhotoAttire('vest-black-formal')}>
@@ -1430,152 +1845,64 @@ export default function Editor() {
                       </>
                     )}
                   </div>
-                  <div className="text-[10px] text-muted-foreground pt-2 border-t border-border/50">
-                    <p>✓ Ảnh thẻ bán thân (từ vai trở lên)</p>
-                    <p>✓ Ánh sáng studio chuyên nghiệp</p>
-                    <p>✓ Nền {idPhotoBackground === 'blue' ? 'xanh dương' : 'trắng'} chuẩn</p>
-                  </div>
-                </div>
+                )}
 
-                <input
-                  ref={idPhotoInputRef}
-                  id="id-photo-input"
-                  type="file"
-                  accept="image/*"
-                  onChange={handleIdPhotoUpload}
-                  className="sr-only"
-                />
-                <label htmlFor="id-photo-input" className="w-full block">
-                  <Button className="w-full pointer-events-none" variant="outline" asChild>
-                    <span className="cursor-pointer pointer-events-auto">
-                      <Upload className="w-4 h-4 mr-2" />
-                      Tải ảnh chân dung
-                    </span>
-                  </Button>
-                </label>
-
-                <div className="space-y-3 pt-3 border-t border-border">
-                  <Label>Giới tính</Label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button
-                      variant={idPhotoGender === 'male' ? 'default' : 'outline'}
-                      onClick={() => {
-                        setIdPhotoGender('male');
-                        setIdPhotoAttire('vest-black-formal');
-                      }}
-                      disabled={isProcessing}
-                    >
-                      Nam
-                    </Button>
-                    <Button
-                      variant={idPhotoGender === 'female' ? 'default' : 'outline'}
-                      onClick={() => {
-                        setIdPhotoGender('female');
-                        setIdPhotoAttire('ao-dai-red');
-                      }}
-                      disabled={isProcessing}
-                    >
-                      Nữ
-                    </Button>
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  <Label>Loại trang phục</Label>
-                  {idPhotoGender === 'male' ? (
-                    <div className="grid grid-cols-2 gap-2">
-                      <Button
-                        variant={idPhotoAttire.startsWith('vest') ? 'default' : 'outline'}
-                        className="w-full"
-                        onClick={() => setIdPhotoAttire('vest-black-formal')}
-                        disabled={isProcessing}
-                      >
-                        Vest
-                      </Button>
-                      <Button
-                        variant={idPhotoAttire.startsWith('shirt') ? 'default' : 'outline'}
-                        className="w-full"
-                        onClick={() => setIdPhotoAttire('shirt-white-classic')}
-                        disabled={isProcessing}
-                      >
-                        Sơ mi
-                      </Button>
+                {/* Photo Size and Actions */}
+                {idPhotoGender && (
+                  <>
+                    <div className="space-y-3 pt-3 border-t border-border">
+                      <Label>Kích thước ảnh thẻ</Label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button
+                          variant={idPhotoSize === '3x4' ? 'default' : 'outline'}
+                          onClick={() => setIdPhotoSize('3x4')}
+                          disabled={isProcessing}
+                        >
+                          3x4
+                        </Button>
+                        <Button
+                          variant={idPhotoSize === '4x6' ? 'default' : 'outline'}
+                          onClick={() => setIdPhotoSize('4x6')}
+                          disabled={isProcessing}
+                        >
+                          4x6
+                        </Button>
+                      </div>
                     </div>
-                  ) : (
-                    <div className="grid grid-cols-3 gap-2">
-                      <Button
-                        variant={idPhotoAttire.startsWith('ao-dai') ? 'default' : 'outline'}
-                        className="w-full text-xs"
-                        onClick={() => setIdPhotoAttire('ao-dai-red')}
-                        disabled={isProcessing}
+
+                    <div className="space-y-2 pt-3 border-t border-border">
+                      <Button 
+                        className="w-full justify-start bg-gradient-primary" 
+                        onClick={handleCreateIdPhoto}
+                        disabled={!idPhotoImage || !idPhotoGender || isProcessing}
                       >
-                        Áo dài
+                        <Sparkles className="w-4 h-4 mr-2" />
+                        {isProcessing ? 'Đang xử lý...' : 'Tạo ảnh thẻ'}
                       </Button>
-                      <Button
-                        variant={idPhotoAttire.startsWith('female-vest') ? 'default' : 'outline'}
-                        className="w-full text-xs"
-                        onClick={() => setIdPhotoAttire('female-vest-black')}
-                        disabled={isProcessing}
-                      >
-                        Vest
-                      </Button>
-                      <Button
-                        variant={idPhotoAttire.startsWith('shirt') ? 'default' : 'outline'}
-                        className="w-full text-xs"
-                        onClick={() => setIdPhotoAttire('shirt-white-classic')}
-                        disabled={isProcessing}
-                      >
-                        Sơ mi
-                      </Button>
+                      
+                      {idPhotoResult && (
+                        <Button 
+                          className="w-full" 
+                          variant="outline"
+                          onClick={() => {
+                            setIdPhotoResult(null);
+                            setIdPhotoBrightness(0);
+                            setIdPhotoContrast(0);
+                            setIdPhotoSkinTone(0);
+                          }}
+                          disabled={isProcessing}
+                        >
+                          🔄 Tạo lại
+                        </Button>
+                      )}
                     </div>
-                  )}
-                </div>
-
-                <div className="space-y-3">
-                  <Label>Màu nền</Label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button
-                      variant={idPhotoBackground === 'blue' ? 'default' : 'outline'}
-                      onClick={() => setIdPhotoBackground('blue')}
-                      disabled={isProcessing}
-                    >
-                      Xanh dương
-                    </Button>
-                    <Button
-                      variant={idPhotoBackground === 'white' ? 'default' : 'outline'}
-                      onClick={() => setIdPhotoBackground('white')}
-                      disabled={isProcessing}
-                    >
-                      Trắng
-                    </Button>
-                  </div>
-                </div>
-
-                {/* Photo Size Selection */}
-                <div className="space-y-3 pt-3 border-t border-border">
-                  <Label>Kích thước ảnh thẻ</Label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button
-                      variant={idPhotoSize === '3x4' ? 'default' : 'outline'}
-                      onClick={() => setIdPhotoSize('3x4')}
-                      disabled={isProcessing}
-                    >
-                      3x4
-                    </Button>
-                    <Button
-                      variant={idPhotoSize === '4x6' ? 'default' : 'outline'}
-                      onClick={() => setIdPhotoSize('4x6')}
-                      disabled={isProcessing}
-                    >
-                      4x6
-                    </Button>
-                  </div>
-                </div>
+                  </>
+                )}
 
                 {/* Image Adjustments */}
                 {idPhotoResult && (
-                  <div className="space-y-4 pt-3 border-t border-border">
-                    <Label>Điều chỉnh ảnh</Label>
+                  <div className="space-y-4 pt-3 border-t border-border animate-fade-in">
+                    <Label className="font-semibold">Điều chỉnh ảnh</Label>
                     
                     <div className="space-y-3">
                       <div className="space-y-2">
@@ -1638,52 +1965,18 @@ export default function Editor() {
                         Đặt lại
                       </Button>
                     </div>
+
+                    <div className="pt-2">
+                      <Button 
+                        className="w-full" 
+                        onClick={handleDownloadIdPhoto}
+                      >
+                        <Download className="w-4 h-4 mr-2" />
+                        Tải xuống ảnh thẻ
+                      </Button>
+                    </div>
                   </div>
                 )}
-
-                <div className="space-y-2 pt-3 border-t border-border">
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <div className="w-full">
-                        <Button 
-                          className="w-full justify-start bg-gradient-primary" 
-                          onClick={handleCreateIdPhoto}
-                          disabled={!idPhotoImage || isProcessing}
-                        >
-                          <Sparkles className="w-4 h-4 mr-2" />
-                          {isProcessing ? 'Đang xử lý...' : 'Tạo ảnh thẻ'}
-                        </Button>
-                      </div>
-                    </TooltipTrigger>
-                    {(!idPhotoImage || isProcessing) && (
-                      <TooltipContent>
-                        <p>{!idPhotoImage ? "Vui lòng tải ảnh lên trước" : "Đang xử lý..."}</p>
-                      </TooltipContent>
-                    )}
-                  </Tooltip>
-                </div>
-
-                <div className="pt-3 border-t border-border">
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <div className="w-full">
-                        <Button 
-                          className="w-full" 
-                          onClick={handleDownloadIdPhoto}
-                          disabled={!idPhotoResult}
-                        >
-                          <Download className="w-4 h-4 mr-2" />
-                          Tải xuống
-                        </Button>
-                      </div>
-                    </TooltipTrigger>
-                    {!idPhotoResult && (
-                      <TooltipContent>
-                        <p>Chưa có ảnh kết quả</p>
-                      </TooltipContent>
-                    )}
-                  </Tooltip>
-                </div>
               </Card>
 
               <div className="space-y-4">
@@ -1723,7 +2016,7 @@ export default function Editor() {
                           ) : (
                             <div className="text-center text-muted-foreground">
                               <Wand2 className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                              <p className="text-sm">Click "Tạo ảnh thẻ" để bắt đầu</p>
+                              <p className="text-sm">Chọn các tùy chọn bên trái</p>
                             </div>
                           )}
                         </div>
@@ -1732,13 +2025,49 @@ export default function Editor() {
                   </div>
                 )}
                 
+                {/* History Section */}
+                {idPhotoHistory.length > 0 && (
+                  <Card className="p-6 mt-6">
+                    <h3 className="font-semibold mb-4 flex items-center gap-2">
+                      <Badge variant="outline">History</Badge>
+                      Lịch sử ảnh thẻ ({idPhotoHistory.length})
+                    </h3>
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                      {idPhotoHistory.map((item) => (
+                        <div 
+                          key={item.id}
+                          className="group relative cursor-pointer transition-transform hover:scale-105"
+                          onClick={() => {
+                            setIdPhotoResult(item.imageUrl);
+                            setIdPhotoGender(item.gender);
+                            setIdPhotoAttire(item.attire);
+                            setIdPhotoBackground(item.background);
+                            toast.success("Đã tải ảnh từ lịch sử!");
+                          }}
+                        >
+                          <div className="aspect-[3/4] rounded-lg overflow-hidden border-2 border-border group-hover:border-primary">
+                            <img 
+                              src={item.imageUrl} 
+                              alt="History" 
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                          <div className="mt-2 text-xs text-muted-foreground text-center">
+                            {item.gender === 'male' ? '👔' : '👗'} {item.background === 'blue' ? '🔵' : '⚪'}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </Card>
+                )}
+                
                 {!idPhotoImage && (
                   <Card className="p-8 min-h-[500px] flex items-center justify-center bg-gradient-card">
                     <div className="text-center space-y-4">
                       <Upload className="w-16 h-16 mx-auto text-muted-foreground/50" />
                       <div>
-                        <p className="text-lg font-medium text-muted-foreground">Chưa có ảnh</p>
-                        <p className="text-sm text-muted-foreground/70">Tải ảnh chân dung để tạo ảnh thẻ</p>
+                        <p className="text-lg font-medium text-muted-foreground">Bắt đầu tạo ảnh thẻ</p>
+                        <p className="text-sm text-muted-foreground/70">Tải ảnh chân dung để bắt đầu</p>
                       </div>
                     </div>
                   </Card>
