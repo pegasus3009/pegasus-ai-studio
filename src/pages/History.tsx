@@ -41,6 +41,45 @@ const History = () => {
     }
 
     fetchData();
+
+    // Set up realtime listener for new images
+    const channel = supabase
+      .channel('processed_images_changes')
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'processed_images',
+          filter: `user_id=eq.${user.id}`
+        },
+        (payload) => {
+          console.log('New image added:', payload);
+          // Add the new image to the top of the list
+          setImages(prev => [payload.new as ProcessedImage, ...prev]);
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'processed_images',
+          filter: `user_id=eq.${user.id}`
+        },
+        (payload) => {
+          console.log('Image updated:', payload);
+          // Update the image in the list
+          setImages(prev => prev.map(img => 
+            img.id === payload.new.id ? payload.new as ProcessedImage : img
+          ));
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [user, navigate]);
 
   const fetchData = async () => {
@@ -57,18 +96,23 @@ const History = () => {
       if (imagesError) throw imagesError;
       setImages(imagesData || []);
 
-      // Fetch subscription info
+      // Fetch subscription info - handle case where user has no subscription
       const { data: subData, error: subError } = await supabase
         .from("subscriptions")
         .select("plan, status")
         .eq("user_id", user?.id)
-        .single();
+        .maybeSingle();
 
-      if (subError) throw subError;
-      setSubscription(subData);
+      // Only set subscription if we have data, default to free if not found
+      if (subData) {
+        setSubscription(subData);
+      } else {
+        setSubscription({ plan: "free", status: "active" });
+      }
 
       // Calculate remaining credits (free plan: 10 images per month)
-      if (subData?.plan === "free") {
+      const plan = subData?.plan || "free";
+      if (plan === "free") {
         const now = new Date();
         const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
         
@@ -83,6 +127,7 @@ const History = () => {
         setCredits(-1); // Unlimited for premium
       }
     } catch (error: any) {
+      console.error("Error fetching data:", error);
       toast({
         title: "Lỗi",
         description: error.message,
