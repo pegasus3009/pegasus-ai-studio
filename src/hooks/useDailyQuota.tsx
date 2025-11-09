@@ -7,6 +7,7 @@ export const useDailyQuota = () => {
   const { user } = useAuth();
   const { isPremium } = useSubscription();
   const [usage, setUsage] = useState<number>(0);
+  const [extraQuota, setExtraQuota] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const dailyLimit = 5;
 
@@ -33,20 +34,32 @@ export const useDailyQuota = () => {
       } else {
         setUsage(data || 0);
       }
+
+      // Fetch extra quota
+      const { data: dailyUsageData } = await supabase
+        .from('daily_usage')
+        .select('extra_quota')
+        .eq('user_id', user.id)
+        .eq('usage_date', new Date().toISOString().split('T')[0])
+        .single();
+
+      setExtraQuota(dailyUsageData?.extra_quota || 0);
     } catch (error) {
       console.error('Error fetching daily usage:', error);
       setUsage(0);
+      setExtraQuota(0);
     }
     setLoading(false);
   };
 
-  const remaining = isPremium ? null : Math.max(0, dailyLimit - usage);
+  const remaining = isPremium ? null : Math.max(0, dailyLimit - usage) + extraQuota;
   const hasQuota = isPremium || remaining! > 0;
 
   return {
     usage,
     remaining,
     dailyLimit,
+    extraQuota,
     hasQuota,
     isPremium,
     loading,

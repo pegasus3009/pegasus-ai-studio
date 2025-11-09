@@ -17,6 +17,7 @@ export type Database = {
       daily_usage: {
         Row: {
           created_at: string
+          extra_quota: number | null
           id: string
           images_processed: number
           updated_at: string
@@ -25,6 +26,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          extra_quota?: number | null
           id?: string
           images_processed?: number
           updated_at?: string
@@ -33,6 +35,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          extra_quota?: number | null
           id?: string
           images_processed?: number
           updated_at?: string
@@ -147,9 +150,11 @@ export type Database = {
           expires_at: string | null
           id: string
           payment_method: string
+          quota_package_id: string | null
           status: string
           subscription_plan: string
           transaction_proof: string | null
+          transaction_type: string | null
           updated_at: string
           user_id: string
           wallet_address: string | null
@@ -163,9 +168,11 @@ export type Database = {
           expires_at?: string | null
           id?: string
           payment_method: string
+          quota_package_id?: string | null
           status?: string
           subscription_plan: string
           transaction_proof?: string | null
+          transaction_type?: string | null
           updated_at?: string
           user_id: string
           wallet_address?: string | null
@@ -179,14 +186,24 @@ export type Database = {
           expires_at?: string | null
           id?: string
           payment_method?: string
+          quota_package_id?: string | null
           status?: string
           subscription_plan?: string
           transaction_proof?: string | null
+          transaction_type?: string | null
           updated_at?: string
           user_id?: string
           wallet_address?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "payment_transactions_quota_package_id_fkey"
+            columns: ["quota_package_id"]
+            isOneToOne: false
+            referencedRelation: "quota_packages"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       processed_images: {
         Row: {
@@ -245,6 +262,36 @@ export type Database = {
           full_name?: string | null
           id?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      quota_packages: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          price: number
+          quota_amount: number
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          price: number
+          quota_amount: number
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          price?: number
+          quota_amount?: number
         }
         Relationships: []
       }
@@ -400,6 +447,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_extra_quota: {
+        Args: { _amount: number; _user_id: string }
+        Returns: undefined
+      }
       get_daily_usage: { Args: { _user_id: string }; Returns: number }
       has_role: {
         Args: {

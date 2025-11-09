@@ -51,20 +51,32 @@ serve(async (req) => {
 
     const isPremium = subscription?.plan !== 'free' && subscription?.status === 'active';
     
-    // Check daily quota for free users
+    // Check daily quota for free users including extra quota
     if (!isPremium) {
-      const { data: usageResult, error: usageError } = await supabase
+      const { data: usageResult } = await supabase
         .rpc('get_daily_usage', { _user_id: user.id });
       
       const currentUsage = usageResult || 0;
       const dailyLimit = 5;
       
-      if (currentUsage >= dailyLimit) {
+      // Check extra quota
+      const { data: dailyUsageData } = await supabase
+        .from('daily_usage')
+        .select('extra_quota')
+        .eq('user_id', user.id)
+        .eq('usage_date', new Date().toISOString().split('T')[0])
+        .single();
+      
+      const extraQuota = dailyUsageData?.extra_quota || 0;
+      const totalAvailable = dailyLimit + extraQuota;
+      
+      if (currentUsage >= totalAvailable) {
         return new Response(
           JSON.stringify({ 
-            error: `Đã đạt giới hạn ${dailyLimit} ảnh/ngày. Nâng cấp Premium để xử lý không giới hạn.`,
+            error: `Đã hết quota hôm nay. Hãy mua thêm quota hoặc nâng cấp Premium!`,
             remainingQuota: 0,
-            dailyLimit
+            dailyLimit,
+            extraQuota: 0
           }), 
           {
             status: 429,
@@ -265,13 +277,47 @@ serve(async (req) => {
       console.error('Database error:', dbError);
     }
 
-    // Increment usage for free users
+    // Increment usage for free users and deduct from extra quota if needed
     let remainingQuota = null;
+    let extraQuotaUsed = 0;
     if (!isPremium) {
+      const dailyLimit = 5;
+      const { data: currentUsage } = await supabase
+        .rpc('get_daily_usage', { _user_id: user.id });
+      
+      // If over daily limit, deduct from extra quota first
+      if ((currentUsage || 0) >= dailyLimit) {
+        const { data: dailyUsageData } = await supabase
+          .from('daily_usage')
+          .select('extra_quota')
+          .eq('user_id', user.id)
+          .eq('usage_date', new Date().toISOString().split('T')[0])
+          .single();
+        
+        const extraQuota = dailyUsageData?.extra_quota || 0;
+        if (extraQuota > 0) {
+          await supabase
+            .from('daily_usage')
+            .update({ extra_quota: extraQuota - 1 })
+            .eq('user_id', user.id)
+            .eq('usage_date', new Date().toISOString().split('T')[0]);
+          extraQuotaUsed = 1;
+        }
+      }
+      
       const { data: newUsage } = await supabase
         .rpc('increment_daily_usage', { _user_id: user.id });
-      const dailyLimit = 5;
-      remainingQuota = dailyLimit - (newUsage || 0);
+      
+      const { data: dailyUsageData } = await supabase
+        .from('daily_usage')
+        .select('extra_quota')
+        .eq('user_id', user.id)
+        .eq('usage_date', new Date().toISOString().split('T')[0])
+        .single();
+      
+      const extraQuota = dailyUsageData?.extra_quota || 0;
+      const totalRemaining = Math.max(0, dailyLimit - (newUsage || 0)) + extraQuota;
+      remainingQuota = totalRemaining;
     }
 
     console.log('Image processed successfully');

@@ -1,11 +1,19 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Sparkles, Menu, User, LogOut, Crown } from "lucide-react";
+import { Sparkles, Menu, User, LogOut, Crown, Zap } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
+import { useDailyQuota } from "@/hooks/useDailyQuota";
 import { Badge } from "@/components/ui/badge";
 import { LanguageSelector } from "@/components/LanguageSelector";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,6 +26,7 @@ export const Header = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user, signOut } = useAuth();
   const { isPremium } = useSubscription();
+  const { usage, remaining, dailyLimit, extraQuota, loading: quotaLoading } = useDailyQuota();
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
@@ -56,6 +65,35 @@ export const Header = () => {
 
           {/* Desktop Actions */}
           <div className="hidden md:flex items-center gap-3">
+            {user && (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Link to={isPremium ? "/quota-dashboard" : "/topup"}>
+                      <Button variant="outline" size="sm" className="gap-2">
+                        <Zap className="h-4 w-4" />
+                        {quotaLoading ? (
+                          <Skeleton className="h-4 w-12" />
+                        ) : isPremium ? (
+                          "∞"
+                        ) : (
+                          `${remaining}/${dailyLimit}${extraQuota > 0 ? `+${extraQuota}` : ''}`
+                        )}
+                      </Button>
+                    </Link>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>
+                      {isPremium 
+                        ? "Quota không giới hạn - Xem thống kê" 
+                        : extraQuota > 0
+                        ? `Còn ${remaining} ảnh hôm nay (${Math.max(0, dailyLimit - usage)} miễn phí + ${extraQuota} đã mua)`
+                        : `Còn ${remaining}/${dailyLimit} ảnh miễn phí hôm nay`}
+                    </p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
             <LanguageSelector />
             {user ? (
               <DropdownMenu>

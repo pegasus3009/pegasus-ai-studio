@@ -27,6 +27,8 @@ interface Transaction {
   transaction_proof: string | null;
   created_at: string;
   admin_note: string | null;
+  transaction_type: string;
+  quota_package_id: string | null;
   profiles?: {
     full_name: string | null;
   };
@@ -112,18 +114,36 @@ export default function AdminPayments() {
       if (newStatus === "completed") {
         const transaction = transactions.find(t => t.id === transactionId);
         if (transaction) {
-          const endDate = new Date();
-          endDate.setMonth(endDate.getMonth() + 1);
+          // Check transaction type
+          if (transaction.transaction_type === "quota_topup") {
+            // Handle quota top-up approval
+            const { data: quotaPackage } = await supabase
+              .from("quota_packages")
+              .select("quota_amount")
+              .eq("id", transaction.quota_package_id)
+              .single();
 
-          await supabase
-            .from("subscriptions")
-            .update({
-              plan: transaction.subscription_plan,
-              status: "active",
-              current_period_start: new Date().toISOString(),
-              current_period_end: endDate.toISOString()
-            })
-            .eq("user_id", transaction.user_id);
+            if (quotaPackage) {
+              await supabase.rpc("add_extra_quota", {
+                _user_id: transaction.user_id,
+                _amount: quotaPackage.quota_amount
+              });
+            }
+          } else {
+            // Handle subscription approval
+            const endDate = new Date();
+            endDate.setMonth(endDate.getMonth() + 1);
+
+            await supabase
+              .from("subscriptions")
+              .update({
+                plan: transaction.subscription_plan,
+                status: "active",
+                current_period_start: new Date().toISOString(),
+                current_period_end: endDate.toISOString()
+              })
+              .eq("user_id", transaction.user_id);
+          }
         }
       }
 
