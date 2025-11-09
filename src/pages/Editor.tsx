@@ -22,32 +22,135 @@ import { cropAndResizeImage } from "@/lib/imageUtils";
 export default function Editor() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [selectedImage, setSelectedImage] = useState<string | null>(null);
-  const [processedImage, setProcessedImage] = useState<string | null>(null);
+  const [selectedImage, setSelectedImage] = useState<string | null>(() => {
+    return sessionStorage.getItem('editor_selected') || null;
+  });
+  const [processedImage, setProcessedImage] = useState<string | null>(() => {
+    return sessionStorage.getItem('editor_processed') || null;
+  });
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [customPrompt, setCustomPrompt] = useState("");
-  const [enhanceOptions, setEnhanceOptions] = useState({
-    preserveFace: false,
-    replaceFace: false,
-    addPerson: false
+  const [customPrompt, setCustomPrompt] = useState(() => {
+    return sessionStorage.getItem('editor_prompt') || "";
   });
-  const [faceImage, setFaceImage] = useState<string | null>(null);
-  const [personImage, setPersonImage] = useState<string | null>(null);
-  const [personPrompt, setPersonPrompt] = useState("");
+  const [enhanceOptions, setEnhanceOptions] = useState(() => {
+    const saved = sessionStorage.getItem('editor_enhance_options');
+    return saved ? JSON.parse(saved) : {
+      preserveFace: false,
+      replaceFace: false,
+      addPerson: false
+    };
+  });
+  const [faceImage, setFaceImage] = useState<string | null>(() => {
+    return sessionStorage.getItem('editor_face') || null;
+  });
+  const [personImage, setPersonImage] = useState<string | null>(() => {
+    return sessionStorage.getItem('editor_person') || null;
+  });
+  const [personPrompt, setPersonPrompt] = useState(() => {
+    return sessionStorage.getItem('editor_person_prompt') || "";
+  });
   
   // Style Mimic states
-  const [baseImage, setBaseImage] = useState<string | null>(null);
-  const [referenceImage, setReferenceImage] = useState<string | null>(null);
-  const [mimicResult, setMimicResult] = useState<string | null>(null);
+  const [baseImage, setBaseImage] = useState<string | null>(() => {
+    return sessionStorage.getItem('editor_base') || null;
+  });
+  const [referenceImage, setReferenceImage] = useState<string | null>(() => {
+    return sessionStorage.getItem('editor_reference') || null;
+  });
+  const [mimicResult, setMimicResult] = useState<string | null>(() => {
+    return sessionStorage.getItem('editor_mimic_result') || null;
+  });
   const [selectedStylePreset, setSelectedStylePreset] = useState<string | null>(null);
-  const [mimicPrompt, setMimicPrompt] = useState("");
-  const [styleIntensity, setStyleIntensity] = useState(100);
+  const [mimicPrompt, setMimicPrompt] = useState(() => {
+    return sessionStorage.getItem('editor_mimic_prompt') || "";
+  });
+  const [styleIntensity, setStyleIntensity] = useState(() => {
+    const saved = sessionStorage.getItem('editor_style_intensity');
+    return saved ? parseInt(saved) : 100;
+  });
   const [selectedStyles, setSelectedStyles] = useState<Array<{id: string, name: string, weight: number}>>([]);
   const [favorites, setFavorites] = useState<any[]>([]);
   const [showFavorites, setShowFavorites] = useState(false);
   const [stylePreviews, setStylePreviews] = useState<Record<string, string>>({});
   const [isGeneratingPreview, setIsGeneratingPreview] = useState<string | null>(null);
+
+  // Persist state to sessionStorage
+  useEffect(() => {
+    if (selectedImage) {
+      sessionStorage.setItem('editor_selected', selectedImage);
+    } else {
+      sessionStorage.removeItem('editor_selected');
+    }
+  }, [selectedImage]);
+
+  useEffect(() => {
+    if (processedImage) {
+      sessionStorage.setItem('editor_processed', processedImage);
+    } else {
+      sessionStorage.removeItem('editor_processed');
+    }
+  }, [processedImage]);
+
+  useEffect(() => {
+    sessionStorage.setItem('editor_prompt', customPrompt);
+  }, [customPrompt]);
+
+  useEffect(() => {
+    sessionStorage.setItem('editor_enhance_options', JSON.stringify(enhanceOptions));
+  }, [enhanceOptions]);
+
+  useEffect(() => {
+    if (faceImage) {
+      sessionStorage.setItem('editor_face', faceImage);
+    } else {
+      sessionStorage.removeItem('editor_face');
+    }
+  }, [faceImage]);
+
+  useEffect(() => {
+    if (personImage) {
+      sessionStorage.setItem('editor_person', personImage);
+    } else {
+      sessionStorage.removeItem('editor_person');
+    }
+  }, [personImage]);
+
+  useEffect(() => {
+    sessionStorage.setItem('editor_person_prompt', personPrompt);
+  }, [personPrompt]);
+
+  useEffect(() => {
+    if (baseImage) {
+      sessionStorage.setItem('editor_base', baseImage);
+    } else {
+      sessionStorage.removeItem('editor_base');
+    }
+  }, [baseImage]);
+
+  useEffect(() => {
+    if (referenceImage) {
+      sessionStorage.setItem('editor_reference', referenceImage);
+    } else {
+      sessionStorage.removeItem('editor_reference');
+    }
+  }, [referenceImage]);
+
+  useEffect(() => {
+    if (mimicResult) {
+      sessionStorage.setItem('editor_mimic_result', mimicResult);
+    } else {
+      sessionStorage.removeItem('editor_mimic_result');
+    }
+  }, [mimicResult]);
+
+  useEffect(() => {
+    sessionStorage.setItem('editor_mimic_prompt', mimicPrompt);
+  }, [mimicPrompt]);
+
+  useEffect(() => {
+    sessionStorage.setItem('editor_style_intensity', styleIntensity.toString());
+  }, [styleIntensity]);
   
   // ID Photo states
   const [idPhotoImage, setIdPhotoImage] = useState<string | null>(null);

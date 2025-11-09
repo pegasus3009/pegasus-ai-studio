@@ -67,11 +67,22 @@ const trendCategories = [
 export default function Trends() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+  const [uploadedImage, setUploadedImage] = useState<string | null>(() => {
+    return sessionStorage.getItem('trends_uploaded') || null;
+  });
   const [isProcessing, setIsProcessing] = useState(false);
   const [selectedStyle, setSelectedStyle] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Persist uploaded image to sessionStorage
+  useEffect(() => {
+    if (uploadedImage) {
+      sessionStorage.setItem('trends_uploaded', uploadedImage);
+    } else {
+      sessionStorage.removeItem('trends_uploaded');
+    }
+  }, [uploadedImage]);
 
   useEffect(() => {
     if (!user) {

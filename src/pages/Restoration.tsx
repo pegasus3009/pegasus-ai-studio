@@ -17,20 +17,48 @@ import { useAuth } from "@/hooks/useAuth";
 export default function Restoration() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [originalImage, setOriginalImage] = useState<string | null>(null);
-  const [restoredImage, setRestoredImage] = useState<string | null>(null);
+  const [originalImage, setOriginalImage] = useState<string | null>(() => {
+    return sessionStorage.getItem('restoration_original') || null;
+  });
+  const [restoredImage, setRestoredImage] = useState<string | null>(() => {
+    return sessionStorage.getItem('restoration_restored') || null;
+  });
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [restoreOptions, setRestoreOptions] = useState({
-    colorize: true,
-    smooth: true,
-    contrast: true,
-    sharpen: true,
-    fixDefects: true,
-    fixBackground: true,
-    enhanceContext: true
+  const [restoreOptions, setRestoreOptions] = useState(() => {
+    const saved = sessionStorage.getItem('restoration_options');
+    return saved ? JSON.parse(saved) : {
+      colorize: true,
+      smooth: true,
+      contrast: true,
+      sharpen: true,
+      fixDefects: true,
+      fixBackground: true,
+      enhanceContext: true
+    };
   });
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Persist state to sessionStorage
+  useEffect(() => {
+    if (originalImage) {
+      sessionStorage.setItem('restoration_original', originalImage);
+    } else {
+      sessionStorage.removeItem('restoration_original');
+    }
+  }, [originalImage]);
+
+  useEffect(() => {
+    if (restoredImage) {
+      sessionStorage.setItem('restoration_restored', restoredImage);
+    } else {
+      sessionStorage.removeItem('restoration_restored');
+    }
+  }, [restoredImage]);
+
+  useEffect(() => {
+    sessionStorage.setItem('restoration_options', JSON.stringify(restoreOptions));
+  }, [restoreOptions]);
 
   useEffect(() => {
     if (!user) {
