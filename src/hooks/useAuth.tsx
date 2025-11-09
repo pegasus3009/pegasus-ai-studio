@@ -31,8 +31,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         setUser(session?.user ?? null);
         
         if (event === 'SIGNED_IN') {
+          // Keep current route stable on sign-in; Auth page will redirect if needed
           toast.success('Welcome to Pegasus AI!');
-          navigate('/');
         } else if (event === 'SIGNED_OUT') {
           toast.success('Signed out successfully');
           navigate('/auth');
