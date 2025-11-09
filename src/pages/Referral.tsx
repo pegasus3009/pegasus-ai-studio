@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useCustomDomain } from "@/hooks/useCustomDomain";
 import { toast } from "sonner";
 import { Copy, Users, Gift, CheckCircle2, Share2, MessageCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +31,7 @@ interface Referral {
 export default function Referral() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { domain } = useCustomDomain();
   const [referralCode, setReferralCode] = useState<string>("");
   const [referrals, setReferrals] = useState<Referral[]>([]);
   const [loading, setLoading] = useState(true);
@@ -83,7 +85,7 @@ export default function Referral() {
   };
 
   const copyReferralLink = () => {
-    const referralLink = `${window.location.origin}/auth?ref=${referralCode}`;
+    const referralLink = `${domain}/auth?ref=${referralCode}`;
     navigator.clipboard.writeText(referralLink);
     toast.success("Đã copy link giới thiệu!");
   };
@@ -94,7 +96,7 @@ export default function Referral() {
   };
 
   const shareReferral = async () => {
-    const referralLink = `${window.location.origin}/auth?ref=${referralCode}`;
+    const referralLink = `${domain}/auth?ref=${referralCode}`;
     const shareText = `Tham gia Pegasus AI và nhận ngay 5 ảnh miễn phí! Sử dụng mã giới thiệu của tôi: ${referralCode}`;
 
     if (navigator.share) {
@@ -113,27 +115,27 @@ export default function Referral() {
   };
 
   const shareToFacebook = () => {
-    const referralLink = `${window.location.origin}/auth?ref=${referralCode}`;
+    const referralLink = `${domain}/auth?ref=${referralCode}`;
     const url = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(referralLink)}`;
     window.open(url, '_blank', 'width=600,height=400');
   };
 
   const shareToTwitter = () => {
-    const referralLink = `${window.location.origin}/auth?ref=${referralCode}`;
+    const referralLink = `${domain}/auth?ref=${referralCode}`;
     const text = `🎨 Tham gia Pegasus AI - Công cụ chỉnh sửa ảnh AI mạnh mẽ!\n\n✨ Nhận ngay 5 ảnh miễn phí khi đăng ký\n🎁 Sử dụng mã: ${referralCode}\n\n`;
     const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(referralLink)}`;
     window.open(url, '_blank', 'width=600,height=400');
   };
 
   const shareToTelegram = () => {
-    const referralLink = `${window.location.origin}/auth?ref=${referralCode}`;
+    const referralLink = `${domain}/auth?ref=${referralCode}`;
     const text = `🎨 Tham gia Pegasus AI và nhận ngay 5 ảnh miễn phí!\n\nSử dụng mã giới thiệu: ${referralCode}`;
     const url = `https://t.me/share/url?url=${encodeURIComponent(referralLink)}&text=${encodeURIComponent(text)}`;
     window.open(url, '_blank', 'width=600,height=400');
   };
 
   const shareToWhatsApp = () => {
-    const referralLink = `${window.location.origin}/auth?ref=${referralCode}`;
+    const referralLink = `${domain}/auth?ref=${referralCode}`;
     const text = `🎨 *Pegasus AI - Chỉnh sửa ảnh bằng AI*\n\n✨ Nhận ngay *5 ảnh miễn phí* khi đăng ký!\n\n🎁 Mã giới thiệu: *${referralCode}*\n\n${referralLink}`;
     const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
     window.open(url, '_blank', 'width=600,height=400');
@@ -207,7 +209,7 @@ export default function Referral() {
                   ✨ Professional AI-powered photo editing • Restore old memories • Apply trending effects • Get 5 FREE images when you sign up!
                 </p>
                 <p className="text-xs text-primary mt-1 font-medium">
-                  {window.location.origin}/auth?ref={referralCode}
+                  {domain}/auth?ref={referralCode}
                 </p>
               </div>
             </div>
@@ -235,7 +237,7 @@ export default function Referral() {
               <label className="text-sm text-muted-foreground mb-2 block">Link giới thiệu</label>
               <div className="flex gap-2 mb-3">
                 <Input
-                  value={`${window.location.origin}/auth?ref=${referralCode}`}
+                  value={`${domain}/auth?ref=${referralCode}`}
                   readOnly
                   className="font-mono text-sm"
                 />

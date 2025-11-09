@@ -168,6 +168,41 @@ export default function Admin() {
             <p className="text-muted-foreground">Quản lý cấu hình hệ thống Pegasus AI</p>
           </div>
 
+          {/* Quick Actions */}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <Link to="/admin/dashboard">
+              <Card className="p-4 hover:bg-accent transition-colors cursor-pointer">
+                <BarChart className="h-5 w-5 mb-2 text-primary" />
+                <h3 className="font-semibold">Dashboard</h3>
+                <p className="text-sm text-muted-foreground">Xem thống kê chi tiết</p>
+              </Card>
+            </Link>
+            
+            <Link to="/admin/payments">
+              <Card className="p-4 hover:bg-accent transition-colors cursor-pointer">
+                <DollarSign className="h-5 w-5 mb-2 text-primary" />
+                <h3 className="font-semibold">Payments</h3>
+                <p className="text-sm text-muted-foreground">Quản lý giao dịch</p>
+              </Card>
+            </Link>
+
+            <Link to="/admin/translations">
+              <Card className="p-4 hover:bg-accent transition-colors cursor-pointer">
+                <Globe className="h-5 w-5 mb-2 text-primary" />
+                <h3 className="font-semibold">Ngôn ngữ</h3>
+                <p className="text-sm text-muted-foreground">Quản lý bản dịch</p>
+              </Card>
+            </Link>
+
+            <Link to="/admin/domain">
+              <Card className="p-4 hover:bg-accent transition-colors cursor-pointer">
+                <Globe className="h-5 w-5 mb-2 text-primary" />
+                <h3 className="font-semibold">Custom Domain</h3>
+                <p className="text-sm text-muted-foreground">Cấu hình domain</p>
+              </Card>
+            </Link>
+          </div>
+
           <Tabs defaultValue="settings" className="space-y-6">
             <TabsList className="grid w-full max-w-2xl grid-cols-5">
               <TabsTrigger value="settings">
