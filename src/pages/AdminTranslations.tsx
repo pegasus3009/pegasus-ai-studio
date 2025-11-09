@@ -1,0 +1,357 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import { Header } from "@/components/Header";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { toast } from "sonner";
+import { Loader2, Search, Globe, Sparkles } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+interface Translation {
+  id: string;
+  translation_key: string;
+  language: string;
+  translation_value: string;
+  category: string;
+}
+
+interface DynamicTranslation {
+  id: string;
+  content_type: string;
+  content_id: string;
+  field_name: string;
+  language: string;
+  translated_value: string;
+}
+
+const AdminTranslations = () => {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [isLoading, setIsLoading] = useState(true);
+  const [translations, setTranslations] = useState<Translation[]>([]);
+  const [dynamicTranslations, setDynamicTranslations] = useState<DynamicTranslation[]>([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [newKey, setNewKey] = useState("");
+  const [newViValue, setNewViValue] = useState("");
+  const [newEnValue, setNewEnValue] = useState("");
+  const [isTranslating, setIsTranslating] = useState(false);
+  const [translationProvider, setTranslationProvider] = useState<'google' | 'deepl'>('google');
+
+  useEffect(() => {
+    checkAdminAndFetch();
+  }, [user, navigate]);
+
+  const checkAdminAndFetch = async () => {
+    if (!user) {
+      navigate('/auth');
+      return;
+    }
+
+    const { data: roleData, error: roleError } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', user.id)
+      .single();
+
+    if (roleError || roleData?.role !== 'admin') {
+      toast.error("Bạn không có quyền truy cập trang này");
+      navigate('/');
+      return;
+    }
+
+    await fetchTranslations();
+    await fetchDynamicTranslations();
+    setIsLoading(false);
+  };
+
+  const fetchTranslations = async () => {
+    const { data, error } = await supabase
+      .from('translations')
+      .select('*')
+      .order('translation_key');
+
+    if (error) {
+      toast.error("Không thể tải translations");
+      return;
+    }
+
+    setTranslations(data || []);
+  };
+
+  const fetchDynamicTranslations = async () => {
+    const { data, error } = await supabase
+      .from('dynamic_content_translations')
+      .select('*')
+      .order('content_type, content_id');
+
+    if (error) {
+      toast.error("Không thể tải dynamic translations");
+      return;
+    }
+
+    setDynamicTranslations(data || []);
+  };
+
+  const addTranslation = async () => {
+    if (!newKey || !newViValue || !newEnValue) {
+      toast.error("Vui lòng điền đầy đủ thông tin");
+      return;
+    }
+
+    const { error: viError } = await supabase
+      .from('translations')
+      .insert({ translation_key: newKey, language: 'vi', translation_value: newViValue });
+
+    const { error: enError } = await supabase
+      .from('translations')
+      .insert({ translation_key: newKey, language: 'en', translation_value: newEnValue });
+
+    if (viError || enError) {
+      toast.error("Không thể thêm translation");
+      return;
+    }
+
+    toast.success("Đã thêm translation");
+    setNewKey("");
+    setNewViValue("");
+    setNewEnValue("");
+    fetchTranslations();
+  };
+
+  const autoTranslate = async () => {
+    setIsTranslating(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('translate-content', {
+        body: {
+          provider: translationProvider,
+          sourceLang: 'vi',
+          targetLang: 'en',
+          text: newViValue
+        }
+      });
+
+      if (error) throw error;
+      
+      setNewEnValue(data.translatedText);
+      toast.success("Đã dịch tự động");
+    } catch (error) {
+      console.error('Translation error:', error);
+      toast.error("Không thể dịch tự động");
+    } finally {
+      setIsTranslating(false);
+    }
+  };
+
+  const updateTranslation = async (id: string, value: string) => {
+    const { error } = await supabase
+      .from('translations')
+      .update({ translation_value: value })
+      .eq('id', id);
+
+    if (error) {
+      toast.error("Không thể cập nhật");
+      return;
+    }
+
+    toast.success("Đã cập nhật");
+    fetchTranslations();
+  };
+
+  const deleteTranslation = async (key: string) => {
+    const { error } = await supabase
+      .from('translations')
+      .delete()
+      .eq('translation_key', key);
+
+    if (error) {
+      toast.error("Không thể xóa");
+      return;
+    }
+
+    toast.success("Đã xóa");
+    fetchTranslations();
+  };
+
+  const filteredTranslations = translations.filter(t =>
+    t.translation_key.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    t.translation_value.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const groupedTranslations = filteredTranslations.reduce((acc, curr) => {
+    if (!acc[curr.translation_key]) {
+      acc[curr.translation_key] = {};
+    }
+    acc[curr.translation_key][curr.language] = curr;
+    return acc;
+  }, {} as Record<string, Record<string, Translation>>);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Header />
+      <div className="container mx-auto px-4 py-8 pt-24">
+        <div className="flex items-center gap-3 mb-8">
+          <Globe className="h-8 w-8 text-primary" />
+          <h1 className="text-3xl font-bold">Translation Management</h1>
+        </div>
+
+        <Tabs defaultValue="ui" className="space-y-6">
+          <TabsList>
+            <TabsTrigger value="ui">UI Translations</TabsTrigger>
+            <TabsTrigger value="dynamic">Dynamic Content</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="ui" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Add New Translation</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <Input
+                  placeholder="Translation Key (e.g., nav.home)"
+                  value={newKey}
+                  onChange={(e) => setNewKey(e.target.value)}
+                />
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Vietnamese</label>
+                    <Textarea
+                      placeholder="Tiếng Việt"
+                      value={newViValue}
+                      onChange={(e) => setNewViValue(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">English</label>
+                    <div className="flex gap-2">
+                      <Select value={translationProvider} onValueChange={(v: any) => setTranslationProvider(v)}>
+                        <SelectTrigger className="w-32">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="google">Google</SelectItem>
+                          <SelectItem value="deepl">DeepL</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <Button
+                        onClick={autoTranslate}
+                        disabled={!newViValue || isTranslating}
+                        variant="outline"
+                        size="icon"
+                      >
+                        {isTranslating ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Sparkles className="h-4 w-4" />
+                        )}
+                      </Button>
+                    </div>
+                    <Textarea
+                      placeholder="English"
+                      value={newEnValue}
+                      onChange={(e) => setNewEnValue(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <Button onClick={addTranslation}>Add Translation</Button>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Existing Translations</CardTitle>
+                <div className="relative">
+                  <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Search translations..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {Object.entries(groupedTranslations).map(([key, langs]) => (
+                    <Card key={key}>
+                      <CardContent className="pt-6">
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between">
+                            <code className="text-sm bg-muted px-2 py-1 rounded">{key}</code>
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => deleteTranslation(key)}
+                            >
+                              Delete
+                            </Button>
+                          </div>
+                          <div className="grid md:grid-cols-2 gap-4">
+                            {langs.vi && (
+                              <div>
+                                <label className="text-xs text-muted-foreground">🇻🇳 Vietnamese</label>
+                                <Textarea
+                                  value={langs.vi.translation_value}
+                                  onChange={(e) => updateTranslation(langs.vi.id, e.target.value)}
+                                  className="mt-1"
+                                />
+                              </div>
+                            )}
+                            {langs.en && (
+                              <div>
+                                <label className="text-xs text-muted-foreground">🇬🇧 English</label>
+                                <Textarea
+                                  value={langs.en.translation_value}
+                                  onChange={(e) => updateTranslation(langs.en.id, e.target.value)}
+                                  className="mt-1"
+                                />
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="dynamic">
+            <Card>
+              <CardHeader>
+                <CardTitle>Dynamic Content Translations</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-muted-foreground">
+                  Dynamic content translations are managed automatically when content is created.
+                  Total: {dynamicTranslations.length} translations
+                </p>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </div>
+  );
+};
+
+export default AdminTranslations;

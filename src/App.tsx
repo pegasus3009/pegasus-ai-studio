@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
+import { LanguageProvider } from "@/contexts/LanguageContext";
 import Index from "./pages/Index";
 import Editor from "./pages/Editor";
 import Trends from "./pages/Trends";
@@ -11,6 +12,7 @@ import Restoration from "./pages/Restoration";
 import History from "./pages/History";
 import Admin from "./pages/Admin";
 import AdminDashboard from "./pages/AdminDashboard";
+import AdminTranslations from "./pages/AdminTranslations";
 import Auth from "./pages/Auth";
 import Profile from "./pages/Profile";
 import Premium from "./pages/Premium";
@@ -28,23 +30,26 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AuthProvider>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/editor" element={<Editor />} />
-            <Route path="/trends" element={<Trends />} />
-            <Route path="/restoration" element={<Restoration />} />
-            <Route path="/history" element={<History />} />
-            <Route path="/admin" element={<Admin />} />
-            <Route path="/admin/dashboard" element={<AdminDashboard />} />
-            <Route path="/admin/payments" element={<AdminPayments />} />
-            <Route path="/admin/revenue" element={<AdminRevenue />} />
-            <Route path="/auth" element={<Auth />} />
-            <Route path="/profile" element={<Profile />} />
-            <Route path="/premium" element={<Premium />} />
-            <Route path="/pricing" element={<PricingComparison />} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+          <LanguageProvider>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/editor" element={<Editor />} />
+              <Route path="/trends" element={<Trends />} />
+              <Route path="/restoration" element={<Restoration />} />
+              <Route path="/history" element={<History />} />
+              <Route path="/admin" element={<Admin />} />
+              <Route path="/admin/dashboard" element={<AdminDashboard />} />
+              <Route path="/admin/translations" element={<AdminTranslations />} />
+              <Route path="/admin/payments" element={<AdminPayments />} />
+              <Route path="/admin/revenue" element={<AdminRevenue />} />
+              <Route path="/auth" element={<Auth />} />
+              <Route path="/profile" element={<Profile />} />
+              <Route path="/premium" element={<Premium />} />
+              <Route path="/pricing" element={<PricingComparison />} />
+              {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </LanguageProvider>
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>

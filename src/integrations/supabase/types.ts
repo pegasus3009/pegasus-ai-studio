@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      dynamic_content_translations: {
+        Row: {
+          content_id: string
+          content_type: string
+          created_at: string
+          field_name: string
+          id: string
+          language: string
+          translated_value: string
+          updated_at: string
+        }
+        Insert: {
+          content_id: string
+          content_type: string
+          created_at?: string
+          field_name: string
+          id?: string
+          language: string
+          translated_value: string
+          updated_at?: string
+        }
+        Update: {
+          content_id?: string
+          content_type?: string
+          created_at?: string
+          field_name?: string
+          id?: string
+          language?: string
+          translated_value?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       favorite_styles: {
         Row: {
           base_image_url: string
@@ -245,6 +278,36 @@ export type Database = {
           setting_value?: Json
           updated_at?: string | null
           updated_by?: string | null
+        }
+        Relationships: []
+      }
+      translations: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          language: string
+          translation_key: string
+          translation_value: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          id?: string
+          language: string
+          translation_key: string
+          translation_value: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          language?: string
+          translation_key?: string
+          translation_value?: string
+          updated_at?: string
         }
         Relationships: []
       }

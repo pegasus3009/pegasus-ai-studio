@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { Header } from "@/components/Header";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Settings, DollarSign, Key, BarChart } from "lucide-react";
+import { Settings, DollarSign, Key, BarChart, Globe } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -169,7 +169,7 @@ export default function Admin() {
           </div>
 
           <Tabs defaultValue="settings" className="space-y-6">
-            <TabsList className="grid w-full max-w-md grid-cols-4">
+            <TabsList className="grid w-full max-w-2xl grid-cols-5">
               <TabsTrigger value="settings">
                 <Settings className="w-4 h-4 mr-2" />
                 Cài đặt
@@ -185,6 +185,12 @@ export default function Admin() {
               <TabsTrigger value="stats">
                 <BarChart className="w-4 h-4 mr-2" />
                 Thống kê
+              </TabsTrigger>
+              <TabsTrigger value="translations" asChild>
+                <Link to="/admin/translations">
+                  <Globe className="w-4 h-4 mr-2" />
+                  Ngôn ngữ
+                </Link>
               </TabsTrigger>
             </TabsList>
 
