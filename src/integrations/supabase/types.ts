@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      daily_usage: {
+        Row: {
+          created_at: string
+          id: string
+          images_processed: number
+          updated_at: string
+          usage_date: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          images_processed?: number
+          updated_at?: string
+          usage_date?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          images_processed?: number
+          updated_at?: string
+          usage_date?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       dynamic_content_translations: {
         Row: {
           content_id: string
@@ -373,6 +400,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_daily_usage: { Args: { _user_id: string }; Returns: number }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -380,6 +408,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      increment_daily_usage: { Args: { _user_id: string }; Returns: number }
     }
     Enums: {
       app_role: "admin" | "user"

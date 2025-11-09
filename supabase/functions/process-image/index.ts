@@ -42,6 +42,38 @@ serve(async (req) => {
       });
     }
 
+    // Check user subscription and quota
+    const { data: subscription } = await supabase
+      .from('subscriptions')
+      .select('plan, status')
+      .eq('user_id', user.id)
+      .single();
+
+    const isPremium = subscription?.plan !== 'free' && subscription?.status === 'active';
+    
+    // Check daily quota for free users
+    if (!isPremium) {
+      const { data: usageResult, error: usageError } = await supabase
+        .rpc('get_daily_usage', { _user_id: user.id });
+      
+      const currentUsage = usageResult || 0;
+      const dailyLimit = 5;
+      
+      if (currentUsage >= dailyLimit) {
+        return new Response(
+          JSON.stringify({ 
+            error: `Đã đạt giới hạn ${dailyLimit} ảnh/ngày. Nâng cấp Premium để xử lý không giới hạn.`,
+            remainingQuota: 0,
+            dailyLimit
+          }), 
+          {
+            status: 429,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        );
+      }
+    }
+
     // Generate or edit image based on operation
     let aiPrompt = '';
     let content: any[] = [];
@@ -233,10 +265,26 @@ serve(async (req) => {
       console.error('Database error:', dbError);
     }
 
+    // Increment usage for free users
+    let remainingQuota = null;
+    if (!isPremium) {
+      const { data: newUsage } = await supabase
+        .rpc('increment_daily_usage', { _user_id: user.id });
+      const dailyLimit = 5;
+      remainingQuota = dailyLimit - (newUsage || 0);
+    }
+
     console.log('Image processed successfully');
-    return new Response(JSON.stringify({ processedImageUrl }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    return new Response(
+      JSON.stringify({ 
+        processedImageUrl,
+        remainingQuota: isPremium ? null : remainingQuota,
+        isPremium
+      }), 
+      {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
 
   } catch (error) {
     console.error('Error in process-image:', error);

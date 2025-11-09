@@ -166,7 +166,15 @@ export default function Trends() {
         if (progressInterval) clearInterval(progressInterval);
         progressInterval = null;
         setProgress(100);
-        toast.success("Áp dụng phong cách thành công!");
+        
+        // Show success message with remaining quota for free users
+        if (data.remainingQuota !== null && data.remainingQuota !== undefined) {
+          toast.success(`Áp dụng phong cách thành công! Còn lại ${data.remainingQuota}/5 ảnh hôm nay.`);
+        } else if (data.isPremium) {
+          toast.success("Áp dụng phong cách thành công! (Premium - Không giới hạn)");
+        } else {
+          toast.success("Áp dụng phong cách thành công!");
+        }
         
         setTimeout(() => {
           navigate("/history");
@@ -183,7 +191,9 @@ export default function Trends() {
       console.error('Style application error:', error);
       
       const errorMsg = error?.message || String(error);
-      if (errorMsg.includes('Rate limit') || errorMsg.includes('429')) {
+      if (errorMsg.includes('giới hạn') && errorMsg.includes('ảnh/ngày')) {
+        toast.error(errorMsg);
+      } else if (errorMsg.includes('Rate limit') || errorMsg.includes('429')) {
         toast.error("Đã vượt quá giới hạn AI. Vui lòng thử lại sau.");
       } else if (errorMsg.includes('credits') || errorMsg.includes('402')) {
         toast.error("Hết credit AI. Vui lòng nâng cấp gói Premium.");

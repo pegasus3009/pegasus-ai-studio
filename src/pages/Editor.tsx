@@ -484,19 +484,30 @@ export default function Editor() {
       if (data?.processedImageUrl) {
         setProgress(100);
         setProcessedImage(data.processedImageUrl);
-        toast.success("Image enhanced successfully!");
+        
+        // Show success message with remaining quota for free users
+        if (data.remainingQuota !== null && data.remainingQuota !== undefined) {
+          toast.success(`Nâng cấp ảnh thành công! Còn lại ${data.remainingQuota}/5 ảnh hôm nay.`);
+        } else if (data.isPremium) {
+          toast.success("Nâng cấp ảnh thành công! (Premium - Không giới hạn)");
+        } else {
+          toast.success("Nâng cấp ảnh thành công!");
+        }
       } else {
         throw new Error("No processed image returned");
       }
     } catch (error: any) {
       clearInterval(progressInterval);
       console.error('Enhancement error:', error);
-      if (error.message?.includes('Rate limit')) {
+      const errorMsg = error?.message || String(error);
+      if (errorMsg.includes('giới hạn') && errorMsg.includes('ảnh/ngày')) {
+        toast.error(errorMsg);
+      } else if (errorMsg.includes('Rate limit')) {
         toast.error("AI usage limit reached. Please try again later.");
-      } else if (error.message?.includes('credits')) {
+      } else if (errorMsg.includes('credits')) {
         toast.error("AI credits depleted. Please add credits to continue.");
       } else {
-        toast.error(error.message || "Enhancement failed. Please try again.");
+        toast.error(errorMsg || "Enhancement failed. Please try again.");
       }
     } finally {
       clearInterval(progressInterval);
@@ -555,19 +566,30 @@ export default function Editor() {
       if (data?.processedImageUrl) {
         setProgress(100);
         setMimicResult(data.processedImageUrl);
-        toast.success("Bắt chước phong cách thành công!");
+        
+        // Show success message with remaining quota for free users
+        if (data.remainingQuota !== null && data.remainingQuota !== undefined) {
+          toast.success(`Bắt chước phong cách thành công! Còn lại ${data.remainingQuota}/5 ảnh hôm nay.`);
+        } else if (data.isPremium) {
+          toast.success("Bắt chước phong cách thành công! (Premium - Không giới hạn)");
+        } else {
+          toast.success("Bắt chước phong cách thành công!");
+        }
       } else {
         throw new Error("No processed image returned");
       }
     } catch (error: any) {
       clearInterval(progressInterval);
       console.error('Style mimic error:', error);
-      if (error.message?.includes('Rate limit')) {
+      const errorMsg = error?.message || String(error);
+      if (errorMsg.includes('giới hạn') && errorMsg.includes('ảnh/ngày')) {
+        toast.error(errorMsg);
+      } else if (errorMsg.includes('Rate limit')) {
         toast.error("Đã vượt quá giới hạn AI. Vui lòng thử lại sau.");
-      } else if (error.message?.includes('credits')) {
+      } else if (errorMsg.includes('credits')) {
         toast.error("Hết credit AI. Vui lòng nâng cấp gói Premium.");
       } else {
-        toast.error(error.message || "Không thể bắt chước phong cách. Vui lòng thử lại.");
+        toast.error(errorMsg || "Không thể bắt chước phong cách. Vui lòng thử lại.");
       }
     } finally {
       clearInterval(progressInterval);

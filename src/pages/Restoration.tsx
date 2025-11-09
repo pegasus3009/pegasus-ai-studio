@@ -111,19 +111,30 @@ export default function Restoration() {
       if (data?.processedImageUrl) {
         setProgress(100);
         setRestoredImage(data.processedImageUrl);
-        toast.success("Restoration complete!");
+        
+        // Show success message with remaining quota for free users
+        if (data.remainingQuota !== null && data.remainingQuota !== undefined) {
+          toast.success(`Khôi phục thành công! Còn lại ${data.remainingQuota}/5 ảnh hôm nay.`);
+        } else if (data.isPremium) {
+          toast.success("Khôi phục thành công! (Premium - Không giới hạn)");
+        } else {
+          toast.success("Khôi phục thành công!");
+        }
       } else {
         throw new Error("No processed image returned");
       }
     } catch (error: any) {
       clearInterval(progressInterval);
       console.error('Restoration error:', error);
-      if (error.message?.includes('Rate limit')) {
+      const errorMsg = error?.message || String(error);
+      if (errorMsg.includes('giới hạn') && errorMsg.includes('ảnh/ngày')) {
+        toast.error(errorMsg);
+      } else if (errorMsg.includes('Rate limit')) {
         toast.error("AI usage limit reached. Please try again later.");
-      } else if (error.message?.includes('credits')) {
+      } else if (errorMsg.includes('credits')) {
         toast.error("AI credits depleted. Please add credits to continue.");
       } else {
-        toast.error(error.message || "Restoration failed. Please try again.");
+        toast.error(errorMsg || "Restoration failed. Please try again.");
       }
     } finally {
       clearInterval(progressInterval);
