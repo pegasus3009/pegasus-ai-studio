@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Sparkles, Menu, User, LogOut, Crown, Zap, Users } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useDailyQuota } from "@/hooks/useDailyQuota";
@@ -27,6 +27,35 @@ export const Header = () => {
   const { user, signOut } = useAuth();
   const { isPremium } = useSubscription();
   const { usage, remaining, dailyLimit, extraQuota, loading: quotaLoading } = useDailyQuota();
+  const [workInProgress, setWorkInProgress] = useState({
+    editor: false,
+    restoration: false,
+    trends: false
+  });
+
+  useEffect(() => {
+    // Check for work in progress on mount and update periodically
+    const checkWorkInProgress = () => {
+      const hasEditorWork = !!(sessionStorage.getItem('editor_selected') || 
+                               sessionStorage.getItem('editor_processed'));
+      const hasRestorationWork = !!(sessionStorage.getItem('restoration_original') || 
+                                    sessionStorage.getItem('restoration_restored'));
+      const hasTrendsWork = !!sessionStorage.getItem('trends_uploaded');
+
+      setWorkInProgress({
+        editor: hasEditorWork,
+        restoration: hasRestorationWork,
+        trends: hasTrendsWork
+      });
+    };
+
+    checkWorkInProgress();
+    
+    // Check periodically for changes
+    const interval = setInterval(checkWorkInProgress, 2000);
+    
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
@@ -45,14 +74,23 @@ export const Header = () => {
 
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center gap-6">
-            <Link to="/editor" className="text-sm font-medium text-foreground hover:text-primary transition-colors">
+            <Link to="/editor" className="text-sm font-medium text-foreground hover:text-primary transition-colors relative">
               Photo Editor
+              {workInProgress.editor && (
+                <span className="absolute -top-1 -right-2 w-2 h-2 bg-primary rounded-full animate-pulse" />
+              )}
             </Link>
-            <Link to="/restoration" className="text-sm font-medium text-foreground hover:text-primary transition-colors">
+            <Link to="/restoration" className="text-sm font-medium text-foreground hover:text-primary transition-colors relative">
               Restoration
+              {workInProgress.restoration && (
+                <span className="absolute -top-1 -right-2 w-2 h-2 bg-primary rounded-full animate-pulse" />
+              )}
             </Link>
-            <Link to="/trends" className="text-sm font-medium text-foreground hover:text-primary transition-colors">
+            <Link to="/trends" className="text-sm font-medium text-foreground hover:text-primary transition-colors relative">
               Trends
+              {workInProgress.trends && (
+                <span className="absolute -top-1 -right-2 w-2 h-2 bg-primary rounded-full animate-pulse" />
+              )}
             </Link>
             <Link to="/history" className="text-sm font-medium text-foreground hover:text-primary transition-colors">
               History
@@ -180,14 +218,23 @@ export const Header = () => {
         {mobileMenuOpen && (
           <div className="md:hidden py-4 border-t border-border animate-fade-in">
             <nav className="flex flex-col gap-4">
-              <Link to="/editor" className="text-sm font-medium text-foreground hover:text-primary transition-colors">
+              <Link to="/editor" className="text-sm font-medium text-foreground hover:text-primary transition-colors relative inline-block">
                 Photo Editor
+                {workInProgress.editor && (
+                  <span className="absolute -top-1 -right-2 w-2 h-2 bg-primary rounded-full animate-pulse" />
+                )}
               </Link>
-              <Link to="/restoration" className="text-sm font-medium text-foreground hover:text-primary transition-colors">
+              <Link to="/restoration" className="text-sm font-medium text-foreground hover:text-primary transition-colors relative inline-block">
                 Restoration
+                {workInProgress.restoration && (
+                  <span className="absolute -top-1 -right-2 w-2 h-2 bg-primary rounded-full animate-pulse" />
+                )}
               </Link>
-              <Link to="/trends" className="text-sm font-medium text-foreground hover:text-primary transition-colors">
+              <Link to="/trends" className="text-sm font-medium text-foreground hover:text-primary transition-colors relative inline-block">
                 Trends
+                {workInProgress.trends && (
+                  <span className="absolute -top-1 -right-2 w-2 h-2 bg-primary rounded-full animate-pulse" />
+                )}
               </Link>
               <Link to="/history" className="text-sm font-medium text-foreground hover:text-primary transition-colors">
                 History
