@@ -7,8 +7,14 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { Copy, Users, Gift, CheckCircle2, Share2 } from "lucide-react";
+import { Copy, Users, Gift, CheckCircle2, Share2, MessageCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { 
+  Facebook, 
+  Twitter, 
+  Send as Telegram,
+  MessageSquare as WhatsApp 
+} from "lucide-react";
 
 interface Referral {
   id: string;
@@ -106,6 +112,33 @@ export default function Referral() {
     }
   };
 
+  const shareToFacebook = () => {
+    const referralLink = `${window.location.origin}/auth?ref=${referralCode}`;
+    const url = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(referralLink)}`;
+    window.open(url, '_blank', 'width=600,height=400');
+  };
+
+  const shareToTwitter = () => {
+    const referralLink = `${window.location.origin}/auth?ref=${referralCode}`;
+    const text = `🎨 Tham gia Pegasus AI - Công cụ chỉnh sửa ảnh AI mạnh mẽ!\n\n✨ Nhận ngay 5 ảnh miễn phí khi đăng ký\n🎁 Sử dụng mã: ${referralCode}\n\n`;
+    const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(referralLink)}`;
+    window.open(url, '_blank', 'width=600,height=400');
+  };
+
+  const shareToTelegram = () => {
+    const referralLink = `${window.location.origin}/auth?ref=${referralCode}`;
+    const text = `🎨 Tham gia Pegasus AI và nhận ngay 5 ảnh miễn phí!\n\nSử dụng mã giới thiệu: ${referralCode}`;
+    const url = `https://t.me/share/url?url=${encodeURIComponent(referralLink)}&text=${encodeURIComponent(text)}`;
+    window.open(url, '_blank', 'width=600,height=400');
+  };
+
+  const shareToWhatsApp = () => {
+    const referralLink = `${window.location.origin}/auth?ref=${referralCode}`;
+    const text = `🎨 *Pegasus AI - Chỉnh sửa ảnh bằng AI*\n\n✨ Nhận ngay *5 ảnh miễn phí* khi đăng ký!\n\n🎁 Mã giới thiệu: *${referralCode}*\n\n${referralLink}`;
+    const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+    window.open(url, '_blank', 'width=600,height=400');
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background">
@@ -161,6 +194,28 @@ export default function Referral() {
         {/* Referral Code Card */}
         <Card className="p-6 mb-8 bg-gradient-to-r from-primary/10 to-primary/5 border-primary/20">
           <h2 className="text-2xl font-bold mb-4">Mã giới thiệu của bạn</h2>
+          
+          {/* Preview Card */}
+          <div className="mb-6 p-4 bg-background rounded-lg border shadow-sm">
+            <div className="flex items-start gap-3">
+              <div className="flex-shrink-0 w-16 h-16 bg-gradient-primary rounded flex items-center justify-center">
+                <Gift className="h-8 w-8 text-white" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <h3 className="font-bold text-sm mb-1">Pegasus AI - Transform Photos with AI Magic 🎨</h3>
+                <p className="text-xs text-muted-foreground line-clamp-2">
+                  ✨ Professional AI-powered photo editing • Restore old memories • Apply trending effects • Get 5 FREE images when you sign up!
+                </p>
+                <p className="text-xs text-primary mt-1 font-medium">
+                  {window.location.origin}/auth?ref={referralCode}
+                </p>
+              </div>
+            </div>
+            <div className="mt-2 text-xs text-muted-foreground text-center">
+              👆 Link preview khi share lên mạng xã hội
+            </div>
+          </div>
+
           <div className="space-y-4">
             <div>
               <label className="text-sm text-muted-foreground mb-2 block">Mã giới thiệu</label>
@@ -178,7 +233,7 @@ export default function Referral() {
 
             <div>
               <label className="text-sm text-muted-foreground mb-2 block">Link giới thiệu</label>
-              <div className="flex gap-2">
+              <div className="flex gap-2 mb-3">
                 <Input
                   value={`${window.location.origin}/auth?ref=${referralCode}`}
                   readOnly
@@ -191,6 +246,51 @@ export default function Referral() {
                   <Share2 className="h-4 w-4" />
                 </Button>
               </div>
+
+              {/* Social Media Share Buttons */}
+              <div className="space-y-2">
+                <label className="text-sm font-semibold block">🚀 Chia sẻ nhanh lên mạng xã hội</label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <Button
+                    onClick={shareToFacebook}
+                    variant="outline"
+                    className="w-full gap-2 hover:bg-blue-500/10 hover:text-blue-500 hover:border-blue-500 transition-all"
+                  >
+                    <Facebook className="h-4 w-4" />
+                    <span className="font-medium">Facebook</span>
+                  </Button>
+                  
+                  <Button
+                    onClick={shareToTwitter}
+                    variant="outline"
+                    className="w-full gap-2 hover:bg-sky-500/10 hover:text-sky-500 hover:border-sky-500 transition-all"
+                  >
+                    <Twitter className="h-4 w-4" />
+                    <span className="font-medium">Twitter</span>
+                  </Button>
+                  
+                  <Button
+                    onClick={shareToTelegram}
+                    variant="outline"
+                    className="w-full gap-2 hover:bg-blue-400/10 hover:text-blue-400 hover:border-blue-400 transition-all"
+                  >
+                    <Telegram className="h-4 w-4" />
+                    <span className="font-medium">Telegram</span>
+                  </Button>
+                  
+                  <Button
+                    onClick={shareToWhatsApp}
+                    variant="outline"
+                    className="w-full gap-2 hover:bg-green-500/10 hover:text-green-500 hover:border-green-500 transition-all"
+                  >
+                    <WhatsApp className="h-4 w-4" />
+                    <span className="font-medium">WhatsApp</span>
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground text-center mt-2">
+                  💡 Mỗi nền tảng có message tối ưu riêng để thu hút bạn bè!
+                </p>
+              </div>
             </div>
 
             <div className="bg-background/50 p-4 rounded-lg">
@@ -201,7 +301,7 @@ export default function Referral() {
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold">1.</span>
-                  <span>Chia sẻ mã hoặc link giới thiệu với bạn bè</span>
+                  <span>Chia sẻ mã hoặc link giới thiệu với bạn bè qua mạng xã hội</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold">2.</span>
@@ -210,6 +310,10 @@ export default function Referral() {
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold">3.</span>
                   <span>Bạn cũng nhận 5 ảnh thưởng cho mỗi người đăng ký thành công</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-primary font-bold">💡</span>
+                  <span>Mẹo: Share lên nhiều nền tảng để tăng cơ hội nhận thưởng!</span>
                 </li>
               </ul>
             </div>
