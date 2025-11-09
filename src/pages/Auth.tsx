@@ -3,17 +3,21 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Sparkles } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 export default function Auth() {
-  const { signInWithGoogle, signIn, signUp, user } = useAuth();
+  const { signInWithGoogle, signIn, signUp, resetPassword, user } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
+  const [isResetLoading, setIsResetLoading] = useState(false);
 
   // Redirect if already authenticated
   useEffect(() => {
@@ -41,6 +45,18 @@ export default function Auth() {
       setPassword('');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsResetLoading(true);
+    try {
+      await resetPassword(resetEmail);
+      setResetEmail('');
+      setIsResetDialogOpen(false);
+    } finally {
+      setIsResetLoading(false);
     }
   };
 
@@ -107,7 +123,44 @@ export default function Auth() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="signin-password">Mật khẩu</Label>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="signin-password">Mật khẩu</Label>
+                  <Dialog open={isResetDialogOpen} onOpenChange={setIsResetDialogOpen}>
+                    <DialogTrigger asChild>
+                      <Button variant="link" className="h-auto p-0 text-xs text-primary">
+                        Quên mật khẩu?
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Đặt lại mật khẩu</DialogTitle>
+                        <DialogDescription>
+                          Nhập email của bạn và chúng tôi sẽ gửi cho bạn liên kết để đặt lại mật khẩu.
+                        </DialogDescription>
+                      </DialogHeader>
+                      <form onSubmit={handleResetPassword} className="space-y-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="reset-email">Email</Label>
+                          <Input
+                            id="reset-email"
+                            type="email"
+                            placeholder="your@email.com"
+                            value={resetEmail}
+                            onChange={(e) => setResetEmail(e.target.value)}
+                            required
+                          />
+                        </div>
+                        <Button
+                          type="submit"
+                          className="w-full"
+                          disabled={isResetLoading}
+                        >
+                          {isResetLoading ? 'Đang gửi...' : 'Gửi email đặt lại'}
+                        </Button>
+                      </form>
+                    </DialogContent>
+                  </Dialog>
+                </div>
                 <Input
                   id="signin-password"
                   type="password"
@@ -237,9 +290,14 @@ export default function Auth() {
           </TabsContent>
         </Tabs>
 
-        <p className="text-xs text-center text-muted-foreground pt-2">
-          Bằng cách đăng nhập, bạn đồng ý với Điều khoản dịch vụ và Chính sách quyền riêng tư của chúng tôi
-        </p>
+        <div className="space-y-2">
+          <p className="text-xs text-center text-muted-foreground">
+            💡 Bạn có thể đăng ký bằng email và sau đó đăng nhập bằng Google nếu cùng địa chỉ email
+          </p>
+          <p className="text-xs text-center text-muted-foreground">
+            Bằng cách đăng nhập, bạn đồng ý với Điều khoản dịch vụ và Chính sách quyền riêng tư của chúng tôi
+          </p>
+        </div>
       </Card>
     </div>
   );

@@ -11,6 +11,7 @@ interface AuthContextType {
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
   isLoading: boolean;
 }
 
@@ -130,8 +131,25 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
+  const resetPassword = async (email: string) => {
+    try {
+      const redirectUrl = `${window.location.origin}/`;
+      
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: redirectUrl,
+      });
+      
+      if (error) throw error;
+      toast.success('Email đặt lại mật khẩu đã được gửi! Vui lòng kiểm tra hộp thư của bạn.');
+    } catch (error: any) {
+      toast.error(error.message || 'Gửi email đặt lại mật khẩu thất bại');
+      console.error('Reset password error:', error);
+      throw error;
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ user, session, signInWithGoogle, signIn, signUp, signOut, isLoading }}>
+    <AuthContext.Provider value={{ user, session, signInWithGoogle, signIn, signUp, signOut, resetPassword, isLoading }}>
       {children}
     </AuthContext.Provider>
   );
