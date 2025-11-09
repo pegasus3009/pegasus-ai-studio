@@ -1048,42 +1048,14 @@ export default function Editor() {
                   </Card>
                 )}
 
-                {/* Style Presets Library */}
-                <Card className="p-6">
-                  <h2 className="font-semibold mb-2">Thư viện phong cách</h2>
-                  <p className="text-sm text-muted-foreground mb-4">
-                    Chọn phong cách nghệ thuật có sẵn hoặc tải ảnh tham chiếu riêng
-                  </p>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                    {stylePresets.map((preset) => (
-                      <Card
-                        key={preset.id}
-                        className={`cursor-pointer transition-all hover:shadow-lg p-4 ${
-                          selectedStylePreset === preset.id
-                            ? 'ring-2 ring-primary shadow-lg bg-primary/5'
-                            : 'hover:ring-1 hover:ring-border'
-                        }`}
-                        onClick={() => handleSelectStylePreset(preset)}
-                      >
-                        <div className="flex items-center gap-2 mb-1">
-                          {selectedStylePreset === preset.id && (
-                            <Sparkles className="w-4 h-4 text-primary flex-shrink-0" />
-                          )}
-                          <p className="text-sm font-medium truncate">{preset.name}</p>
-                        </div>
-                        <p className="text-xs text-muted-foreground line-clamp-2">{preset.description}</p>
-                      </Card>
-                    ))}
-                  </div>
-                </Card>
-
                 <div className="grid lg:grid-cols-[380px_1fr] gap-6">
                   <Card className="p-6 h-fit space-y-4">
                     <h2 className="font-semibold mb-4">Bắt chước phong cách</h2>
                     <p className="text-sm text-muted-foreground mb-4">
-                      Tải lên ảnh gốc. Chọn phong cách từ thư viện hoặc tải ảnh tham chiếu riêng.
+                      Tải lên ảnh gốc và ảnh tham chiếu, sau đó chọn phong cách từ thư viện hoặc mô tả chi tiết.
                     </p>
 
+                    {/* Upload Original Image */}
                     <div className="space-y-3">
                       <Label>Ảnh gốc (Base)</Label>
                       <input
@@ -1109,6 +1081,7 @@ export default function Editor() {
                       )}
                     </div>
 
+                    {/* Upload Reference Image */}
                     <div className="space-y-3">
                       <Label>Ảnh tham chiếu (tùy chọn)</Label>
                       <p className="text-xs text-muted-foreground">
@@ -1139,6 +1112,36 @@ export default function Editor() {
                       )}
                     </div>
 
+                    {/* Style Presets Library */}
+                    <div className="space-y-3 pt-3 border-t border-border">
+                      <Label>Thư viện phong cách</Label>
+                      <p className="text-xs text-muted-foreground mb-3">
+                        Chọn phong cách nghệ thuật có sẵn (8 phong cách)
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {stylePresets.map((preset) => (
+                          <Card
+                            key={preset.id}
+                            className={`cursor-pointer transition-all hover:shadow-md p-3 ${
+                              selectedStylePreset === preset.id
+                                ? 'ring-2 ring-primary shadow-md bg-primary/5'
+                                : 'hover:ring-1 hover:ring-border'
+                            }`}
+                            onClick={() => handleSelectStylePreset(preset)}
+                          >
+                            <div className="flex items-center gap-2 mb-1">
+                              {selectedStylePreset === preset.id && (
+                                <Sparkles className="w-3 h-3 text-primary flex-shrink-0" />
+                              )}
+                              <p className="text-xs font-medium truncate">{preset.name}</p>
+                            </div>
+                            <p className="text-[10px] text-muted-foreground line-clamp-2">{preset.description}</p>
+                          </Card>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Style Description */}
                     <div className="space-y-3 pt-3 border-t border-border">
                       <Label htmlFor="mimic-prompt">Mô tả phong cách (tùy chọn)</Label>
                       <Textarea
