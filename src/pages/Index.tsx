@@ -9,11 +9,11 @@ const Index = () => {
 
   useEffect(() => {
     // Check if user has any work in progress and redirect to that page
-    const hasEditorWork = sessionStorage.getItem('editor_selectedImage') || 
-                         sessionStorage.getItem('editor_processedImage');
+    const hasEditorWork = sessionStorage.getItem('editor_selected') || 
+                         sessionStorage.getItem('editor_processed');
     const hasRestorationWork = sessionStorage.getItem('restoration_original') || 
                               sessionStorage.getItem('restoration_restored');
-    const hasTrendsWork = sessionStorage.getItem('trends_uploadedImage');
+    const hasTrendsWork = sessionStorage.getItem('trends_uploaded');
 
     // Priority: Editor > Restoration > Trends (based on most likely to have work)
     if (hasEditorWork) {
