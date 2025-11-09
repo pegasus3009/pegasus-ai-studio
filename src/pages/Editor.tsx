@@ -51,7 +51,7 @@ export default function Editor() {
   const [idPhotoImage, setIdPhotoImage] = useState<string | null>(null);
   const [idPhotoResult, setIdPhotoResult] = useState<string | null>(null);
   const [idPhotoGender, setIdPhotoGender] = useState<'male' | 'female'>('male');
-  const [idPhotoAttire, setIdPhotoAttire] = useState<string>('vest-white-shirt');
+  const [idPhotoAttire, setIdPhotoAttire] = useState<string>('vest-black-formal');
   const [idPhotoBackground, setIdPhotoBackground] = useState<'blue' | 'white'>('blue');
   const [idPhotoBrightness, setIdPhotoBrightness] = useState<number>(0);
   const [idPhotoContrast, setIdPhotoContrast] = useState<number>(0);
@@ -582,14 +582,22 @@ export default function Editor() {
         return;
       }
 
-      const attireDescriptions = {
-        'vest-white-shirt': 'formal black vest suit jacket with white dress shirt and tie',
-        'ao-dai': 'traditional Vietnamese áo dài (long dress with pants)',
-        'female-vest': 'formal female vest suit with white blouse',
-        'shirt': 'professional white dress shirt'
+      const attireDescriptions: { [key: string]: string } = {
+        'vest-black-formal': 'formal black suit vest and jacket with white dress shirt and solid navy tie, professional business attire',
+        'vest-navy-business': 'navy blue suit vest and jacket with white dress shirt and striped tie, business professional',
+        'vest-gray-executive': 'charcoal gray suit vest and jacket with white dress shirt and elegant tie, executive style',
+        'ao-dai-red': 'traditional Vietnamese red áo dài with elegant collar and flowing design',
+        'ao-dai-white': 'traditional Vietnamese white áo dài with delicate embroidery',
+        'ao-dai-blue': 'traditional Vietnamese royal blue áo dài with elegant patterns',
+        'female-vest-black': 'formal black blazer vest with white blouse, professional business attire for women',
+        'female-vest-navy': 'navy blue blazer vest with white blouse, business professional for women',
+        'female-vest-gray': 'elegant gray blazer vest with white blouse, executive style for women',
+        'shirt-white-classic': 'crisp white dress shirt with classic collar, professional look',
+        'shirt-white-modern': 'modern white dress shirt with contemporary fit',
+        'shirt-light-blue': 'light blue dress shirt, professional business casual'
       };
 
-      const prompt = `Create a professional ID photo with: ${attireDescriptions[idPhotoAttire as keyof typeof attireDescriptions]}, ${idPhotoBackground} background, formal studio lighting, centered portrait, professional headshot style`;
+      const prompt = `Create a professional passport-style ID photo (half-body portrait, bán thân): wearing ${attireDescriptions[idPhotoAttire]}, ${idPhotoBackground} solid background, professional studio lighting, straight-on centered composition, passport photo style with shoulders and upper torso visible, formal ID photograph`;
 
       const { data, error } = await supabase.functions.invoke('process-image', {
         body: { 
@@ -1263,24 +1271,169 @@ export default function Editor() {
                 </p>
 
                 {/* Template Preview Section */}
-                <div className="bg-muted/30 p-4 rounded-lg space-y-2">
-                  <Label className="text-xs font-semibold">Kết quả mong đợi:</Label>
-                  <div className="text-xs text-muted-foreground space-y-1">
-                    {idPhotoAttire === 'vest-white-shirt' && (
-                      <p>• Áo vest đen + sơ mi trắng + cà vạt</p>
+                <div className="bg-muted/30 p-4 rounded-lg space-y-3">
+                  <Label className="text-xs font-semibold">Mẫu ảnh thẻ ({idPhotoBackground === 'blue' ? 'Nền xanh' : 'Nền trắng'}):</Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {idPhotoGender === 'male' && idPhotoAttire.startsWith('vest') && (
+                      <>
+                        <div className={`p-3 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'vest-black-formal' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                             onClick={() => setIdPhotoAttire('vest-black-formal')}>
+                          <div className="aspect-[3/4] bg-gradient-to-b from-muted to-muted/50 rounded flex items-center justify-center mb-2">
+                            <div className="text-center text-[8px] text-muted-foreground px-1">
+                              Vest đen<br/>Sơ mi trắng<br/>Cà vạt xanh
+                            </div>
+                          </div>
+                          <p className="text-[10px] text-center font-medium">Vest đen trang trọng</p>
+                        </div>
+                        <div className={`p-3 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'vest-navy-business' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                             onClick={() => setIdPhotoAttire('vest-navy-business')}>
+                          <div className="aspect-[3/4] bg-gradient-to-b from-muted to-muted/50 rounded flex items-center justify-center mb-2">
+                            <div className="text-center text-[8px] text-muted-foreground px-1">
+                              Vest xanh navy<br/>Sơ mi trắng<br/>Cà vạt sọc
+                            </div>
+                          </div>
+                          <p className="text-[10px] text-center font-medium">Vest navy công sở</p>
+                        </div>
+                        <div className={`p-3 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'vest-gray-executive' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                             onClick={() => setIdPhotoAttire('vest-gray-executive')}>
+                          <div className="aspect-[3/4] bg-gradient-to-b from-muted to-muted/50 rounded flex items-center justify-center mb-2">
+                            <div className="text-center text-[8px] text-muted-foreground px-1">
+                              Vest xám<br/>Sơ mi trắng<br/>Cà vạt lịch lãm
+                            </div>
+                          </div>
+                          <p className="text-[10px] text-center font-medium">Vest xám sang trọng</p>
+                        </div>
+                      </>
                     )}
-                    {idPhotoAttire === 'ao-dai' && (
-                      <p>• Áo dài truyền thống Việt Nam</p>
+                    {idPhotoGender === 'male' && idPhotoAttire.startsWith('shirt') && (
+                      <>
+                        <div className={`p-3 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'shirt-white-classic' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                             onClick={() => setIdPhotoAttire('shirt-white-classic')}>
+                          <div className="aspect-[3/4] bg-gradient-to-b from-muted to-muted/50 rounded flex items-center justify-center mb-2">
+                            <div className="text-center text-[8px] text-muted-foreground px-1">
+                              Sơ mi trắng<br/>Cổ cổ điển
+                            </div>
+                          </div>
+                          <p className="text-[10px] text-center font-medium">Sơ mi trắng cổ điển</p>
+                        </div>
+                        <div className={`p-3 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'shirt-white-modern' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                             onClick={() => setIdPhotoAttire('shirt-white-modern')}>
+                          <div className="aspect-[3/4] bg-gradient-to-b from-muted to-muted/50 rounded flex items-center justify-center mb-2">
+                            <div className="text-center text-[8px] text-muted-foreground px-1">
+                              Sơ mi trắng<br/>Kiểu hiện đại
+                            </div>
+                          </div>
+                          <p className="text-[10px] text-center font-medium">Sơ mi trắng hiện đại</p>
+                        </div>
+                        <div className={`p-3 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'shirt-light-blue' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                             onClick={() => setIdPhotoAttire('shirt-light-blue')}>
+                          <div className="aspect-[3/4] bg-gradient-to-b from-muted to-muted/50 rounded flex items-center justify-center mb-2">
+                            <div className="text-center text-[8px] text-muted-foreground px-1">
+                              Sơ mi xanh nhạt<br/>Công sở
+                            </div>
+                          </div>
+                          <p className="text-[10px] text-center font-medium">Sơ mi xanh nhạt</p>
+                        </div>
+                      </>
                     )}
-                    {idPhotoAttire === 'female-vest' && (
-                      <p>• Áo vest nữ công sở + áo sơ mi</p>
+                    {idPhotoGender === 'female' && idPhotoAttire.startsWith('ao-dai') && (
+                      <>
+                        <div className={`p-3 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'ao-dai-red' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                             onClick={() => setIdPhotoAttire('ao-dai-red')}>
+                          <div className="aspect-[3/4] bg-gradient-to-b from-muted to-muted/50 rounded flex items-center justify-center mb-2">
+                            <div className="text-center text-[8px] text-muted-foreground px-1">
+                              Áo dài đỏ<br/>Truyền thống
+                            </div>
+                          </div>
+                          <p className="text-[10px] text-center font-medium">Áo dài đỏ</p>
+                        </div>
+                        <div className={`p-3 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'ao-dai-white' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                             onClick={() => setIdPhotoAttire('ao-dai-white')}>
+                          <div className="aspect-[3/4] bg-gradient-to-b from-muted to-muted/50 rounded flex items-center justify-center mb-2">
+                            <div className="text-center text-[8px] text-muted-foreground px-1">
+                              Áo dài trắng<br/>Thêu tinh tế
+                            </div>
+                          </div>
+                          <p className="text-[10px] text-center font-medium">Áo dài trắng</p>
+                        </div>
+                        <div className={`p-3 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'ao-dai-blue' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                             onClick={() => setIdPhotoAttire('ao-dai-blue')}>
+                          <div className="aspect-[3/4] bg-gradient-to-b from-muted to-muted/50 rounded flex items-center justify-center mb-2">
+                            <div className="text-center text-[8px] text-muted-foreground px-1">
+                              Áo dài xanh<br/>Họa tiết sang
+                            </div>
+                          </div>
+                          <p className="text-[10px] text-center font-medium">Áo dài xanh hoàng gia</p>
+                        </div>
+                      </>
                     )}
-                    {idPhotoAttire === 'shirt' && (
-                      <p>• Áo sơ mi trắng chuyên nghiệp</p>
+                    {idPhotoGender === 'female' && idPhotoAttire.startsWith('female-vest') && (
+                      <>
+                        <div className={`p-3 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'female-vest-black' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                             onClick={() => setIdPhotoAttire('female-vest-black')}>
+                          <div className="aspect-[3/4] bg-gradient-to-b from-muted to-muted/50 rounded flex items-center justify-center mb-2">
+                            <div className="text-center text-[8px] text-muted-foreground px-1">
+                              Vest đen<br/>Áo blouse trắng
+                            </div>
+                          </div>
+                          <p className="text-[10px] text-center font-medium">Vest đen công sở</p>
+                        </div>
+                        <div className={`p-3 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'female-vest-navy' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                             onClick={() => setIdPhotoAttire('female-vest-navy')}>
+                          <div className="aspect-[3/4] bg-gradient-to-b from-muted to-muted/50 rounded flex items-center justify-center mb-2">
+                            <div className="text-center text-[8px] text-muted-foreground px-1">
+                              Vest navy<br/>Áo blouse trắng
+                            </div>
+                          </div>
+                          <p className="text-[10px] text-center font-medium">Vest navy chuyên nghiệp</p>
+                        </div>
+                        <div className={`p-3 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'female-vest-gray' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                             onClick={() => setIdPhotoAttire('female-vest-gray')}>
+                          <div className="aspect-[3/4] bg-gradient-to-b from-muted to-muted/50 rounded flex items-center justify-center mb-2">
+                            <div className="text-center text-[8px] text-muted-foreground px-1">
+                              Vest xám<br/>Áo blouse trắng
+                            </div>
+                          </div>
+                          <p className="text-[10px] text-center font-medium">Vest xám lịch sự</p>
+                        </div>
+                      </>
                     )}
-                    <p>• Nền {idPhotoBackground === 'blue' ? 'xanh dương' : 'trắng'}</p>
-                    <p>• Ánh sáng studio chuẩn</p>
-                    <p>• Chân dung chính diện</p>
+                    {idPhotoGender === 'female' && idPhotoAttire.startsWith('shirt') && (
+                      <>
+                        <div className={`p-3 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'shirt-white-classic' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                             onClick={() => setIdPhotoAttire('shirt-white-classic')}>
+                          <div className="aspect-[3/4] bg-gradient-to-b from-muted to-muted/50 rounded flex items-center justify-center mb-2">
+                            <div className="text-center text-[8px] text-muted-foreground px-1">
+                              Sơ mi trắng<br/>Cổ cổ điển
+                            </div>
+                          </div>
+                          <p className="text-[10px] text-center font-medium">Sơ mi trắng cổ điển</p>
+                        </div>
+                        <div className={`p-3 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'shirt-white-modern' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                             onClick={() => setIdPhotoAttire('shirt-white-modern')}>
+                          <div className="aspect-[3/4] bg-gradient-to-b from-muted to-muted/50 rounded flex items-center justify-center mb-2">
+                            <div className="text-center text-[8px] text-muted-foreground px-1">
+                              Sơ mi trắng<br/>Kiểu hiện đại
+                            </div>
+                          </div>
+                          <p className="text-[10px] text-center font-medium">Sơ mi trắng hiện đại</p>
+                        </div>
+                        <div className={`p-3 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === 'shirt-light-blue' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
+                             onClick={() => setIdPhotoAttire('shirt-light-blue')}>
+                          <div className="aspect-[3/4] bg-gradient-to-b from-muted to-muted/50 rounded flex items-center justify-center mb-2">
+                            <div className="text-center text-[8px] text-muted-foreground px-1">
+                              Sơ mi xanh nhạt
+                            </div>
+                          </div>
+                          <p className="text-[10px] text-center font-medium">Sơ mi xanh nhạt</p>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                  <div className="text-[10px] text-muted-foreground pt-2 border-t border-border/50">
+                    <p>✓ Ảnh thẻ bán thân (từ vai trở lên)</p>
+                    <p>✓ Ánh sáng studio chuyên nghiệp</p>
+                    <p>✓ Nền {idPhotoBackground === 'blue' ? 'xanh dương' : 'trắng'} chuẩn</p>
                   </div>
                 </div>
 
@@ -1308,7 +1461,7 @@ export default function Editor() {
                       variant={idPhotoGender === 'male' ? 'default' : 'outline'}
                       onClick={() => {
                         setIdPhotoGender('male');
-                        setIdPhotoAttire('vest-white-shirt');
+                        setIdPhotoAttire('vest-black-formal');
                       }}
                       disabled={isProcessing}
                     >
@@ -1318,7 +1471,7 @@ export default function Editor() {
                       variant={idPhotoGender === 'female' ? 'default' : 'outline'}
                       onClick={() => {
                         setIdPhotoGender('female');
-                        setIdPhotoAttire('ao-dai');
+                        setIdPhotoAttire('ao-dai-red');
                       }}
                       disabled={isProcessing}
                     >
@@ -1328,48 +1481,48 @@ export default function Editor() {
                 </div>
 
                 <div className="space-y-3">
-                  <Label>Trang phục</Label>
+                  <Label>Loại trang phục</Label>
                   {idPhotoGender === 'male' ? (
-                    <div className="space-y-2">
+                    <div className="grid grid-cols-2 gap-2">
                       <Button
-                        variant={idPhotoAttire === 'vest-white-shirt' ? 'default' : 'outline'}
-                        className="w-full justify-start"
-                        onClick={() => setIdPhotoAttire('vest-white-shirt')}
+                        variant={idPhotoAttire.startsWith('vest') ? 'default' : 'outline'}
+                        className="w-full"
+                        onClick={() => setIdPhotoAttire('vest-black-formal')}
                         disabled={isProcessing}
                       >
-                        Áo vest + Sơ mi trắng
+                        Vest
                       </Button>
                       <Button
-                        variant={idPhotoAttire === 'shirt' ? 'default' : 'outline'}
-                        className="w-full justify-start"
-                        onClick={() => setIdPhotoAttire('shirt')}
+                        variant={idPhotoAttire.startsWith('shirt') ? 'default' : 'outline'}
+                        className="w-full"
+                        onClick={() => setIdPhotoAttire('shirt-white-classic')}
                         disabled={isProcessing}
                       >
-                        Sơ mi trắng
+                        Sơ mi
                       </Button>
                     </div>
                   ) : (
-                    <div className="space-y-2">
+                    <div className="grid grid-cols-3 gap-2">
                       <Button
-                        variant={idPhotoAttire === 'ao-dai' ? 'default' : 'outline'}
-                        className="w-full justify-start"
-                        onClick={() => setIdPhotoAttire('ao-dai')}
+                        variant={idPhotoAttire.startsWith('ao-dai') ? 'default' : 'outline'}
+                        className="w-full text-xs"
+                        onClick={() => setIdPhotoAttire('ao-dai-red')}
                         disabled={isProcessing}
                       >
-                        Áo dài truyền thống
+                        Áo dài
                       </Button>
                       <Button
-                        variant={idPhotoAttire === 'female-vest' ? 'default' : 'outline'}
-                        className="w-full justify-start"
-                        onClick={() => setIdPhotoAttire('female-vest')}
+                        variant={idPhotoAttire.startsWith('female-vest') ? 'default' : 'outline'}
+                        className="w-full text-xs"
+                        onClick={() => setIdPhotoAttire('female-vest-black')}
                         disabled={isProcessing}
                       >
-                        Áo vest nữ
+                        Vest
                       </Button>
                       <Button
-                        variant={idPhotoAttire === 'shirt' ? 'default' : 'outline'}
-                        className="w-full justify-start"
-                        onClick={() => setIdPhotoAttire('shirt')}
+                        variant={idPhotoAttire.startsWith('shirt') ? 'default' : 'outline'}
+                        className="w-full text-xs"
+                        onClick={() => setIdPhotoAttire('shirt-white-classic')}
                         disabled={isProcessing}
                       >
                         Sơ mi
