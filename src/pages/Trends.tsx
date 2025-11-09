@@ -236,68 +236,54 @@ export default function Trends() {
             </Card>
 
           {/* Trends Grid */}
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {trendCategories.map((trend, index) => (
               <Card
                 key={trend.id}
-                className="group overflow-hidden border-border hover:border-primary/50 transition-all duration-300 hover:shadow-lg animate-slide-up"
+                className="group border-border hover:border-primary/50 transition-all duration-300 hover:shadow-lg animate-slide-up p-6"
                 style={{ animationDelay: `${index * 100}ms` }}
               >
-                {/* Image */}
-                <div className="relative aspect-square overflow-hidden">
-                  {isProcessing && selectedStyle === trend.title ? (
-                    <div className="w-full h-full animate-fade-in">
-                      <Skeleton className="w-full h-full" />
-                      <div className="absolute inset-0 flex items-center justify-center bg-background/80">
-                        <div className="text-center px-8 w-full max-w-xs">
-                          <Sparkles className="w-12 h-12 mx-auto mb-3 text-primary animate-pulse" />
-                          <p className="text-sm font-medium text-foreground mb-2">Đang áp dụng {trend.title}...</p>
-                          <Progress value={progress} className="mb-2" />
-                          <p className="text-xs text-muted-foreground">{Math.round(progress)}% hoàn thành</p>
-                        </div>
+                {isProcessing && selectedStyle === trend.title ? (
+                  <div className="w-full animate-fade-in">
+                    <div className="text-center">
+                      <Sparkles className="w-12 h-12 mx-auto mb-3 text-primary animate-pulse" />
+                      <p className="text-sm font-medium text-foreground mb-2">Đang áp dụng {trend.title}...</p>
+                      <Progress value={progress} className="mb-2" />
+                      <p className="text-xs text-muted-foreground">{Math.round(progress)}% hoàn thành</p>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-start justify-between mb-3">
+                      <div>
+                        <Badge className="mb-2 bg-primary/90 text-primary-foreground">
+                          {trend.tag}
+                        </Badge>
+                        <h3 className="font-bold text-lg mb-2">{trend.title}</h3>
                       </div>
                     </div>
-                  ) : (
-                    <>
-                      <img
-                        src={trend.image}
-                        alt={trend.title}
-                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/20 to-transparent" />
-                      
-                      {/* Badge */}
-                      <Badge className="absolute top-4 right-4 bg-primary/90 text-primary-foreground">
-                        {trend.tag}
-                      </Badge>
-
-                      {/* Content Overlay */}
-                      <div className="absolute bottom-0 left-0 right-0 p-6">
-                        <h3 className="font-bold text-xl mb-2 text-foreground">{trend.title}</h3>
-                        <p className="text-sm text-muted-foreground mb-4">{trend.description}</p>
-                        
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button 
-                              size="sm" 
-                              className="bg-gradient-primary hover:opacity-90"
-                              onClick={() => handleApplyStyle(trend.title, trend.prompt)}
-                              disabled={isProcessing || !uploadedImage}
-                            >
-                              <Sparkles className="w-4 h-4 mr-2" />
-                              Áp dụng
-                            </Button>
-                          </TooltipTrigger>
-                          {(!uploadedImage || isProcessing) && (
-                            <TooltipContent>
-                              <p>{!uploadedImage ? "Vui lòng tải ảnh lên trước" : "Đang xử lý..."}</p>
-                            </TooltipContent>
-                          )}
-                        </Tooltip>
-                      </div>
-                    </>
-                  )}
-                </div>
+                    <p className="text-sm text-muted-foreground mb-4 line-clamp-2">{trend.description}</p>
+                    
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button 
+                          size="sm" 
+                          className="w-full bg-gradient-primary hover:opacity-90"
+                          onClick={() => handleApplyStyle(trend.title, trend.prompt)}
+                          disabled={isProcessing || !uploadedImage}
+                        >
+                          <Sparkles className="w-4 h-4 mr-2" />
+                          Áp dụng
+                        </Button>
+                      </TooltipTrigger>
+                      {(!uploadedImage || isProcessing) && (
+                        <TooltipContent>
+                          <p>{!uploadedImage ? "Vui lòng tải ảnh lên trước" : "Đang xử lý..."}</p>
+                        </TooltipContent>
+                      )}
+                    </Tooltip>
+                  </>
+                )}
               </Card>
             ))}
           </div>

@@ -855,31 +855,20 @@ export default function Editor() {
                     {stylePresets.map((preset) => (
                       <Card
                         key={preset.id}
-                        className={`cursor-pointer overflow-hidden transition-all hover:shadow-lg hover:scale-105 ${
+                        className={`cursor-pointer transition-all hover:shadow-lg p-4 ${
                           selectedStylePreset === preset.id
-                            ? 'ring-2 ring-primary shadow-lg'
+                            ? 'ring-2 ring-primary shadow-lg bg-primary/5'
                             : 'hover:ring-1 hover:ring-border'
                         }`}
                         onClick={() => handleSelectStylePreset(preset)}
                       >
-                        <div className="relative aspect-square">
-                          <img
-                            src={preset.imageUrl}
-                            alt={preset.name}
-                            className="w-full h-full object-cover"
-                          />
+                        <div className="flex items-center gap-2 mb-1">
                           {selectedStylePreset === preset.id && (
-                            <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
-                              <div className="bg-primary text-primary-foreground rounded-full p-2">
-                                <Sparkles className="w-4 h-4" />
-                              </div>
-                            </div>
+                            <Sparkles className="w-4 h-4 text-primary flex-shrink-0" />
                           )}
+                          <p className="text-sm font-medium truncate">{preset.name}</p>
                         </div>
-                        <div className="p-2">
-                          <p className="text-xs font-medium truncate">{preset.name}</p>
-                          <p className="text-[10px] text-muted-foreground truncate">{preset.description}</p>
-                        </div>
+                        <p className="text-xs text-muted-foreground line-clamp-2">{preset.description}</p>
                       </Card>
                     ))}
                   </div>
