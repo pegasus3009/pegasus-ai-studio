@@ -118,12 +118,9 @@ export default function Trends() {
     toast.info(`Đang áp dụng ${trendTitle}...`);
 
     // Simulate progress animation
-    const progressInterval = setInterval(() => {
+    let progressInterval: NodeJS.Timeout | null = setInterval(() => {
       setProgress(prev => {
-        if (prev >= 90) {
-          clearInterval(progressInterval);
-          return 90;
-        }
+        if (prev >= 90) return 90;
         return prev + Math.random() * 15;
       });
     }, 500);
@@ -136,6 +133,8 @@ export default function Trends() {
         return;
       }
 
+      console.log('Calling process-image with:', { operation: 'trend', trendTitle });
+      
       const { data, error } = await supabase.functions.invoke('process-image', {
         body: { 
           imageUrl: uploadedImage, 
@@ -148,33 +147,54 @@ export default function Trends() {
         }
       });
 
+      console.log('Response received:', { hasData: !!data, hasError: !!error, data });
+
       if (error) {
-        console.error('Style application error:', error);
-        throw error;
+        console.error('Edge function error:', error);
+        throw new Error(error.message || 'Xử lý ảnh thất bại');
       }
 
-      if (data?.processedImageUrl) {
+      if (!data) {
+        throw new Error('Không nhận được phản hồi từ server');
+      }
+
+      if (data.error) {
+        throw new Error(data.error);
+      }
+
+      if (data.processedImageUrl) {
+        if (progressInterval) clearInterval(progressInterval);
+        progressInterval = null;
         setProgress(100);
         toast.success("Áp dụng phong cách thành công!");
-        // Could display the processed image here or navigate to history
+        
         setTimeout(() => {
           navigate("/history");
-        }, 1500);
+        }, 1000);
       } else {
-        throw new Error("No processed image returned");
+        throw new Error("Không nhận được ảnh đã xử lý");
       }
     } catch (error: any) {
-      clearInterval(progressInterval);
+      if (progressInterval) {
+        clearInterval(progressInterval);
+        progressInterval = null;
+      }
+      
       console.error('Style application error:', error);
-      if (error.message?.includes('Rate limit')) {
+      
+      const errorMsg = error?.message || String(error);
+      if (errorMsg.includes('Rate limit') || errorMsg.includes('429')) {
         toast.error("Đã vượt quá giới hạn AI. Vui lòng thử lại sau.");
-      } else if (error.message?.includes('credits')) {
+      } else if (errorMsg.includes('credits') || errorMsg.includes('402')) {
         toast.error("Hết credit AI. Vui lòng nâng cấp gói Premium.");
       } else {
-        toast.error(error.message || "Không thể áp dụng phong cách. Vui lòng thử lại.");
+        toast.error(errorMsg || "Không thể áp dụng phong cách. Vui lòng thử lại.");
       }
     } finally {
-      clearInterval(progressInterval);
+      if (progressInterval) {
+        clearInterval(progressInterval);
+        progressInterval = null;
+      }
       setIsProcessing(false);
       setSelectedStyle(null);
       setTimeout(() => setProgress(0), 1000);
