@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
-import { Header } from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -37,6 +37,7 @@ interface DynamicTranslation {
 
 const AdminTranslations = () => {
   const { user } = useAuth();
+  const { t, language } = useLanguage();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(true);
   const [translations, setTranslations] = useState<Translation[]>([]);
@@ -188,17 +189,25 @@ const AdminTranslations = () => {
   const detectMissingTranslations = () => {
     const missing: {key: string, value: string, language: string}[] = [];
     
-    Object.entries(groupedTranslations).forEach(([key, langs]) => {
-      if (langs.vi && !langs.en) {
+    // Get all unique keys from ALL translations, not just filtered ones
+    const allKeys = new Set<string>();
+    translations.forEach(t => allKeys.add(t.translation_key));
+    
+    // Check each key for missing translations
+    allKeys.forEach(key => {
+      const viTranslation = translations.find(t => t.translation_key === key && t.language === 'vi');
+      const enTranslation = translations.find(t => t.translation_key === key && t.language === 'en');
+      
+      if (viTranslation && !enTranslation) {
         missing.push({
           key,
-          value: langs.vi.translation_value,
+          value: viTranslation.translation_value,
           language: 'en'
         });
-      } else if (langs.en && !langs.vi) {
+      } else if (enTranslation && !viTranslation) {
         missing.push({
           key,
-          value: langs.en.translation_value,
+          value: enTranslation.translation_value,
           language: 'vi'
         });
       }
@@ -207,9 +216,11 @@ const AdminTranslations = () => {
     setMissingTranslations(missing);
     
     if (missing.length === 0) {
-      toast.info("Không có translation nào thiếu");
+      toast.info(language === 'vi' ? "Không có translation nào thiếu" : "No missing translations");
     } else {
-      toast.success(`Phát hiện ${missing.length} translation thiếu`);
+      toast.success(language === 'vi' 
+        ? `Phát hiện ${missing.length} translation thiếu` 
+        : `Found ${missing.length} missing translations`);
     }
   };
 
@@ -306,24 +317,37 @@ const AdminTranslations = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <div className="container mx-auto px-4 py-8 pt-24">
-        <div className="flex items-center gap-3 mb-8">
+    <div>
+      <div className="mb-8">
+        <div className="flex items-center gap-3">
           <Globe className="h-8 w-8 text-primary" />
-          <h1 className="text-3xl font-bold">Translation Management</h1>
+          <h1 className="text-4xl font-bold">
+            {language === 'vi' ? 'Quản lý Ngôn ngữ' : 'Translation Management'}
+          </h1>
         </div>
+        <p className="text-muted-foreground mt-2">
+          {language === 'vi' 
+            ? 'Quản lý nội dung đa ngôn ngữ và dịch tự động' 
+            : 'Manage multilingual content and automatic translation'}
+        </p>
+      </div>
 
         <Tabs defaultValue="ui" className="space-y-6">
           <TabsList>
-            <TabsTrigger value="ui">UI Translations</TabsTrigger>
-            <TabsTrigger value="dynamic">Dynamic Content</TabsTrigger>
+            <TabsTrigger value="ui">
+              {language === 'vi' ? 'Giao diện' : 'UI Translations'}
+            </TabsTrigger>
+            <TabsTrigger value="dynamic">
+              {language === 'vi' ? 'Nội dung động' : 'Dynamic Content'}
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="ui" className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>Add New Translation</CardTitle>
+                <CardTitle>
+                  {language === 'vi' ? 'Thêm bản dịch mới' : 'Add New Translation'}
+                </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <Input
@@ -372,14 +396,18 @@ const AdminTranslations = () => {
                     />
                   </div>
                 </div>
-                <Button onClick={addTranslation}>Add Translation</Button>
+                <Button onClick={addTranslation}>
+                  {language === 'vi' ? 'Thêm bản dịch' : 'Add Translation'}
+                </Button>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
                 <div className="flex items-center justify-between mb-4">
-                  <CardTitle>Existing Translations</CardTitle>
+                  <CardTitle>
+                    {language === 'vi' ? 'Bản dịch hiện có' : 'Existing Translations'}
+                  </CardTitle>
                   <div className="flex gap-2">
                     <Button
                       onClick={detectMissingTranslations}
@@ -387,7 +415,7 @@ const AdminTranslations = () => {
                       size="sm"
                     >
                       <Sparkles className="h-4 w-4 mr-2" />
-                      Phát hiện thiếu
+                      {language === 'vi' ? 'Phát hiện thiếu' : 'Detect Missing'}
                     </Button>
                     {missingTranslations.length > 0 && (
                       <Button
@@ -400,7 +428,9 @@ const AdminTranslations = () => {
                         ) : (
                           <Sparkles className="h-4 w-4 mr-2" />
                         )}
-                        Dịch {missingTranslations.length} bản
+                        {language === 'vi' 
+                          ? `Dịch ${missingTranslations.length} bản` 
+                          : `Translate ${missingTranslations.length}`}
                       </Button>
                     )}
                   </div>
@@ -465,18 +495,20 @@ const AdminTranslations = () => {
           <TabsContent value="dynamic">
             <Card>
               <CardHeader>
-                <CardTitle>Dynamic Content Translations</CardTitle>
+                <CardTitle>
+                  {language === 'vi' ? 'Bản dịch nội dung động' : 'Dynamic Content Translations'}
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-muted-foreground">
-                  Dynamic content translations are managed automatically when content is created.
-                  Total: {dynamicTranslations.length} translations
+                  {language === 'vi'
+                    ? `Bản dịch nội dung động được quản lý tự động khi tạo nội dung. Tổng: ${dynamicTranslations.length} bản dịch`
+                    : `Dynamic content translations are managed automatically when content is created. Total: ${dynamicTranslations.length} translations`}
                 </p>
               </CardContent>
             </Card>
           </TabsContent>
         </Tabs>
-      </div>
     </div>
   );
 };
