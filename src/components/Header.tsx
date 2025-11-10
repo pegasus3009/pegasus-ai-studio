@@ -96,26 +96,26 @@ export const Header = () => {
 
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center gap-6">
-            <Link to="/editor" className="text-sm font-medium text-foreground hover:text-primary transition-colors relative">
-              Photo Editor
+            <Link to="/editor" className="text-sm font-medium text-foreground hover:text-[hsl(var(--feature-enhance))] transition-colors relative">
+              Sáng tạo với AI
               {workInProgress.editor && (
-                <span className="absolute -top-1 -right-2 w-2 h-2 bg-primary rounded-full animate-pulse" />
+                <span className="absolute -top-1 -right-2 w-2 h-2 bg-[hsl(var(--feature-enhance))] rounded-full animate-pulse" />
               )}
             </Link>
             <Link to="/restoration" className="text-sm font-medium text-foreground hover:text-primary transition-colors relative">
-              Restoration
+              Phục hồi ảnh cũ
               {workInProgress.restoration && (
                 <span className="absolute -top-1 -right-2 w-2 h-2 bg-primary rounded-full animate-pulse" />
               )}
             </Link>
-            <Link to="/trends" className="text-sm font-medium text-foreground hover:text-primary transition-colors relative">
-              Trends
+            <Link to="/trends" className="text-sm font-medium text-foreground hover:text-[hsl(var(--feature-card))] transition-colors relative">
+              Ảnh theo trend
               {workInProgress.trends && (
-                <span className="absolute -top-1 -right-2 w-2 h-2 bg-primary rounded-full animate-pulse" />
+                <span className="absolute -top-1 -right-2 w-2 h-2 bg-[hsl(var(--feature-card))] rounded-full animate-pulse" />
               )}
             </Link>
             <Link to="/history" className="text-sm font-medium text-foreground hover:text-primary transition-colors">
-              History
+              Lịch sử
             </Link>
             {user && !isPremium && remaining === 0 && (
               <Link to="/premium" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-1">
@@ -258,26 +258,26 @@ export const Header = () => {
         {mobileMenuOpen && (
           <div className="md:hidden py-4 border-t border-border animate-fade-in">
             <nav className="flex flex-col gap-4">
-              <Link to="/editor" className="text-sm font-medium text-foreground hover:text-primary transition-colors relative inline-block">
-                Photo Editor
+              <Link to="/editor" className="text-sm font-medium text-foreground hover:text-[hsl(var(--feature-enhance))] transition-colors relative inline-block">
+                Sáng tạo với AI
                 {workInProgress.editor && (
-                  <span className="absolute -top-1 -right-2 w-2 h-2 bg-primary rounded-full animate-pulse" />
+                  <span className="absolute -top-1 -right-2 w-2 h-2 bg-[hsl(var(--feature-enhance))] rounded-full animate-pulse" />
                 )}
               </Link>
               <Link to="/restoration" className="text-sm font-medium text-foreground hover:text-primary transition-colors relative inline-block">
-                Restoration
+                Phục hồi ảnh cũ
                 {workInProgress.restoration && (
                   <span className="absolute -top-1 -right-2 w-2 h-2 bg-primary rounded-full animate-pulse" />
                 )}
               </Link>
-              <Link to="/trends" className="text-sm font-medium text-foreground hover:text-primary transition-colors relative inline-block">
-                Trends
+              <Link to="/trends" className="text-sm font-medium text-foreground hover:text-[hsl(var(--feature-card))] transition-colors relative inline-block">
+                Ảnh theo trend
                 {workInProgress.trends && (
-                  <span className="absolute -top-1 -right-2 w-2 h-2 bg-primary rounded-full animate-pulse" />
+                  <span className="absolute -top-1 -right-2 w-2 h-2 bg-[hsl(var(--feature-card))] rounded-full animate-pulse" />
                 )}
               </Link>
               <Link to="/history" className="text-sm font-medium text-foreground hover:text-primary transition-colors">
-                History
+                Lịch sử
               </Link>
               {user && !isPremium && remaining === 0 && (
                 <Link to="/premium" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-1">
