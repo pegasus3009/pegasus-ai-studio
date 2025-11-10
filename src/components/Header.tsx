@@ -44,9 +44,10 @@ export const Header = () => {
       icon: Wand2,
       color: "feature-enhance",
       features: [
-        { icon: Wand2, name: "Remix phong cách", desc: "Áp dụng phong cách nghệ thuật độc đáo" },
-        { icon: History, name: "Phục hồi ảnh cũ", desc: "Khôi phục và tô màu ảnh cũ" },
-        { icon: Sparkles, name: "Ảnh theo trend", desc: "Các phong cách ảnh đang thịnh hành" },
+        { icon: Wand2, name: "Remix phong cách", desc: "Áp dụng phong cách nghệ thuật độc đáo", link: '/editor' },
+        { icon: History, name: "Phục hồi ảnh cũ", desc: "Khôi phục và tô màu ảnh cũ", link: '/editor?tab=restoration' },
+        { icon: Sparkles, name: "Ảnh theo trend", desc: "Các phong cách ảnh đang thịnh hành", link: '/editor?tab=trends' },
+        { icon: ImageIcon, name: "Làm ảnh thẻ", desc: "Tạo ảnh thẻ CCCD chuyên nghiệp", link: '/editor?tab=id-photo' }
       ]
     }
   };
@@ -144,13 +145,17 @@ export const Header = () => {
                     </div>
                     <div className="grid gap-3">
                       {megaMenuContent.editor.features.map((feature, idx) => (
-                        <div key={idx} className="flex items-start gap-3 p-2 rounded-lg hover:bg-muted/50 transition-colors">
+                        <Link 
+                          key={idx} 
+                          to={feature.link}
+                          className="flex items-start gap-3 p-2 rounded-lg hover:bg-muted/50 transition-colors cursor-pointer"
+                        >
                           <feature.icon className="w-5 h-5 text-[hsl(var(--feature-enhance))] mt-0.5" />
                           <div>
                             <p className="font-medium text-sm">{feature.name}</p>
                             <p className="text-xs text-muted-foreground">{feature.desc}</p>
                           </div>
-                        </div>
+                        </Link>
                       ))}
                     </div>
                   </Card>
@@ -159,9 +164,6 @@ export const Header = () => {
             </div>
 
             {/* Other menu items */}
-            <Link to="/premium" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
-              Làm ảnh thẻ
-            </Link>
             <Link to="/history" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
               <History className="w-4 h-4" />
               Lịch sử
@@ -313,9 +315,6 @@ export const Header = () => {
                 {(workInProgress.editor || workInProgress.restoration || workInProgress.trends) && (
                   <span className="absolute top-1 right-1 w-2 h-2 bg-[hsl(var(--feature-enhance))] rounded-full animate-pulse" />
                 )}
-              </Link>
-              <Link to="/premium" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50">
-                Làm ảnh thẻ
               </Link>
               <Link to="/history" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50">
                 Lịch sử

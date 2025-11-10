@@ -1,0 +1,350 @@
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Progress } from "@/components/ui/progress";
+import { Sparkles, TrendingUp, Upload, Wand2, ImageIcon } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useNavigate } from "react-router-dom";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { compressImage } from "@/lib/imageUtils";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+
+interface TrendTemplate {
+  id: string;
+  title: string;
+  description: string;
+  tag: string;
+  base_prompt: string;
+  preview_image_url: string | null;
+  custom_prompts: string[];
+}
+
+export function TrendsFeature() {
+  const navigate = useNavigate();
+  const [uploadedImage, setUploadedImage] = useState<string | null>(() => {
+    return sessionStorage.getItem('trends_uploaded') || null;
+  });
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [selectedStyle, setSelectedStyle] = useState<string | null>(null);
+  const [progress, setProgress] = useState(0);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [trends, setTrends] = useState<TrendTemplate[]>([]);
+  const [loadingTrends, setLoadingTrends] = useState(true);
+  
+  const [referenceImage, setReferenceImage] = useState<string | null>(null);
+  const [analyzedPrompt, setAnalyzedPrompt] = useState("");
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [customPrompt, setCustomPrompt] = useState("");
+  const [autoAnalyze, setAutoAnalyze] = useState(() => {
+    return localStorage.getItem('trends_auto_analyze') !== 'false';
+  });
+  
+  const [processedImage, setProcessedImage] = useState<string | null>(null);
+  const [lastUsedPrompt, setLastUsedPrompt] = useState<string>("");
+  const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
+
+  useEffect(() => {
+    localStorage.setItem('trends_auto_analyze', String(autoAnalyze));
+  }, [autoAnalyze]);
+
+  useEffect(() => {
+    if (uploadedImage) {
+      sessionStorage.setItem('trends_uploaded', uploadedImage);
+    } else {
+      sessionStorage.removeItem('trends_uploaded');
+    }
+  }, [uploadedImage]);
+
+  useEffect(() => {
+    fetchTrends();
+  }, []);
+
+  const fetchTrends = async () => {
+    const { data, error } = await supabase
+      .from("trend_templates")
+      .select("id, title, description, tag, base_prompt, preview_image_url, custom_prompts")
+      .eq("is_active", true)
+      .order("display_order", { ascending: true });
+
+    if (error) {
+      console.error("Error fetching trends:", error);
+    } else {
+      const formattedData = (data || []).map(trend => ({
+        ...trend,
+        custom_prompts: Array.isArray(trend.custom_prompts) ? trend.custom_prompts as string[] : []
+      }));
+      setTrends(formattedData);
+    }
+    setLoadingTrends(false);
+  };
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
+      if (!validTypes.includes(file.type)) {
+        toast.error("Định dạng không hỗ trợ! Vui lòng chọn file JPG, PNG, WEBP hoặc GIF.");
+        return;
+      }
+      const maxSize = 10 * 1024 * 1024;
+      if (file.size > maxSize) {
+        toast.error("Kích thước file quá lớn! Vui lòng chọn ảnh nhỏ hơn 10MB.");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        setUploadedImage(event.target?.result as string);
+        toast.success("Ảnh đã được tải lên thành công! Chọn phong cách để áp dụng.");
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleApplyStyle = async (trendTitle: string, trendPrompt: string) => {
+    if (!uploadedImage) {
+      toast.error("Vui lòng tải ảnh lên trước!");
+      return;
+    }
+
+    setIsProcessing(true);
+    setSelectedStyle(trendTitle);
+    setProgress(0);
+    toast.info(`Đang áp dụng ${trendTitle}...`);
+
+    try {
+      setProgress(10);
+      const compressedImage = await compressImage(uploadedImage, 2, 2048);
+      setProgress(20);
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.error("Vui lòng đăng nhập để áp dụng phong cách");
+        navigate("/auth");
+        return;
+      }
+
+      setProgress(30);
+      
+      const { data, error } = await supabase.functions.invoke('process-image', {
+        body: { 
+          imageUrl: compressedImage,
+          operation: 'trend',
+          prompt: trendPrompt,
+          trendId: trendTitle
+        },
+        headers: {
+          Authorization: `Bearer ${session.access_token}`
+        }
+      });
+
+      setProgress(60);
+
+      if (error) {
+        throw new Error(error.message || 'Xử lý ảnh thất bại');
+      }
+
+      if (!data) {
+        throw new Error('Không nhận được phản hồi từ server');
+      }
+
+      if (data.error) {
+        throw new Error(data.error);
+      }
+
+      setProgress(90);
+
+      if (data.processedImageUrl) {
+        setProgress(100);
+        setProcessedImage(data.processedImageUrl);
+        setLastUsedPrompt(trendPrompt);
+        
+        if (data.remainingQuota !== null && data.remainingQuota !== undefined) {
+          toast.success(`Áp dụng phong cách thành công! Còn lại ${data.remainingQuota}/5 ảnh hôm nay.`);
+        } else if (data.isPremium) {
+          toast.success("Áp dụng phong cách thành công! (Premium - Không giới hạn)");
+        } else {
+          toast.success("Áp dụng phong cách thành công!");
+        }
+      } else {
+        throw new Error("Không nhận được ảnh đã xử lý");
+      }
+    } catch (error: any) {
+      console.error('Style application error:', error);
+      
+      const errorMsg = error?.message || String(error);
+      const lower = errorMsg.toLowerCase();
+      if (lower.includes('quota') || lower.includes('hết quota')) {
+        setQuotaDialogOpen(true);
+      } else if (lower.includes('giới hạn') && lower.includes('ảnh/ngày')) {
+        toast.error(errorMsg);
+      } else {
+        toast.error(errorMsg || "Không thể áp dụng phong cách. Vui lòng thử lại.");
+      }
+    } finally {
+      setIsProcessing(false);
+      setSelectedStyle(null);
+      setTimeout(() => setProgress(0), 1000);
+    }
+  };
+
+  return (
+    <>
+      <input
+        ref={fileInputRef}
+        id="trends-file-input"
+        type="file"
+        accept="image/*"
+        onChange={handleImageUpload}
+        className="sr-only"
+      />
+      
+      {!uploadedImage || processedImage ? (
+        <Card className="mb-8 p-8 text-center bg-gradient-card border-2 border-dashed border-primary/30 animate-slide-up">
+          <Upload className="w-12 h-12 mx-auto mb-4 text-primary" />
+          <h2 className="text-2xl font-bold mb-2">Tải ảnh lên</h2>
+          <p className="text-muted-foreground mb-6">
+            {uploadedImage ? "✓ Ảnh đã tải lên! Chọn phong cách bên dưới để áp dụng." : "Tải ảnh của bạn lên và chọn phong cách yêu thích"}
+          </p>
+          <label htmlFor="trends-file-input">
+            <Button size="lg" className="bg-cta hover:bg-cta/90 pointer-events-none" asChild>
+              <span className="cursor-pointer pointer-events-auto">
+                <Upload className="w-5 h-5 mr-2" />
+                {uploadedImage ? 'Đổi ảnh' : 'Tải ảnh lên'}
+              </span>
+            </Button>
+          </label>
+          {uploadedImage && !processedImage && (
+            <div className="mt-6">
+              <img 
+                src={uploadedImage} 
+                alt="Uploaded preview" 
+                className="max-h-48 mx-auto rounded-lg border-2 border-primary/20"
+              />
+            </div>
+          )}
+        </Card>
+      ) : null}
+
+      {processedImage && uploadedImage && (
+        <Card className="mb-8 p-8 bg-gradient-card animate-fade-in">
+          <h2 className="text-2xl font-bold mb-6 text-center">Kết quả so sánh</h2>
+          <div className="grid md:grid-cols-2 gap-6 mb-6">
+            <div>
+              <h3 className="text-lg font-semibold mb-3 text-center">Ảnh gốc</h3>
+              <img 
+                src={uploadedImage} 
+                alt="Original" 
+                className="w-full rounded-lg border-2 border-border"
+              />
+            </div>
+            <div>
+              <h3 className="text-lg font-semibold mb-3 text-center">Ảnh đã áp dụng phong cách</h3>
+              <img 
+                src={processedImage} 
+                alt="Processed" 
+                className="w-full rounded-lg border-2 border-primary/50"
+              />
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-3 justify-center">
+            <Button 
+              onClick={() => handleApplyStyle(selectedStyle || "Custom Style", lastUsedPrompt)}
+              disabled={isProcessing}
+              className="bg-gradient-primary"
+            >
+              <Sparkles className="w-4 h-4 mr-2" />
+              Tạo lại
+            </Button>
+            <Button 
+              variant="outline"
+              onClick={() => {
+                setProcessedImage(null);
+                setLastUsedPrompt("");
+              }}
+            >
+              Chọn phong cách khác
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      {!processedImage && (
+        <div className="space-y-6">
+          {loadingTrends ? (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {[...Array(6)].map((_, i) => (
+                <Card key={i} className="p-4 animate-pulse">
+                  <div className="aspect-video bg-muted rounded-lg mb-3" />
+                  <div className="h-4 bg-muted rounded w-3/4 mb-2" />
+                  <div className="h-3 bg-muted rounded w-full" />
+                </Card>
+              ))}
+            </div>
+          ) : trends.length > 0 ? (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {trends.map((trend) => (
+                <Card 
+                  key={trend.id}
+                  className="group cursor-pointer overflow-hidden hover:shadow-xl transition-all hover:scale-105 animate-fade-in"
+                  onClick={() => handleApplyStyle(trend.title, trend.base_prompt)}
+                >
+                  {trend.preview_image_url && (
+                    <div className="aspect-video overflow-hidden">
+                      <img 
+                        src={trend.preview_image_url} 
+                        alt={trend.title}
+                        className="w-full h-full object-cover group-hover:scale-110 transition-transform"
+                      />
+                    </div>
+                  )}
+                  <div className="p-4">
+                    <div className="flex items-center gap-2 mb-2">
+                      <h3 className="font-semibold">{trend.title}</h3>
+                      {trend.tag && (
+                        <Badge variant="secondary" className="text-xs">
+                          {trend.tag}
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-sm text-muted-foreground line-clamp-2">
+                      {trend.description}
+                    </p>
+                    {isProcessing && selectedStyle === trend.title && (
+                      <div className="mt-3">
+                        <Progress value={progress} className="h-1" />
+                        <p className="text-xs text-center mt-1 text-muted-foreground">
+                          {Math.round(progress)}%
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <Card className="p-8 text-center">
+              <Sparkles className="w-12 h-12 mx-auto mb-4 text-muted-foreground/50" />
+              <p className="text-muted-foreground">Chưa có phong cách trend nào. Vui lòng thử lại sau!</p>
+            </Card>
+          )}
+        </div>
+      )}
+
+      <Dialog open={quotaDialogOpen} onOpenChange={setQuotaDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Thông báo</DialogTitle>
+            <DialogDescription>
+              Đã hết quota hôm nay. Hãy mua thêm quota hoặc nâng cấp Premium!
+            </DialogDescription>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

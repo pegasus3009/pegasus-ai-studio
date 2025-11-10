@@ -2,7 +2,7 @@ import { Header } from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Upload, Download, Wand2, Sparkles, Copy, Heart, Trash2, Plus, Minus, X } from "lucide-react";
+import { Upload, Download, Wand2, Sparkles, Copy, Heart, Trash2, Plus, Minus, X, History as HistoryIcon, Image as ImageIcon2, TrendingUp } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,13 +22,25 @@ import { cropAndResizeImage, compressImage } from "@/lib/imageUtils";
 import { AddCustomStyleDialog } from "@/components/AddCustomStyleDialog";
 import { ProcessingProgress } from "@/components/ProcessingProgress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { RestorationFeature } from "@/components/RestorationFeature";
+import { TrendsFeature } from "@/components/TrendsFeature";
 
 export default function Editor() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  
+  // Read tab from URL query params
+  const [searchParams] = useState(() => new URLSearchParams(window.location.search));
+  const tabFromUrl = searchParams.get('tab');
+  
   const [activeTab, setActiveTab] = useState(() => {
-    return sessionStorage.getItem('editor_active_tab') || 'remix';
+    return tabFromUrl || sessionStorage.getItem('editor_active_tab') || 'remix';
   });
+  
+  // Persist active tab
+  useEffect(() => {
+    sessionStorage.setItem('editor_active_tab', activeTab);
+  }, [activeTab]);
   const [selectedImage, setSelectedImage] = useState<string | null>(() => {
     return sessionStorage.getItem('editor_selected') || null;
   });
@@ -896,14 +908,27 @@ export default function Editor() {
               <p className="text-muted-foreground">Enhance your images with powerful AI tools (Max 10MB)</p>
             </div>
 
-            <Tabs defaultValue="enhance" className="w-full">
-              <TabsList className="grid w-full grid-cols-3 mb-6">
-                <TabsTrigger value="enhance">AI Enhance</TabsTrigger>
-                <TabsTrigger value="mimic">Remix</TabsTrigger>
-                <TabsTrigger value="id-photo">Ảnh thẻ</TabsTrigger>
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+              <TabsList className="grid w-full grid-cols-4 mb-6">
+                <TabsTrigger value="remix" className="flex items-center gap-2 data-[state=active]:animate-scale-in">
+                  <Copy className="w-4 h-4" />
+                  <span>Remix</span>
+                </TabsTrigger>
+                <TabsTrigger value="restoration" className="flex items-center gap-2 data-[state=active]:animate-scale-in">
+                  <HistoryIcon className="w-4 h-4" />
+                  <span>Phục hồi</span>
+                </TabsTrigger>
+                <TabsTrigger value="trends" className="flex items-center gap-2 data-[state=active]:animate-scale-in">
+                  <TrendingUp className="w-4 h-4" />
+                  <span>Trends</span>
+                </TabsTrigger>
+                <TabsTrigger value="id-photo" className="flex items-center gap-2 data-[state=active]:animate-scale-in">
+                  <ImageIcon2 className="w-4 h-4" />
+                  <span>Ảnh thẻ</span>
+                </TabsTrigger>
               </TabsList>
 
-              <TabsContent value="enhance">
+              <TabsContent value="remix" className="animate-fade-in">
                 <div className="grid lg:grid-cols-[380px_1fr] gap-6">
                   <Card className="p-6 h-fit space-y-4">
                     <h2 className="font-semibold mb-4">AI Tools</h2>
@@ -1480,7 +1505,27 @@ export default function Editor() {
             </div>
           </TabsContent>
 
-          <TabsContent value="id-photo">
+          <TabsContent value="restoration" className="animate-fade-in">
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-2xl font-bold">Phục hồi ảnh cũ</h2>
+                <p className="text-sm text-muted-foreground">Khôi phục và làm mới ảnh cũ, hư hỏng với AI</p>
+              </div>
+              <RestorationFeature />
+            </div>
+          </TabsContent>
+
+          <TabsContent value="trends" className="animate-fade-in">
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-2xl font-bold">Ảnh theo trend</h2>
+                <p className="text-sm text-muted-foreground">Áp dụng các phong cách ảnh hot nhất hiện nay</p>
+              </div>
+              <TrendsFeature />
+            </div>
+          </TabsContent>
+
+          <TabsContent value="id-photo" className="animate-fade-in">
             <div className="grid lg:grid-cols-[380px_1fr] gap-6">
               <Card className="p-6 h-fit space-y-4">
                 <h2 className="font-semibold mb-2">Tạo ảnh thẻ chuyên nghiệp</h2>
