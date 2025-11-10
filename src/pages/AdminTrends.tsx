@@ -45,10 +45,12 @@ export default function AdminTrends() {
     description: "",
     tag: "New",
     base_prompt: "",
+    preview_image_url: "",
     custom_prompts: ["", "", ""],
     is_active: true,
     display_order: 0
   });
+  const [uploadingPreview, setUploadingPreview] = useState(false);
 
   useEffect(() => {
     if (!user) {
@@ -95,6 +97,35 @@ export default function AdminTrends() {
     setTrends(formattedData);
   };
 
+  const handlePreviewImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingPreview(true);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `trend-preview-${Date.now()}.${fileExt}`;
+      
+      const { error: uploadError, data } = await supabase.storage
+        .from('style-images')
+        .upload(fileName, file, { upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('style-images')
+        .getPublicUrl(fileName);
+
+      setFormData({ ...formData, preview_image_url: publicUrl });
+      toast.success("Preview image uploaded!");
+    } catch (error) {
+      console.error('Upload error:', error);
+      toast.error("Failed to upload preview image");
+    } finally {
+      setUploadingPreview(false);
+    }
+  };
+
   const handleSubmit = async () => {
     if (!formData.title || !formData.base_prompt) {
       toast.error("Vui lòng điền đầy đủ thông tin");
@@ -108,6 +139,7 @@ export default function AdminTrends() {
       description: formData.description,
       tag: formData.tag,
       base_prompt: formData.base_prompt,
+      preview_image_url: formData.preview_image_url || null,
       custom_prompts: filteredPrompts,
       is_active: formData.is_active,
       display_order: formData.display_order
@@ -148,6 +180,7 @@ export default function AdminTrends() {
       description: trend.description,
       tag: trend.tag,
       base_prompt: trend.base_prompt,
+      preview_image_url: trend.preview_image_url || "",
       custom_prompts: [...trend.custom_prompts, "", ""].slice(0, 3),
       is_active: trend.is_active,
       display_order: trend.display_order
@@ -179,6 +212,7 @@ export default function AdminTrends() {
       description: "",
       tag: "New",
       base_prompt: "",
+      preview_image_url: "",
       custom_prompts: ["", "", ""],
       is_active: true,
       display_order: 0
@@ -272,7 +306,28 @@ export default function AdminTrends() {
                   </div>
 
                   <div>
-                    <Label>3 Mẫu Prompt Tùy Chỉnh</Label>
+                    <Label htmlFor="preview_image">Preview Thumbnail</Label>
+                    <div className="space-y-2">
+                      <input
+                        id="preview_image"
+                        type="file"
+                        accept="image/*"
+                        onChange={handlePreviewImageUpload}
+                        disabled={uploadingPreview}
+                        className="block w-full text-sm text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
+                      />
+                      {formData.preview_image_url && (
+                        <img 
+                          src={formData.preview_image_url} 
+                          alt="Preview" 
+                          className="w-full max-h-32 object-cover rounded border"
+                        />
+                      )}
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label>3 Mẫu Prompt Tùy Chỉnh (Biến thể)</Label>
                     {formData.custom_prompts.map((prompt, index) => (
                       <Input
                         key={index}
@@ -326,12 +381,19 @@ export default function AdminTrends() {
                       {!trend.is_active && <Badge variant="secondary">Ẩn</Badge>}
                     </div>
                     <p className="text-muted-foreground mb-3">{trend.description}</p>
+                    {trend.preview_image_url && (
+                      <img 
+                        src={trend.preview_image_url} 
+                        alt={trend.title}
+                        className="w-full h-32 object-cover rounded border mb-3"
+                      />
+                    )}
                     <p className="text-sm text-muted-foreground mb-2">
-                      <strong>Base Prompt:</strong> {trend.base_prompt}
+                      <strong>Base Prompt:</strong> {trend.base_prompt.substring(0, 100)}...
                     </p>
                     {trend.custom_prompts.length > 0 && (
                       <div className="flex gap-2 flex-wrap">
-                        <span className="text-sm font-medium">Prompts:</span>
+                        <span className="text-sm font-medium">Biến thể:</span>
                         {trend.custom_prompts.map((p, i) => (
                           <Badge key={i} variant="outline">{p}</Badge>
                         ))}

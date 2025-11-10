@@ -22,6 +22,7 @@ interface TrendTemplate {
   description: string;
   tag: string;
   base_prompt: string;
+  preview_image_url: string | null;
   custom_prompts: string[];
 }
 
@@ -65,7 +66,7 @@ export default function Trends() {
   const fetchTrends = async () => {
     const { data, error } = await supabase
       .from("trend_templates")
-      .select("id, title, description, tag, base_prompt, custom_prompts")
+      .select("id, title, description, tag, base_prompt, preview_image_url, custom_prompts")
       .eq("is_active", true)
       .order("display_order", { ascending: true });
 
@@ -367,6 +368,15 @@ export default function Trends() {
                           <ProcessingProgress isProcessing={true} onProgressUpdate={setProgress} />
                         ) : (
                           <>
+                            {trend.preview_image_url && (
+                              <div className="mb-4 overflow-hidden rounded-lg">
+                                <img 
+                                  src={trend.preview_image_url} 
+                                  alt={trend.title}
+                                  className="w-full h-40 object-cover transition-transform duration-300 group-hover:scale-105"
+                                />
+                              </div>
+                            )}
                             <div className="flex items-start justify-between mb-3">
                               <div>
                                 <Badge className="mb-2 bg-primary/90 text-primary-foreground">
