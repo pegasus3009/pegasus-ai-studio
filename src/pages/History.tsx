@@ -205,16 +205,16 @@ const History = () => {
               <ImageIcon className="w-6 h-6 text-primary" />
               <div>
                 <p className="font-semibold">
-                  Gói: <span className="text-primary">{subscription.plan === "free" ? "Miễn phí" : "Premium"}</span>
+                  {tDynamic('history', 'plan', 'text', 'Plan')}: <span className="text-primary">{subscription.plan === "free" ? tDynamic('history', 'plan_free', 'text', 'Free') : tDynamic('history', 'plan_premium', 'text', 'Premium')}</span>
                 </p>
                 {subscription.plan === "free" && (
                   <p className="text-sm text-muted-foreground">
-                    Credit còn lại: <span className="font-bold text-foreground">{credits}/10</span> ảnh trong tháng này
+                    {tDynamic('history', 'credits_remaining', 'text', 'Credits remaining')}: <span className="font-bold text-foreground">{credits}/10</span> {tDynamic('history', 'images_this_month', 'text', 'images this month')}
                   </p>
                 )}
                 {subscription.plan !== "free" && (
                   <p className="text-sm text-muted-foreground">
-                    Không giới hạn số lượng ảnh
+                    {tDynamic('history', 'unlimited_images', 'text', 'Unlimited images')}
                   </p>
                 )}
               </div>
