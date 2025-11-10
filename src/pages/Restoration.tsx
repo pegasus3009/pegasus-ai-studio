@@ -15,6 +15,8 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { ImageCropDialog } from "@/components/ImageCropDialog";
 import { ImageAdjustmentPanel, AdjustmentParams } from "@/components/ImageAdjustmentPanel";
+import { compressImage } from "@/lib/imageUtils";
+import { ProcessingProgress } from "@/components/ProcessingProgress";
 
 export default function Restoration() {
   const { user } = useAuth();
@@ -202,18 +204,12 @@ export default function Restoration() {
     setProgress(0);
     toast.info("AI restoration in progress...");
     
-    // Simulate progress animation
-    const progressInterval = setInterval(() => {
-      setProgress(prev => {
-        if (prev >= 90) {
-          clearInterval(progressInterval);
-          return 90;
-        }
-        return prev + Math.random() * 15;
-      });
-    }, 500);
-    
     try {
+      // Compress image before sending to AI
+      setProgress(10);
+      const compressedImage = await compressImage(originalImage, 2, 2048);
+      setProgress(20);
+
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
         toast.error("Please sign in to use photo restoration");
@@ -221,9 +217,10 @@ export default function Restoration() {
         return;
       }
 
+      setProgress(30);
       const { data, error } = await supabase.functions.invoke('process-image', {
         body: { 
-          imageUrl: originalImage, 
+          imageUrl: compressedImage,
           operation: 'restore',
           options: restoreOptions
         },
@@ -232,10 +229,14 @@ export default function Restoration() {
         }
       });
 
+      setProgress(60);
+
       if (error) {
         console.error('Restoration error:', error);
         throw error;
       }
+
+      setProgress(90);
 
       if (data?.processedImageUrl) {
         setProgress(100);
@@ -253,7 +254,6 @@ export default function Restoration() {
         throw new Error("No processed image returned");
       }
     } catch (error: any) {
-      clearInterval(progressInterval);
       console.error('Restoration error:', error);
       const errorMsg = error?.message || String(error);
       if (errorMsg.includes('giới hạn') && errorMsg.includes('ảnh/ngày')) {
@@ -266,7 +266,6 @@ export default function Restoration() {
         toast.error(errorMsg || "Restoration failed. Please try again.");
       }
     } finally {
-      clearInterval(progressInterval);
       setIsProcessing(false);
       setTimeout(() => setProgress(0), 1000);
     }

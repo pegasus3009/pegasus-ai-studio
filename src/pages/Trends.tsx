@@ -13,6 +13,8 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { compressImage } from "@/lib/imageUtils";
+import { ProcessingProgress } from "@/components/ProcessingProgress";
 
 interface TrendTemplate {
   id: string;
@@ -116,15 +118,11 @@ export default function Trends() {
     setProgress(0);
     toast.info(`Đang áp dụng ${trendTitle}...`);
 
-    // Simulate progress animation
-    let progressInterval: NodeJS.Timeout | null = setInterval(() => {
-      setProgress(prev => {
-        if (prev >= 90) return 90;
-        return prev + Math.random() * 15;
-      });
-    }, 500);
-
     try {
+      // Compress image before sending to AI
+      setProgress(10);
+      const compressedImage = await compressImage(uploadedImage, 2, 2048);
+      setProgress(20);
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
         toast.error("Vui lòng đăng nhập để áp dụng phong cách");
@@ -133,10 +131,11 @@ export default function Trends() {
       }
 
       console.log('Calling process-image with:', { operation: 'trend', trendTitle });
+      setProgress(30);
       
       const { data, error } = await supabase.functions.invoke('process-image', {
         body: { 
-          imageUrl: uploadedImage, 
+          imageUrl: compressedImage,
           operation: 'trend',
           prompt: trendPrompt,
           trendId: trendTitle
@@ -146,6 +145,7 @@ export default function Trends() {
         }
       });
 
+      setProgress(60);
       console.log('Response received:', { hasData: !!data, hasError: !!error, data });
 
       if (error) {
@@ -161,9 +161,9 @@ export default function Trends() {
         throw new Error(data.error);
       }
 
+      setProgress(90);
+
       if (data.processedImageUrl) {
-        if (progressInterval) clearInterval(progressInterval);
-        progressInterval = null;
         setProgress(100);
         
         // Show success message with remaining quota for free users
@@ -182,11 +182,6 @@ export default function Trends() {
         throw new Error("Không nhận được ảnh đã xử lý");
       }
     } catch (error: any) {
-      if (progressInterval) {
-        clearInterval(progressInterval);
-        progressInterval = null;
-      }
-      
       console.error('Style application error:', error);
       
       const errorMsg = error?.message || String(error);
@@ -200,10 +195,6 @@ export default function Trends() {
         toast.error(errorMsg || "Không thể áp dụng phong cách. Vui lòng thử lại.");
       }
     } finally {
-      if (progressInterval) {
-        clearInterval(progressInterval);
-        progressInterval = null;
-      }
       setIsProcessing(false);
       setSelectedStyle(null);
       setTimeout(() => setProgress(0), 1000);
@@ -367,20 +358,13 @@ export default function Trends() {
                     ))
                   ) : (
                     trends.map((trend, index) => (
-                      <Card
+                        <Card
                         key={trend.id}
                         className="group border-border hover:border-primary/50 transition-all duration-300 hover:shadow-lg animate-slide-up p-6"
                         style={{ animationDelay: `${index * 100}ms` }}
                       >
                         {isProcessing && selectedStyle === trend.title ? (
-                          <div className="w-full animate-fade-in">
-                            <div className="text-center">
-                              <Sparkles className="w-12 h-12 mx-auto mb-3 text-primary animate-pulse" />
-                              <p className="text-sm font-medium text-foreground mb-2">Đang áp dụng {trend.title}...</p>
-                              <Progress value={progress} className="mb-2" />
-                              <p className="text-xs text-muted-foreground">{Math.round(progress)}% hoàn thành</p>
-                            </div>
-                          </div>
+                          <ProcessingProgress isProcessing={true} onProgressUpdate={setProgress} />
                         ) : (
                           <>
                             <div className="flex items-start justify-between mb-3">

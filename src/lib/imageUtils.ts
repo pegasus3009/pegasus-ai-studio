@@ -1,3 +1,73 @@
+/**
+ * Compress image to reduce file size before sending to AI
+ * @param imageUrl - Base64 or blob URL of the image
+ * @param maxSizeMB - Maximum size in MB (default 2MB)
+ * @param maxWidthOrHeight - Maximum width or height in pixels (default 2048)
+ * @returns Compressed image as base64 string
+ */
+export const compressImage = async (
+  imageUrl: string,
+  maxSizeMB: number = 2,
+  maxWidthOrHeight: number = 2048
+): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      
+      if (!ctx) {
+        reject(new Error('Could not get canvas context'));
+        return;
+      }
+
+      // Calculate new dimensions while maintaining aspect ratio
+      let width = img.width;
+      let height = img.height;
+
+      if (width > height) {
+        if (width > maxWidthOrHeight) {
+          height = (height * maxWidthOrHeight) / width;
+          width = maxWidthOrHeight;
+        }
+      } else {
+        if (height > maxWidthOrHeight) {
+          width = (width * maxWidthOrHeight) / height;
+          height = maxWidthOrHeight;
+        }
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+      ctx.drawImage(img, 0, 0, width, height);
+
+      // Try different quality levels to meet size requirement
+      let quality = 0.9;
+      const maxBytes = maxSizeMB * 1024 * 1024;
+      
+      const tryCompress = () => {
+        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        const sizeInBytes = (dataUrl.length * 3) / 4;
+        
+        if (sizeInBytes <= maxBytes || quality <= 0.5) {
+          console.log(`Image compressed: ${(sizeInBytes / 1024 / 1024).toFixed(2)}MB at ${Math.round(quality * 100)}% quality`);
+          resolve(dataUrl);
+        } else {
+          quality -= 0.1;
+          tryCompress();
+        }
+      };
+
+      tryCompress();
+    };
+
+    img.onerror = () => reject(new Error('Failed to load image for compression'));
+    img.src = imageUrl;
+  });
+};
+
 export const cropAndResizeImage = async (
   imageUrl: string,
   aspectRatio: '3x4' | '4x6',

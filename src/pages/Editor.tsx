@@ -17,8 +17,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { AdBanner } from "@/components/AdBanner";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import { cropAndResizeImage } from "@/lib/imageUtils";
+import { cropAndResizeImage, compressImage } from "@/lib/imageUtils";
 import { AddCustomStyleDialog } from "@/components/AddCustomStyleDialog";
+import { ProcessingProgress } from "@/components/ProcessingProgress";
 
 export default function Editor() {
   const { user } = useAuth();
@@ -599,18 +600,14 @@ export default function Editor() {
     setProgress(0);
     toast.info("AI đang xử lý ảnh của bạn...");
 
-    // Simulate progress animation
-    const progressInterval = setInterval(() => {
-      setProgress(prev => {
-        if (prev >= 90) {
-          clearInterval(progressInterval);
-          return 90;
-        }
-        return prev + Math.random() * 15;
-      });
-    }, 500);
-
     try {
+      // Compress image before sending to AI
+      setProgress(10);
+      const compressedImage = await compressImage(selectedImage, 2, 2048);
+      const compressedFaceImage = faceImage ? await compressImage(faceImage, 1, 1024) : null;
+      const compressedPersonImage = personImage ? await compressImage(personImage, 1, 1024) : null;
+      setProgress(20);
+
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
         toast.error("Please sign in to use AI enhancement");
@@ -618,15 +615,16 @@ export default function Editor() {
         return;
       }
 
+      setProgress(30);
       const { data, error } = await supabase.functions.invoke('process-image', {
         body: { 
-          imageUrl: selectedImage, 
+          imageUrl: compressedImage,
           operation: 'enhance',
           prompt: customPrompt,
           options: {
             ...enhanceOptions,
-            faceImage: enhanceOptions.replaceFace ? faceImage : null,
-            personImage: enhanceOptions.addPerson ? personImage : null,
+            faceImage: enhanceOptions.replaceFace ? compressedFaceImage : null,
+            personImage: enhanceOptions.addPerson ? compressedPersonImage : null,
             personPrompt: enhanceOptions.addPerson ? personPrompt : null
           }
         },
@@ -635,10 +633,14 @@ export default function Editor() {
         }
       });
 
+      setProgress(60);
+
       if (error) {
         console.error('Enhancement error:', error);
         throw error;
       }
+
+      setProgress(90);
 
       if (data?.processedImageUrl) {
         setProgress(100);
@@ -656,7 +658,6 @@ export default function Editor() {
         throw new Error("No processed image returned");
       }
     } catch (error: any) {
-      clearInterval(progressInterval);
       console.error('Enhancement error:', error);
       const errorMsg = error?.message || String(error);
       if (errorMsg.includes('giới hạn') && errorMsg.includes('ảnh/ngày')) {
@@ -669,7 +670,6 @@ export default function Editor() {
         toast.error(errorMsg || "Enhancement failed. Please try again.");
       }
     } finally {
-      clearInterval(progressInterval);
       setIsProcessing(false);
       setTimeout(() => setProgress(0), 1000);
     }
