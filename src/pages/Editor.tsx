@@ -1933,11 +1933,20 @@ export default function Editor() {
                     <Card className="p-4">
                       <p className="text-sm font-medium text-primary mb-3">{t('id_photo.result.title')}</p>
                       {idPhotoResult ? (
-                        <img
-                          src={idPhotoResult}
-                          alt="ID Photo"
-                          className="w-full rounded-lg animate-fade-in"
-                        />
+                        <div className="space-y-3">
+                          <img
+                            src={idPhotoResult}
+                            alt="ID Photo"
+                            className="w-full rounded-lg animate-fade-in"
+                          />
+                          <Button 
+                            className="w-full" 
+                            onClick={handleDownloadIdPhoto}
+                          >
+                            <Download className="w-4 h-4 mr-2" />
+                            {t('id_photo.button.download')}
+                          </Button>
+                        </div>
                       ) : (
                         <div className="aspect-square bg-gradient-card rounded-lg flex items-center justify-center border border-border">
                           {isProcessing ? (
