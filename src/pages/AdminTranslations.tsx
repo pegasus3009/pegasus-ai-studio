@@ -50,6 +50,7 @@ const AdminTranslations = () => {
   const [isBatchTranslating, setIsBatchTranslating] = useState(false);
   const [translationProvider, setTranslationProvider] = useState<'google' | 'deepl'>('google');
   const [missingTranslations, setMissingTranslations] = useState<{key: string, value: string, language: string}[]>([]);
+  const [editingValues, setEditingValues] = useState<Record<string, string>>({});
 
   useEffect(() => {
     checkAdminAndFetch();
@@ -156,6 +157,10 @@ const AdminTranslations = () => {
     }
   };
 
+  const handleTranslationChange = (id: string, value: string) => {
+    setEditingValues(prev => ({ ...prev, [id]: value }));
+  };
+
   const updateTranslation = async (id: string, value: string) => {
     const { error } = await supabase
       .from('translations')
@@ -163,12 +168,25 @@ const AdminTranslations = () => {
       .eq('id', id);
 
     if (error) {
-      toast.error("Không thể cập nhật");
+      toast.error(language === 'vi' ? "Không thể cập nhật" : "Cannot update");
       return;
     }
 
-    toast.success("Đã cập nhật");
-    fetchTranslations();
+    toast.success(language === 'vi' ? "Đã cập nhật" : "Updated successfully");
+    await fetchTranslations();
+    // Clear editing state for this translation
+    setEditingValues(prev => {
+      const newState = { ...prev };
+      delete newState[id];
+      return newState;
+    });
+  };
+
+  const handleTranslationBlur = async (id: string, originalValue: string) => {
+    const newValue = editingValues[id];
+    if (newValue !== undefined && newValue !== originalValue) {
+      await updateTranslation(id, newValue);
+    }
   };
 
   const deleteTranslation = async (key: string) => {
@@ -466,9 +484,11 @@ const AdminTranslations = () => {
                               <div>
                                 <label className="text-xs text-muted-foreground">🇻🇳 Vietnamese</label>
                                 <Textarea
-                                  value={langs.vi.translation_value}
-                                  onChange={(e) => updateTranslation(langs.vi.id, e.target.value)}
+                                  value={editingValues[langs.vi.id] ?? langs.vi.translation_value}
+                                  onChange={(e) => handleTranslationChange(langs.vi.id, e.target.value)}
+                                  onBlur={() => handleTranslationBlur(langs.vi.id, langs.vi.translation_value)}
                                   className="mt-1"
+                                  placeholder={language === 'vi' ? 'Nhập bản dịch tiếng Việt' : 'Enter Vietnamese translation'}
                                 />
                               </div>
                             )}
@@ -476,9 +496,11 @@ const AdminTranslations = () => {
                               <div>
                                 <label className="text-xs text-muted-foreground">🇬🇧 English</label>
                                 <Textarea
-                                  value={langs.en.translation_value}
-                                  onChange={(e) => updateTranslation(langs.en.id, e.target.value)}
+                                  value={editingValues[langs.en.id] ?? langs.en.translation_value}
+                                  onChange={(e) => handleTranslationChange(langs.en.id, e.target.value)}
+                                  onBlur={() => handleTranslationBlur(langs.en.id, langs.en.translation_value)}
                                   className="mt-1"
+                                  placeholder={language === 'vi' ? 'Nhập bản dịch tiếng Anh' : 'Enter English translation'}
                                 />
                               </div>
                             )}
