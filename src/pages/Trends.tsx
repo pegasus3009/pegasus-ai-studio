@@ -463,11 +463,11 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
               <TabsList className="grid w-full max-w-md mx-auto grid-cols-2">
                 <TabsTrigger value="presets">
                   <Sparkles className="w-4 h-4 mr-2" />
-                  Phong cách có sẵn
+                  {t('trends.tabs.preset')}
                 </TabsTrigger>
                 <TabsTrigger value="custom">
                   <Wand2 className="w-4 h-4 mr-2" />
-                  Tạo phong cách riêng
+                  {t('trends.tabs.custom')}
                 </TabsTrigger>
               </TabsList>
 
@@ -521,12 +521,12 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                                   disabled={isProcessing || !uploadedImage}
                                 >
                                   <Sparkles className="w-4 h-4 mr-2" />
-                                  Áp dụng
+                                  {t('trends.apply_button')}
                                 </Button>
                               </TooltipTrigger>
                               {(!uploadedImage || isProcessing) && (
                                 <TooltipContent>
-                                  <p>{!uploadedImage ? "Vui lòng tải ảnh lên trước" : "Đang xử lý..."}</p>
+                                  <p>{!uploadedImage ? t('trends.tooltip.upload_first') : t('trends.custom.processing')}</p>
                                 </TooltipContent>
                               )}
                             </Tooltip>
@@ -545,7 +545,7 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-2">
                         <ImageIcon className="w-5 h-5 text-primary" />
-                        <h3 className="text-lg font-bold">Phân tích ảnh tham chiếu</h3>
+                        <h3 className="text-lg font-bold">{t('trends.custom.reference_title')}</h3>
                       </div>
                       <div className="flex items-center gap-2">
                         <Switch 
@@ -554,14 +554,14 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                           onCheckedChange={setAutoAnalyze}
                         />
                         <Label htmlFor="auto-analyze" className="text-sm cursor-pointer">
-                          Tự động phân tích
+                          {t('trends.custom.auto_analyze_label')}
                         </Label>
                       </div>
                     </div>
                     <p className="text-sm text-muted-foreground mb-4">
                       {autoAnalyze 
-                        ? "Tải lên ảnh tham chiếu để AI phân tích tự động và tạo prompt"
-                        : "Tải lên ảnh tham chiếu và bấm 'Phân tích ảnh' để tạo prompt"}
+                        ? t('trends.custom.description_auto')
+                        : t('trends.custom.description_manual')}
                     </p>
                     
                     <input
@@ -575,7 +575,7 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                       <Button variant="outline" className="w-full mb-4 pointer-events-none" asChild>
                         <span className="cursor-pointer pointer-events-auto">
                           <Upload className="w-4 h-4 mr-2" />
-                          {referenceImage ? 'Đổi ảnh tham chiếu' : 'Tải ảnh tham chiếu'}
+                          {referenceImage ? t('trends.custom.change_reference') : t('trends.custom.upload_reference')}
                         </span>
                       </Button>
                     </label>
@@ -597,7 +597,7 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                         className="w-full bg-gradient-primary"
                       >
                         <Wand2 className="w-4 h-4 mr-2" />
-                        {isAnalyzing ? 'Đang phân tích...' : 'Phân tích ảnh'}
+                        {isAnalyzing ? t('trends.custom.analyzing') : t('trends.custom.analyze')}
                       </Button>
                     )}
                   </Card>
@@ -606,23 +606,23 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                   <Card className="p-6">
                     <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
                       <Wand2 className="w-5 h-5 text-primary" />
-                      Prompt tùy chỉnh
+                      {t('trends.custom.prompt_title')}
                     </h3>
                     <p className="text-sm text-muted-foreground mb-4">
-                      Nhập hoặc chỉnh sửa prompt để tạo phong cách riêng
+                      {t('trends.custom.prompt_description')}
                     </p>
 
                     <Textarea
                       value={customPrompt}
                       onChange={(e) => setCustomPrompt(e.target.value)}
-                      placeholder="VD: Thêm hiệu ứng tuyết rơi, ánh sáng ấm áp, màu sắc Giáng sinh với tông đỏ và xanh..."
+                      placeholder={t('trends.custom.prompt_placeholder')}
                       rows={8}
                       className="mb-4"
                     />
 
                     {analyzedPrompt && (
                       <div className="mb-4 p-3 bg-accent/20 rounded-lg border border-accent/30">
-                        <p className="text-xs text-muted-foreground mb-1">Prompt đã phân tích:</p>
+                        <p className="text-xs text-muted-foreground mb-1">{t('trends.custom.analyzed_prompt')}</p>
                         <p className="text-sm">{analyzedPrompt}</p>
                       </div>
                     )}
@@ -635,17 +635,17 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                           className="w-full bg-gradient-primary"
                         >
                           <Sparkles className="w-4 h-4 mr-2" />
-                          Áp dụng phong cách tùy chỉnh
+                          {t('trends.custom.apply_custom')}
                         </Button>
                       </TooltipTrigger>
                       {((!uploadedImage && !referenceImage) || !customPrompt.trim() || isProcessing) && (
                         <TooltipContent>
                           <p>
                             {!uploadedImage && !referenceImage 
-                              ? "Vui lòng tải ảnh lên (phần trên hoặc ảnh tham chiếu)"
+                              ? t('trends.custom.upload_first')
                               : !customPrompt.trim()
-                              ? "Vui lòng nhập hoặc phân tích prompt"
-                              : "Đang xử lý..."}
+                              ? t('trends.custom.enter_prompt')
+                              : t('trends.custom.processing')}
                           </p>
                         </TooltipContent>
                       )}
@@ -659,9 +659,9 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
       <Dialog open={quotaDialogOpen} onOpenChange={setQuotaDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Thông báo</DialogTitle>
+            <DialogTitle>{t('trends.quota_dialog.title')}</DialogTitle>
             <DialogDescription>
-              Đã hết quota hôm nay. Hãy mua thêm quota hoặc nâng cấp Premium!
+              {t('trends.quota_dialog.description')}
             </DialogDescription>
           </DialogHeader>
         </DialogContent>
