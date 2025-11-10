@@ -1522,8 +1522,8 @@ export default function Editor() {
           <TabsContent value="restoration" className="animate-fade-in">
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl font-bold">Phục hồi ảnh cũ</h2>
-                <p className="text-sm text-muted-foreground">Khôi phục và làm mới ảnh cũ, hư hỏng với AI</p>
+                <h2 className="text-2xl font-bold">{t('editor.restoration.title', 'Phục hồi ảnh cũ')}</h2>
+                <p className="text-sm text-muted-foreground">{t('editor.restoration.description', 'Khôi phục và làm mới ảnh cũ, hư hỏng với AI')}</p>
               </div>
               <RestorationFeature />
             </div>
