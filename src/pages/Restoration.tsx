@@ -71,10 +71,10 @@ export default function Restoration() {
 
   useEffect(() => {
     if (!user) {
-      toast.error("Please sign in to use Photo Restoration");
+      toast.error(t('restoration.error.sign_in'));
       navigate("/auth");
     }
-  }, [user, navigate]);
+  }, [user, navigate, t]);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -82,14 +82,14 @@ export default function Restoration() {
       // Validate file type
       const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
       if (!validTypes.includes(file.type)) {
-        toast.error("Định dạng không hỗ trợ! Vui lòng chọn file JPG, PNG, WEBP hoặc GIF.");
+        toast.error(t('restoration.error.invalid_format'));
         return;
       }
 
       // Validate file size (10MB max)
       const maxSize = 10 * 1024 * 1024; // 10MB in bytes
       if (file.size > maxSize) {
-        toast.error("Kích thước file quá lớn! Vui lòng chọn ảnh nhỏ hơn 10MB.");
+        toast.error(t('restoration.error.file_too_large'));
         return;
       }
 
@@ -109,7 +109,7 @@ export default function Restoration() {
     setAdjustedVersions([]);
     setShowCropDialog(false);
     setTempUploadedImage(null);
-    toast.success("Ảnh đã được tải lên thành công!");
+    toast.success(t('restoration.success.upload'));
   };
 
   const applyAdjustments = (imageUrl: string, params: AdjustmentParams): Promise<string> => {
@@ -166,7 +166,7 @@ export default function Restoration() {
     };
 
     setAdjustedVersions((prev) => [...prev, newVersion]);
-    toast.success("Đã tạo phiên bản tinh chỉnh mới!");
+    toast.success(t('restoration.success.adjustment'));
   };
 
   const handleDownloadVersion = (imageUrl: string, versionId: string) => {
@@ -174,7 +174,7 @@ export default function Restoration() {
     link.href = imageUrl;
     link.download = `restored-v${versionId}-${Date.now()}.png`;
     link.click();
-    toast.success("Đã tải xuống ảnh!");
+    toast.success(t('restoration.success.download'));
   };
 
   const handleShare = async (imageUrl: string) => {
@@ -185,17 +185,17 @@ export default function Restoration() {
       if (navigator.share && navigator.canShare({ files: [file] })) {
         await navigator.share({
           files: [file],
-          title: "Ảnh đã phục hồi",
-          text: "Xem ảnh tôi vừa phục hồi!",
+          title: t('restoration.share.title'),
+          text: t('restoration.share.text'),
         });
-        toast.success("Đã chia sẻ!");
+        toast.success(t('restoration.success.shared'));
       } else {
         // Fallback: copy link
         await navigator.clipboard.writeText(window.location.href);
-        toast.success("Đã sao chép link!");
+        toast.success(t('restoration.success.link_copied'));
       }
     } catch (error) {
-      toast.error("Không thể chia sẻ");
+      toast.error(t('restoration.error.share_failed'));
     }
   };
 
@@ -204,7 +204,7 @@ export default function Restoration() {
     
     setIsProcessing(true);
     setProgress(0);
-    toast.info("AI restoration in progress...");
+    toast.info(t('restoration.info.processing'));
     
     try {
       // Compress image before sending to AI
@@ -214,7 +214,7 @@ export default function Restoration() {
 
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
-        toast.error("Please sign in to use photo restoration");
+        toast.error(t('restoration.error.sign_in'));
         navigate("/auth");
         return;
       }
@@ -246,11 +246,11 @@ export default function Restoration() {
         
         // Show success message with remaining quota for free users
         if (data.remainingQuota !== null && data.remainingQuota !== undefined) {
-          toast.success(`Khôi phục thành công! Còn lại ${data.remainingQuota}/5 ảnh hôm nay.`);
+          toast.success(t('restoration.success.restored_quota').replace('{quota}', data.remainingQuota));
         } else if (data.isPremium) {
-          toast.success("Khôi phục thành công! (Premium - Không giới hạn)");
+          toast.success(t('restoration.success.restored_premium'));
         } else {
-          toast.success("Khôi phục thành công!");
+          toast.success(t('restoration.success.restored'));
         }
       } else {
         throw new Error("No processed image returned");
@@ -261,11 +261,11 @@ export default function Restoration() {
       if (errorMsg.includes('giới hạn') && errorMsg.includes('ảnh/ngày')) {
         toast.error(errorMsg);
       } else if (errorMsg.includes('Rate limit')) {
-        toast.error("AI usage limit reached. Please try again later.");
+        toast.error(t('restoration.error.rate_limit'));
       } else if (errorMsg.includes('credits')) {
-        toast.error("AI credits depleted. Please add credits to continue.");
+        toast.error(t('restoration.error.credits'));
       } else {
-        toast.error(errorMsg || "Restoration failed. Please try again.");
+        toast.error(errorMsg || t('restoration.error.failed'));
       }
     } finally {
       setIsProcessing(false);
@@ -439,9 +439,9 @@ export default function Restoration() {
                         <div className="absolute inset-0 flex items-center justify-center">
                           <div className="text-center px-8 w-full max-w-xs">
                             <Sparkles className="w-12 h-12 mx-auto mb-4 text-primary animate-pulse" />
-                            <p className="text-sm font-medium text-foreground mb-2">Đang khôi phục ảnh...</p>
+                            <p className="text-sm font-medium text-foreground mb-2">{t('restoration.processing.title')}</p>
                             <Progress value={progress} className="mb-2" />
-                            <p className="text-xs text-muted-foreground">{Math.round(progress)}% hoàn thành</p>
+                            <p className="text-xs text-muted-foreground">{Math.round(progress)}% {t('restoration.processing.complete')}</p>
                           </div>
                         </div>
                       </div>
@@ -454,7 +454,7 @@ export default function Restoration() {
                     ) : (
                       <div className="text-center text-muted-foreground">
                         <Wand2 className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                        <p className="text-sm">Click "Restore Photo" to begin</p>
+                        <p className="text-sm">{t('restoration.empty.description')}</p>
                       </div>
                     )}
                   </div>
@@ -463,69 +463,69 @@ export default function Restoration() {
 
               {/* Action Buttons */}
               <div className="flex items-center justify-center gap-4">
-                <label htmlFor="restoration-file-input" className="cursor-pointer">
-                  <Button variant="outline" className="pointer-events-none" asChild>
-                    <span className="cursor-pointer pointer-events-auto">
-                      <Upload className="w-4 h-4 mr-2" />
-                      Upload Different Photo
-                    </span>
+              <label htmlFor="restoration-file-input" className="cursor-pointer">
+                <Button variant="outline" className="pointer-events-none" asChild>
+                  <span className="cursor-pointer pointer-events-auto">
+                    <Upload className="w-4 h-4 mr-2" />
+                    {t('restoration.button.upload_different')}
+                  </span>
+                </Button>
+              </label>
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    size="lg"
+                    className="bg-cta hover:bg-cta/90"
+                    onClick={handleRestore}
+                    disabled={isProcessing}
+                  >
+                    <Wand2 className="w-4 h-4 mr-2" />
+                    {isProcessing ? t('restoration.button.restoring') : t('restoration.button.restore')}
                   </Button>
-                </label>
+                </TooltipTrigger>
+                {isProcessing && (
+                  <TooltipContent>
+                    <p>{t('restoration.tooltip.processing')}</p>
+                  </TooltipContent>
+                )}
+              </Tooltip>
 
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      size="lg"
-                      className="bg-cta hover:bg-cta/90"
-                      onClick={handleRestore}
-                      disabled={isProcessing}
-                    >
-                      <Wand2 className="w-4 h-4 mr-2" />
-                      {isProcessing ? "Restoring..." : "Restore Photo"}
-                    </Button>
-                  </TooltipTrigger>
-                  {isProcessing && (
-                    <TooltipContent>
-                      <p>Đang xử lý ảnh...</p>
-                    </TooltipContent>
-                  )}
-                </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button 
+                    variant="outline"
+                    disabled={!restoredImage}
+                    onClick={() => handleDownloadVersion(restoredImage!, 'original')}
+                  >
+                    <Download className="w-4 h-4 mr-2" />
+                    {t('restoration.button.download')}
+                  </Button>
+                </TooltipTrigger>
+                {!restoredImage && (
+                  <TooltipContent>
+                    <p>{t('restoration.tooltip.restore_first')}</p>
+                  </TooltipContent>
+                )}
+              </Tooltip>
 
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button 
-                      variant="outline"
-                      disabled={!restoredImage}
-                      onClick={() => handleDownloadVersion(restoredImage!, 'original')}
-                    >
-                      <Download className="w-4 h-4 mr-2" />
-                      Download
-                    </Button>
-                  </TooltipTrigger>
-                  {!restoredImage && (
-                    <TooltipContent>
-                      <p>Vui lòng khôi phục ảnh trước</p>
-                    </TooltipContent>
-                  )}
-                </Tooltip>
-
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button 
-                      variant="outline"
-                      disabled={!restoredImage}
-                      onClick={() => handleShare(restoredImage!)}
-                    >
-                      <Share2 className="w-4 h-4 mr-2" />
-                      Share
-                    </Button>
-                  </TooltipTrigger>
-                  {!restoredImage && (
-                    <TooltipContent>
-                      <p>Vui lòng khôi phục ảnh trước</p>
-                    </TooltipContent>
-                  )}
-                </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button 
+                    variant="outline"
+                    disabled={!restoredImage}
+                    onClick={() => handleShare(restoredImage!)}
+                  >
+                    <Share2 className="w-4 h-4 mr-2" />
+                    {t('restoration.button.share')}
+                  </Button>
+                </TooltipTrigger>
+                {!restoredImage && (
+                  <TooltipContent>
+                    <p>{t('restoration.tooltip.restore_first')}</p>
+                  </TooltipContent>
+                )}
+              </Tooltip>
               </div>
 
               {/* Post-restoration adjustments */}
@@ -540,7 +540,7 @@ export default function Restoration() {
                   {adjustedVersions.length > 0 && (
                     <Card className="p-6">
                       <h3 className="font-semibold text-lg mb-4">
-                        Các phiên bản đã tinh chỉnh ({adjustedVersions.length})
+                        {t('restoration.versions.adjusted_title')} ({adjustedVersions.length})
                       </h3>
                       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                         {adjustedVersions.map((version) => (
@@ -600,9 +600,9 @@ export default function Restoration() {
               <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mx-auto mb-4">
                 <Wand2 className="w-6 h-6 text-primary" />
               </div>
-              <h3 className="font-semibold mb-2">Auto Enhancement</h3>
+              <h3 className="font-semibold mb-2">{t('restoration.features.auto_enhancement.title')}</h3>
               <p className="text-sm text-muted-foreground">
-                AI automatically detects and fixes imperfections
+                {t('restoration.features.auto_enhancement.description')}
               </p>
             </Card>
 
@@ -610,9 +610,9 @@ export default function Restoration() {
               <div className="w-12 h-12 rounded-lg bg-accent/10 flex items-center justify-center mx-auto mb-4">
                 <ImageIcon className="w-6 h-6 text-accent" />
               </div>
-              <h3 className="font-semibold mb-2">Color Restoration</h3>
+              <h3 className="font-semibold mb-2">{t('restoration.features.color_restoration.title')}</h3>
               <p className="text-sm text-muted-foreground">
-                Revive faded colors and restore original vibrancy
+                {t('restoration.features.color_restoration.description')}
               </p>
             </Card>
 
@@ -620,9 +620,9 @@ export default function Restoration() {
               <div className="w-12 h-12 rounded-lg bg-cta/10 flex items-center justify-center mx-auto mb-4">
                 <Download className="w-6 h-6 text-cta" />
               </div>
-              <h3 className="font-semibold mb-2">High Resolution</h3>
+              <h3 className="font-semibold mb-2">{t('restoration.features.high_resolution.title')}</h3>
               <p className="text-sm text-muted-foreground">
-                Export restored photos in high quality formats
+                {t('restoration.features.high_resolution.description')}
               </p>
             </Card>
           </div>
