@@ -83,14 +83,27 @@ export const Header = () => {
         return;
       }
 
-      const { data } = await supabase
-        .from('user_roles')
-        .select('role')
-        .eq('user_id', user.id)
-        .eq('role', 'admin')
-        .maybeSingle();
+      try {
+        const { data, error } = await supabase
+          .from('user_roles')
+          .select('role')
+          .eq('user_id', user.id)
+          .eq('role', 'admin')
+          .maybeSingle();
 
-      setIsAdmin(!!data);
+        if (error) {
+          console.error('Error checking admin role:', error);
+          setIsAdmin(false);
+          return;
+        }
+
+        const hasAdmin = !!data;
+        console.log('Admin check result:', { userId: user.id, hasAdmin, data });
+        setIsAdmin(hasAdmin);
+      } catch (error) {
+        console.error('Exception checking admin role:', error);
+        setIsAdmin(false);
+      }
     };
 
     checkAdminRole();
