@@ -44,6 +44,10 @@ export default function Trends() {
   const [analyzedPrompt, setAnalyzedPrompt] = useState("");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [customPrompt, setCustomPrompt] = useState("");
+  
+  // Result states
+  const [processedImage, setProcessedImage] = useState<string | null>(null);
+  const [lastUsedPrompt, setLastUsedPrompt] = useState<string>("");
 
   // Persist uploaded image to sessionStorage
   useEffect(() => {
@@ -166,6 +170,8 @@ export default function Trends() {
 
       if (data.processedImageUrl) {
         setProgress(100);
+        setProcessedImage(data.processedImageUrl);
+        setLastUsedPrompt(trendPrompt);
         
         // Show success message with remaining quota for free users
         if (data.remainingQuota !== null && data.remainingQuota !== undefined) {
@@ -175,10 +181,6 @@ export default function Trends() {
         } else {
           toast.success("Áp dụng phong cách thành công!");
         }
-        
-        setTimeout(() => {
-          navigate("/history");
-        }, 1000);
       } else {
         throw new Error("Không nhận được ảnh đã xử lý");
       }
@@ -233,9 +235,11 @@ export default function Trends() {
       }
 
       if (data?.prompt) {
-        setAnalyzedPrompt(data.prompt);
-        setCustomPrompt(data.prompt);
-        toast.success("Đã phân tích ảnh thành công!");
+        const characterNote = "\n\n⚠️ GHI CHÚ QUAN TRỌNG: Giữ nguyên nhân vật, khuôn mặt, tư thế và bố cục từ ảnh gốc. CHỈ áp dụng phong cách nghệ thuật, màu sắc, texture và kỹ thuật từ ảnh tham chiếu này vào ảnh gốc.";
+        const enhancedPrompt = data.prompt + characterNote;
+        setAnalyzedPrompt(enhancedPrompt);
+        setCustomPrompt(enhancedPrompt);
+        toast.success("Đã phân tích ảnh thành công! Lưu ý: Sẽ giữ nguyên nhân vật từ ảnh gốc.");
       }
     } catch (error: any) {
       console.error('Analysis error:', error);
@@ -322,7 +326,7 @@ export default function Trends() {
                   </span>
                 </Button>
               </label>
-              {uploadedImage && (
+              {uploadedImage && !processedImage && (
                 <div className="mt-6">
                   <img 
                     src={uploadedImage} 
@@ -332,6 +336,56 @@ export default function Trends() {
                 </div>
               )}
             </Card>
+
+            {/* Comparison Result Section */}
+            {processedImage && uploadedImage && (
+              <Card className="mb-8 p-8 bg-gradient-card animate-slide-up">
+                <h2 className="text-2xl font-bold mb-6 text-center">Kết quả so sánh</h2>
+                <div className="grid md:grid-cols-2 gap-6 mb-6">
+                  <div>
+                    <h3 className="text-lg font-semibold mb-3 text-center">Ảnh gốc</h3>
+                    <img 
+                      src={uploadedImage} 
+                      alt="Original" 
+                      className="w-full rounded-lg border-2 border-border"
+                    />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold mb-3 text-center">Ảnh đã áp dụng phong cách</h3>
+                    <img 
+                      src={processedImage} 
+                      alt="Processed" 
+                      className="w-full rounded-lg border-2 border-primary/50"
+                    />
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-3 justify-center">
+                  <Button 
+                    onClick={() => handleApplyStyle(selectedStyle || "Custom Style", lastUsedPrompt)}
+                    disabled={isProcessing}
+                    className="bg-gradient-primary"
+                  >
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    Tạo lại
+                  </Button>
+                  <Button 
+                    variant="outline"
+                    onClick={() => {
+                      setProcessedImage(null);
+                      setLastUsedPrompt("");
+                    }}
+                  >
+                    Chọn phong cách khác
+                  </Button>
+                  <Button 
+                    variant="outline"
+                    onClick={() => navigate("/history")}
+                  >
+                    Xem lịch sử
+                  </Button>
+                </div>
+              </Card>
+            )}
 
             {/* Tabs for Preset and Custom Styles */}
             <Tabs defaultValue="presets" className="mb-8">
