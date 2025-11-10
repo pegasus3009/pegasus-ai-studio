@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { Upload, Wand2, Download, ImageIcon, Sparkles } from "lucide-react";
+import { Upload, Wand2, Download, ImageIcon, Sparkles, Share2 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
 import { useState, useEffect, useRef } from "react";
@@ -13,6 +13,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { AdBanner } from "@/components/AdBanner";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { ImageCropDialog } from "@/components/ImageCropDialog";
+import { ImageAdjustmentPanel, AdjustmentParams } from "@/components/ImageAdjustmentPanel";
 
 export default function Restoration() {
   const { user } = useAuth();
@@ -37,6 +39,9 @@ export default function Restoration() {
       enhanceContext: true
     };
   });
+  const [showCropDialog, setShowCropDialog] = useState(false);
+  const [tempUploadedImage, setTempUploadedImage] = useState<string | null>(null);
+  const [adjustedVersions, setAdjustedVersions] = useState<Array<{ id: string; imageUrl: string; params: AdjustmentParams }>>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Persist state to sessionStorage
@@ -86,11 +91,107 @@ export default function Restoration() {
 
       const reader = new FileReader();
       reader.onload = (event) => {
-        setOriginalImage(event.target?.result as string);
-        setRestoredImage(null);
-        toast.success("Ảnh đã được tải lên thành công!");
+        const imageUrl = event.target?.result as string;
+        setTempUploadedImage(imageUrl);
+        setShowCropDialog(true);
       };
       reader.readAsDataURL(file);
+    }
+  };
+
+  const handleCropConfirm = (croppedImageUrl: string) => {
+    setOriginalImage(croppedImageUrl);
+    setRestoredImage(null);
+    setAdjustedVersions([]);
+    setShowCropDialog(false);
+    setTempUploadedImage(null);
+    toast.success("Ảnh đã được tải lên thành công!");
+  };
+
+  const applyAdjustments = (imageUrl: string, params: AdjustmentParams): Promise<string> => {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        canvas.width = img.width;
+        canvas.height = img.height;
+        ctx.drawImage(img, 0, 0);
+
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const data = imageData.data;
+
+        for (let i = 0; i < data.length; i += 4) {
+          // Brightness
+          data[i] = Math.max(0, Math.min(255, data[i] + params.brightness));
+          data[i + 1] = Math.max(0, Math.min(255, data[i + 1] + params.brightness));
+          data[i + 2] = Math.max(0, Math.min(255, data[i + 2] + params.brightness));
+
+          // Contrast
+          const contrastFactor = (259 * (params.contrast + 255)) / (255 * (259 - params.contrast));
+          data[i] = contrastFactor * (data[i] - 128) + 128;
+          data[i + 1] = contrastFactor * (data[i + 1] - 128) + 128;
+          data[i + 2] = contrastFactor * (data[i + 2] - 128) + 128;
+
+          // Saturation
+          const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+          const satFactor = params.saturation / 100;
+          data[i] = gray + (data[i] - gray) * (1 + satFactor);
+          data[i + 1] = gray + (data[i + 1] - gray) * (1 + satFactor);
+          data[i + 2] = gray + (data[i + 2] - gray) * (1 + satFactor);
+        }
+
+        ctx.putImageData(imageData, 0, 0);
+        resolve(canvas.toDataURL("image/jpeg", 0.95));
+      };
+      img.src = imageUrl;
+    });
+  };
+
+  const handleAdjustment = async (params: AdjustmentParams) => {
+    if (!restoredImage) return;
+
+    const adjustedImage = await applyAdjustments(restoredImage, params);
+    const newVersion = {
+      id: Date.now().toString(),
+      imageUrl: adjustedImage,
+      params,
+    };
+
+    setAdjustedVersions((prev) => [...prev, newVersion]);
+    toast.success("Đã tạo phiên bản tinh chỉnh mới!");
+  };
+
+  const handleDownloadVersion = (imageUrl: string, versionId: string) => {
+    const link = document.createElement("a");
+    link.href = imageUrl;
+    link.download = `restored-v${versionId}-${Date.now()}.png`;
+    link.click();
+    toast.success("Đã tải xuống ảnh!");
+  };
+
+  const handleShare = async (imageUrl: string) => {
+    try {
+      const blob = await fetch(imageUrl).then((r) => r.blob());
+      const file = new File([blob], "restored-image.png", { type: "image/png" });
+
+      if (navigator.share && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: "Ảnh đã phục hồi",
+          text: "Xem ảnh tôi vừa phục hồi!",
+        });
+        toast.success("Đã chia sẻ!");
+      } else {
+        // Fallback: copy link
+        await navigator.clipboard.writeText(window.location.href);
+        toast.success("Đã sao chép link!");
+      }
+    } catch (error) {
+      toast.error("Không thể chia sẻ");
     }
   };
 
@@ -394,15 +495,7 @@ export default function Restoration() {
                     <Button 
                       variant="outline"
                       disabled={!restoredImage}
-                      onClick={() => {
-                        if (restoredImage) {
-                          const link = document.createElement('a');
-                          link.href = restoredImage;
-                          link.download = `restored-${Date.now()}.png`;
-                          link.click();
-                          toast.success("Image downloaded!");
-                        }
-                      }}
+                      onClick={() => handleDownloadVersion(restoredImage!, 'original')}
                     >
                       <Download className="w-4 h-4 mr-2" />
                       Download
@@ -414,8 +507,90 @@ export default function Restoration() {
                     </TooltipContent>
                   )}
                 </Tooltip>
+
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button 
+                      variant="outline"
+                      disabled={!restoredImage}
+                      onClick={() => handleShare(restoredImage!)}
+                    >
+                      <Share2 className="w-4 h-4 mr-2" />
+                      Share
+                    </Button>
+                  </TooltipTrigger>
+                  {!restoredImage && (
+                    <TooltipContent>
+                      <p>Vui lòng khôi phục ảnh trước</p>
+                    </TooltipContent>
+                  )}
+                </Tooltip>
               </div>
+
+              {/* Post-restoration adjustments */}
+              {restoredImage && (
+                <div className="space-y-6 mt-8 animate-fade-in">
+                  <ImageAdjustmentPanel
+                    originalImage={restoredImage}
+                    onAdjust={handleAdjustment}
+                  />
+
+                  {/* Adjusted versions gallery */}
+                  {adjustedVersions.length > 0 && (
+                    <Card className="p-6">
+                      <h3 className="font-semibold text-lg mb-4">
+                        Các phiên bản đã tinh chỉnh ({adjustedVersions.length})
+                      </h3>
+                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                        {adjustedVersions.map((version) => (
+                          <div key={version.id} className="relative group">
+                            <div className="aspect-square rounded-lg overflow-hidden border border-border">
+                              <img
+                                src={version.imageUrl}
+                                alt={`Version ${version.id}`}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                            <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center gap-2">
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                onClick={() => handleDownloadVersion(version.imageUrl, version.id)}
+                              >
+                                <Download className="w-4 h-4" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                onClick={() => handleShare(version.imageUrl)}
+                              >
+                                <Share2 className="w-4 h-4" />
+                              </Button>
+                            </div>
+                            <p className="text-xs text-muted-foreground mt-2 text-center">
+                              S:{version.params.brightness} C:{version.params.contrast} H:{version.params.saturation}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </Card>
+                  )}
+                </div>
+              )}
             </div>
+          )}
+
+          {/* Crop Dialog */}
+          {tempUploadedImage && (
+            <ImageCropDialog
+              open={showCropDialog}
+              imageUrl={tempUploadedImage}
+              onClose={() => {
+                setShowCropDialog(false);
+                setTempUploadedImage(null);
+              }}
+              onConfirm={handleCropConfirm}
+            />
           )}
 
           {/* Features */}
