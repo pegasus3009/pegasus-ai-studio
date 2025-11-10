@@ -185,27 +185,61 @@ serve(async (req) => {
       
       aiPrompt = enhancePrompt;
     } else if (operation === 'mimic-style' || operation === 'copy-style') {
-      // Style Transfer / Copy Style operation
-      let stylePrompt = `Analyze the artistic style, color palette, lighting, texture, composition, and visual characteristics of the reference image. Then apply all these stylistic elements to the base image while preserving the original subject, structure, and content of the base image. Transfer the mood, atmosphere, color grading, artistic treatment, and aesthetic qualities from the reference to the base image. Make it look like the base image was created in the same style as the reference image.`;
+      // Enhanced Style Transfer with detailed analysis
+      let stylePrompt = `You are an expert in artistic style transfer. Follow these steps carefully:
+
+STEP 1 - ANALYZE REFERENCE IMAGE (Second Image):
+Carefully examine and identify these specific characteristics:
+- Color scheme: dominant colors, color temperature (warm/cool), saturation levels, color harmony
+- Lighting: direction, intensity, shadows, highlights, ambient light, contrast levels
+- Texture: surface details, grain, smoothness, roughness, material qualities
+- Artistic technique: painting style, brush strokes, digital effects, filters, artistic medium
+- Mood & atmosphere: emotional tone, energy level, dramatic vs subtle
+- Composition style: framing, focal points, depth of field, perspective
+- Post-processing: filters, color grading, vintage effects, modern digital treatments
+
+STEP 2 - PRESERVE BASE IMAGE (First Image):
+Keep these elements EXACTLY as they are:
+- Main subject and all objects
+- Overall composition and layout
+- Physical structure and shapes
+- Spatial relationships between elements
+- Fundamental content and meaning
+
+STEP 3 - APPLY STYLE TRANSFORMATION:
+Transform the FIRST image by applying the exact visual style from the SECOND (reference) image:
+- Replace the color palette with the reference's colors while keeping objects recognizable
+- Match the lighting quality, direction, and atmosphere
+- Apply the same texture and surface treatment
+- Recreate the artistic technique and brushwork/effects
+- Replicate the mood and emotional tone
+- Use the same post-processing effects and color grading
+
+CRITICAL RULES:
+- The FIRST image is the base content to transform
+- The SECOND image is the style reference to copy from
+- DO NOT change the subject or content of the first image
+- DO change the visual appearance to match the style of the second image
+- Result should look like: "first image's content painted/photographed in second image's style"`;
       
       // Add custom prompt if provided
       if (prompt) {
-        stylePrompt += ` Additional style instructions: ${prompt}.`;
+        stylePrompt += `\n\nADDITIONAL USER INSTRUCTIONS: ${prompt}`;
       }
 
       // Add intensity control
       const intensity = options?.intensity || 100;
       if (intensity < 100) {
-        stylePrompt += ` Apply the style transformation at ${intensity}% intensity - blend ${intensity}% of the style with ${100 - intensity}% of the original image characteristics to create a balanced result.`;
+        stylePrompt += `\n\nSTYLE INTENSITY: Apply style at ${intensity}% strength. Blend ${intensity}% of reference style with ${100 - intensity}% of original appearance for a subtle transformation.`;
       }
 
       // Handle blend multiple styles
       if (options?.blendStyles && Array.isArray(options.blendStyles) && options.blendStyles.length > 1) {
-        const stylesDesc = options.blendStyles.map((s: any) => `${s.name} style at ${s.weight}%`).join(', ');
-        stylePrompt += ` IMPORTANT: Blend multiple artistic styles together: ${stylesDesc}. Harmoniously merge these different style characteristics according to their weight percentages to create a unique combined aesthetic.`;
+        const stylesDesc = options.blendStyles.map((s: any) => `${s.name} (${s.weight}%)`).join(', ');
+        stylePrompt += `\n\nMULTIPLE STYLE BLENDING: Harmoniously combine these styles: ${stylesDesc}. Weight each style's characteristics according to the percentages.`;
       }
       
-      stylePrompt += ` Ensure seamless style transfer with natural, professional results.`;
+      stylePrompt += `\n\nProduce a seamless, natural-looking result that perfectly captures the reference style while maintaining the base content.`;
       
       content = [
         { type: 'text', text: stylePrompt },
