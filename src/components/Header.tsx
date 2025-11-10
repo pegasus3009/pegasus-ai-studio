@@ -128,8 +128,7 @@ export const Header = () => {
               onMouseEnter={() => setHoveredMenu('editor')}
               onMouseLeave={() => setHoveredMenu(null)}
             >
-              <Link 
-                to="/editor" 
+              <button 
                 className="px-3 py-2 text-sm font-medium text-foreground hover:text-[hsl(var(--feature-enhance))] transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50 relative"
               >
                 <Wand2 className="w-4 h-4" />
@@ -137,11 +136,15 @@ export const Header = () => {
                 {workInProgress.editor && (
                   <span className="absolute top-1 right-1 w-2 h-2 bg-[hsl(var(--feature-enhance))] rounded-full animate-pulse" />
                 )}
-              </Link>
+              </button>
               
               {/* Mega Menu */}
               {hoveredMenu === 'editor' && (
-                <div className="absolute top-full left-0 mt-2 w-[480px] z-50 animate-fade-in">
+                <div 
+                  className="absolute top-full left-0 mt-2 w-[480px] z-50 animate-fade-in"
+                  onMouseEnter={() => setHoveredMenu('editor')}
+                  onMouseLeave={() => setHoveredMenu(null)}
+                >
                   <Card className="p-6 shadow-2xl border-2 border-[hsl(var(--feature-enhance))]/20">
                     <div className="flex gap-4 mb-4">
                       <div className="p-3 rounded-xl bg-[hsl(var(--feature-enhance))]/10">

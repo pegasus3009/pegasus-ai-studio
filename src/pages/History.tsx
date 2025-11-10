@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Download, Trash2, Image as ImageIcon } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Header } from "@/components/Header";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface ProcessedImage {
   id: string;
@@ -29,6 +30,7 @@ const History = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { tDynamic, language } = useLanguage();
   const [images, setImages] = useState<ProcessedImage[]>([]);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [loading, setLoading] = useState(true);
@@ -187,12 +189,7 @@ const History = () => {
   };
 
   const getOperationLabel = (operation: string) => {
-    const labels: Record<string, string> = {
-      restore: "Phục hồi",
-      enhance: "AI Nâng cao",
-      trend: "Phong cách",
-    };
-    return labels[operation] || operation;
+    return tDynamic('operation_type', operation, 'label', operation);
   };
 
   return (
@@ -201,7 +198,7 @@ const History = () => {
       
       <main className="container mx-auto px-4 py-8">
         <div className="mb-8">
-          <h1 className="text-4xl font-bold mb-4">Lịch sử ảnh đã xử lý</h1>
+          <h1 className="text-4xl font-bold mb-4">{tDynamic('history', 'page_title', 'text', 'Processed Image History')}</h1>
           
           {subscription && (
             <div className="flex items-center gap-4 p-4 bg-card rounded-lg border">
@@ -227,7 +224,7 @@ const History = () => {
                   className="ml-auto"
                   onClick={() => navigate("/premium")}
                 >
-                  Nâng cấp Premium
+                  {tDynamic('history', 'upgrade_premium', 'text', 'Upgrade Premium')}
                 </Button>
               )}
             </div>
@@ -247,16 +244,16 @@ const History = () => {
         ) : images.length === 0 ? (
           <div className="text-center py-16">
             <ImageIcon className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
-            <h2 className="text-2xl font-semibold mb-2">Chưa có ảnh nào</h2>
+            <h2 className="text-2xl font-semibold mb-2">{tDynamic('history', 'no_images_yet', 'text', 'No images yet')}</h2>
             <p className="text-muted-foreground mb-6">
-              Hãy bắt đầu xử lý ảnh đầu tiên của bạn
+              {tDynamic('history', 'start_processing', 'text', 'Start processing your first image')}
             </p>
             <div className="flex gap-4 justify-center">
               <Button onClick={() => navigate("/restoration")}>
-                Phục hồi ảnh
+                {tDynamic('history', 'restore_photo', 'text', 'Restore Photo')}
               </Button>
               <Button variant="outline" onClick={() => navigate("/editor")}>
-                AI Nâng cao
+                {tDynamic('history', 'ai_enhance', 'text', 'AI Enhance')}
               </Button>
             </div>
           </div>
@@ -272,7 +269,7 @@ const History = () => {
                   />
                   {image.status === "processing" && (
                     <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
-                      <p className="text-sm font-medium">Đang xử lý...</p>
+                      <p className="text-sm font-medium">{tDynamic('history', 'processing', 'text', 'Processing...')}</p>
                     </div>
                   )}
                 </div>
@@ -283,7 +280,7 @@ const History = () => {
                       {getOperationLabel(image.operation_type)}
                     </span>
                     <p className="text-xs text-muted-foreground">
-                      {new Date(image.created_at).toLocaleDateString("vi-VN", {
+                      {new Date(image.created_at).toLocaleDateString(language === 'vi' ? "vi-VN" : "en-US", {
                         year: "numeric",
                         month: "long",
                         day: "numeric",
@@ -302,7 +299,7 @@ const History = () => {
                         onClick={() => handleDownload(image.processed_url!, image.id)}
                       >
                         <Download className="w-4 h-4 mr-1" />
-                        Tải xuống
+                        {tDynamic('history', 'download', 'text', 'Download')}
                       </Button>
                     )}
                     <Button
