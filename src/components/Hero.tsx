@@ -1,8 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Sparkles, Wand2, Image, Copy } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export const Hero = () => {
+  const { t } = useLanguage();
+  
   return (
     <section className="relative pt-32 pb-20 px-4 overflow-hidden">
       {/* Background gradient */}
@@ -15,34 +18,32 @@ export const Hero = () => {
           {/* Badge */}
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20">
             <Sparkles className="w-4 h-4 text-primary" />
-            <span className="text-sm font-medium text-foreground">AI-Powered Image Processing</span>
+            <span className="text-sm font-medium text-foreground">{t('home.hero.badge')}</span>
           </div>
 
           {/* Heading */}
           <h1 className="text-5xl md:text-7xl font-bold tracking-tight">
-            Transform Your Photos
-            <br />
             <span className="bg-gradient-primary bg-clip-text text-transparent">
-              With AI Magic
+              {t('home.hero.title')}
             </span>
           </h1>
 
           {/* Description */}
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            Restore old memories, edit with precision, and create trending content with our powerful AI-driven photo editing platform.
+            {t('home.hero.description')}
           </p>
 
           {/* CTA Buttons */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
             <Link to="/editor">
               <Button size="lg" className="bg-cta hover:bg-cta/90 text-cta-foreground shadow-lg hover:shadow-xl transition-all group">
-                Start Creating
+                {t('home.hero.cta_start')}
                 <ArrowRight className="ml-2 w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </Button>
             </Link>
             <Link to="/trends">
               <Button size="lg" variant="outline" className="border-primary/30 hover:bg-primary/5">
-                Explore Trends
+                {t('home.hero.cta_explore')}
               </Button>
             </Link>
           </div>
@@ -54,15 +55,15 @@ export const Hero = () => {
                 <div className="p-4 rounded-xl bg-[hsl(var(--feature-remix))]/20 group-hover:bg-[hsl(var(--feature-remix))]/30 transition-colors group-hover:scale-110">
                   <Copy className="w-8 h-8 text-[hsl(var(--feature-remix))]" />
                 </div>
-                <h3 className="font-semibold text-lg text-foreground">Remix phong cách</h3>
+                <h3 className="font-semibold text-lg text-foreground">{t('home.features.remix.title')}</h3>
                 <p className="text-sm text-muted-foreground text-center line-clamp-2">
-                  Áp dụng phong cách nghệ thuật từ ảnh tham chiếu
+                  {t('home.features.remix.description')}
                 </p>
                 <Button 
                   size="sm" 
                   className="mt-2 bg-[hsl(var(--feature-remix))] hover:bg-[hsl(var(--feature-remix))]/90 text-white shadow-lg hover:shadow-[0_0_24px_hsl(var(--feature-remix)/0.5)]"
                 >
-                  Bắt đầu
+                  {t('home.features.get_started')}
                   <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
                 </Button>
               </div>
@@ -73,15 +74,15 @@ export const Hero = () => {
                 <div className="p-4 rounded-xl bg-[hsl(var(--feature-restoration))]/20 group-hover:bg-[hsl(var(--feature-restoration))]/30 transition-colors group-hover:scale-110">
                   <Wand2 className="w-8 h-8 text-[hsl(var(--feature-restoration))]" />
                 </div>
-                <h3 className="font-semibold text-lg text-foreground">Phục hồi ảnh cũ</h3>
+                <h3 className="font-semibold text-lg text-foreground">{t('home.features.restoration.title')}</h3>
                 <p className="text-sm text-muted-foreground text-center line-clamp-2">
-                  Khôi phục và tô màu ảnh cũ, hư hỏng tự động
+                  {t('home.features.restoration.description')}
                 </p>
                 <Button 
                   size="sm" 
                   className="mt-2 bg-[hsl(var(--feature-restoration))] hover:bg-[hsl(var(--feature-restoration))]/90 text-white shadow-lg hover:shadow-[0_0_24px_hsl(var(--feature-restoration)/0.5)]"
                 >
-                  Khôi phục
+                  {t('home.features.get_started')}
                   <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
                 </Button>
               </div>
@@ -92,15 +93,15 @@ export const Hero = () => {
                 <div className="p-4 rounded-xl bg-[hsl(var(--feature-trends))]/20 group-hover:bg-[hsl(var(--feature-trends))]/30 transition-colors group-hover:scale-110">
                   <Sparkles className="w-8 h-8 text-[hsl(var(--feature-trends))]" />
                 </div>
-                <h3 className="font-semibold text-lg text-foreground">Ảnh theo trend</h3>
+                <h3 className="font-semibold text-lg text-foreground">{t('home.features.trends.title')}</h3>
                 <p className="text-sm text-muted-foreground text-center line-clamp-2">
-                  Áp dụng các phong cách ảnh hot nhất hiện nay
+                  {t('home.features.trends.description')}
                 </p>
                 <Button 
                   size="sm" 
                   className="mt-2 bg-[hsl(var(--feature-trends))] hover:bg-[hsl(var(--feature-trends))]/90 text-white shadow-lg hover:shadow-[0_0_24px_hsl(var(--feature-trends)/0.5)]"
                 >
-                  Khám phá
+                  {t('home.features.get_started')}
                   <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
                 </Button>
               </div>
@@ -111,15 +112,15 @@ export const Hero = () => {
                 <div className="p-4 rounded-xl bg-[hsl(var(--feature-id-photo))]/20 group-hover:bg-[hsl(var(--feature-id-photo))]/30 transition-colors group-hover:scale-110">
                   <Image className="w-8 h-8 text-[hsl(var(--feature-id-photo))]" />
                 </div>
-                <h3 className="font-semibold text-lg text-foreground">Làm ảnh thẻ</h3>
+                <h3 className="font-semibold text-lg text-foreground">{t('home.features.id_photo.title')}</h3>
                 <p className="text-sm text-muted-foreground text-center line-clamp-2">
-                  Tạo ảnh thẻ CCCD chuyên nghiệp chuẩn quy định
+                  {t('home.features.id_photo.description')}
                 </p>
                 <Button 
                   size="sm" 
                   className="mt-2 bg-[hsl(var(--feature-id-photo))] hover:bg-[hsl(var(--feature-id-photo))]/90 text-white shadow-lg hover:shadow-[0_0_24px_hsl(var(--feature-id-photo)/0.5)]"
                 >
-                  Tạo ngay
+                  {t('home.features.get_started')}
                   <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
                 </Button>
               </div>

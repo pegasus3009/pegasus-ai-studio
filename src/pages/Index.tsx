@@ -3,6 +3,7 @@ import { Hero } from "@/components/Hero";
 import { AdBanner } from "@/components/AdBanner";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useLanguage } from "@/contexts/LanguageContext";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,6 +17,7 @@ import {
 
 const Index = () => {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [showDialog, setShowDialog] = useState(false);
   const [workInProgress, setWorkInProgress] = useState<{
     type: 'editor' | 'restoration' | 'trends';
@@ -74,12 +76,7 @@ const Index = () => {
   };
 
   const getWorkLabel = (type: string) => {
-    const labels = {
-      editor: 'Photo Editor',
-      restoration: 'Photo Restoration',
-      trends: 'Trend Styles'
-    };
-    return labels[type as keyof typeof labels] || type;
+    return t(`home.work_type.${type}`, type);
   };
 
   return (
@@ -91,18 +88,18 @@ const Index = () => {
       <AlertDialog open={showDialog} onOpenChange={setShowDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Tiếp tục công việc đang dở dang?</AlertDialogTitle>
+            <AlertDialogTitle>{t('home.dialog.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Bạn có công việc chưa hoàn thành trong <strong>{workInProgress && getWorkLabel(workInProgress.type)}</strong>. 
-              Bạn muốn tiếp tục hay bắt đầu phiên làm việc mới?
+              {t('home.dialog.description')} <strong>{workInProgress && getWorkLabel(workInProgress.type)}</strong>. 
+              {t('home.dialog.description_end')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel onClick={handleStartNew}>
-              Bắt đầu mới
+              {t('home.dialog.start_new')}
             </AlertDialogCancel>
             <AlertDialogAction onClick={handleContinue}>
-              Tiếp tục công việc
+              {t('home.dialog.continue')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
