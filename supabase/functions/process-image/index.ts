@@ -221,6 +221,13 @@ serve(async (req) => {
         { type: 'text', text: aiPrompt },
         { type: 'image_url', image_url: { url: imageUrl } }
       ];
+    } else if (operation === 'detect-gender') {
+      // Gender detection for ID photos
+      aiPrompt = 'Analyze this image and determine the gender of the person. Respond with only one word: either "male" or "female".';
+      content = [
+        { type: 'text', text: aiPrompt },
+        { type: 'image_url', image_url: { url: imageUrl } }
+      ];
     }
 
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
@@ -255,6 +262,27 @@ serve(async (req) => {
     }
 
     const data = await response.json();
+    
+    // Handle different response types based on operation
+    if (operation === 'detect-gender') {
+      // Extract text response for gender detection
+      const genderText = data.choices?.[0]?.message?.content?.toLowerCase().trim();
+      const gender = genderText?.includes('female') ? 'female' : 'male';
+      
+      console.log('Gender detected:', gender);
+      return new Response(
+        JSON.stringify({ 
+          gender,
+          remainingQuota: isPremium ? null : null,
+          isPremium
+        }), 
+        {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+    
+    // For image processing operations
     const processedImageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
 
     if (!processedImageUrl) {
