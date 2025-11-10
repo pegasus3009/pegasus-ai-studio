@@ -14,6 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { compressImage } from "@/lib/imageUtils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface TrendTemplate {
   id: string;
@@ -27,6 +28,7 @@ interface TrendTemplate {
 
 export function TrendsFeature() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [uploadedImage, setUploadedImage] = useState<string | null>(() => {
     return sessionStorage.getItem('trends_uploaded') || null;
   });
@@ -206,15 +208,15 @@ export function TrendsFeature() {
       {!uploadedImage || processedImage ? (
         <Card className="mb-8 p-8 text-center bg-gradient-card border-2 border-dashed border-primary/30 animate-slide-up">
           <Upload className="w-12 h-12 mx-auto mb-4 text-primary" />
-          <h2 className="text-2xl font-bold mb-2">Tải ảnh lên</h2>
+          <h2 className="text-2xl font-bold mb-2">{t('trends.upload.title', 'Tải ảnh lên')}</h2>
           <p className="text-muted-foreground mb-6">
-            {uploadedImage ? "✓ Ảnh đã tải lên! Chọn phong cách bên dưới để áp dụng." : "Tải ảnh của bạn lên và chọn phong cách yêu thích"}
+            {uploadedImage ? t('trends.upload.uploaded', '✓ Ảnh đã tải lên! Chọn phong cách bên dưới để áp dụng.') : t('trends.upload.description', 'Tải ảnh của bạn lên và chọn phong cách yêu thích')}
           </p>
           <label htmlFor="trends-file-input">
             <Button size="lg" className="bg-cta hover:bg-cta/90 pointer-events-none" asChild>
               <span className="cursor-pointer pointer-events-auto">
                 <Upload className="w-5 h-5 mr-2" />
-                {uploadedImage ? 'Đổi ảnh' : 'Tải ảnh lên'}
+                {uploadedImage ? t('trends.upload.change', 'Đổi ảnh') : t('trends.upload.button', 'Tải ảnh lên')}
               </span>
             </Button>
           </label>
