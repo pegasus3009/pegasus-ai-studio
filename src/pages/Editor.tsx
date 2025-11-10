@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -20,6 +21,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { cropAndResizeImage, compressImage } from "@/lib/imageUtils";
 import { AddCustomStyleDialog } from "@/components/AddCustomStyleDialog";
 import { ProcessingProgress } from "@/components/ProcessingProgress";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 export default function Editor() {
   const { user } = useAuth();
@@ -80,6 +82,13 @@ export default function Editor() {
     description: string;
     imageUrl: string;
   }>>([]);
+  
+  // Auto-analyze and quota dialog states
+  const [autoAnalyzeOnUpload, setAutoAnalyzeOnUpload] = useState(() => {
+    return localStorage.getItem('editor_auto_analyze') !== 'false';
+  });
+  const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
+  const [isAnalyzingImage, setIsAnalyzingImage] = useState(false);
 
   // Persist state to sessionStorage
   useEffect(() => {
@@ -157,6 +166,10 @@ export default function Editor() {
   useEffect(() => {
     sessionStorage.setItem('editor_style_intensity', styleIntensity.toString());
   }, [styleIntensity]);
+  
+  useEffect(() => {
+    localStorage.setItem('editor_auto_analyze', String(autoAnalyzeOnUpload));
+  }, [autoAnalyzeOnUpload]);
   
   // ID Photo states
   const [idPhotoImage, setIdPhotoImage] = useState<string | null>(null);
@@ -404,10 +417,62 @@ export default function Editor() {
       }
 
       const reader = new FileReader();
-      reader.onload = (event) => {
-        setSelectedImage(event.target?.result as string);
+      reader.onload = async (event) => {
+        const imageData = event.target?.result as string;
+        setSelectedImage(imageData);
         setProcessedImage(null);
-        toast.success("Ảnh đã được tải lên thành công!");
+        
+        // Auto-analyze if enabled
+        if (!autoAnalyzeOnUpload) {
+          toast.success("Ảnh đã được tải lên thành công!");
+          return;
+        }
+        
+        toast.success("Ảnh đã được tải lên! Đang phân tích...");
+        setIsAnalyzingImage(true);
+        
+        try {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (!session) {
+            toast.error("Vui lòng đăng nhập");
+            setIsAnalyzingImage(false);
+            return;
+          }
+
+          const { data, error } = await supabase.functions.invoke('process-image', {
+            body: { 
+              imageUrl: imageData, 
+              operation: 'analyze-style'
+            },
+            headers: {
+              Authorization: `Bearer ${session.access_token}`
+            }
+          });
+
+          if (error || data?.error) {
+            const errorMsg = data?.error || error?.message || 'Phân tích thất bại';
+            if (errorMsg.toLowerCase().includes('quota') || errorMsg.toLowerCase().includes('hết quota')) {
+              setQuotaDialogOpen(true);
+              return;
+            }
+            throw new Error(errorMsg);
+          }
+
+          if (data?.prompt) {
+            setCustomPrompt(data.prompt);
+            toast.success("Đã phân tích ảnh thành công! AI đã đề xuất cách tăng cường chất lượng.");
+          }
+        } catch (error: any) {
+          console.error('Analysis error:', error);
+          const msg = error?.message || "Không thể phân tích ảnh";
+          if (msg.toLowerCase().includes('quota') || msg.toLowerCase().includes('hết quota')) {
+            setQuotaDialogOpen(true);
+          } else {
+            toast.error(`${msg}. Bạn vẫn có thể nhập mô tả thủ công.`);
+          }
+        } finally {
+          setIsAnalyzingImage(false);
+        }
       };
       reader.readAsDataURL(file);
     }
@@ -660,11 +725,14 @@ export default function Editor() {
     } catch (error: any) {
       console.error('Enhancement error:', error);
       const errorMsg = error?.message || String(error);
-      if (errorMsg.includes('giới hạn') && errorMsg.includes('ảnh/ngày')) {
+      const lower = errorMsg.toLowerCase();
+      if (lower.includes('quota') || lower.includes('hết quota')) {
+        setQuotaDialogOpen(true);
+      } else if (lower.includes('giới hạn') && lower.includes('ảnh/ngày')) {
         toast.error(errorMsg);
-      } else if (errorMsg.includes('Rate limit')) {
+      } else if (lower.includes('rate limit')) {
         toast.error("AI usage limit reached. Please try again later.");
-      } else if (errorMsg.includes('credits')) {
+      } else if (lower.includes('credits')) {
         toast.error("AI credits depleted. Please add credits to continue.");
       } else {
         toast.error(errorMsg || "Enhancement failed. Please try again.");
@@ -944,6 +1012,23 @@ export default function Editor() {
                   </span>
                 </Button>
               </label>
+              
+              <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+                <div className="flex items-center gap-2">
+                  <Switch 
+                    id="auto-analyze-upload" 
+                    checked={autoAnalyzeOnUpload}
+                    onCheckedChange={setAutoAnalyzeOnUpload}
+                    disabled={isAnalyzingImage}
+                  />
+                  <Label htmlFor="auto-analyze-upload" className="text-sm cursor-pointer font-normal">
+                    Tự động phân tích ảnh khi upload
+                  </Label>
+                </div>
+                {isAnalyzingImage && (
+                  <span className="text-xs text-muted-foreground animate-pulse">Đang phân tích...</span>
+                )}
+              </div>
 
               <div className="space-y-3">
                 <Label htmlFor="custom-prompt">Mô tả chỉnh sửa (tùy chọn)</Label>
@@ -2121,6 +2206,16 @@ export default function Editor() {
           </Tabs>
           </div>
         </main>
+        <Dialog open={quotaDialogOpen} onOpenChange={setQuotaDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Thông báo</DialogTitle>
+              <DialogDescription>
+                Đã hết quota hôm nay. Hãy mua thêm quota hoặc nâng cấp Premium!
+              </DialogDescription>
+            </DialogHeader>
+          </DialogContent>
+        </Dialog>
       </div>
     </TooltipProvider>
   );
