@@ -45,7 +45,7 @@ export const Header = () => {
       color: "feature-enhance",
       features: [
         { icon: Wand2, name: "AI Enhance", desc: "Nâng cao chất lượng ảnh tự động" },
-        { icon: Copy, name: "Bắt chước phong cách", desc: "Áp dụng phong cách từ ảnh mẫu" },
+        { icon: Copy, name: "Remix phong cách", desc: "Áp dụng phong cách từ ảnh mẫu" },
         { icon: ImageIcon, name: "Ảnh thẻ CCCD", desc: "Tạo ảnh thẻ chuyên nghiệp" },
       ]
     },

@@ -73,7 +73,7 @@ export const Hero = () => {
                 <div className="p-4 rounded-xl bg-[hsl(var(--feature-mimic))]/20 group-hover:bg-[hsl(var(--feature-mimic))]/30 transition-colors">
                   <Copy className="w-8 h-8 text-[hsl(var(--feature-mimic))]" />
                 </div>
-                <h3 className="font-semibold text-lg text-foreground">Bắt chước phong cách</h3>
+                <h3 className="font-semibold text-lg text-foreground">Remix phong cách</h3>
                 <p className="text-sm text-muted-foreground text-center">
                   Áp dụng phong cách từ ảnh mẫu vào ảnh của bạn
                 </p>
