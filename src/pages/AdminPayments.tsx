@@ -9,13 +9,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { Check, X, Eye, Wallet, Building2, Coins } from "lucide-react";
+import { Check, X, Eye, Wallet, Building2, Coins, FileText } from "lucide-react";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface Transaction {
   id: string;
@@ -37,6 +38,7 @@ interface Transaction {
 export default function AdminPayments() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { tDynamic, language } = useLanguage();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [adminNote, setAdminNote] = useState("");
@@ -59,7 +61,7 @@ export default function AdminPayments() {
       .single();
 
     if (!roleData) {
-      toast.error("Bạn không có quyền truy cập trang này");
+      toast.error(tDynamic('admin_payments', 'no_access', 'text', 'You do not have permission to access this page'));
       navigate("/");
       return;
     }
@@ -75,7 +77,7 @@ export default function AdminPayments() {
 
     if (error) {
       console.error("Error fetching transactions:", error);
-      toast.error("Không thể tải danh sách giao dịch");
+      toast.error(tDynamic('admin_payments', 'error_loading', 'text', 'Cannot load transaction list'));
       return;
     }
 
@@ -147,13 +149,13 @@ export default function AdminPayments() {
         }
       }
 
-      toast.success(`Đã ${newStatus === "completed" ? "duyệt" : "từ chối"} giao dịch`);
+      toast.success(tDynamic('admin_payments', newStatus === "completed" ? 'success_approved' : 'success_rejected', 'text', newStatus === "completed" ? 'Transaction approved' : 'Transaction rejected'));
       setSelectedTransaction(null);
       setAdminNote("");
       fetchTransactions();
     } catch (error) {
       console.error("Error updating transaction:", error);
-      toast.error("Có lỗi xảy ra");
+      toast.error(tDynamic('admin_payments', 'error_update', 'text', 'An error occurred'));
     } finally {
       setLoading(false);
     }
@@ -182,77 +184,89 @@ export default function AdminPayments() {
     <div className="min-h-screen bg-background">
       <Header />
       <main className="container mx-auto px-4 py-8">
-        <h1 className="text-4xl font-bold mb-8">Quản lý thanh toán</h1>
+        <h1 className="text-4xl font-bold mb-8">{tDynamic('admin_payments', 'page_title', 'text', 'Payment Management')}</h1>
 
-        <div className="grid gap-4">
-          {transactions.map((transaction) => (
-            <Card key={transaction.id} className="p-6">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  {getPaymentMethodIcon(transaction.payment_method)}
-                  <div>
-                    <p className="font-semibold">
-                      {transaction.profiles?.full_name || "Unknown User"}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      {transaction.subscription_plan.toUpperCase()} - ${transaction.amount}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {new Date(transaction.created_at).toLocaleString("vi-VN")}
-                    </p>
+        {transactions.length === 0 ? (
+          <Card className="p-12">
+            <div className="text-center">
+              <FileText className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
+              <h2 className="text-2xl font-semibold mb-2">{tDynamic('admin_payments', 'no_transactions', 'text', 'No transactions yet')}</h2>
+              <p className="text-muted-foreground">
+                {tDynamic('admin_payments', 'no_transactions_desc', 'text', 'Payment transactions from users will appear here')}
+              </p>
+            </div>
+          </Card>
+        ) : (
+          <div className="grid gap-4">
+            {transactions.map((transaction) => (
+              <Card key={transaction.id} className="p-6">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    {getPaymentMethodIcon(transaction.payment_method)}
+                    <div>
+                      <p className="font-semibold">
+                        {transaction.profiles?.full_name || tDynamic('admin_payments', 'unknown_user', 'text', 'Unknown User')}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        {transaction.subscription_plan.toUpperCase()} - ${transaction.amount}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {new Date(transaction.created_at).toLocaleString(language === 'vi' ? "vi-VN" : "en-US")}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-4">
+                    <span className={`px-3 py-1 rounded-full text-sm font-semibold ${getStatusBadge(transaction.status)}`}>
+                      {transaction.status}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setSelectedTransaction(transaction);
+                        setAdminNote(transaction.admin_note || "");
+                      }}
+                    >
+                      <Eye className="h-4 w-4 mr-2" />
+                      {tDynamic('admin_payments', 'view_details', 'text', 'Details')}
+                    </Button>
                   </div>
                 </div>
-
-                <div className="flex items-center gap-4">
-                  <span className={`px-3 py-1 rounded-full text-sm font-semibold ${getStatusBadge(transaction.status)}`}>
-                    {transaction.status}
-                  </span>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      setSelectedTransaction(transaction);
-                      setAdminNote(transaction.admin_note || "");
-                    }}
-                  >
-                    <Eye className="h-4 w-4 mr-2" />
-                    Chi tiết
-                  </Button>
-                </div>
-              </div>
-            </Card>
-          ))}
-        </div>
+              </Card>
+            ))}
+          </div>
+        )}
 
         <Dialog open={!!selectedTransaction} onOpenChange={() => setSelectedTransaction(null)}>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
-              <DialogTitle>Chi tiết giao dịch</DialogTitle>
+              <DialogTitle>{tDynamic('admin_payments', 'transaction_details', 'text', 'Transaction Details')}</DialogTitle>
             </DialogHeader>
             {selectedTransaction && (
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label>Người dùng</Label>
-                    <p className="font-semibold">{selectedTransaction.profiles?.full_name || "Unknown"}</p>
+                    <Label>{tDynamic('admin_payments', 'user', 'text', 'User')}</Label>
+                    <p className="font-semibold">{selectedTransaction.profiles?.full_name || tDynamic('admin_payments', 'unknown_user', 'text', 'Unknown')}</p>
                   </div>
                   <div>
-                    <Label>Gói đăng ký</Label>
+                    <Label>{tDynamic('admin_payments', 'subscription_plan', 'text', 'Subscription Plan')}</Label>
                     <p className="font-semibold">{selectedTransaction.subscription_plan.toUpperCase()}</p>
                   </div>
                   <div>
-                    <Label>Số tiền</Label>
+                    <Label>{tDynamic('admin_payments', 'amount', 'text', 'Amount')}</Label>
                     <p className="font-semibold">${selectedTransaction.amount}</p>
                   </div>
                   <div>
-                    <Label>Phương thức</Label>
+                    <Label>{tDynamic('admin_payments', 'payment_method', 'text', 'Payment Method')}</Label>
                     <p className="font-semibold capitalize">{selectedTransaction.payment_method.replace("_", " ")}</p>
                   </div>
                 </div>
 
                 {selectedTransaction.transaction_proof && (
                   <div>
-                    <Label>Chứng từ thanh toán</Label>
+                    <Label>{tDynamic('admin_payments', 'payment_proof', 'text', 'Payment Proof')}</Label>
                     <img
                       src={selectedTransaction.transaction_proof}
                       alt="Payment proof"
@@ -262,11 +276,11 @@ export default function AdminPayments() {
                 )}
 
                 <div>
-                  <Label>Ghi chú quản trị viên</Label>
+                  <Label>{tDynamic('admin_payments', 'admin_note', 'text', 'Admin Note')}</Label>
                   <Textarea
                     value={adminNote}
                     onChange={(e) => setAdminNote(e.target.value)}
-                    placeholder="Nhập ghi chú (không bắt buộc)"
+                    placeholder={tDynamic('admin_payments', 'admin_note_placeholder', 'text', 'Enter note (optional)')}
                     rows={3}
                   />
                 </div>
@@ -279,7 +293,7 @@ export default function AdminPayments() {
                       className="flex-1 bg-green-500 hover:bg-green-600"
                     >
                       <Check className="mr-2 h-4 w-4" />
-                      Duyệt giao dịch
+                      {tDynamic('admin_payments', 'approve_transaction', 'text', 'Approve Transaction')}
                     </Button>
                     <Button
                       onClick={() => handleUpdateStatus(selectedTransaction.id, "rejected")}
@@ -288,7 +302,7 @@ export default function AdminPayments() {
                       className="flex-1"
                     >
                       <X className="mr-2 h-4 w-4" />
-                      Từ chối
+                      {tDynamic('admin_payments', 'reject', 'text', 'Reject')}
                     </Button>
                   </div>
                 )}
