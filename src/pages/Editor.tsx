@@ -24,10 +24,12 @@ import { ProcessingProgress } from "@/components/ProcessingProgress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { RestorationFeature } from "@/components/RestorationFeature";
 import { TrendsFeature } from "@/components/TrendsFeature";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export default function Editor() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { t } = useLanguage();
   
   // Read tab from URL query params
   const [searchParams] = useState(() => new URLSearchParams(window.location.search));
@@ -1540,16 +1542,16 @@ export default function Editor() {
           <TabsContent value="id-photo" className="animate-fade-in">
             <div className="grid lg:grid-cols-[380px_1fr] gap-6">
               <Card className="p-6 h-fit space-y-4">
-                <h2 className="font-semibold mb-2">Tạo ảnh thẻ chuyên nghiệp</h2>
+                <h2 className="font-semibold mb-2">{t('id_photo.title')}</h2>
                 <p className="text-sm text-muted-foreground mb-4">
-                  Tải ảnh chân dung và chọn phong cách trang phục để tạo ảnh thẻ chuẩn
+                  {t('id_photo.description')}
                 </p>
 
                 {/* Step 1: Upload Image */}
                 <div className="space-y-3">
                   <div className="flex items-center gap-2">
                     <Badge variant="default" className="h-6 w-6 rounded-full p-0 flex items-center justify-center">1</Badge>
-                    <Label className="font-semibold">Tải ảnh chân dung</Label>
+                    <Label className="font-semibold">{t('id_photo.upload.title')}</Label>
                   </div>
                   <input
                     ref={idPhotoInputRef}
@@ -1563,7 +1565,7 @@ export default function Editor() {
                     <Button className="w-full pointer-events-none" variant="outline" asChild>
                       <span className="cursor-pointer pointer-events-auto">
                         <Upload className="w-4 h-4 mr-2" />
-                        {idPhotoImage ? "✓ Đã tải ảnh" : "Tải ảnh chân dung"}
+                        {idPhotoImage ? `✓ ${t('id_photo.upload.button')}` : t('id_photo.upload.button')}
                       </span>
                     </Button>
                   </label>
@@ -1574,11 +1576,11 @@ export default function Editor() {
                   <div className="space-y-3 pt-3 border-t border-border animate-fade-in">
                     <div className="flex items-center gap-2">
                       <Badge variant="default" className="h-6 w-6 rounded-full p-0 flex items-center justify-center">2</Badge>
-                      <Label className="font-semibold">Chọn giới tính</Label>
+                      <Label className="font-semibold">{t('id_photo.gender.title')}</Label>
                     </div>
                     {suggestedGender && (
                       <p className="text-xs text-muted-foreground">
-                        💡 Gợi ý: {suggestedGender === 'male' ? 'Nam' : 'Nữ'}
+                        💡 {suggestedGender === 'male' ? t('id_photo.gender.male') : t('id_photo.gender.female')}
                       </p>
                     )}
                     <div className="grid grid-cols-2 gap-2">
@@ -1590,7 +1592,7 @@ export default function Editor() {
                         }}
                         disabled={isProcessing}
                       >
-                        Nam
+                        {t('id_photo.gender.male')}
                       </Button>
                       <Button
                         variant={idPhotoGender === 'female' ? 'default' : 'outline'}
@@ -1600,7 +1602,7 @@ export default function Editor() {
                         }}
                         disabled={isProcessing}
                       >
-                        Nữ
+                        {t('id_photo.gender.female')}
                       </Button>
                     </div>
                   </div>
@@ -1611,7 +1613,7 @@ export default function Editor() {
                   <div className="space-y-3 pt-3 border-t border-border animate-fade-in">
                     <div className="flex items-center gap-2">
                       <Badge variant="default" className="h-6 w-6 rounded-full p-0 flex items-center justify-center">3</Badge>
-                      <Label className="font-semibold">Chọn màu nền</Label>
+                      <Label className="font-semibold">{t('id_photo.background.title')}</Label>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <Button
@@ -1619,14 +1621,14 @@ export default function Editor() {
                         onClick={() => setIdPhotoBackground('blue')}
                         disabled={isProcessing}
                       >
-                        🔵 Xanh dương
+                        🔵 {t('id_photo.background.blue')}
                       </Button>
                       <Button
                         variant={idPhotoBackground === 'white' ? 'default' : 'outline'}
                         onClick={() => setIdPhotoBackground('white')}
                         disabled={isProcessing}
                       >
-                        ⚪ Trắng
+                        ⚪ {t('id_photo.background.white')}
                       </Button>
                     </div>
                   </div>
@@ -1637,7 +1639,7 @@ export default function Editor() {
                   <div className="space-y-3 pt-3 border-t border-border animate-fade-in">
                     <div className="flex items-center gap-2">
                       <Badge variant="default" className="h-6 w-6 rounded-full p-0 flex items-center justify-center">4</Badge>
-                      <Label className="font-semibold">Chọn loại trang phục</Label>
+                      <Label className="font-semibold">{t('id_photo.attire.title')}</Label>
                     </div>
                     
                     {idPhotoGender === 'male' ? (
@@ -1863,21 +1865,21 @@ export default function Editor() {
                 {idPhotoGender && (
                   <>
                     <div className="space-y-3 pt-3 border-t border-border">
-                      <Label>Kích thước ảnh thẻ</Label>
+                      <Label>{t('id_photo.size.title')}</Label>
                       <div className="grid grid-cols-2 gap-2">
                         <Button
                           variant={idPhotoSize === '3x4' ? 'default' : 'outline'}
                           onClick={() => setIdPhotoSize('3x4')}
                           disabled={isProcessing}
                         >
-                          3x4
+                          {t('id_photo.size.3x4')}
                         </Button>
                         <Button
                           variant={idPhotoSize === '4x6' ? 'default' : 'outline'}
                           onClick={() => setIdPhotoSize('4x6')}
                           disabled={isProcessing}
                         >
-                          4x6
+                          {t('id_photo.size.4x6')}
                         </Button>
                       </div>
                     </div>
@@ -1889,7 +1891,7 @@ export default function Editor() {
                         disabled={!idPhotoImage || !idPhotoGender || isProcessing}
                       >
                         <Sparkles className="w-4 h-4 mr-2" />
-                        {isProcessing ? 'Đang xử lý...' : 'Tạo ảnh thẻ'}
+                        {isProcessing ? t('editor.process.reprocess') : t('id_photo.button.generate')}
                       </Button>
                       
                       {idPhotoResult && (
@@ -1904,7 +1906,7 @@ export default function Editor() {
                           }}
                           disabled={isProcessing}
                         >
-                          🔄 Tạo lại
+                          🔄 {t('id_photo.button.regenerate')}
                         </Button>
                       )}
                     </div>
@@ -1915,54 +1917,15 @@ export default function Editor() {
                 {/* Image Adjustments */}
                 {idPhotoResult && (
                   <div className="space-y-4 pt-3 border-t border-border animate-fade-in">
-                    <Label className="font-semibold">Điều chỉnh ảnh</Label>
+                    <Label className="font-semibold">{t('id_photo.adjustment.title')}</Label>
                     
                     <div className="space-y-3">
                       <div className="space-y-2">
                         <div className="flex justify-between">
-                          <Label htmlFor="brightness" className="text-xs">Độ sáng</Label>
+                          <Label htmlFor="brightness" className="text-xs">{t('id_photo.adjustment.brightness')}</Label>
                           <span className="text-xs text-muted-foreground">{idPhotoBrightness}</span>
                         </div>
-                        <Slider
-                          id="brightness"
-                          min={-50}
-                          max={50}
-                          step={1}
-                          value={[idPhotoBrightness]}
-                          onValueChange={(value) => setIdPhotoBrightness(value[0])}
-                        />
-                      </div>
-
-                      <div className="space-y-2">
-                        <div className="flex justify-between">
-                          <Label htmlFor="contrast" className="text-xs">Độ tương phản</Label>
-                          <span className="text-xs text-muted-foreground">{idPhotoContrast}</span>
-                        </div>
-                        <Slider
-                          id="contrast"
-                          min={-50}
-                          max={50}
-                          step={1}
-                          value={[idPhotoContrast]}
-                          onValueChange={(value) => setIdPhotoContrast(value[0])}
-                        />
-                      </div>
-
-                      <div className="space-y-2">
-                        <div className="flex justify-between">
-                          <Label htmlFor="skin-tone" className="text-xs">Màu da</Label>
-                          <span className="text-xs text-muted-foreground">
-                            {idPhotoSkinTone > 0 ? '+' : ''}{idPhotoSkinTone}
-                          </span>
-                        </div>
-                        <Slider
-                          id="skin-tone"
-                          min={-30}
-                          max={30}
-                          step={1}
-                          value={[idPhotoSkinTone]}
-                          onValueChange={(value) => setIdPhotoSkinTone(value[0])}
-                        />
+...
                       </div>
 
                       <Button
@@ -1975,7 +1938,7 @@ export default function Editor() {
                           setIdPhotoSkinTone(0);
                         }}
                       >
-                        Đặt lại
+                        {t('restoration.button.upload_new', 'Reset')}
                       </Button>
                     </div>
 
@@ -1985,7 +1948,7 @@ export default function Editor() {
                         onClick={handleDownloadIdPhoto}
                       >
                         <Download className="w-4 h-4 mr-2" />
-                        Tải xuống ảnh thẻ
+                        {t('id_photo.button.download')}
                       </Button>
                     </div>
                   </div>
@@ -1996,7 +1959,7 @@ export default function Editor() {
                 {idPhotoImage && (
                   <div className="grid md:grid-cols-2 gap-4">
                     <Card className="p-4">
-                      <p className="text-sm font-medium text-muted-foreground mb-3">Ảnh gốc</p>
+                      <p className="text-sm font-medium text-muted-foreground mb-3">{t('restoration.comparison.original')}</p>
                       <img
                         src={idPhotoImage}
                         alt="Original"
@@ -2005,7 +1968,7 @@ export default function Editor() {
                     </Card>
                     
                     <Card className="p-4">
-                      <p className="text-sm font-medium text-primary mb-3">Ảnh thẻ</p>
+                      <p className="text-sm font-medium text-primary mb-3">{t('id_photo.result.title')}</p>
                       {idPhotoResult ? (
                         <img
                           src={idPhotoResult}
@@ -2043,7 +2006,7 @@ export default function Editor() {
                   <Card className="p-6 mt-6">
                     <h3 className="font-semibold mb-4 flex items-center gap-2">
                       <Badge variant="outline">History</Badge>
-                      Lịch sử ảnh thẻ ({idPhotoHistory.length})
+                      {t('id_photo.history.title')} ({idPhotoHistory.length})
                     </h3>
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
                       {idPhotoHistory.map((item) => (
@@ -2079,8 +2042,8 @@ export default function Editor() {
                     <div className="text-center space-y-4">
                       <Upload className="w-16 h-16 mx-auto text-muted-foreground/50" />
                       <div>
-                        <p className="text-lg font-medium text-muted-foreground">Bắt đầu tạo ảnh thẻ</p>
-                        <p className="text-sm text-muted-foreground/70">Tải ảnh chân dung để bắt đầu</p>
+                        <p className="text-lg font-medium text-muted-foreground">{t('id_photo.title')}</p>
+                        <p className="text-sm text-muted-foreground/70">{t('id_photo.upload.description')}</p>
                       </div>
                     </div>
                   </Card>
@@ -2094,9 +2057,9 @@ export default function Editor() {
         <Dialog open={quotaDialogOpen} onOpenChange={setQuotaDialogOpen}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Thông báo</DialogTitle>
+              <DialogTitle>{t('editor.quota_dialog.title')}</DialogTitle>
               <DialogDescription>
-                Đã hết quota hôm nay. Hãy mua thêm quota hoặc nâng cấp Premium!
+                {t('editor.quota_dialog.description')}
               </DialogDescription>
             </DialogHeader>
           </DialogContent>
