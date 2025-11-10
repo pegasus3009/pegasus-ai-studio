@@ -369,6 +369,39 @@ export type Database = {
         }
         Relationships: []
       }
+      quota_audit_log: {
+        Row: {
+          change_type: string
+          changed_at: string
+          changed_by: string
+          id: string
+          new_value: number | null
+          old_value: number | null
+          reason: string | null
+          user_id: string
+        }
+        Insert: {
+          change_type: string
+          changed_at?: string
+          changed_by: string
+          id?: string
+          new_value?: number | null
+          old_value?: number | null
+          reason?: string | null
+          user_id: string
+        }
+        Update: {
+          change_type?: string
+          changed_at?: string
+          changed_by?: string
+          id?: string
+          new_value?: number | null
+          old_value?: number | null
+          reason?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       quota_packages: {
         Row: {
           created_at: string | null
