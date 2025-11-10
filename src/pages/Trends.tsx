@@ -17,6 +17,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { compressImage } from "@/lib/imageUtils";
 import { ProcessingProgress } from "@/components/ProcessingProgress";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 interface TrendTemplate {
   id: string;
@@ -52,8 +53,8 @@ export default function Trends() {
   
   // Result states
   const [processedImage, setProcessedImage] = useState<string | null>(null);
-  const [lastUsedPrompt, setLastUsedPrompt] = useState<string>("");
-
+const [lastUsedPrompt, setLastUsedPrompt] = useState<string>("");
+const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
   // Persist auto-analyze setting
   useEffect(() => {
     localStorage.setItem('trends_auto_analyze', String(autoAnalyze));
@@ -198,11 +199,14 @@ export default function Trends() {
       console.error('Style application error:', error);
       
       const errorMsg = error?.message || String(error);
-      if (errorMsg.includes('giới hạn') && errorMsg.includes('ảnh/ngày')) {
+      const lower = errorMsg.toLowerCase();
+      if (lower.includes('quota') || lower.includes('hết quota')) {
+        setQuotaDialogOpen(true);
+      } else if (lower.includes('giới hạn') && lower.includes('ảnh/ngày')) {
         toast.error(errorMsg);
-      } else if (errorMsg.includes('Rate limit') || errorMsg.includes('429')) {
+      } else if (lower.includes('rate limit') || lower.includes('429')) {
         toast.error("Đã vượt quá giới hạn AI. Vui lòng thử lại sau.");
-      } else if (errorMsg.includes('credits') || errorMsg.includes('402')) {
+      } else if (lower.includes('credits') || lower.includes('402')) {
         toast.error("Hết credit AI. Vui lòng nâng cấp gói Premium.");
       } else {
         toast.error(errorMsg || "Không thể áp dụng phong cách. Vui lòng thử lại.");
@@ -253,7 +257,12 @@ export default function Trends() {
       }
     } catch (error: any) {
       console.error('Analysis error:', error);
-      toast.error(error?.message || "Không thể phân tích ảnh");
+      const msg = error?.message || "Không thể phân tích ảnh";
+      if (msg.toLowerCase().includes('quota') || msg.toLowerCase().includes('hết quota')) {
+        setQuotaDialogOpen(true);
+      } else {
+        toast.error(msg);
+      }
     } finally {
       setIsAnalyzing(false);
     }
@@ -316,10 +325,9 @@ export default function Trends() {
           });
 
           if (error || data?.error) {
-            // Handle quota errors specifically
             const errorMsg = data?.error || error?.message || 'Phân tích thất bại';
-            if (errorMsg.includes('quota') || errorMsg.includes('hết') || errorMsg.includes('giới hạn')) {
-              toast.warning("Hết quota phân tích tự động. Bạn vẫn có thể nhập prompt thủ công bên dưới.");
+            if (errorMsg.toLowerCase().includes('quota') || errorMsg.toLowerCase().includes('hết quota')) {
+              setQuotaDialogOpen(true);
               return;
             }
             throw new Error(errorMsg);
@@ -646,6 +654,16 @@ export default function Trends() {
             </Tabs>
         </div>
       </main>
+      <Dialog open={quotaDialogOpen} onOpenChange={setQuotaDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Thông báo</DialogTitle>
+            <DialogDescription>
+              Đã hết quota hôm nay. Hãy mua thêm quota hoặc nâng cấp Premium!
+            </DialogDescription>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
     </div>
     </TooltipProvider>
   );
