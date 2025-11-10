@@ -13,6 +13,8 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { compressImage } from "@/lib/imageUtils";
 import { ProcessingProgress } from "@/components/ProcessingProgress";
 
@@ -44,10 +46,18 @@ export default function Trends() {
   const [analyzedPrompt, setAnalyzedPrompt] = useState("");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [customPrompt, setCustomPrompt] = useState("");
+  const [autoAnalyze, setAutoAnalyze] = useState(() => {
+    return localStorage.getItem('trends_auto_analyze') !== 'false';
+  });
   
   // Result states
   const [processedImage, setProcessedImage] = useState<string | null>(null);
   const [lastUsedPrompt, setLastUsedPrompt] = useState<string>("");
+
+  // Persist auto-analyze setting
+  useEffect(() => {
+    localStorage.setItem('trends_auto_analyze', String(autoAnalyze));
+  }, [autoAnalyze]);
 
   // Persist uploaded image to sessionStorage
   useEffect(() => {
@@ -278,9 +288,14 @@ export default function Trends() {
       reader.onload = async (event) => {
         const imageData = event.target?.result as string;
         setReferenceImage(imageData);
-        toast.success("Ảnh tham chiếu đã được tải lên! Đang phân tích...");
         
-        // Tự động phân tích ảnh
+        // Tự động phân tích ảnh nếu được bật
+        if (!autoAnalyze) {
+          toast.success("Ảnh tham chiếu đã được tải lên!");
+          return;
+        }
+        
+        toast.success("Ảnh tham chiếu đã được tải lên! Đang phân tích...");
         setIsAnalyzing(true);
         try {
           const { data: { session } } = await supabase.auth.getSession();
@@ -517,12 +532,26 @@ export default function Trends() {
                 <div className="grid lg:grid-cols-2 gap-6">
                   {/* Reference Image Analysis */}
                   <Card className="p-6">
-                    <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
-                      <ImageIcon className="w-5 h-5 text-primary" />
-                      Phân tích ảnh tham chiếu
-                    </h3>
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-2">
+                        <ImageIcon className="w-5 h-5 text-primary" />
+                        <h3 className="text-lg font-bold">Phân tích ảnh tham chiếu</h3>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Switch 
+                          id="auto-analyze" 
+                          checked={autoAnalyze}
+                          onCheckedChange={setAutoAnalyze}
+                        />
+                        <Label htmlFor="auto-analyze" className="text-sm cursor-pointer">
+                          Tự động phân tích
+                        </Label>
+                      </div>
+                    </div>
                     <p className="text-sm text-muted-foreground mb-4">
-                      Tải lên ảnh tham chiếu để AI phân tích và tạo prompt tự động
+                      {autoAnalyze 
+                        ? "Tải lên ảnh tham chiếu để AI phân tích tự động và tạo prompt"
+                        : "Tải lên ảnh tham chiếu và bấm 'Phân tích ảnh' để tạo prompt"}
                     </p>
                     
                     <input
@@ -551,14 +580,16 @@ export default function Trends() {
                       </div>
                     )}
 
-                    <Button 
-                      onClick={handleAnalyzeImage} 
-                      disabled={!referenceImage || isAnalyzing}
-                      className="w-full bg-gradient-primary"
-                    >
-                      <Wand2 className="w-4 h-4 mr-2" />
-                      {isAnalyzing ? 'Đang phân tích...' : 'Phân tích ảnh'}
-                    </Button>
+                    {!autoAnalyze && (
+                      <Button 
+                        onClick={handleAnalyzeImage} 
+                        disabled={!referenceImage || isAnalyzing}
+                        className="w-full bg-gradient-primary"
+                      >
+                        <Wand2 className="w-4 h-4 mr-2" />
+                        {isAnalyzing ? 'Đang phân tích...' : 'Phân tích ảnh'}
+                      </Button>
+                    )}
                   </Card>
 
                   {/* Custom Prompt */}
