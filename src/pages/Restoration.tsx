@@ -17,10 +17,12 @@ import { ImageCropDialog } from "@/components/ImageCropDialog";
 import { ImageAdjustmentPanel, AdjustmentParams } from "@/components/ImageAdjustmentPanel";
 import { compressImage } from "@/lib/imageUtils";
 import { ProcessingProgress } from "@/components/ProcessingProgress";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 export default function Restoration() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [originalImage, setOriginalImage] = useState<string | null>(() => {
     return sessionStorage.getItem('restoration_original') || null;
   });
@@ -281,9 +283,9 @@ export default function Restoration() {
           <div className="container mx-auto max-w-7xl">
             {/* Page Header */}
             <div className="mb-8 text-center animate-slide-up">
-              <h1 className="text-4xl font-bold mb-2">Photo Restoration</h1>
+              <h1 className="text-4xl font-bold mb-2">{t('restoration.title')}</h1>
               <p className="text-muted-foreground text-lg">
-                Restore and enhance old or damaged photos using advanced AI (Max 10MB)
+                {t('restoration.description')}
               </p>
             </div>
 
@@ -299,16 +301,16 @@ export default function Restoration() {
           {!originalImage ? (
             <Card className="p-12 text-center bg-gradient-card border-2 border-dashed border-primary/30 animate-slide-up">
               <Upload className="w-16 h-16 mx-auto mb-6 text-primary" />
-              <h2 className="text-2xl font-bold mb-3">Upload Old Photo</h2>
+              <h2 className="text-2xl font-bold mb-3">{t('restoration.upload.title')}</h2>
               <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-                Choose a photo that needs restoration. We'll automatically fix scratches, color fading, and other damage.
+                {t('restoration.upload.description')}
               </p>
               
               <label htmlFor="restoration-file-input" className="inline-block">
                 <Button size="lg" className="bg-gradient-primary pointer-events-none" asChild>
                   <span className="cursor-pointer pointer-events-auto">
                     <Upload className="w-5 h-5 mr-2" />
-                    Select Photo
+                    {t('restoration.upload.button')}
                   </span>
                 </Button>
               </label>
@@ -319,7 +321,7 @@ export default function Restoration() {
               <Card className="p-6">
                 <h3 className="font-semibold mb-4 flex items-center gap-2">
                   <Wand2 className="w-5 h-5 text-primary" />
-                  Tùy chọn khôi phục
+                  {t('restoration.options.title')}
                 </h3>
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div className="flex items-center space-x-2">
@@ -331,7 +333,7 @@ export default function Restoration() {
                       }
                     />
                     <Label htmlFor="colorize" className="cursor-pointer">
-                      Tô màu ảnh trắng đen (tự nhiên)
+                      {t('restoration.options.colorize')}
                     </Label>
                   </div>
                   <div className="flex items-center space-x-2">
@@ -343,7 +345,7 @@ export default function Restoration() {
                       }
                     />
                     <Label htmlFor="smooth" className="cursor-pointer">
-                      Làm mịn & giảm nhiễu
+                      {t('restoration.options.smooth')}
                     </Label>
                   </div>
                   <div className="flex items-center space-x-2">
@@ -355,7 +357,7 @@ export default function Restoration() {
                       }
                     />
                     <Label htmlFor="contrast" className="cursor-pointer">
-                      Tăng tương phản
+                      {t('restoration.options.contrast')}
                     </Label>
                   </div>
                   <div className="flex items-center space-x-2">
@@ -367,7 +369,7 @@ export default function Restoration() {
                       }
                     />
                     <Label htmlFor="sharpen" className="cursor-pointer">
-                      Tăng độ sắc nét
+                      {t('restoration.options.sharpen')}
                     </Label>
                   </div>
                   <div className="flex items-center space-x-2 sm:col-span-2">
@@ -379,7 +381,7 @@ export default function Restoration() {
                       }
                     />
                     <Label htmlFor="fixDefects" className="cursor-pointer">
-                      Tự động sửa vết xước, rách, phai màu
+                      {t('restoration.options.fix_defects')}
                     </Label>
                   </div>
                   <div className="flex items-center space-x-2">
@@ -391,7 +393,7 @@ export default function Restoration() {
                       }
                     />
                     <Label htmlFor="fixBackground" className="cursor-pointer">
-                      Khôi phục & làm sạch nền
+                      {t('restoration.options.fix_background')}
                     </Label>
                   </div>
                   <div className="flex items-center space-x-2">
@@ -403,7 +405,7 @@ export default function Restoration() {
                       }
                     />
                     <Label htmlFor="enhanceContext" className="cursor-pointer">
-                      Cải thiện bối cảnh & ánh sáng
+                      {t('restoration.options.enhance_context')}
                     </Label>
                   </div>
                 </div>
@@ -414,7 +416,7 @@ export default function Restoration() {
                 <Card className="p-4">
                   <div className="flex items-center gap-2 mb-3">
                     <ImageIcon className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-sm font-medium text-muted-foreground">Original</span>
+                    <span className="text-sm font-medium text-muted-foreground">{t('restoration.comparison.original')}</span>
                   </div>
                   <div className="aspect-square bg-muted rounded-lg overflow-hidden">
                     <img
@@ -428,7 +430,7 @@ export default function Restoration() {
                 <Card className="p-4">
                   <div className="flex items-center gap-2 mb-3">
                     <Wand2 className="w-4 h-4 text-primary" />
-                    <span className="text-sm font-medium text-primary">Restored</span>
+                    <span className="text-sm font-medium text-primary">{t('restoration.comparison.restored')}</span>
                   </div>
                   <div className="aspect-square bg-gradient-card rounded-lg flex items-center justify-center border border-border overflow-hidden relative">
                     {isProcessing ? (

@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { compressImage } from "@/lib/imageUtils";
 import { ProcessingProgress } from "@/components/ProcessingProgress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface TrendTemplate {
   id: string;
@@ -32,6 +33,7 @@ interface TrendTemplate {
 export default function Trends() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { t, tDynamic } = useLanguage();
   const [uploadedImage, setUploadedImage] = useState<string | null>(() => {
     return sessionStorage.getItem('trends_uploaded') || null;
   });
@@ -364,20 +366,20 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
             <div className="mb-12 text-center animate-slide-up">
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent/10 border border-accent/20 mb-4">
                 <TrendingUp className="w-4 h-4 text-accent" />
-                <span className="text-sm font-medium">What's Hot</span>
+                <span className="text-sm font-medium">{t('trends.badge.hot', 'What\'s Hot')}</span>
               </div>
-              <h1 className="text-4xl font-bold mb-3">Trend Library</h1>
+              <h1 className="text-4xl font-bold mb-3">{t('trends.title')}</h1>
               <p className="text-muted-foreground text-lg">
-                Khám phá và áp dụng các hiệu ứng ảnh AI mới nhất (Tối đa 10MB)
+                {t('trends.description')}
               </p>
             </div>
 
             {/* Upload Section */}
             <Card className="mb-8 p-8 text-center bg-gradient-card border-2 border-dashed border-primary/30 animate-slide-up">
               <Upload className="w-12 h-12 mx-auto mb-4 text-primary" />
-              <h2 className="text-2xl font-bold mb-2">Tải ảnh lên</h2>
+              <h2 className="text-2xl font-bold mb-2">{t('trends.upload.title')}</h2>
               <p className="text-muted-foreground mb-6">
-                {uploadedImage ? "✓ Ảnh đã tải lên! Chọn phong cách bên dưới để áp dụng." : "Tải ảnh của bạn lên và chọn phong cách yêu thích"}
+                {uploadedImage ? t('trends.upload.description_uploaded') : t('trends.upload.description_empty')}
               </p>
               <input
                 ref={fileInputRef}
@@ -391,7 +393,7 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                 <Button size="lg" className="bg-cta hover:bg-cta/90 pointer-events-none" asChild>
                   <span className="cursor-pointer pointer-events-auto">
                     <Upload className="w-5 h-5 mr-2" />
-                    {uploadedImage ? 'Đổi ảnh' : 'Tải ảnh lên'}
+                    {uploadedImage ? t('trends.upload.change') : t('trends.upload.button')}
                   </span>
                 </Button>
               </label>
@@ -409,10 +411,10 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
             {/* Comparison Result Section */}
             {processedImage && uploadedImage && (
               <Card className="mb-8 p-8 bg-gradient-card animate-slide-up">
-                <h2 className="text-2xl font-bold mb-6 text-center">Kết quả so sánh</h2>
+                <h2 className="text-2xl font-bold mb-6 text-center">{t('trends.result.title')}</h2>
                 <div className="grid md:grid-cols-2 gap-6 mb-6">
                   <div>
-                    <h3 className="text-lg font-semibold mb-3 text-center">Ảnh gốc</h3>
+                    <h3 className="text-lg font-semibold mb-3 text-center">{t('trends.result.original')}</h3>
                     <img 
                       src={uploadedImage} 
                       alt="Original" 
@@ -420,7 +422,7 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                     />
                   </div>
                   <div>
-                    <h3 className="text-lg font-semibold mb-3 text-center">Ảnh đã áp dụng phong cách</h3>
+                    <h3 className="text-lg font-semibold mb-3 text-center">{t('trends.result.processed')}</h3>
                     <img 
                       src={processedImage} 
                       alt="Processed" 
@@ -435,7 +437,7 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                     className="bg-gradient-primary"
                   >
                     <Sparkles className="w-4 h-4 mr-2" />
-                    Tạo lại
+                    {t('trends.result.regenerate')}
                   </Button>
                   <Button 
                     variant="outline"
@@ -444,13 +446,13 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                       setLastUsedPrompt("");
                     }}
                   >
-                    Chọn phong cách khác
+                    {t('trends.result.choose_other')}
                   </Button>
                   <Button 
                     variant="outline"
                     onClick={() => navigate("/history")}
                   >
-                    Xem lịch sử
+                    {t('trends.result.view_history')}
                   </Button>
                 </div>
               </Card>
