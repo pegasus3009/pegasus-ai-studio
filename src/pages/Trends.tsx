@@ -271,13 +271,51 @@ export default function Trends() {
     await handleApplyStyle("Custom Style", customPrompt);
   };
 
-  const handleReferenceImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleReferenceImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       const reader = new FileReader();
-      reader.onload = (event) => {
-        setReferenceImage(event.target?.result as string);
-        toast.success("Ảnh tham chiếu đã được tải lên!");
+      reader.onload = async (event) => {
+        const imageData = event.target?.result as string;
+        setReferenceImage(imageData);
+        toast.success("Ảnh tham chiếu đã được tải lên! Đang phân tích...");
+        
+        // Tự động phân tích ảnh
+        setIsAnalyzing(true);
+        try {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (!session) {
+            toast.error("Vui lòng đăng nhập");
+            return;
+          }
+
+          const { data, error } = await supabase.functions.invoke('process-image', {
+            body: { 
+              imageUrl: imageData, 
+              operation: 'analyze-style'
+            },
+            headers: {
+              Authorization: `Bearer ${session.access_token}`
+            }
+          });
+
+          if (error || data?.error) {
+            throw new Error(data?.error || error?.message || 'Phân tích thất bại');
+          }
+
+          if (data?.prompt) {
+            const characterNote = "\n\n⚠️ GHI CHÚ QUAN TRỌNG: Giữ nguyên nhân vật, khuôn mặt, tư thế và bố cục từ ảnh gốc. CHỈ áp dụng phong cách nghệ thuật, màu sắc, texture và kỹ thuật từ ảnh tham chiếu này vào ảnh gốc.";
+            const enhancedPrompt = data.prompt + characterNote;
+            setAnalyzedPrompt(enhancedPrompt);
+            setCustomPrompt(enhancedPrompt);
+            toast.success("Đã phân tích ảnh thành công! Lưu ý: Sẽ giữ nguyên nhân vật từ ảnh gốc.");
+          }
+        } catch (error: any) {
+          console.error('Analysis error:', error);
+          toast.error(error?.message || "Không thể phân tích ảnh");
+        } finally {
+          setIsAnalyzing(false);
+        }
       };
       reader.readAsDataURL(file);
     }
