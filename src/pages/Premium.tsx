@@ -11,6 +11,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { Upload, Wallet, Building2, Coins, Check } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface PaymentSettings {
   payment_method: string;
@@ -33,6 +34,7 @@ interface PendingTransaction {
 export default function Premium() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { tDynamic, language } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [paymentSettings, setPaymentSettings] = useState<PaymentSettings[]>([]);
   const [selectedPlan, setSelectedPlan] = useState<string>("premium");
@@ -40,8 +42,25 @@ export default function Premium() {
   const [pendingTransactions, setPendingTransactions] = useState<PendingTransaction[]>([]);
 
   const plans = {
-    premium: { name: "Premium", price: 10, features: ["Unlimited AI processing", "No ads", "Priority support"] },
-    pro: { name: "Pro", price: 25, features: ["All Premium features", "Advanced AI models", "Team collaboration", "API access"] }
+    premium: { 
+      name: tDynamic('premium', 'plan_premium', 'name', 'Premium'), 
+      price: 10, 
+      features: [
+        tDynamic('premium', 'feature_unlimited', 'text', 'Unlimited AI processing'),
+        tDynamic('premium', 'feature_no_ads', 'text', 'No ads'),
+        tDynamic('premium', 'feature_priority', 'text', 'Priority support')
+      ] 
+    },
+    pro: { 
+      name: tDynamic('premium', 'plan_pro', 'name', 'Pro'), 
+      price: 25, 
+      features: [
+        tDynamic('premium', 'feature_all_premium', 'text', 'All Premium features'),
+        tDynamic('premium', 'feature_advanced_ai', 'text', 'Advanced AI models'),
+        tDynamic('premium', 'feature_team', 'text', 'Team collaboration'),
+        tDynamic('premium', 'feature_api', 'text', 'API access')
+      ] 
+    }
   };
 
   useEffect(() => {
@@ -100,7 +119,7 @@ export default function Premium() {
 
     if (uploadError) {
       console.error("Error uploading proof:", uploadError);
-      toast.error("Không thể upload chứng từ");
+      toast.error(tDynamic('premium', 'error_upload_proof', 'text', 'Unable to upload proof'));
       return null;
     }
 
@@ -113,7 +132,7 @@ export default function Premium() {
 
   const handleSubmitPayment = async (paymentMethod: string) => {
     if (!user || !transactionProof) {
-      toast.error("Vui lòng chọn ảnh chứng từ");
+      toast.error(tDynamic('premium', 'error_select_proof', 'text', 'Please select a payment proof image'));
       return;
     }
 
@@ -139,12 +158,12 @@ export default function Premium() {
 
       if (error) throw error;
 
-      toast.success("Đã gửi yêu cầu thanh toán! Chúng tôi sẽ xác nhận trong vòng 24h.");
+      toast.success(tDynamic('premium', 'success_payment', 'text', 'Payment request submitted! We will confirm within 24 hours.'));
       setTransactionProof(null);
       fetchPendingTransactions();
     } catch (error) {
       console.error("Error submitting payment:", error);
-      toast.error("Có lỗi xảy ra, vui lòng thử lại");
+      toast.error(tDynamic('premium', 'error_general', 'text', 'An error occurred, please try again'));
     } finally {
       setLoading(false);
     }
@@ -182,7 +201,7 @@ export default function Premium() {
     <div className="min-h-screen bg-background">
       <Header />
       <main className="container mx-auto px-4 py-8 max-w-6xl">
-        <h1 className="text-4xl font-bold mb-8 text-center">Nâng cấp Premium</h1>
+        <h1 className="text-4xl font-bold mb-8 text-center">{tDynamic('premium', 'page_title', 'text', 'Upgrade to Premium')}</h1>
 
         {/* Plan Selection */}
         <div className="grid md:grid-cols-2 gap-6 mb-8">
@@ -197,7 +216,7 @@ export default function Premium() {
               <div className="flex items-start justify-between mb-4">
                 <div>
                   <h3 className="text-2xl font-bold">{plan.name}</h3>
-                  <p className="text-3xl font-bold text-primary mt-2">${plan.price}<span className="text-sm text-muted-foreground">/tháng</span></p>
+                  <p className="text-3xl font-bold text-primary mt-2">${plan.price}<span className="text-sm text-muted-foreground">{tDynamic('premium', 'per_month', 'text', '/month')}</span></p>
                 </div>
                 {selectedPlan === key && (
                   <div className="bg-primary text-primary-foreground rounded-full p-1">
@@ -219,7 +238,7 @@ export default function Premium() {
 
         {/* Payment Methods */}
         <Card className="p-6 mb-8">
-          <h2 className="text-2xl font-bold mb-6">Chọn phương thức thanh toán</h2>
+          <h2 className="text-2xl font-bold mb-6">{tDynamic('premium', 'select_payment_method', 'text', 'Select payment method')}</h2>
           <Tabs defaultValue={paymentSettings[0]?.payment_method || "crypto"}>
             <TabsList className="grid w-full grid-cols-3 mb-6">
               {paymentSettings.map((setting) => (
@@ -240,7 +259,7 @@ export default function Premium() {
                     
                     {setting.wallet_address && (
                       <div className="space-y-2">
-                        <Label>Địa chỉ ví / Username</Label>
+                        <Label>{tDynamic('premium', 'wallet_address', 'text', 'Wallet Address / Username')}</Label>
                         <div className="flex items-center gap-2">
                           <Input value={setting.wallet_address} readOnly />
                           <Button
@@ -248,7 +267,7 @@ export default function Premium() {
                             variant="outline"
                             onClick={() => {
                               navigator.clipboard.writeText(setting.wallet_address!);
-                              toast.success("Đã copy!");
+                              toast.success(tDynamic('premium', 'copied', 'text', 'Copied!'));
                             }}
                           >
                             Copy
@@ -261,19 +280,19 @@ export default function Premium() {
                       <div className="space-y-2 mt-4">
                         {setting.bank_details.bank_name && (
                           <div>
-                            <Label className="text-xs">Ngân hàng</Label>
+                            <Label className="text-xs">{tDynamic('premium', 'bank_name', 'text', 'Bank')}</Label>
                             <p className="font-mono">{setting.bank_details.bank_name}</p>
                           </div>
                         )}
                         {setting.bank_details.account_number && (
                           <div>
-                            <Label className="text-xs">Số tài khoản</Label>
+                            <Label className="text-xs">{tDynamic('premium', 'account_number', 'text', 'Account Number')}</Label>
                             <p className="font-mono">{setting.bank_details.account_number}</p>
                           </div>
                         )}
                         {setting.bank_details.account_name && (
                           <div>
-                            <Label className="text-xs">Chủ tài khoản</Label>
+                            <Label className="text-xs">{tDynamic('premium', 'account_name', 'text', 'Account Name')}</Label>
                             <p className="font-mono">{setting.bank_details.account_name}</p>
                           </div>
                         )}
@@ -282,7 +301,7 @@ export default function Premium() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="proof">Upload ảnh chứng từ thanh toán</Label>
+                    <Label htmlFor="proof">{tDynamic('premium', 'upload_proof', 'text', 'Upload payment proof image')}</Label>
                     <Input
                       id="proof"
                       type="file"
@@ -297,7 +316,7 @@ export default function Premium() {
                     className="w-full"
                   >
                     <Upload className="mr-2 h-4 w-4" />
-                    {loading ? "Đang xử lý..." : "Gửi yêu cầu thanh toán"}
+                    {loading ? tDynamic('premium', 'processing', 'text', 'Processing...') : tDynamic('premium', 'submit_payment', 'text', 'Submit payment request')}
                   </Button>
                 </div>
               </TabsContent>
@@ -308,7 +327,7 @@ export default function Premium() {
         {/* Transaction History */}
         {pendingTransactions.length > 0 && (
           <Card className="p-6">
-            <h2 className="text-2xl font-bold mb-4">Lịch sử giao dịch</h2>
+            <h2 className="text-2xl font-bold mb-4">{tDynamic('premium', 'transaction_history', 'text', 'Transaction History')}</h2>
             <div className="space-y-4">
               {pendingTransactions.map((transaction) => (
                 <div key={transaction.id} className="flex items-center justify-between p-4 bg-muted rounded-lg">
@@ -317,11 +336,11 @@ export default function Premium() {
                     <div>
                       <p className="font-semibold">{plans[transaction.subscription_plan as keyof typeof plans]?.name || transaction.subscription_plan}</p>
                       <p className="text-sm text-muted-foreground">
-                        {new Date(transaction.created_at).toLocaleDateString("vi-VN")}
+                        {new Date(transaction.created_at).toLocaleDateString(language === 'vi' ? "vi-VN" : "en-US")}
                       </p>
                       {transaction.admin_note && (
                         <p className="text-sm text-muted-foreground mt-1">
-                          Ghi chú: {transaction.admin_note}
+                          {tDynamic('premium', 'note', 'text', 'Note')}: {transaction.admin_note}
                         </p>
                       )}
                     </div>
@@ -329,10 +348,10 @@ export default function Premium() {
                   <div className="text-right">
                     <p className="font-bold">${transaction.amount}</p>
                     <span className={`inline-block px-2 py-1 rounded text-xs font-semibold ${getStatusBadge(transaction.status)}`}>
-                      {transaction.status === "pending" && "Đang xử lý"}
-                      {transaction.status === "completed" && "Đã duyệt"}
-                      {transaction.status === "rejected" && "Bị từ chối"}
-                      {transaction.status === "expired" && "Hết hạn"}
+                      {transaction.status === "pending" && tDynamic('premium', 'status_pending', 'text', 'Pending')}
+                      {transaction.status === "completed" && tDynamic('premium', 'status_completed', 'text', 'Approved')}
+                      {transaction.status === "rejected" && tDynamic('premium', 'status_rejected', 'text', 'Rejected')}
+                      {transaction.status === "expired" && tDynamic('premium', 'status_expired', 'text', 'Expired')}
                     </span>
                   </div>
                 </div>
