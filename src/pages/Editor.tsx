@@ -1532,8 +1532,8 @@ export default function Editor() {
           <TabsContent value="trends" className="animate-fade-in">
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl font-bold">Ảnh theo trend</h2>
-                <p className="text-sm text-muted-foreground">Áp dụng các phong cách ảnh hot nhất hiện nay</p>
+                <h2 className="text-2xl font-bold">{t('editor.trends.title', 'Ảnh theo trend')}</h2>
+                <p className="text-sm text-muted-foreground">{t('editor.trends.description', 'Áp dụng các phong cách ảnh hot nhất hiện nay')}</p>
               </div>
               <TrendsFeature />
             </div>
