@@ -2,67 +2,26 @@ import { Header } from "@/components/Header";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
-import { Sparkles, TrendingUp, Upload } from "lucide-react";
+import { Sparkles, TrendingUp, Upload, Wand2, ImageIcon } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AdBanner } from "@/components/AdBanner";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
 
-const trendCategories = [
-  {
-    id: 1,
-    title: "AI Avatar Styles",
-    description: "Transform into different characters and styles",
-    tag: "Popular",
-    image: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=400&h=400&fit=crop",
-    prompt: "Transform this photo into a stylized AI avatar with enhanced features, smooth skin tones, artistic lighting, and a modern digital art aesthetic. Keep the person's identity recognizable while adding creative enhancements."
-  },
-  {
-    id: 2,
-    title: "Vintage Filters",
-    description: "Classic film and retro photo effects",
-    tag: "Trending",
-    image: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=400&h=400&fit=crop",
-    prompt: "Apply vintage film effects to this photo: add warm color grading with faded highlights, subtle grain texture, soft vignette, and nostalgic 1970s-1990s analog film characteristics. Create an authentic retro aesthetic."
-  },
-  {
-    id: 3,
-    title: "Fantasy Effects",
-    description: "Magical and surreal transformations",
-    tag: "Hot",
-    image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=400&h=400&fit=crop",
-    prompt: "Transform this photo into a magical fantasy scene with ethereal lighting, mystical atmosphere, sparkling particles, enchanted colors, and surreal elements. Add fantasy elements like glowing effects or magical ambiance while maintaining the subject's essence."
-  },
-  {
-    id: 4,
-    title: "Professional Portraits",
-    description: "Studio-quality professional headshots",
-    tag: "New",
-    image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop",
-    prompt: "Convert this photo into a professional studio-quality portrait: enhance skin retouching, add professional studio lighting, optimize composition, clean background, improve sharpness, and create a polished corporate headshot look suitable for LinkedIn or business use."
-  },
-  {
-    id: 5,
-    title: "Anime Style",
-    description: "Convert photos to anime art style",
-    tag: "Popular",
-    image: "https://images.unsplash.com/photo-1578632767115-351597cf2477?w=400&h=400&fit=crop",
-    prompt: "Transform this photo into anime art style with characteristic large expressive eyes, smooth cel-shaded coloring, clean line art, vibrant colors, and typical anime aesthetic. Maintain the person's distinctive features while applying Japanese animation style."
-  },
-  {
-    id: 6,
-    title: "Cinematic Looks",
-    description: "Hollywood movie-inspired color grading",
-    tag: "Trending",
-    image: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=400&h=400&fit=crop",
-    prompt: "Apply Hollywood cinematic color grading to this photo: add dramatic teal and orange tones, enhance contrast, create film-like depth, add subtle lens flare effects, and achieve a professional movie poster aesthetic with moody atmospheric lighting."
-  }
-];
+interface TrendTemplate {
+  id: string;
+  title: string;
+  description: string;
+  tag: string;
+  base_prompt: string;
+  custom_prompts: string[];
+}
 
 export default function Trends() {
   const { user } = useAuth();
@@ -74,6 +33,14 @@ export default function Trends() {
   const [selectedStyle, setSelectedStyle] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [trends, setTrends] = useState<TrendTemplate[]>([]);
+  const [loadingTrends, setLoadingTrends] = useState(true);
+  
+  // Custom style states
+  const [referenceImage, setReferenceImage] = useState<string | null>(null);
+  const [analyzedPrompt, setAnalyzedPrompt] = useState("");
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [customPrompt, setCustomPrompt] = useState("");
 
   // Persist uploaded image to sessionStorage
   useEffect(() => {
@@ -88,8 +55,29 @@ export default function Trends() {
     if (!user) {
       toast.error("Please sign in to apply trend styles");
       navigate("/auth");
+    } else {
+      fetchTrends();
     }
   }, [user, navigate]);
+
+  const fetchTrends = async () => {
+    const { data, error } = await supabase
+      .from("trend_templates")
+      .select("id, title, description, tag, base_prompt, custom_prompts")
+      .eq("is_active", true)
+      .order("display_order", { ascending: true });
+
+    if (error) {
+      console.error("Error fetching trends:", error);
+    } else {
+      const formattedData = (data || []).map(trend => ({
+        ...trend,
+        custom_prompts: Array.isArray(trend.custom_prompts) ? trend.custom_prompts as string[] : []
+      }));
+      setTrends(formattedData);
+    }
+    setLoadingTrends(false);
+  };
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -222,6 +210,75 @@ export default function Trends() {
     }
   };
 
+  const handleAnalyzeImage = async () => {
+    if (!referenceImage) {
+      toast.error("Vui lòng tải ảnh tham chiếu lên!");
+      return;
+    }
+
+    setIsAnalyzing(true);
+    toast.info("Đang phân tích ảnh...");
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.error("Vui lòng đăng nhập");
+        return;
+      }
+
+      const { data, error } = await supabase.functions.invoke('process-image', {
+        body: { 
+          imageUrl: referenceImage, 
+          operation: 'analyze-style'
+        },
+        headers: {
+          Authorization: `Bearer ${session.access_token}`
+        }
+      });
+
+      if (error || data?.error) {
+        throw new Error(data?.error || error?.message || 'Phân tích thất bại');
+      }
+
+      if (data?.prompt) {
+        setAnalyzedPrompt(data.prompt);
+        setCustomPrompt(data.prompt);
+        toast.success("Đã phân tích ảnh thành công!");
+      }
+    } catch (error: any) {
+      console.error('Analysis error:', error);
+      toast.error(error?.message || "Không thể phân tích ảnh");
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const handleApplyCustomStyle = async () => {
+    if (!uploadedImage) {
+      toast.error("Vui lòng tải ảnh cần xử lý lên!");
+      return;
+    }
+
+    if (!customPrompt.trim()) {
+      toast.error("Vui lòng nhập hoặc phân tích prompt!");
+      return;
+    }
+
+    await handleApplyStyle("Custom Style", customPrompt);
+  };
+
+  const handleReferenceImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        setReferenceImage(event.target?.result as string);
+        toast.success("Ảnh tham chiếu đã được tải lên!");
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   return (
     <TooltipProvider>
       <div className="min-h-screen bg-background">
@@ -242,8 +299,8 @@ export default function Trends() {
               </p>
             </div>
 
-            {/* Upload Section - Moved to top */}
-            <Card className="mb-12 p-8 text-center bg-gradient-card border-2 border-dashed border-primary/30 animate-slide-up">
+            {/* Upload Section */}
+            <Card className="mb-8 p-8 text-center bg-gradient-card border-2 border-dashed border-primary/30 animate-slide-up">
               <Upload className="w-12 h-12 mx-auto mb-4 text-primary" />
               <h2 className="text-2xl font-bold mb-2">Tải ảnh lên</h2>
               <p className="text-muted-foreground mb-6">
@@ -276,58 +333,169 @@ export default function Trends() {
               )}
             </Card>
 
-          {/* Trends Grid */}
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {trendCategories.map((trend, index) => (
-              <Card
-                key={trend.id}
-                className="group border-border hover:border-primary/50 transition-all duration-300 hover:shadow-lg animate-slide-up p-6"
-                style={{ animationDelay: `${index * 100}ms` }}
-              >
-                {isProcessing && selectedStyle === trend.title ? (
-                  <div className="w-full animate-fade-in">
-                    <div className="text-center">
-                      <Sparkles className="w-12 h-12 mx-auto mb-3 text-primary animate-pulse" />
-                      <p className="text-sm font-medium text-foreground mb-2">Đang áp dụng {trend.title}...</p>
-                      <Progress value={progress} className="mb-2" />
-                      <p className="text-xs text-muted-foreground">{Math.round(progress)}% hoàn thành</p>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    <div className="flex items-start justify-between mb-3">
-                      <div>
-                        <Badge className="mb-2 bg-primary/90 text-primary-foreground">
-                          {trend.tag}
-                        </Badge>
-                        <h3 className="font-bold text-lg mb-2">{trend.title}</h3>
-                      </div>
-                    </div>
-                    <p className="text-sm text-muted-foreground mb-4 line-clamp-2">{trend.description}</p>
+            {/* Tabs for Preset and Custom Styles */}
+            <Tabs defaultValue="presets" className="mb-8">
+              <TabsList className="grid w-full max-w-md mx-auto grid-cols-2">
+                <TabsTrigger value="presets">
+                  <Sparkles className="w-4 h-4 mr-2" />
+                  Phong cách có sẵn
+                </TabsTrigger>
+                <TabsTrigger value="custom">
+                  <Wand2 className="w-4 h-4 mr-2" />
+                  Tạo phong cách riêng
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="presets" className="mt-6">
+                {/* Trends Grid */}
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {loadingTrends ? (
+                    Array(6).fill(0).map((_, i) => (
+                      <Card key={i} className="p-6 animate-pulse">
+                        <div className="h-24 bg-muted rounded mb-4" />
+                        <div className="h-4 bg-muted rounded mb-2" />
+                        <div className="h-3 bg-muted rounded" />
+                      </Card>
+                    ))
+                  ) : (
+                    trends.map((trend, index) => (
+                      <Card
+                        key={trend.id}
+                        className="group border-border hover:border-primary/50 transition-all duration-300 hover:shadow-lg animate-slide-up p-6"
+                        style={{ animationDelay: `${index * 100}ms` }}
+                      >
+                        {isProcessing && selectedStyle === trend.title ? (
+                          <div className="w-full animate-fade-in">
+                            <div className="text-center">
+                              <Sparkles className="w-12 h-12 mx-auto mb-3 text-primary animate-pulse" />
+                              <p className="text-sm font-medium text-foreground mb-2">Đang áp dụng {trend.title}...</p>
+                              <Progress value={progress} className="mb-2" />
+                              <p className="text-xs text-muted-foreground">{Math.round(progress)}% hoàn thành</p>
+                            </div>
+                          </div>
+                        ) : (
+                          <>
+                            <div className="flex items-start justify-between mb-3">
+                              <div>
+                                <Badge className="mb-2 bg-primary/90 text-primary-foreground">
+                                  {trend.tag}
+                                </Badge>
+                                <h3 className="font-bold text-lg mb-2">{trend.title}</h3>
+                              </div>
+                            </div>
+                            <p className="text-sm text-muted-foreground mb-4 line-clamp-2">{trend.description}</p>
+                            
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button 
+                                  size="sm" 
+                                  className="w-full bg-gradient-primary hover:opacity-90"
+                                  onClick={() => handleApplyStyle(trend.title, trend.base_prompt)}
+                                  disabled={isProcessing || !uploadedImage}
+                                >
+                                  <Sparkles className="w-4 h-4 mr-2" />
+                                  Áp dụng
+                                </Button>
+                              </TooltipTrigger>
+                              {(!uploadedImage || isProcessing) && (
+                                <TooltipContent>
+                                  <p>{!uploadedImage ? "Vui lòng tải ảnh lên trước" : "Đang xử lý..."}</p>
+                                </TooltipContent>
+                              )}
+                            </Tooltip>
+                          </>
+                        )}
+                      </Card>
+                    ))
+                  )}
+                </div>
+              </TabsContent>
+
+              <TabsContent value="custom" className="mt-6">
+                <div className="grid lg:grid-cols-2 gap-6">
+                  {/* Reference Image Analysis */}
+                  <Card className="p-6">
+                    <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
+                      <ImageIcon className="w-5 h-5 text-primary" />
+                      Phân tích ảnh tham chiếu
+                    </h3>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Tải lên ảnh tham chiếu để AI phân tích và tạo prompt tự động
+                    </p>
                     
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button 
-                          size="sm" 
-                          className="w-full bg-gradient-primary hover:opacity-90"
-                          onClick={() => handleApplyStyle(trend.title, trend.prompt)}
-                          disabled={isProcessing || !uploadedImage}
-                        >
-                          <Sparkles className="w-4 h-4 mr-2" />
-                          Áp dụng
-                        </Button>
-                      </TooltipTrigger>
-                      {(!uploadedImage || isProcessing) && (
-                        <TooltipContent>
-                          <p>{!uploadedImage ? "Vui lòng tải ảnh lên trước" : "Đang xử lý..."}</p>
-                        </TooltipContent>
-                      )}
-                    </Tooltip>
-                  </>
-                )}
-              </Card>
-            ))}
-          </div>
+                    <input
+                      id="reference-input"
+                      type="file"
+                      accept="image/*"
+                      onChange={handleReferenceImageUpload}
+                      className="sr-only"
+                    />
+                    <label htmlFor="reference-input">
+                      <Button variant="outline" className="w-full mb-4 pointer-events-none" asChild>
+                        <span className="cursor-pointer pointer-events-auto">
+                          <Upload className="w-4 h-4 mr-2" />
+                          {referenceImage ? 'Đổi ảnh tham chiếu' : 'Tải ảnh tham chiếu'}
+                        </span>
+                      </Button>
+                    </label>
+
+                    {referenceImage && (
+                      <div className="mb-4">
+                        <img 
+                          src={referenceImage} 
+                          alt="Reference" 
+                          className="w-full rounded-lg border-2 border-border"
+                        />
+                      </div>
+                    )}
+
+                    <Button 
+                      onClick={handleAnalyzeImage} 
+                      disabled={!referenceImage || isAnalyzing}
+                      className="w-full bg-gradient-primary"
+                    >
+                      <Wand2 className="w-4 h-4 mr-2" />
+                      {isAnalyzing ? 'Đang phân tích...' : 'Phân tích ảnh'}
+                    </Button>
+                  </Card>
+
+                  {/* Custom Prompt */}
+                  <Card className="p-6">
+                    <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
+                      <Wand2 className="w-5 h-5 text-primary" />
+                      Prompt tùy chỉnh
+                    </h3>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Nhập hoặc chỉnh sửa prompt để tạo phong cách riêng
+                    </p>
+
+                    <Textarea
+                      value={customPrompt}
+                      onChange={(e) => setCustomPrompt(e.target.value)}
+                      placeholder="VD: Thêm hiệu ứng tuyết rơi, ánh sáng ấm áp, màu sắc Giáng sinh với tông đỏ và xanh..."
+                      rows={8}
+                      className="mb-4"
+                    />
+
+                    {analyzedPrompt && (
+                      <div className="mb-4 p-3 bg-accent/20 rounded-lg border border-accent/30">
+                        <p className="text-xs text-muted-foreground mb-1">Prompt đã phân tích:</p>
+                        <p className="text-sm">{analyzedPrompt}</p>
+                      </div>
+                    )}
+
+                    <Button 
+                      onClick={handleApplyCustomStyle}
+                      disabled={!uploadedImage || !customPrompt.trim() || isProcessing}
+                      className="w-full bg-gradient-primary"
+                    >
+                      <Sparkles className="w-4 h-4 mr-2" />
+                      Áp dụng phong cách tùy chỉnh
+                    </Button>
+                  </Card>
+                </div>
+              </TabsContent>
+            </Tabs>
         </div>
       </main>
     </div>

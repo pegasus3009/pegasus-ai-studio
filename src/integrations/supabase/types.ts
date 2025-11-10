@@ -460,6 +460,51 @@ export type Database = {
         }
         Relationships: []
       }
+      trend_templates: {
+        Row: {
+          base_prompt: string
+          created_at: string
+          created_by: string | null
+          custom_prompts: Json | null
+          description: string
+          display_order: number | null
+          id: string
+          is_active: boolean | null
+          preview_image_url: string | null
+          tag: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          base_prompt: string
+          created_at?: string
+          created_by?: string | null
+          custom_prompts?: Json | null
+          description: string
+          display_order?: number | null
+          id?: string
+          is_active?: boolean | null
+          preview_image_url?: string | null
+          tag?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          base_prompt?: string
+          created_at?: string
+          created_by?: string | null
+          custom_prompts?: Json | null
+          description?: string
+          display_order?: number | null
+          id?: string
+          is_active?: boolean | null
+          preview_image_url?: string | null
+          tag?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_api_keys: {
         Row: {
           api_key_encrypted: string

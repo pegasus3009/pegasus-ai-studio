@@ -95,10 +95,12 @@ export const Header = () => {
             <Link to="/history" className="text-sm font-medium text-foreground hover:text-primary transition-colors">
               History
             </Link>
-            <Link to="/premium" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-1">
-              <Crown className="w-4 h-4" />
-              Premium
-            </Link>
+            {user && !isPremium && remaining === 0 && (
+              <Link to="/premium" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-1">
+                <Crown className="w-4 h-4" />
+                Premium
+              </Link>
+            )}
             {user && (
               <Link to="/referral" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-1">
                 <Users className="w-4 h-4" />
@@ -163,12 +165,17 @@ export const Header = () => {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuItem asChild>
-                    <Link to="/premium" className="cursor-pointer text-primary font-medium">
-                      <Crown className="w-4 h-4 mr-2" />
-                      Nâng cấp Premium
-                    </Link>
-                  </DropdownMenuItem>
+                  {!isPremium && remaining === 0 && (
+                    <>
+                      <DropdownMenuItem asChild>
+                        <Link to="/premium" className="cursor-pointer text-primary font-medium">
+                          <Crown className="w-4 h-4 mr-2" />
+                          Nâng cấp Premium
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                    </>
+                  )}
                   <DropdownMenuItem asChild>
                     <Link to="/referral" className="cursor-pointer">
                       <Users className="w-4 h-4 mr-2" />
@@ -239,10 +246,12 @@ export const Header = () => {
               <Link to="/history" className="text-sm font-medium text-foreground hover:text-primary transition-colors">
                 History
               </Link>
-              <Link to="/premium" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-1">
-                <Crown className="w-4 h-4" />
-                Premium
-              </Link>
+              {user && !isPremium && remaining === 0 && (
+                <Link to="/premium" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-1">
+                  <Crown className="w-4 h-4" />
+                  Premium
+                </Link>
+              )}
               {user && (
                 <Link to="/referral" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-1">
                   <Users className="w-4 h-4" />

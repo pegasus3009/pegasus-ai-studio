@@ -228,6 +228,13 @@ serve(async (req) => {
         { type: 'text', text: aiPrompt },
         { type: 'image_url', image_url: { url: imageUrl } }
       ];
+    } else if (operation === 'analyze-style') {
+      // Analyze image and generate style prompt
+      aiPrompt = 'Analyze this image in detail and create a comprehensive AI prompt that describes its visual style, mood, colors, lighting, composition, and artistic elements. The prompt should be suitable for recreating a similar style on other images. Be specific and detailed.';
+      content = [
+        { type: 'text', text: aiPrompt },
+        { type: 'image_url', image_url: { url: imageUrl } }
+      ];
     }
 
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
@@ -273,6 +280,23 @@ serve(async (req) => {
       return new Response(
         JSON.stringify({ 
           gender,
+          remainingQuota: isPremium ? null : null,
+          isPremium
+        }), 
+        {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
+    if (operation === 'analyze-style') {
+      // Extract text response for style analysis
+      const stylePrompt = data.choices?.[0]?.message?.content?.trim() || '';
+      
+      console.log('Style prompt generated:', stylePrompt);
+      return new Response(
+        JSON.stringify({ 
+          prompt: stylePrompt,
           remainingQuota: isPremium ? null : null,
           isPremium
         }), 

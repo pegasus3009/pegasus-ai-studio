@@ -1,0 +1,357 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { Header } from "@/components/Header";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
+import { Plus, Edit, Trash2, TrendingUp } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+
+interface TrendTemplate {
+  id: string;
+  title: string;
+  description: string;
+  tag: string;
+  preview_image_url: string | null;
+  base_prompt: string;
+  custom_prompts: string[];
+  is_active: boolean;
+  display_order: number;
+}
+
+export default function AdminTrends() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(true);
+  const [trends, setTrends] = useState<TrendTemplate[]>([]);
+  const [editingTrend, setEditingTrend] = useState<TrendTemplate | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [formData, setFormData] = useState({
+    title: "",
+    description: "",
+    tag: "New",
+    base_prompt: "",
+    custom_prompts: ["", "", ""],
+    is_active: true,
+    display_order: 0
+  });
+
+  useEffect(() => {
+    if (!user) {
+      navigate("/auth");
+      return;
+    }
+    checkAdminAndFetch();
+  }, [user, navigate]);
+
+  const checkAdminAndFetch = async () => {
+    const { data: roleData } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user!.id)
+      .eq("role", "admin")
+      .single();
+
+    if (!roleData) {
+      toast.error("Bạn không có quyền truy cập trang này");
+      navigate("/");
+      return;
+    }
+
+    await fetchTrends();
+    setLoading(false);
+  };
+
+  const fetchTrends = async () => {
+    const { data, error } = await supabase
+      .from("trend_templates")
+      .select("*")
+      .order("display_order", { ascending: true });
+
+    if (error) {
+      toast.error("Không thể tải danh sách trends");
+      return;
+    }
+
+    const formattedData = (data || []).map(trend => ({
+      ...trend,
+      custom_prompts: Array.isArray(trend.custom_prompts) ? trend.custom_prompts as string[] : []
+    }));
+
+    setTrends(formattedData);
+  };
+
+  const handleSubmit = async () => {
+    if (!formData.title || !formData.base_prompt) {
+      toast.error("Vui lòng điền đầy đủ thông tin");
+      return;
+    }
+
+    const filteredPrompts = formData.custom_prompts.filter(p => p.trim() !== "");
+    
+    const trendData = {
+      title: formData.title,
+      description: formData.description,
+      tag: formData.tag,
+      base_prompt: formData.base_prompt,
+      custom_prompts: filteredPrompts,
+      is_active: formData.is_active,
+      display_order: formData.display_order
+    };
+
+    if (editingTrend) {
+      const { error } = await supabase
+        .from("trend_templates")
+        .update(trendData)
+        .eq("id", editingTrend.id);
+
+      if (error) {
+        toast.error("Không thể cập nhật trend");
+        return;
+      }
+      toast.success("Đã cập nhật trend");
+    } else {
+      const { error } = await supabase
+        .from("trend_templates")
+        .insert(trendData);
+
+      if (error) {
+        toast.error("Không thể tạo trend");
+        return;
+      }
+      toast.success("Đã tạo trend mới");
+    }
+
+    setDialogOpen(false);
+    resetForm();
+    fetchTrends();
+  };
+
+  const handleEdit = (trend: TrendTemplate) => {
+    setEditingTrend(trend);
+    setFormData({
+      title: trend.title,
+      description: trend.description,
+      tag: trend.tag,
+      base_prompt: trend.base_prompt,
+      custom_prompts: [...trend.custom_prompts, "", ""].slice(0, 3),
+      is_active: trend.is_active,
+      display_order: trend.display_order
+    });
+    setDialogOpen(true);
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Bạn có chắc muốn xóa trend này?")) return;
+
+    const { error } = await supabase
+      .from("trend_templates")
+      .delete()
+      .eq("id", id);
+
+    if (error) {
+      toast.error("Không thể xóa trend");
+      return;
+    }
+
+    toast.success("Đã xóa trend");
+    fetchTrends();
+  };
+
+  const resetForm = () => {
+    setEditingTrend(null);
+    setFormData({
+      title: "",
+      description: "",
+      tag: "New",
+      base_prompt: "",
+      custom_prompts: ["", "", ""],
+      is_active: true,
+      display_order: 0
+    });
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <main className="pt-24 pb-12 px-4">
+          <div className="container mx-auto max-w-7xl">
+            <p className="text-center text-muted-foreground">Đang tải...</p>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Header />
+      
+      <main className="pt-24 pb-12 px-4">
+        <div className="container mx-auto max-w-7xl">
+          <div className="mb-8 flex items-center justify-between animate-slide-up">
+            <div>
+              <h1 className="text-4xl font-bold mb-2 flex items-center gap-2">
+                <TrendingUp className="w-8 h-8 text-primary" />
+                Quản lý Trends
+              </h1>
+              <p className="text-muted-foreground">Cấu hình các phong cách AI cho người dùng</p>
+            </div>
+            <Dialog open={dialogOpen} onOpenChange={(open) => {
+              setDialogOpen(open);
+              if (!open) resetForm();
+            }}>
+              <DialogTrigger asChild>
+                <Button className="bg-gradient-primary">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Thêm Trend
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>{editingTrend ? "Chỉnh sửa" : "Thêm"} Trend</DialogTitle>
+                  <DialogDescription>
+                    Tạo hoặc chỉnh sửa trend với 3 mẫu prompt tùy chỉnh
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="title">Tên Trend *</Label>
+                    <Input
+                      id="title"
+                      value={formData.title}
+                      onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                      placeholder="VD: Giáng sinh, Tết, Halloween..."
+                    />
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="description">Mô tả</Label>
+                    <Input
+                      id="description"
+                      value={formData.description}
+                      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                      placeholder="Mô tả ngắn gọn về phong cách"
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="tag">Tag</Label>
+                    <Input
+                      id="tag"
+                      value={formData.tag}
+                      onChange={(e) => setFormData({ ...formData, tag: e.target.value })}
+                      placeholder="Popular, Trending, New, Hot..."
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="base_prompt">Base Prompt *</Label>
+                    <Textarea
+                      id="base_prompt"
+                      value={formData.base_prompt}
+                      onChange={(e) => setFormData({ ...formData, base_prompt: e.target.value })}
+                      placeholder="Prompt cơ bản để AI xử lý ảnh..."
+                      rows={4}
+                    />
+                  </div>
+
+                  <div>
+                    <Label>3 Mẫu Prompt Tùy Chỉnh</Label>
+                    {formData.custom_prompts.map((prompt, index) => (
+                      <Input
+                        key={index}
+                        value={prompt}
+                        onChange={(e) => {
+                          const newPrompts = [...formData.custom_prompts];
+                          newPrompts[index] = e.target.value;
+                          setFormData({ ...formData, custom_prompts: newPrompts });
+                        }}
+                        placeholder={`Mẫu ${index + 1}: VD: "màu sắc ấm áp", "hiệu ứng tuyết rơi"...`}
+                        className="mt-2"
+                      />
+                    ))}
+                  </div>
+
+                  <div>
+                    <Label htmlFor="display_order">Thứ tự hiển thị</Label>
+                    <Input
+                      id="display_order"
+                      type="number"
+                      value={formData.display_order}
+                      onChange={(e) => setFormData({ ...formData, display_order: parseInt(e.target.value) || 0 })}
+                    />
+                  </div>
+
+                  <div className="flex items-center space-x-2">
+                    <Switch
+                      id="is_active"
+                      checked={formData.is_active}
+                      onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked })}
+                    />
+                    <Label htmlFor="is_active">Kích hoạt trend này</Label>
+                  </div>
+
+                  <Button onClick={handleSubmit} className="w-full bg-gradient-primary">
+                    {editingTrend ? "Cập nhật" : "Tạo mới"}
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          <div className="grid gap-4">
+            {trends.map((trend) => (
+              <Card key={trend.id} className="p-6">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-2">
+                      <h3 className="text-xl font-bold">{trend.title}</h3>
+                      <Badge className="bg-primary/90">{trend.tag}</Badge>
+                      {!trend.is_active && <Badge variant="secondary">Ẩn</Badge>}
+                    </div>
+                    <p className="text-muted-foreground mb-3">{trend.description}</p>
+                    <p className="text-sm text-muted-foreground mb-2">
+                      <strong>Base Prompt:</strong> {trend.base_prompt}
+                    </p>
+                    {trend.custom_prompts.length > 0 && (
+                      <div className="flex gap-2 flex-wrap">
+                        <span className="text-sm font-medium">Prompts:</span>
+                        {trend.custom_prompts.map((p, i) => (
+                          <Badge key={i} variant="outline">{p}</Badge>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex gap-2 ml-4">
+                    <Button size="sm" variant="outline" onClick={() => handleEdit(trend)}>
+                      <Edit className="w-4 h-4" />
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => handleDelete(trend.id)}>
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

@@ -1,36 +1,17 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useDailyQuota } from "@/hooks/useDailyQuota";
 import { Card } from "@/components/ui/card";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export const AdBanner = () => {
   const { user } = useAuth();
+  const { remaining, isPremium } = useDailyQuota();
   const [showAd, setShowAd] = useState(true);
-  const [isPaidUser, setIsPaidUser] = useState(false);
 
-  useEffect(() => {
-    const checkSubscription = async () => {
-      if (!user) {
-        setShowAd(true);
-        return;
-      }
-
-      const { data: subscription } = await supabase
-        .from('subscriptions')
-        .select('plan')
-        .eq('user_id', user.id)
-        .eq('status', 'active')
-        .single();
-
-      setIsPaidUser(subscription?.plan !== 'free');
-    };
-
-    checkSubscription();
-  }, [user]);
-
-  if (!showAd || isPaidUser) return null;
+  if (!showAd || isPremium || (remaining !== null && remaining > 0)) return null;
 
   return (
     <Card className="fixed bottom-4 right-4 max-w-sm p-4 bg-gradient-card border-primary/20 shadow-lg z-50 animate-slide-up">
