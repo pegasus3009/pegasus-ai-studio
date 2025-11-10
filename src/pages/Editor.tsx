@@ -72,8 +72,6 @@ export default function Editor() {
   const [selectedStyles, setSelectedStyles] = useState<Array<{id: string, name: string, weight: number}>>([]);
   const [favorites, setFavorites] = useState<any[]>([]);
   const [showFavorites, setShowFavorites] = useState(false);
-  const [stylePreviews, setStylePreviews] = useState<Record<string, string>>({});
-  const [isGeneratingPreview, setIsGeneratingPreview] = useState<string | null>(null);
 
   // Persist state to sessionStorage
   useEffect(() => {
@@ -701,68 +699,6 @@ export default function Editor() {
     }
   };
 
-  const handleGeneratePreview = async (stylePresetId: string) => {
-    if (!baseImage) {
-      toast.error("Vui lòng tải ảnh gốc trước!");
-      return;
-    }
-
-    setIsGeneratingPreview(stylePresetId);
-    toast.info("Đang tạo preview nhanh...");
-
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        toast.error("Vui lòng đăng nhập để sử dụng AI");
-        navigate("/auth");
-        return;
-      }
-
-      const { data, error } = await supabase.functions.invoke('generate-style-preview', {
-        body: { 
-          baseImage: baseImage,
-          stylePreset: stylePresetId,
-          styleDescription: mimicPrompt
-        },
-        headers: {
-          Authorization: `Bearer ${session.access_token}`
-        }
-      });
-
-      if (error) {
-        console.error('Preview generation error:', error);
-        const errorMsg = error.message || 'Không thể tạo preview';
-        if (errorMsg.includes('not available in your region')) {
-          toast.error('Tính năng preview không khả dụng tại khu vực của bạn. Bạn vẫn có thể áp dụng phong cách trực tiếp.');
-        } else {
-          throw error;
-        }
-        return;
-      }
-
-      if (data?.previewImage) {
-        setStylePreviews(prev => ({
-          ...prev,
-          [stylePresetId]: data.previewImage
-        }));
-        toast.success("Preview đã sẵn sàng!");
-      } else {
-        throw new Error("No preview image returned");
-      }
-    } catch (error: any) {
-      console.error('Preview generation error:', error);
-      if (error.message?.includes('Rate limit')) {
-        toast.error("Đã vượt quá giới hạn AI. Vui lòng thử lại sau.");
-      } else if (error.message?.includes('credits')) {
-        toast.error("Hết credit AI. Vui lòng nâng cấp gói Premium.");
-      } else {
-        toast.error("Không thể tạo preview. Vui lòng thử lại.");
-      }
-    } finally {
-      setIsGeneratingPreview(null);
-    }
-  };
-
   const handleDownload = () => {
     const imageToDownload = processedImage || selectedImage;
     if (!imageToDownload) return;
@@ -1303,104 +1239,31 @@ export default function Editor() {
 
                     {/* Style Presets Library */}
                     <div className="space-y-3 pt-3 border-t border-border">
-                      <div className="flex items-center justify-between">
-                        <Label>Thư viện phong cách</Label>
-                        {baseImage && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              stylePresets.forEach(preset => {
-                                if (!stylePreviews[preset.id]) {
-                                  handleGeneratePreview(preset.id);
-                                }
-                              });
-                            }}
-                            disabled={isGeneratingPreview !== null}
-                          >
-                            <Sparkles className="w-3 h-3 mr-1" />
-                            Tạo tất cả preview
-                          </Button>
-                        )}
-                      </div>
+                      <Label>Thư viện phong cách</Label>
                       <p className="text-xs text-muted-foreground mb-3">
-                        Chọn phong cách nghệ thuật có sẵn (8 phong cách) và xem preview nhanh
+                        Chọn phong cách nghệ thuật có sẵn (8 phong cách)
                       </p>
                       <div className="grid grid-cols-2 gap-2">
                         {stylePresets.map((preset) => (
                           <Card
                             key={preset.id}
-                            className={`cursor-pointer transition-all hover:shadow-md overflow-hidden ${
+                            className={`cursor-pointer transition-all hover:shadow-md p-3 ${
                               selectedStylePreset === preset.id
                                 ? 'ring-2 ring-primary shadow-md bg-primary/5'
                                 : 'hover:ring-1 hover:ring-border'
                             }`}
+                            onClick={() => handleSelectStylePreset(preset)}
                           >
-                            {/* Preview thumbnail if available */}
-                            {stylePreviews[preset.id] ? (
-                              <div 
-                                className="relative aspect-square group"
-                                onClick={() => handleSelectStylePreset(preset)}
-                              >
-                                <img 
-                                  src={stylePreviews[preset.id]} 
-                                  alt={`${preset.name} preview`}
-                                  className="w-full h-full object-cover"
-                                />
-                                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                  <p className="text-white text-xs font-medium">Click để chọn</p>
-                                </div>
-                                {selectedStylePreset === preset.id && (
-                                  <div className="absolute top-2 right-2">
-                                    <Sparkles className="w-4 h-4 text-white drop-shadow-lg" />
-                                  </div>
-                                )}
-                              </div>
-                            ) : (
-                              <div 
-                                className="aspect-square bg-gradient-card flex flex-col items-center justify-center p-2"
-                                onClick={() => handleSelectStylePreset(preset)}
-                              >
-                                {selectedStylePreset === preset.id && (
-                                  <Sparkles className="w-3 h-3 text-primary mb-1" />
-                                )}
-                                <Wand2 className="w-6 h-6 text-muted-foreground/50 mb-1" />
-                                <p className="text-[10px] text-muted-foreground text-center">
-                                  Chưa có preview
+                            <div className="flex items-start gap-2">
+                              {selectedStylePreset === preset.id && (
+                                <Sparkles className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                              )}
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium truncate">{preset.name}</p>
+                                <p className="text-xs text-muted-foreground line-clamp-2 mt-1">
+                                  {preset.description}
                                 </p>
                               </div>
-                            )}
-                            
-                            {/* Style info and preview button */}
-                            <div className="p-2 space-y-1">
-                              <p className="text-xs font-medium truncate">{preset.name}</p>
-                              <p className="text-[10px] text-muted-foreground line-clamp-1">
-                                {preset.description}
-                              </p>
-                              {baseImage && !stylePreviews[preset.id] && (
-                                <Button
-                                  size="sm"
-                                  variant="secondary"
-                                  className="w-full text-[10px] h-6"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleGeneratePreview(preset.id);
-                                  }}
-                                  disabled={isGeneratingPreview === preset.id}
-                                >
-                                  {isGeneratingPreview === preset.id ? (
-                                    <>
-                                      <Sparkles className="w-3 h-3 mr-1 animate-spin" />
-                                      Đang tạo...
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Wand2 className="w-3 h-3 mr-1" />
-                                      Xem preview
-                                    </>
-                                  )}
-                                </Button>
-                              )}
                             </div>
                           </Card>
                         ))}
