@@ -2,7 +2,7 @@ import { Header } from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Upload, Download, Wand2, Sparkles, Copy, Heart, Trash2, Plus, Minus } from "lucide-react";
+import { Upload, Download, Wand2, Sparkles, Copy, Heart, Trash2, Plus, Minus, X } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,6 +18,7 @@ import { AdBanner } from "@/components/AdBanner";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { cropAndResizeImage } from "@/lib/imageUtils";
+import { AddCustomStyleDialog } from "@/components/AddCustomStyleDialog";
 
 export default function Editor() {
   const { user } = useAuth();
@@ -72,6 +73,12 @@ export default function Editor() {
   const [selectedStyles, setSelectedStyles] = useState<Array<{id: string, name: string, weight: number}>>([]);
   const [favorites, setFavorites] = useState<any[]>([]);
   const [showFavorites, setShowFavorites] = useState(false);
+  const [customStylePresets, setCustomStylePresets] = useState<Array<{
+    id: string;
+    name: string;
+    description: string;
+    imageUrl: string;
+  }>>([]);
 
   // Persist state to sessionStorage
   useEffect(() => {
@@ -235,6 +242,7 @@ export default function Editor() {
       navigate("/auth");
     } else {
       loadFavorites();
+      loadCustomStyles();
     }
   }, [user, navigate]);
 
@@ -249,6 +257,56 @@ export default function Editor() {
       setFavorites(data || []);
     } catch (error) {
       console.error('Error loading favorites:', error);
+    }
+  };
+
+  const loadCustomStyles = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('custom_style_presets')
+        .select('*')
+        .order('created_at', { ascending: false });
+      
+      if (error) throw error;
+      
+      const formattedStyles = (data || []).map((style: any) => ({
+        id: `custom-${style.id}`,
+        name: style.name,
+        description: style.description || '',
+        imageUrl: style.image_url
+      }));
+      
+      setCustomStylePresets(formattedStyles);
+    } catch (error) {
+      console.error('Error loading custom styles:', error);
+    }
+  };
+
+  const handleDeleteCustomStyle = async (styleId: string) => {
+    if (!confirm("Xóa phong cách này khỏi thư viện?")) return;
+
+    try {
+      // Extract the actual UUID from the custom-{uuid} format
+      const actualId = styleId.replace('custom-', '');
+      
+      const { error } = await supabase
+        .from('custom_style_presets')
+        .delete()
+        .eq('id', actualId);
+
+      if (error) throw error;
+      
+      toast.success("Đã xóa phong cách!");
+      loadCustomStyles();
+      
+      // Clear selection if this style was selected
+      if (selectedStylePreset === styleId) {
+        setSelectedStylePreset(null);
+        setReferenceImage(null);
+      }
+    } catch (error: any) {
+      console.error('Error deleting custom style:', error);
+      toast.error(error.message || "Không thể xóa. Vui lòng thử lại.");
     }
   };
 
@@ -1239,34 +1297,97 @@ export default function Editor() {
 
                     {/* Style Presets Library */}
                     <div className="space-y-3 pt-3 border-t border-border">
-                      <Label>Thư viện phong cách</Label>
-                      <p className="text-xs text-muted-foreground mb-3">
-                        Chọn phong cách nghệ thuật có sẵn (8 phong cách)
-                      </p>
-                      <div className="grid grid-cols-2 gap-2">
-                        {stylePresets.map((preset) => (
-                          <Card
-                            key={preset.id}
-                            className={`cursor-pointer transition-all hover:shadow-md p-3 ${
-                              selectedStylePreset === preset.id
-                                ? 'ring-2 ring-primary shadow-md bg-primary/5'
-                                : 'hover:ring-1 hover:ring-border'
-                            }`}
-                            onClick={() => handleSelectStylePreset(preset)}
-                          >
-                            <div className="flex items-start gap-2">
-                              {selectedStylePreset === preset.id && (
-                                <Sparkles className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                              )}
-                              <div className="flex-1 min-w-0">
-                                <p className="text-sm font-medium truncate">{preset.name}</p>
-                                <p className="text-xs text-muted-foreground line-clamp-2 mt-1">
-                                  {preset.description}
-                                </p>
+                      <div className="flex items-center justify-between">
+                        <Label>Thư viện phong cách</Label>
+                        <AddCustomStyleDialog onStyleAdded={loadCustomStyles} />
+                      </div>
+                      
+                      {/* Custom Styles */}
+                      {customStylePresets.length > 0 && (
+                        <div className="space-y-2">
+                          <p className="text-xs font-medium text-muted-foreground">
+                            Phong cách của bạn ({customStylePresets.length})
+                          </p>
+                          <div className="grid grid-cols-2 gap-2">
+                            {customStylePresets.map((preset) => (
+                              <Card
+                                key={preset.id}
+                                className={`cursor-pointer transition-all hover:shadow-md overflow-hidden group relative ${
+                                  selectedStylePreset === preset.id
+                                    ? 'ring-2 ring-primary shadow-md bg-primary/5'
+                                    : 'hover:ring-1 hover:ring-border'
+                                }`}
+                              >
+                                <div 
+                                  className="aspect-square relative"
+                                  onClick={() => handleSelectStylePreset(preset)}
+                                >
+                                  <img 
+                                    src={preset.imageUrl} 
+                                    alt={preset.name}
+                                    className="w-full h-full object-cover"
+                                  />
+                                  {selectedStylePreset === preset.id && (
+                                    <div className="absolute top-2 left-2">
+                                      <Sparkles className="w-4 h-4 text-white drop-shadow-lg" />
+                                    </div>
+                                  )}
+                                  <Button
+                                    size="icon"
+                                    variant="destructive"
+                                    className="absolute top-2 right-2 w-6 h-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleDeleteCustomStyle(preset.id);
+                                    }}
+                                  >
+                                    <X className="w-3 h-3" />
+                                  </Button>
+                                </div>
+                                <div className="p-2" onClick={() => handleSelectStylePreset(preset)}>
+                                  <p className="text-xs font-medium truncate">{preset.name}</p>
+                                  {preset.description && (
+                                    <p className="text-[10px] text-muted-foreground line-clamp-1">
+                                      {preset.description}
+                                    </p>
+                                  )}
+                                </div>
+                              </Card>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      
+                      {/* Built-in Presets */}
+                      <div className="space-y-2">
+                        <p className="text-xs font-medium text-muted-foreground">
+                          Phong cách có sẵn (8 phong cách)
+                        </p>
+                        <div className="grid grid-cols-2 gap-2">
+                          {stylePresets.map((preset) => (
+                            <Card
+                              key={preset.id}
+                              className={`cursor-pointer transition-all hover:shadow-md p-3 ${
+                                selectedStylePreset === preset.id
+                                  ? 'ring-2 ring-primary shadow-md bg-primary/5'
+                                  : 'hover:ring-1 hover:ring-border'
+                              }`}
+                              onClick={() => handleSelectStylePreset(preset)}
+                            >
+                              <div className="flex items-start gap-2">
+                                {selectedStylePreset === preset.id && (
+                                  <Sparkles className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                                )}
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-sm font-medium truncate">{preset.name}</p>
+                                  <p className="text-xs text-muted-foreground line-clamp-2 mt-1">
+                                    {preset.description}
+                                  </p>
+                                </div>
                               </div>
-                            </div>
-                          </Card>
-                        ))}
+                            </Card>
+                          ))}
+                        </div>
                       </div>
                     </div>
 
