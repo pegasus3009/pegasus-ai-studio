@@ -1,0 +1,302 @@
+import { Header } from "@/components/Header";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useAdminCheck } from "@/hooks/useAdminCheck";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { Plus, Copy, Trash2, RefreshCw } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+
+interface CreditCode {
+  id: string;
+  code: string;
+  credit_amount: number;
+  max_uses: number;
+  current_uses: number;
+  expires_at: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+export default function AdminCreditCodes() {
+  const { loading: adminLoading } = useAdminCheck();
+  const [codes, setCodes] = useState<CreditCode[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [newCode, setNewCode] = useState({
+    code: '',
+    credit_amount: '',
+    max_uses: '1',
+    expires_at: '',
+  });
+
+  useEffect(() => {
+    if (!adminLoading) {
+      fetchCodes();
+    }
+  }, [adminLoading]);
+
+  const fetchCodes = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('credit_codes')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setCodes(data || []);
+    } catch (error) {
+      console.error('Error fetching codes:', error);
+      toast.error('Không thể tải danh sách mã credit');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const generateRandomCode = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = '';
+    for (let i = 0; i < 12; i++) {
+      code += chars.charAt(Math.floor(Math.random() * chars.length));
+      if ((i + 1) % 4 === 0 && i < 11) code += '-';
+    }
+    return code;
+  };
+
+  const handleCreateCode = async () => {
+    if (!newCode.code || !newCode.credit_amount) {
+      toast.error('Vui lòng điền đầy đủ thông tin');
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('credit_codes')
+        .insert({
+          code: newCode.code,
+          credit_amount: parseInt(newCode.credit_amount),
+          max_uses: parseInt(newCode.max_uses),
+          expires_at: newCode.expires_at || null,
+        });
+
+      if (error) throw error;
+
+      toast.success('Tạo mã credit thành công!');
+      setDialogOpen(false);
+      setNewCode({ code: '', credit_amount: '', max_uses: '1', expires_at: '' });
+      fetchCodes();
+    } catch (error: any) {
+      console.error('Error creating code:', error);
+      if (error.code === '23505') {
+        toast.error('Mã này đã tồn tại');
+      } else {
+        toast.error('Không thể tạo mã credit');
+      }
+    }
+  };
+
+  const handleDeleteCode = async (id: string) => {
+    if (!confirm('Bạn có chắc muốn xóa mã này?')) return;
+
+    try {
+      const { error } = await supabase
+        .from('credit_codes')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+
+      toast.success('Đã xóa mã credit');
+      fetchCodes();
+    } catch (error) {
+      console.error('Error deleting code:', error);
+      toast.error('Không thể xóa mã credit');
+    }
+  };
+
+  const handleToggleActive = async (id: string, currentStatus: boolean) => {
+    try {
+      const { error } = await supabase
+        .from('credit_codes')
+        .update({ is_active: !currentStatus })
+        .eq('id', id);
+
+      if (error) throw error;
+
+      toast.success(`Đã ${!currentStatus ? 'kích hoạt' : 'vô hiệu hóa'} mã`);
+      fetchCodes();
+    } catch (error) {
+      console.error('Error toggling code status:', error);
+      toast.error('Không thể cập nhật trạng thái');
+    }
+  };
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast.success('Đã copy mã vào clipboard');
+  };
+
+  if (adminLoading || loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-4" />
+          <p>Đang tải...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Header />
+      
+      <main className="pt-24 pb-12 px-4">
+        <div className="container mx-auto max-w-6xl">
+          <div className="mb-8 flex items-center justify-between">
+            <div>
+              <h1 className="text-4xl font-bold mb-2">Quản lý Mã Credit</h1>
+              <p className="text-muted-foreground">Tạo và quản lý mã credit cho người dùng</p>
+            </div>
+            
+            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+              <DialogTrigger asChild>
+                <Button className="bg-gradient-primary">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Tạo mã mới
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Tạo mã credit mới</DialogTitle>
+                </DialogHeader>
+                
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="code">Mã credit</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        id="code"
+                        placeholder="XXXX-XXXX-XXXX"
+                        value={newCode.code}
+                        onChange={(e) => setNewCode({ ...newCode, code: e.target.value.toUpperCase() })}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setNewCode({ ...newCode, code: generateRandomCode() })}
+                      >
+                        Tạo ngẫu nhiên
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="amount">Số credit</Label>
+                    <Input
+                      id="amount"
+                      type="number"
+                      placeholder="10"
+                      value={newCode.credit_amount}
+                      onChange={(e) => setNewCode({ ...newCode, credit_amount: e.target.value })}
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="maxUses">Số lượt sử dụng tối đa</Label>
+                    <Input
+                      id="maxUses"
+                      type="number"
+                      placeholder="1"
+                      value={newCode.max_uses}
+                      onChange={(e) => setNewCode({ ...newCode, max_uses: e.target.value })}
+                    />
+                  </div>
+
+                  <div>
+                    <Label htmlFor="expires">Ngày hết hạn (tùy chọn)</Label>
+                    <Input
+                      id="expires"
+                      type="datetime-local"
+                      value={newCode.expires_at}
+                      onChange={(e) => setNewCode({ ...newCode, expires_at: e.target.value })}
+                    />
+                  </div>
+
+                  <Button onClick={handleCreateCode} className="w-full">
+                    Tạo mã
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          <div className="grid gap-4">
+            {codes.map((code) => (
+              <Card key={code.id} className="p-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-2">
+                      <code className="text-lg font-mono font-bold">{code.code}</code>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => copyToClipboard(code.code)}
+                      >
+                        <Copy className="w-4 h-4" />
+                      </Button>
+                      <Badge variant={code.is_active ? 'default' : 'secondary'}>
+                        {code.is_active ? 'Hoạt động' : 'Vô hiệu hóa'}
+                      </Badge>
+                    </div>
+                    
+                    <div className="text-sm text-muted-foreground">
+                      <span className="mr-4">Credit: {code.credit_amount}</span>
+                      <span className="mr-4">Đã dùng: {code.current_uses}/{code.max_uses}</span>
+                      {code.expires_at && (
+                        <span>Hết hạn: {new Date(code.expires_at).toLocaleDateString('vi-VN')}</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleToggleActive(code.id, code.is_active)}
+                    >
+                      {code.is_active ? 'Vô hiệu hóa' : 'Kích hoạt'}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => handleDeleteCode(code.id)}
+                    >
+                      <Trash2 className="w-4 h-4 text-destructive" />
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            ))}
+
+            {codes.length === 0 && (
+              <Card className="p-8 text-center">
+                <p className="text-muted-foreground">Chưa có mã credit nào</p>
+              </Card>
+            )}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

@@ -21,6 +21,8 @@ import Premium from "./pages/Premium";
 import PricingComparison from "./pages/PricingComparison";
 import AdminPayments from "./pages/AdminPayments";
 import AdminRevenue from "./pages/AdminRevenue";
+import AdminCredits from "./pages/AdminCredits";
+import AdminCreditCodes from "./pages/AdminCreditCodes";
 import TopUp from "./pages/TopUp";
 import QuotaDashboard from "./pages/QuotaDashboard";
 import Referral from "./pages/Referral";
@@ -47,6 +49,8 @@ const App = () => (
               <Route path="/admin/translations" element={<AdminTranslations />} />
               <Route path="/admin/payments" element={<AdminPayments />} />
               <Route path="/admin/revenue" element={<AdminRevenue />} />
+              <Route path="/admin/credits" element={<AdminCredits />} />
+              <Route path="/admin/credit-codes" element={<AdminCreditCodes />} />
               <Route path="/admin/domain" element={<AdminDomain />} />
               <Route path="/admin/trends" element={<AdminTrends />} />
               <Route path="/auth" element={<Auth />} />

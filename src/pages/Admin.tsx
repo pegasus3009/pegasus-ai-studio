@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Settings, DollarSign, Key, BarChart, Globe, TrendingUp } from "lucide-react";
+import { Settings, DollarSign, Key, BarChart, Globe, TrendingUp, Users, Gift } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -169,7 +169,7 @@ export default function Admin() {
           </div>
 
           {/* Quick Actions */}
-          <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-4 mb-6">
             <Link to="/admin/dashboard">
               <Card className="p-4 hover:bg-accent transition-colors cursor-pointer">
                 <BarChart className="h-5 w-5 mb-2 text-primary" />
@@ -183,6 +183,22 @@ export default function Admin() {
                 <DollarSign className="h-5 w-5 mb-2 text-primary" />
                 <h3 className="font-semibold">Payments</h3>
                 <p className="text-sm text-muted-foreground">Quản lý giao dịch</p>
+              </Card>
+            </Link>
+
+            <Link to="/admin/credits">
+              <Card className="p-4 hover:bg-accent transition-colors cursor-pointer">
+                <Users className="h-5 w-5 mb-2 text-primary" />
+                <h3 className="font-semibold">Credits</h3>
+                <p className="text-sm text-muted-foreground">Quản lý credit</p>
+              </Card>
+            </Link>
+
+            <Link to="/admin/credit-codes">
+              <Card className="p-4 hover:bg-accent transition-colors cursor-pointer">
+                <Gift className="h-5 w-5 mb-2 text-primary" />
+                <h3 className="font-semibold">Mã Credit</h3>
+                <p className="text-sm text-muted-foreground">Tạo mã credit</p>
               </Card>
             </Link>
 

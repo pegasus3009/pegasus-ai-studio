@@ -9,7 +9,7 @@ import { useSubscription } from "@/hooks/useSubscription";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { User, Key, CreditCard, Image, Trash2, Eye, EyeOff, Crown } from "lucide-react";
+import { User, Key, CreditCard, Image, Trash2, Eye, EyeOff, Crown, Gift } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router-dom";
 
@@ -33,6 +33,8 @@ export default function Profile() {
   const [apiKeys, setApiKeys] = useState<ApiKey[]>([]);
   const [newApiKey, setNewApiKey] = useState({ provider: '', key: '' });
   const [showKey, setShowKey] = useState<Record<string, boolean>>({});
+  const [creditCode, setCreditCode] = useState('');
+  const [redeemingCode, setRedeemingCode] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -94,6 +96,36 @@ export default function Profile() {
     fetchApiKeys();
   };
 
+  const handleRedeemCode = async () => {
+    if (!creditCode.trim()) {
+      toast.error('Vui lòng nhập mã credit');
+      return;
+    }
+
+    setRedeemingCode(true);
+    try {
+      const { data, error } = await supabase.rpc('redeem_credit_code', {
+        p_code: creditCode.trim().toUpperCase()
+      });
+
+      if (error) throw error;
+
+      const result = data as { success: boolean; message: string; credit_amount?: number };
+      
+      if (result.success) {
+        toast.success(result.message);
+        setCreditCode('');
+      } else {
+        toast.error(result.message);
+      }
+    } catch (error: any) {
+      console.error('Error redeeming code:', error);
+      toast.error('Không thể sử dụng mã credit');
+    } finally {
+      setRedeemingCode(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -105,11 +137,15 @@ export default function Profile() {
             <p className="text-muted-foreground">Manage your account and API configurations</p>
           </div>
 
-          <Tabs defaultValue="account" className="space-y-6">
-            <TabsList className="grid w-full max-w-md grid-cols-3">
+            <Tabs defaultValue="account" className="space-y-6">
+            <TabsList className="grid w-full max-w-2xl grid-cols-4">
               <TabsTrigger value="account">
                 <User className="w-4 h-4 mr-2" />
                 Account
+              </TabsTrigger>
+              <TabsTrigger value="credits">
+                <Gift className="w-4 h-4 mr-2" />
+                Credit Code
               </TabsTrigger>
               <TabsTrigger value="api">
                 <Key className="w-4 h-4 mr-2" />
@@ -153,6 +189,47 @@ export default function Profile() {
                       Signed in with Google
                     </p>
                   </div>
+                </div>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="credits" className="animate-fade-in">
+              <Card className="p-6 space-y-6">
+                <div>
+                  <h2 className="text-xl font-semibold mb-2">Nhập mã Credit</h2>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Nhập mã credit để nhận thêm quota xử lý ảnh
+                  </p>
+                </div>
+
+                <div className="space-y-4 p-4 border border-border rounded-lg bg-muted/30">
+                  <div>
+                    <Label htmlFor="creditCode">Mã Credit</Label>
+                    <Input
+                      id="creditCode"
+                      placeholder="XXXX-XXXX-XXXX"
+                      value={creditCode}
+                      onChange={(e) => setCreditCode(e.target.value.toUpperCase())}
+                      className="font-mono"
+                    />
+                  </div>
+
+                  <Button 
+                    onClick={handleRedeemCode} 
+                    className="w-full bg-gradient-primary"
+                    disabled={redeemingCode || !creditCode.trim()}
+                  >
+                    {redeemingCode ? 'Đang xử lý...' : 'Sử dụng mã'}
+                  </Button>
+                </div>
+
+                <div className="text-sm text-muted-foreground space-y-2">
+                  <p>💡 <strong>Lưu ý:</strong></p>
+                  <ul className="list-disc list-inside space-y-1 ml-2">
+                    <li>Mỗi mã chỉ có thể sử dụng một lần</li>
+                    <li>Credit được thêm vào quota hàng ngày của bạn</li>
+                    <li>Kiểm tra hạn sử dụng trên mã credit</li>
+                  </ul>
                 </div>
               </Card>
             </TabsContent>

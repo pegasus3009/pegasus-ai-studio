@@ -14,6 +14,77 @@ export type Database = {
   }
   public: {
     Tables: {
+      credit_code_redemptions: {
+        Row: {
+          code_id: string
+          credit_amount: number
+          id: string
+          redeemed_at: string
+          user_id: string
+        }
+        Insert: {
+          code_id: string
+          credit_amount: number
+          id?: string
+          redeemed_at?: string
+          user_id: string
+        }
+        Update: {
+          code_id?: string
+          credit_amount?: number
+          id?: string
+          redeemed_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_code_redemptions_code_id_fkey"
+            columns: ["code_id"]
+            isOneToOne: false
+            referencedRelation: "credit_codes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      credit_codes: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string | null
+          credit_amount: number
+          current_uses: number
+          expires_at: string | null
+          id: string
+          is_active: boolean
+          max_uses: number
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          created_by?: string | null
+          credit_amount: number
+          current_uses?: number
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          max_uses?: number
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          credit_amount?: number
+          current_uses?: number
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          max_uses?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       custom_style_presets: {
         Row: {
           created_at: string
@@ -585,6 +656,7 @@ export type Database = {
         Args: { _referral_code: string; _referred_user_id: string }
         Returns: undefined
       }
+      redeem_credit_code: { Args: { p_code: string }; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "user"
