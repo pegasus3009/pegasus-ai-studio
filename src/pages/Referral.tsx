@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useCustomDomain } from "@/hooks/useCustomDomain";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { toast } from "sonner";
 import { Copy, Users, Gift, CheckCircle2, Share2, MessageCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -32,6 +33,7 @@ export default function Referral() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { domain } = useCustomDomain();
+  const { t } = useLanguage();
   const [referralCode, setReferralCode] = useState<string>("");
   const [referrals, setReferrals] = useState<Referral[]>([]);
   const [loading, setLoading] = useState(true);
@@ -78,7 +80,7 @@ export default function Referral() {
       setTotalBonus(completedReferrals * 5);
     } catch (error) {
       console.error("Error fetching referral data:", error);
-      toast.error("Không thể tải dữ liệu giới thiệu");
+      toast.error(t('referral.toast.error_loading', 'Không thể tải dữ liệu giới thiệu'));
     } finally {
       setLoading(false);
     }
@@ -87,22 +89,22 @@ export default function Referral() {
   const copyReferralLink = () => {
     const referralLink = `${domain}/auth?ref=${referralCode}`;
     navigator.clipboard.writeText(referralLink);
-    toast.success("Đã copy link giới thiệu!");
+    toast.success(t('referral.toast.link_copied', 'Đã copy link giới thiệu!'));
   };
 
   const copyReferralCode = () => {
     navigator.clipboard.writeText(referralCode);
-    toast.success("Đã copy mã giới thiệu!");
+    toast.success(t('referral.toast.code_copied', 'Đã copy mã giới thiệu!'));
   };
 
   const shareReferral = async () => {
     const referralLink = `${domain}/auth?ref=${referralCode}`;
-    const shareText = `Tham gia Pegasus AI và nhận ngay 5 ảnh miễn phí! Sử dụng mã giới thiệu của tôi: ${referralCode}`;
+    const shareText = t('referral.share.text', 'Tham gia Pegasus AI và nhận ngay 5 ảnh miễn phí! Sử dụng mã giới thiệu của tôi: {code}').replace('{code}', referralCode);
 
     if (navigator.share) {
       try {
         await navigator.share({
-          title: "Giới thiệu Pegasus AI",
+          title: t('referral.share.title', 'Giới thiệu Pegasus AI'),
           text: shareText,
           url: referralLink,
         });
@@ -122,21 +124,21 @@ export default function Referral() {
 
   const shareToTwitter = () => {
     const referralLink = `${domain}/auth?ref=${referralCode}`;
-    const text = `🎨 Tham gia Pegasus AI - Công cụ chỉnh sửa ảnh AI mạnh mẽ!\n\n✨ Nhận ngay 5 ảnh miễn phí khi đăng ký\n🎁 Sử dụng mã: ${referralCode}\n\n`;
+    const text = t('referral.share.twitter_text', '🎨 Tham gia Pegasus AI - Công cụ chỉnh sửa ảnh AI mạnh mẽ!\n\n✨ Nhận ngay 5 ảnh miễn phí khi đăng ký\n🎁 Sử dụng mã: {code}\n\n').replace('{code}', referralCode);
     const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(referralLink)}`;
     window.open(url, '_blank', 'width=600,height=400');
   };
 
   const shareToTelegram = () => {
     const referralLink = `${domain}/auth?ref=${referralCode}`;
-    const text = `🎨 Tham gia Pegasus AI và nhận ngay 5 ảnh miễn phí!\n\nSử dụng mã giới thiệu: ${referralCode}`;
+    const text = t('referral.share.telegram_text', '🎨 Tham gia Pegasus AI và nhận ngay 5 ảnh miễn phí!\n\nSử dụng mã giới thiệu: {code}').replace('{code}', referralCode);
     const url = `https://t.me/share/url?url=${encodeURIComponent(referralLink)}&text=${encodeURIComponent(text)}`;
     window.open(url, '_blank', 'width=600,height=400');
   };
 
   const shareToWhatsApp = () => {
     const referralLink = `${domain}/auth?ref=${referralCode}`;
-    const text = `🎨 *Pegasus AI - Chỉnh sửa ảnh bằng AI*\n\n✨ Nhận ngay *5 ảnh miễn phí* khi đăng ký!\n\n🎁 Mã giới thiệu: *${referralCode}*\n\n${referralLink}`;
+    const text = t('referral.share.whatsapp_text', '🎨 *Pegasus AI - Chỉnh sửa ảnh bằng AI*\n\n✨ Nhận ngay *5 ảnh miễn phí* khi đăng ký!\n\n🎁 Mã giới thiệu: *{code}*\n\n').replace('{code}', referralCode) + referralLink;
     const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
     window.open(url, '_blank', 'width=600,height=400');
   };
@@ -146,7 +148,7 @@ export default function Referral() {
       <div className="min-h-screen bg-background">
         <Header />
         <main className="container mx-auto px-4 py-8">
-          <div className="text-center">Đang tải...</div>
+          <div className="text-center">{t('referral.loading', 'Đang tải...')}</div>
         </main>
       </div>
     );
@@ -157,8 +159,8 @@ export default function Referral() {
       <Header />
       <main className="container mx-auto px-4 py-8 max-w-6xl">
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold mb-2">Giới thiệu bạn bè</h1>
-          <p className="text-muted-foreground">Mời bạn bè và cả hai đều nhận 5 ảnh miễn phí!</p>
+          <h1 className="text-4xl font-bold mb-2">{t('referral.title', 'Giới thiệu bạn bè')}</h1>
+          <p className="text-muted-foreground">{t('referral.subtitle', 'Mời bạn bè và cả hai đều nhận 5 ảnh miễn phí!')}</p>
         </div>
 
         {/* Stats Cards */}
@@ -166,36 +168,36 @@ export default function Referral() {
           <Card className="p-6">
             <div className="flex items-center gap-3 mb-2">
               <Users className="h-5 w-5 text-primary" />
-              <h3 className="font-semibold">Bạn bè đã mời</h3>
+              <h3 className="font-semibold">{t('referral.stats.invited', 'Bạn bè đã mời')}</h3>
             </div>
             <p className="text-3xl font-bold">{referrals.length}</p>
-            <p className="text-sm text-muted-foreground mt-1">Tổng số lời mời</p>
+            <p className="text-sm text-muted-foreground mt-1">{t('referral.stats.total_invites', 'Tổng số lời mời')}</p>
           </Card>
 
           <Card className="p-6">
             <div className="flex items-center gap-3 mb-2">
               <CheckCircle2 className="h-5 w-5 text-green-500" />
-              <h3 className="font-semibold">Thành công</h3>
+              <h3 className="font-semibold">{t('referral.stats.successful', 'Thành công')}</h3>
             </div>
             <p className="text-3xl font-bold">
               {referrals.filter(r => r.status === "completed").length}
             </p>
-            <p className="text-sm text-muted-foreground mt-1">Đã đăng ký và xác nhận</p>
+            <p className="text-sm text-muted-foreground mt-1">{t('referral.stats.confirmed', 'Đã đăng ký và xác nhận')}</p>
           </Card>
 
           <Card className="p-6">
             <div className="flex items-center gap-3 mb-2">
               <Gift className="h-5 w-5 text-yellow-500" />
-              <h3 className="font-semibold">Tổng thưởng</h3>
+              <h3 className="font-semibold">{t('referral.stats.total_bonus', 'Tổng thưởng')}</h3>
             </div>
             <p className="text-3xl font-bold">{totalBonus}</p>
-            <p className="text-sm text-muted-foreground mt-1">Ảnh đã nhận thưởng</p>
+            <p className="text-sm text-muted-foreground mt-1">{t('referral.stats.images_received', 'Ảnh đã nhận thưởng')}</p>
           </Card>
         </div>
 
         {/* Referral Code Card */}
         <Card className="p-6 mb-8 bg-gradient-to-r from-primary/10 to-primary/5 border-primary/20">
-          <h2 className="text-2xl font-bold mb-4">Mã giới thiệu của bạn</h2>
+          <h2 className="text-2xl font-bold mb-4">{t('referral.code.title', 'Mã giới thiệu của bạn')}</h2>
           
           {/* Preview Card */}
           <div className="mb-6 p-4 bg-background rounded-lg border shadow-sm">
@@ -214,13 +216,13 @@ export default function Referral() {
               </div>
             </div>
             <div className="mt-2 text-xs text-muted-foreground text-center">
-              👆 Link preview khi share lên mạng xã hội
+              {t('referral.code.preview_hint', '👆 Link preview khi share lên mạng xã hội')}
             </div>
           </div>
 
           <div className="space-y-4">
             <div>
-              <label className="text-sm text-muted-foreground mb-2 block">Mã giới thiệu</label>
+              <label className="text-sm text-muted-foreground mb-2 block">{t('referral.code.label', 'Mã giới thiệu')}</label>
               <div className="flex gap-2">
                 <Input
                   value={referralCode}
@@ -234,7 +236,7 @@ export default function Referral() {
             </div>
 
             <div>
-              <label className="text-sm text-muted-foreground mb-2 block">Link giới thiệu</label>
+              <label className="text-sm text-muted-foreground mb-2 block">{t('referral.code.link_label', 'Link giới thiệu')}</label>
               <div className="flex gap-2 mb-3">
                 <Input
                   value={`${domain}/auth?ref=${referralCode}`}
@@ -251,7 +253,7 @@ export default function Referral() {
 
               {/* Social Media Share Buttons */}
               <div className="space-y-2">
-                <label className="text-sm font-semibold block">🚀 Chia sẻ nhanh lên mạng xã hội</label>
+                <label className="text-sm font-semibold block">{t('referral.share.quick_title', '🚀 Chia sẻ nhanh lên mạng xã hội')}</label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <Button
                     onClick={shareToFacebook}
@@ -290,7 +292,7 @@ export default function Referral() {
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground text-center mt-2">
-                  💡 Mỗi nền tảng có message tối ưu riêng để thu hút bạn bè!
+                  {t('referral.share.tip', '💡 Mỗi nền tảng có message tối ưu riêng để thu hút bạn bè!')}
                 </p>
               </div>
             </div>
@@ -298,24 +300,24 @@ export default function Referral() {
             <div className="bg-background/50 p-4 rounded-lg">
               <h3 className="font-semibold mb-2 flex items-center gap-2">
                 <Gift className="h-4 w-4 text-primary" />
-                Cách hoạt động
+                {t('referral.how_it_works.title', 'Cách hoạt động')}
               </h3>
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold">1.</span>
-                  <span>Chia sẻ mã hoặc link giới thiệu với bạn bè qua mạng xã hội</span>
+                  <span>{t('referral.how_it_works.step1', 'Chia sẻ mã hoặc link giới thiệu với bạn bè qua mạng xã hội')}</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold">2.</span>
-                  <span>Bạn bè đăng ký bằng mã của bạn và nhận ngay 5 ảnh miễn phí</span>
+                  <span>{t('referral.how_it_works.step2', 'Bạn bè đăng ký bằng mã của bạn và nhận ngay 5 ảnh miễn phí')}</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold">3.</span>
-                  <span>Bạn cũng nhận 5 ảnh thưởng cho mỗi người đăng ký thành công</span>
+                  <span>{t('referral.how_it_works.step3', 'Bạn cũng nhận 5 ảnh thưởng cho mỗi người đăng ký thành công')}</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold">💡</span>
-                  <span>Mẹo: Share lên nhiều nền tảng để tăng cơ hội nhận thưởng!</span>
+                  <span>{t('referral.how_it_works.tip', 'Mẹo: Share lên nhiều nền tảng để tăng cơ hội nhận thưởng!')}</span>
                 </li>
               </ul>
             </div>
@@ -325,7 +327,7 @@ export default function Referral() {
         {/* Referrals List */}
         {referrals.length > 0 && (
           <Card className="p-6">
-            <h2 className="text-2xl font-bold mb-4">Danh sách bạn bè đã mời</h2>
+            <h2 className="text-2xl font-bold mb-4">{t('referral.list.title', 'Danh sách bạn bè đã mời')}</h2>
             <div className="space-y-3">
               {referrals.map((referral) => (
                 <div
@@ -336,7 +338,7 @@ export default function Referral() {
                     <Users className="h-5 w-5 text-muted-foreground" />
                     <div>
                       <p className="font-semibold">
-                        {referral.profiles?.full_name || "Người dùng mới"}
+                        {referral.profiles?.full_name || t('referral.list.new_user', 'Người dùng mới')}
                       </p>
                       <p className="text-sm text-muted-foreground">
                         {new Date(referral.created_at).toLocaleDateString("vi-VN")}
@@ -355,10 +357,10 @@ export default function Referral() {
                       {referral.status === "completed" ? (
                         <>
                           <CheckCircle2 className="h-3 w-3 mr-1" />
-                          +5 ảnh
+                          {t('referral.list.bonus_images', '+5 ảnh')}
                         </>
                       ) : (
-                        "Đang chờ"
+                        t('referral.list.pending', 'Đang chờ')
                       )}
                     </Badge>
                   </div>
@@ -371,13 +373,13 @@ export default function Referral() {
         {referrals.length === 0 && (
           <Card className="p-12 text-center">
             <Users className="h-16 w-16 mx-auto mb-4 text-muted-foreground" />
-            <h3 className="text-xl font-semibold mb-2">Chưa có lời mời nào</h3>
+            <h3 className="text-xl font-semibold mb-2">{t('referral.empty.title', 'Chưa có lời mời nào')}</h3>
             <p className="text-muted-foreground mb-6">
-              Bắt đầu mời bạn bè và nhận thưởng ngay hôm nay!
+              {t('referral.empty.description', 'Bắt đầu mời bạn bè và nhận thưởng ngay hôm nay!')}
             </p>
             <Button onClick={shareReferral}>
               <Share2 className="mr-2 h-4 w-4" />
-              Chia sẻ ngay
+              {t('referral.empty.share_button', 'Chia sẻ ngay')}
             </Button>
           </Card>
         )}
