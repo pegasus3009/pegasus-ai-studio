@@ -286,6 +286,7 @@ export default function Trends() {
           const { data: { session } } = await supabase.auth.getSession();
           if (!session) {
             toast.error("Vui lòng đăng nhập");
+            setIsAnalyzing(false);
             return;
           }
 
@@ -300,7 +301,13 @@ export default function Trends() {
           });
 
           if (error || data?.error) {
-            throw new Error(data?.error || error?.message || 'Phân tích thất bại');
+            // Handle quota errors specifically
+            const errorMsg = data?.error || error?.message || 'Phân tích thất bại';
+            if (errorMsg.includes('quota') || errorMsg.includes('hết') || errorMsg.includes('giới hạn')) {
+              toast.warning("Hết quota phân tích tự động. Bạn vẫn có thể nhập prompt thủ công bên dưới.");
+              return;
+            }
+            throw new Error(errorMsg);
           }
 
           if (data?.prompt) {
@@ -312,7 +319,8 @@ export default function Trends() {
           }
         } catch (error: any) {
           console.error('Analysis error:', error);
-          toast.error(error?.message || "Không thể phân tích ảnh");
+          const errorMsg = error?.message || "Không thể phân tích ảnh";
+          toast.error(`${errorMsg}. Vui lòng nhập prompt thủ công.`);
         } finally {
           setIsAnalyzing(false);
         }
