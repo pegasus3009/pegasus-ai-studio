@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Sparkles, Menu, User, LogOut, Crown, Zap, Users, Shield } from "lucide-react";
+import { Sparkles, Menu, User, LogOut, Crown, Zap, Users, Shield, Wand2, History, Copy, Image as ImageIcon } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
+import { Card } from "@/components/ui/card";
 import {
   Tooltip,
   TooltipContent,
@@ -29,11 +30,48 @@ export const Header = () => {
   const { isPremium } = useSubscription();
   const { usage, remaining, dailyLimit, extraQuota, loading: quotaLoading } = useDailyQuota();
   const [isAdmin, setIsAdmin] = useState(false);
+  const [hoveredMenu, setHoveredMenu] = useState<string | null>(null);
   const [workInProgress, setWorkInProgress] = useState({
     editor: false,
     restoration: false,
     trends: false
   });
+
+  const megaMenuContent = {
+    editor: {
+      title: "Sáng tạo với AI",
+      description: "Công cụ chỉnh sửa ảnh thông minh với AI",
+      icon: Wand2,
+      color: "feature-enhance",
+      features: [
+        { icon: Wand2, name: "AI Enhance", desc: "Nâng cao chất lượng ảnh tự động" },
+        { icon: Copy, name: "Bắt chước phong cách", desc: "Áp dụng phong cách từ ảnh mẫu" },
+        { icon: ImageIcon, name: "Ảnh thẻ CCCD", desc: "Tạo ảnh thẻ chuyên nghiệp" },
+      ]
+    },
+    restoration: {
+      title: "Phục hồi ảnh cũ",
+      description: "Khôi phục và làm mới ảnh cũ, hư hỏng",
+      icon: History,
+      color: "primary",
+      features: [
+        { icon: Wand2, name: "Tự động phục hồi", desc: "AI phát hiện và sửa lỗi" },
+        { icon: Sparkles, name: "Tô màu ảnh đen trắng", desc: "Thêm màu sắc tự nhiên" },
+        { icon: ImageIcon, name: "Tăng độ nét", desc: "Làm rõ chi tiết ảnh" },
+      ]
+    },
+    trends: {
+      title: "Ảnh theo trend",
+      description: "Áp dụng phong cách và xu hướng hot nhất",
+      icon: Sparkles,
+      color: "feature-card",
+      features: [
+        { icon: Sparkles, name: "Thư viện trend", desc: "Hàng trăm phong cách đa dạng" },
+        { icon: Wand2, name: "Tự động phân tích", desc: "AI gợi ý phong cách phù hợp" },
+        { icon: Copy, name: "Lưu phong cách", desc: "Lưu và tái sử dụng" },
+      ]
+    }
+  };
 
   useEffect(() => {
     // Check for work in progress on mount and update periodically
@@ -95,36 +133,156 @@ export const Header = () => {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-6">
-            <Link to="/editor" className="text-sm font-medium text-foreground hover:text-[hsl(var(--feature-enhance))] transition-colors relative">
-              Sáng tạo với AI
-              {workInProgress.editor && (
-                <span className="absolute -top-1 -right-2 w-2 h-2 bg-[hsl(var(--feature-enhance))] rounded-full animate-pulse" />
+          <nav className="hidden md:flex items-center gap-1">
+            {/* Sáng tạo với AI */}
+            <div 
+              className="relative"
+              onMouseEnter={() => setHoveredMenu('editor')}
+              onMouseLeave={() => setHoveredMenu(null)}
+            >
+              <Link 
+                to="/editor" 
+                className="px-3 py-2 text-sm font-medium text-foreground hover:text-[hsl(var(--feature-enhance))] transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50 relative"
+              >
+                <Wand2 className="w-4 h-4" />
+                Sáng tạo với AI
+                {workInProgress.editor && (
+                  <span className="absolute top-1 right-1 w-2 h-2 bg-[hsl(var(--feature-enhance))] rounded-full animate-pulse" />
+                )}
+              </Link>
+              
+              {/* Mega Menu */}
+              {hoveredMenu === 'editor' && (
+                <div className="absolute top-full left-0 mt-2 w-[480px] z-50 animate-fade-in">
+                  <Card className="p-6 shadow-2xl border-2 border-[hsl(var(--feature-enhance))]/20">
+                    <div className="flex gap-4 mb-4">
+                      <div className="p-3 rounded-xl bg-[hsl(var(--feature-enhance))]/10">
+                        <Wand2 className="w-8 h-8 text-[hsl(var(--feature-enhance))]" />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-lg mb-1">{megaMenuContent.editor.title}</h3>
+                        <p className="text-sm text-muted-foreground">{megaMenuContent.editor.description}</p>
+                      </div>
+                    </div>
+                    <div className="grid gap-3">
+                      {megaMenuContent.editor.features.map((feature, idx) => (
+                        <div key={idx} className="flex items-start gap-3 p-2 rounded-lg hover:bg-muted/50 transition-colors">
+                          <feature.icon className="w-5 h-5 text-[hsl(var(--feature-enhance))] mt-0.5" />
+                          <div>
+                            <p className="font-medium text-sm">{feature.name}</p>
+                            <p className="text-xs text-muted-foreground">{feature.desc}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </Card>
+                </div>
               )}
-            </Link>
-            <Link to="/restoration" className="text-sm font-medium text-foreground hover:text-primary transition-colors relative">
-              Phục hồi ảnh cũ
-              {workInProgress.restoration && (
-                <span className="absolute -top-1 -right-2 w-2 h-2 bg-primary rounded-full animate-pulse" />
+            </div>
+
+            {/* Phục hồi ảnh cũ */}
+            <div 
+              className="relative"
+              onMouseEnter={() => setHoveredMenu('restoration')}
+              onMouseLeave={() => setHoveredMenu(null)}
+            >
+              <Link 
+                to="/restoration" 
+                className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50 relative"
+              >
+                <History className="w-4 h-4" />
+                Phục hồi ảnh cũ
+                {workInProgress.restoration && (
+                  <span className="absolute top-1 right-1 w-2 h-2 bg-primary rounded-full animate-pulse" />
+                )}
+              </Link>
+              
+              {hoveredMenu === 'restoration' && (
+                <div className="absolute top-full left-0 mt-2 w-[480px] z-50 animate-fade-in">
+                  <Card className="p-6 shadow-2xl border-2 border-primary/20">
+                    <div className="flex gap-4 mb-4">
+                      <div className="p-3 rounded-xl bg-primary/10">
+                        <History className="w-8 h-8 text-primary" />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-lg mb-1">{megaMenuContent.restoration.title}</h3>
+                        <p className="text-sm text-muted-foreground">{megaMenuContent.restoration.description}</p>
+                      </div>
+                    </div>
+                    <div className="grid gap-3">
+                      {megaMenuContent.restoration.features.map((feature, idx) => (
+                        <div key={idx} className="flex items-start gap-3 p-2 rounded-lg hover:bg-muted/50 transition-colors">
+                          <feature.icon className="w-5 h-5 text-primary mt-0.5" />
+                          <div>
+                            <p className="font-medium text-sm">{feature.name}</p>
+                            <p className="text-xs text-muted-foreground">{feature.desc}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </Card>
+                </div>
               )}
-            </Link>
-            <Link to="/trends" className="text-sm font-medium text-foreground hover:text-[hsl(var(--feature-card))] transition-colors relative">
-              Ảnh theo trend
-              {workInProgress.trends && (
-                <span className="absolute -top-1 -right-2 w-2 h-2 bg-[hsl(var(--feature-card))] rounded-full animate-pulse" />
+            </div>
+
+            {/* Ảnh theo trend */}
+            <div 
+              className="relative"
+              onMouseEnter={() => setHoveredMenu('trends')}
+              onMouseLeave={() => setHoveredMenu(null)}
+            >
+              <Link 
+                to="/trends" 
+                className="px-3 py-2 text-sm font-medium text-foreground hover:text-[hsl(var(--feature-card))] transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50 relative"
+              >
+                <Sparkles className="w-4 h-4" />
+                Ảnh theo trend
+                {workInProgress.trends && (
+                  <span className="absolute top-1 right-1 w-2 h-2 bg-[hsl(var(--feature-card))] rounded-full animate-pulse" />
+                )}
+              </Link>
+              
+              {hoveredMenu === 'trends' && (
+                <div className="absolute top-full left-0 mt-2 w-[480px] z-50 animate-fade-in">
+                  <Card className="p-6 shadow-2xl border-2 border-[hsl(var(--feature-card))]/20">
+                    <div className="flex gap-4 mb-4">
+                      <div className="p-3 rounded-xl bg-[hsl(var(--feature-card))]/10">
+                        <Sparkles className="w-8 h-8 text-[hsl(var(--feature-card))]" />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-lg mb-1">{megaMenuContent.trends.title}</h3>
+                        <p className="text-sm text-muted-foreground">{megaMenuContent.trends.description}</p>
+                      </div>
+                    </div>
+                    <div className="grid gap-3">
+                      {megaMenuContent.trends.features.map((feature, idx) => (
+                        <div key={idx} className="flex items-start gap-3 p-2 rounded-lg hover:bg-muted/50 transition-colors">
+                          <feature.icon className="w-5 h-5 text-[hsl(var(--feature-card))] mt-0.5" />
+                          <div>
+                            <p className="font-medium text-sm">{feature.name}</p>
+                            <p className="text-xs text-muted-foreground">{feature.desc}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </Card>
+                </div>
               )}
-            </Link>
-            <Link to="/history" className="text-sm font-medium text-foreground hover:text-primary transition-colors">
+            </div>
+
+            {/* Other menu items */}
+            <Link to="/history" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
+              <History className="w-4 h-4" />
               Lịch sử
             </Link>
             {user && !isPremium && remaining === 0 && (
-              <Link to="/premium" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-1">
+              <Link to="/premium" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
                 <Crown className="w-4 h-4" />
                 Premium
               </Link>
             )}
             {user && (
-              <Link to="/referral" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-1">
+              <Link to="/referral" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
                 <Users className="w-4 h-4" />
                 Giới thiệu
               </Link>
@@ -257,36 +415,40 @@ export const Header = () => {
         {/* Mobile Menu */}
         {mobileMenuOpen && (
           <div className="md:hidden py-4 border-t border-border animate-fade-in">
-            <nav className="flex flex-col gap-4">
-              <Link to="/editor" className="text-sm font-medium text-foreground hover:text-[hsl(var(--feature-enhance))] transition-colors relative inline-block">
+            <nav className="flex flex-col gap-3">
+              <Link to="/editor" className="text-sm font-medium text-foreground hover:text-[hsl(var(--feature-enhance))] transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50 relative">
+                <Wand2 className="w-4 h-4" />
                 Sáng tạo với AI
                 {workInProgress.editor && (
-                  <span className="absolute -top-1 -right-2 w-2 h-2 bg-[hsl(var(--feature-enhance))] rounded-full animate-pulse" />
+                  <span className="absolute top-1 right-1 w-2 h-2 bg-[hsl(var(--feature-enhance))] rounded-full animate-pulse" />
                 )}
               </Link>
-              <Link to="/restoration" className="text-sm font-medium text-foreground hover:text-primary transition-colors relative inline-block">
+              <Link to="/restoration" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50 relative">
+                <History className="w-4 h-4" />
                 Phục hồi ảnh cũ
                 {workInProgress.restoration && (
-                  <span className="absolute -top-1 -right-2 w-2 h-2 bg-primary rounded-full animate-pulse" />
+                  <span className="absolute top-1 right-1 w-2 h-2 bg-primary rounded-full animate-pulse" />
                 )}
               </Link>
-              <Link to="/trends" className="text-sm font-medium text-foreground hover:text-[hsl(var(--feature-card))] transition-colors relative inline-block">
+              <Link to="/trends" className="text-sm font-medium text-foreground hover:text-[hsl(var(--feature-card))] transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50 relative">
+                <Sparkles className="w-4 h-4" />
                 Ảnh theo trend
                 {workInProgress.trends && (
-                  <span className="absolute -top-1 -right-2 w-2 h-2 bg-[hsl(var(--feature-card))] rounded-full animate-pulse" />
+                  <span className="absolute top-1 right-1 w-2 h-2 bg-[hsl(var(--feature-card))] rounded-full animate-pulse" />
                 )}
               </Link>
-              <Link to="/history" className="text-sm font-medium text-foreground hover:text-primary transition-colors">
+              <Link to="/history" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50">
+                <History className="w-4 h-4" />
                 Lịch sử
               </Link>
               {user && !isPremium && remaining === 0 && (
-                <Link to="/premium" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-1">
+                <Link to="/premium" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50">
                   <Crown className="w-4 h-4" />
                   Premium
                 </Link>
               )}
               {user && (
-                <Link to="/referral" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-1">
+                <Link to="/referral" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50">
                   <Users className="w-4 h-4" />
                   Giới thiệu
                 </Link>
