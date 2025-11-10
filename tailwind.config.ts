@@ -51,9 +51,10 @@ export default {
           foreground: "hsl(var(--admin-foreground))",
           glow: "hsl(var(--admin-glow))",
         },
-        "feature-enhance": "hsl(var(--feature-enhance))",
-        "feature-mimic": "hsl(var(--feature-mimic))",
-        "feature-card": "hsl(var(--feature-card))",
+        "feature-remix": "hsl(var(--feature-remix))",
+        "feature-restoration": "hsl(var(--feature-restoration))",
+        "feature-trends": "hsl(var(--feature-trends))",
+        "feature-id-photo": "hsl(var(--feature-id-photo))",
         popover: {
           DEFAULT: "hsl(var(--popover))",
           foreground: "hsl(var(--popover-foreground))",
@@ -132,6 +133,16 @@ export default {
             filter: "brightness(1.2)",
           },
         },
+        "scale-in": {
+          from: {
+            transform: "scale(0.95)",
+            opacity: "0",
+          },
+          to: {
+            transform: "scale(1)",
+            opacity: "1",
+          },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -139,6 +150,7 @@ export default {
         "fade-in": "fade-in 0.6s ease-out",
         "slide-up": "slide-up 0.6s ease-out",
         "glow-pulse": "glow-pulse 2s ease-in-out infinite",
+        "scale-in": "scale-in 0.2s ease-out",
       },
     },
   },

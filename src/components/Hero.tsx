@@ -47,61 +47,80 @@ export const Hero = () => {
             </Link>
           </div>
 
-          {/* Feature Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-12 max-w-4xl mx-auto">
-            <Link to="/editor" className="group">
-              <div className="flex flex-col items-center gap-3 p-6 rounded-2xl border border-border hover:shadow-lg transition-all bg-gradient-to-br from-[hsl(var(--feature-enhance))]/10 to-[hsl(var(--feature-enhance))]/5 hover:from-[hsl(var(--feature-enhance))]/15 hover:to-[hsl(var(--feature-enhance))]/10">
-                <div className="p-4 rounded-xl bg-[hsl(var(--feature-enhance))]/20 group-hover:bg-[hsl(var(--feature-enhance))]/30 transition-colors">
-                  <Wand2 className="w-8 h-8 text-[hsl(var(--feature-enhance))]" />
-                </div>
-                <h3 className="font-semibold text-lg text-foreground">AI Enhance</h3>
-                <p className="text-sm text-muted-foreground text-center">
-                  Nâng cao chất lượng ảnh tự động với AI thông minh
-                </p>
-                <Button 
-                  size="sm" 
-                  className="mt-2 bg-[hsl(var(--feature-enhance))] hover:bg-[hsl(var(--feature-enhance))]/90 text-white"
-                >
-                  Thử ngay
-                  <ArrowRight className="w-4 h-4 ml-2" />
-                </Button>
-              </div>
-            </Link>
-
-            <Link to="/editor" className="group">
-              <div className="flex flex-col items-center gap-3 p-6 rounded-2xl border border-border hover:shadow-lg transition-all bg-gradient-to-br from-[hsl(var(--feature-mimic))]/10 to-[hsl(var(--feature-mimic))]/5 hover:from-[hsl(var(--feature-mimic))]/15 hover:to-[hsl(var(--feature-mimic))]/10">
-                <div className="p-4 rounded-xl bg-[hsl(var(--feature-mimic))]/20 group-hover:bg-[hsl(var(--feature-mimic))]/30 transition-colors">
-                  <Copy className="w-8 h-8 text-[hsl(var(--feature-mimic))]" />
+          {/* Feature Cards - 4 Blocks */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 pt-12 max-w-6xl mx-auto">
+            <Link to="/editor?tab=remix" className="group">
+              <div className="flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-[hsl(var(--feature-remix))]/30 hover:border-[hsl(var(--feature-remix))] hover:shadow-xl transition-all bg-gradient-to-br from-[hsl(var(--feature-remix))]/10 to-[hsl(var(--feature-remix))]/5 hover:from-[hsl(var(--feature-remix))]/20 hover:to-[hsl(var(--feature-remix))]/10 hover:scale-105 animate-fade-in">
+                <div className="p-4 rounded-xl bg-[hsl(var(--feature-remix))]/20 group-hover:bg-[hsl(var(--feature-remix))]/30 transition-colors group-hover:scale-110">
+                  <Copy className="w-8 h-8 text-[hsl(var(--feature-remix))]" />
                 </div>
                 <h3 className="font-semibold text-lg text-foreground">Remix phong cách</h3>
-                <p className="text-sm text-muted-foreground text-center">
-                  Áp dụng phong cách từ ảnh mẫu vào ảnh của bạn
+                <p className="text-sm text-muted-foreground text-center line-clamp-2">
+                  Áp dụng phong cách nghệ thuật từ ảnh tham chiếu
                 </p>
                 <Button 
                   size="sm" 
-                  className="mt-2 bg-[hsl(var(--feature-mimic))] hover:bg-[hsl(var(--feature-mimic))]/90 text-white"
+                  className="mt-2 bg-[hsl(var(--feature-remix))] hover:bg-[hsl(var(--feature-remix))]/90 text-white shadow-lg hover:shadow-[0_0_24px_hsl(var(--feature-remix)/0.5)]"
                 >
-                  Khám phá
-                  <ArrowRight className="w-4 h-4 ml-2" />
+                  Bắt đầu
+                  <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
                 </Button>
               </div>
             </Link>
 
-            <Link to="/trends" className="group">
-              <div className="flex flex-col items-center gap-3 p-6 rounded-2xl border border-border hover:shadow-lg transition-all bg-gradient-to-br from-[hsl(var(--feature-card))]/10 to-[hsl(var(--feature-card))]/5 hover:from-[hsl(var(--feature-card))]/15 hover:to-[hsl(var(--feature-card))]/10">
-                <div className="p-4 rounded-xl bg-[hsl(var(--feature-card))]/20 group-hover:bg-[hsl(var(--feature-card))]/30 transition-colors">
-                  <Sparkles className="w-8 h-8 text-[hsl(var(--feature-card))]" />
+            <Link to="/editor?tab=restoration" className="group">
+              <div className="flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-[hsl(var(--feature-restoration))]/30 hover:border-[hsl(var(--feature-restoration))] hover:shadow-xl transition-all bg-gradient-to-br from-[hsl(var(--feature-restoration))]/10 to-[hsl(var(--feature-restoration))]/5 hover:from-[hsl(var(--feature-restoration))]/20 hover:to-[hsl(var(--feature-restoration))]/10 hover:scale-105 animate-fade-in">
+                <div className="p-4 rounded-xl bg-[hsl(var(--feature-restoration))]/20 group-hover:bg-[hsl(var(--feature-restoration))]/30 transition-colors group-hover:scale-110">
+                  <Wand2 className="w-8 h-8 text-[hsl(var(--feature-restoration))]" />
                 </div>
-                <h3 className="font-semibold text-lg text-foreground">Ảnh thẻ & Trends</h3>
-                <p className="text-sm text-muted-foreground text-center">
-                  Tạo ảnh thẻ chuyên nghiệp và áp dụng xu hướng hot
+                <h3 className="font-semibold text-lg text-foreground">Phục hồi ảnh cũ</h3>
+                <p className="text-sm text-muted-foreground text-center line-clamp-2">
+                  Khôi phục và tô màu ảnh cũ, hư hỏng tự động
                 </p>
                 <Button 
                   size="sm" 
-                  className="mt-2 bg-[hsl(var(--feature-card))] hover:bg-[hsl(var(--feature-card))]/90 text-white"
+                  className="mt-2 bg-[hsl(var(--feature-restoration))] hover:bg-[hsl(var(--feature-restoration))]/90 text-white shadow-lg hover:shadow-[0_0_24px_hsl(var(--feature-restoration)/0.5)]"
                 >
-                  Xem thêm
-                  <ArrowRight className="w-4 h-4 ml-2" />
+                  Khôi phục
+                  <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
+                </Button>
+              </div>
+            </Link>
+
+            <Link to="/editor?tab=trends" className="group">
+              <div className="flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-[hsl(var(--feature-trends))]/30 hover:border-[hsl(var(--feature-trends))] hover:shadow-xl transition-all bg-gradient-to-br from-[hsl(var(--feature-trends))]/10 to-[hsl(var(--feature-trends))]/5 hover:from-[hsl(var(--feature-trends))]/20 hover:to-[hsl(var(--feature-trends))]/10 hover:scale-105 animate-fade-in">
+                <div className="p-4 rounded-xl bg-[hsl(var(--feature-trends))]/20 group-hover:bg-[hsl(var(--feature-trends))]/30 transition-colors group-hover:scale-110">
+                  <Sparkles className="w-8 h-8 text-[hsl(var(--feature-trends))]" />
+                </div>
+                <h3 className="font-semibold text-lg text-foreground">Ảnh theo trend</h3>
+                <p className="text-sm text-muted-foreground text-center line-clamp-2">
+                  Áp dụng các phong cách ảnh hot nhất hiện nay
+                </p>
+                <Button 
+                  size="sm" 
+                  className="mt-2 bg-[hsl(var(--feature-trends))] hover:bg-[hsl(var(--feature-trends))]/90 text-white shadow-lg hover:shadow-[0_0_24px_hsl(var(--feature-trends)/0.5)]"
+                >
+                  Khám phá
+                  <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
+                </Button>
+              </div>
+            </Link>
+
+            <Link to="/editor?tab=id-photo" className="group">
+              <div className="flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-[hsl(var(--feature-id-photo))]/30 hover:border-[hsl(var(--feature-id-photo))] hover:shadow-xl transition-all bg-gradient-to-br from-[hsl(var(--feature-id-photo))]/10 to-[hsl(var(--feature-id-photo))]/5 hover:from-[hsl(var(--feature-id-photo))]/20 hover:to-[hsl(var(--feature-id-photo))]/10 hover:scale-105 animate-fade-in">
+                <div className="p-4 rounded-xl bg-[hsl(var(--feature-id-photo))]/20 group-hover:bg-[hsl(var(--feature-id-photo))]/30 transition-colors group-hover:scale-110">
+                  <Image className="w-8 h-8 text-[hsl(var(--feature-id-photo))]" />
+                </div>
+                <h3 className="font-semibold text-lg text-foreground">Làm ảnh thẻ</h3>
+                <p className="text-sm text-muted-foreground text-center line-clamp-2">
+                  Tạo ảnh thẻ CCCD chuyên nghiệp chuẩn quy định
+                </p>
+                <Button 
+                  size="sm" 
+                  className="mt-2 bg-[hsl(var(--feature-id-photo))] hover:bg-[hsl(var(--feature-id-photo))]/90 text-white shadow-lg hover:shadow-[0_0_24px_hsl(var(--feature-id-photo)/0.5)]"
+                >
+                  Tạo ngay
+                  <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
                 </Button>
               </div>
             </Link>

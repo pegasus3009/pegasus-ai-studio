@@ -46,10 +46,11 @@ All colors MUST be HSL.
     --admin-foreground: 0 0% 100%;
     --admin-glow: 0 84% 70%;
 
-    /* Feature colors */
-    --feature-enhance: 24 95% 53%; /* Orange for AI Enhance */
-    --feature-mimic: 271 81% 56%;  /* Purple for Mimic */
-    --feature-card: 189 94% 43%;   /* Cyan for Card Photo */
+    /* Feature colors - 4 distinct vibrant colors */
+    --feature-remix: 271 81% 56%;      /* Purple for Remix Style */
+    --feature-restoration: 142 76% 36%; /* Green for Restoration */
+    --feature-trends: 330 81% 60%;     /* Pink/Magenta for Trends */
+    --feature-id-photo: 217 91% 60%;   /* Blue for ID Photo */
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
@@ -113,9 +114,10 @@ All colors MUST be HSL.
     --admin-foreground: 0 0% 100%;
     --admin-glow: 0 84% 70%;
 
-    --feature-enhance: 24 95% 53%;
-    --feature-mimic: 271 81% 56%;
-    --feature-card: 189 94% 43%;
+    --feature-remix: 271 81% 56%;      /* Purple for Remix Style */
+    --feature-restoration: 142 76% 36%; /* Green for Restoration */
+    --feature-trends: 330 81% 60%;     /* Pink/Magenta for Trends */
+    --feature-id-photo: 217 91% 60%;   /* Blue for ID Photo */
     --accent-glow: 189 94% 53%;
 
     --cta: 24 95% 53%;

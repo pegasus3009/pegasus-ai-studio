@@ -909,22 +909,34 @@ export default function Editor() {
             </div>
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-4 mb-6">
-                <TabsTrigger value="remix" className="flex items-center gap-2 data-[state=active]:animate-scale-in">
+              <TabsList className="grid w-full grid-cols-4 mb-6 p-1 h-auto gap-2 bg-muted/50">
+                <TabsTrigger 
+                  value="remix" 
+                  className="flex items-center gap-2 data-[state=active]:bg-[hsl(var(--feature-remix))] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[hsl(var(--feature-remix))]/30 transition-all hover:scale-105"
+                >
                   <Copy className="w-4 h-4" />
-                  <span>Remix</span>
+                  <span className="hidden sm:inline">Remix</span>
                 </TabsTrigger>
-                <TabsTrigger value="restoration" className="flex items-center gap-2 data-[state=active]:animate-scale-in">
+                <TabsTrigger 
+                  value="restoration" 
+                  className="flex items-center gap-2 data-[state=active]:bg-[hsl(var(--feature-restoration))] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[hsl(var(--feature-restoration))]/30 transition-all hover:scale-105"
+                >
                   <HistoryIcon className="w-4 h-4" />
-                  <span>Phục hồi</span>
+                  <span className="hidden sm:inline">Phục hồi</span>
                 </TabsTrigger>
-                <TabsTrigger value="trends" className="flex items-center gap-2 data-[state=active]:animate-scale-in">
+                <TabsTrigger 
+                  value="trends" 
+                  className="flex items-center gap-2 data-[state=active]:bg-[hsl(var(--feature-trends))] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[hsl(var(--feature-trends))]/30 transition-all hover:scale-105"
+                >
                   <TrendingUp className="w-4 h-4" />
-                  <span>Trends</span>
+                  <span className="hidden sm:inline">Trends</span>
                 </TabsTrigger>
-                <TabsTrigger value="id-photo" className="flex items-center gap-2 data-[state=active]:animate-scale-in">
+                <TabsTrigger 
+                  value="id-photo" 
+                  className="flex items-center gap-2 data-[state=active]:bg-[hsl(var(--feature-id-photo))] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[hsl(var(--feature-id-photo))]/30 transition-all hover:scale-105"
+                >
                   <ImageIcon2 className="w-4 h-4" />
-                  <span>Ảnh thẻ</span>
+                  <span className="hidden sm:inline">Ảnh thẻ</span>
                 </TabsTrigger>
               </TabsList>
 

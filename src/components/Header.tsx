@@ -44,10 +44,10 @@ export const Header = () => {
       icon: Wand2,
       color: "feature-enhance",
       features: [
-        { icon: Wand2, name: "Remix phong cách", desc: "Áp dụng phong cách nghệ thuật độc đáo", link: '/editor' },
-        { icon: History, name: "Phục hồi ảnh cũ", desc: "Khôi phục và tô màu ảnh cũ", link: '/editor?tab=restoration' },
-        { icon: Sparkles, name: "Ảnh theo trend", desc: "Các phong cách ảnh đang thịnh hành", link: '/editor?tab=trends' },
-        { icon: ImageIcon, name: "Làm ảnh thẻ", desc: "Tạo ảnh thẻ CCCD chuyên nghiệp", link: '/editor?tab=id-photo' }
+        { icon: Copy, name: "Remix phong cách", desc: "Áp dụng phong cách nghệ thuật độc đáo", link: '/editor?tab=remix', color: 'feature-remix' },
+        { icon: Wand2, name: "Phục hồi ảnh cũ", desc: "Khôi phục và tô màu ảnh cũ", link: '/editor?tab=restoration', color: 'feature-restoration' },
+        { icon: Sparkles, name: "Ảnh theo trend", desc: "Các phong cách ảnh đang thịnh hành", link: '/editor?tab=trends', color: 'feature-trends' },
+        { icon: ImageIcon, name: "Làm ảnh thẻ", desc: "Tạo ảnh thẻ CCCD chuyên nghiệp", link: '/editor?tab=id-photo', color: 'feature-id-photo' }
       ]
     }
   };
@@ -144,19 +144,42 @@ export const Header = () => {
                       </div>
                     </div>
                     <div className="grid gap-3">
-                      {megaMenuContent.editor.features.map((feature, idx) => (
-                        <Link 
-                          key={idx} 
-                          to={feature.link}
-                          className="flex items-start gap-3 p-2 rounded-lg hover:bg-muted/50 transition-colors cursor-pointer"
-                        >
-                          <feature.icon className="w-5 h-5 text-[hsl(var(--feature-enhance))] mt-0.5" />
-                          <div>
-                            <p className="font-medium text-sm">{feature.name}</p>
-                            <p className="text-xs text-muted-foreground">{feature.desc}</p>
-                          </div>
-                        </Link>
-                      ))}
+                      {megaMenuContent.editor.features.map((feature, idx) => {
+                        const colorVar = `hsl(var(--${feature.color}))`;
+                        return (
+                          <Link 
+                            key={idx} 
+                            to={feature.link}
+                            className="flex items-start gap-3 p-3 rounded-lg hover:bg-muted/50 transition-all cursor-pointer group border border-transparent hover:shadow-md"
+                            style={{
+                              borderColor: 'transparent',
+                            }}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.borderColor = colorVar;
+                              e.currentTarget.style.borderWidth = '1px';
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.borderColor = 'transparent';
+                            }}
+                          >
+                            <div 
+                              className="p-2 rounded-md transition-colors"
+                              style={{
+                                backgroundColor: `${colorVar.replace(')', ' / 0.1)')}`
+                              }}
+                            >
+                              <feature.icon 
+                                className="w-5 h-5" 
+                                style={{ color: colorVar }}
+                              />
+                            </div>
+                            <div className="flex-1">
+                              <p className="font-medium text-sm mb-0.5">{feature.name}</p>
+                              <p className="text-xs text-muted-foreground leading-relaxed">{feature.desc}</p>
+                            </div>
+                          </Link>
+                        );
+                      })}
                     </div>
                   </Card>
                 </div>
