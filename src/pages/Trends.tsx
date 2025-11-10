@@ -254,14 +254,22 @@ export default function Trends() {
   };
 
   const handleApplyCustomStyle = async () => {
-    if (!uploadedImage) {
-      toast.error("Vui lòng tải ảnh cần xử lý lên!");
+    // If no main image but has reference image, use reference as main image
+    const imageToProcess = uploadedImage || referenceImage;
+    
+    if (!imageToProcess) {
+      toast.error("Vui lòng tải ảnh lên (phần trên hoặc ảnh tham chiếu)!");
       return;
     }
 
     if (!customPrompt.trim()) {
       toast.error("Vui lòng nhập hoặc phân tích prompt!");
       return;
+    }
+
+    // Temporarily set uploaded image if using reference
+    if (!uploadedImage && referenceImage) {
+      setUploadedImage(referenceImage);
     }
 
     await handleApplyStyle("Custom Style", customPrompt);
@@ -484,14 +492,29 @@ export default function Trends() {
                       </div>
                     )}
 
-                    <Button 
-                      onClick={handleApplyCustomStyle}
-                      disabled={!uploadedImage || !customPrompt.trim() || isProcessing}
-                      className="w-full bg-gradient-primary"
-                    >
-                      <Sparkles className="w-4 h-4 mr-2" />
-                      Áp dụng phong cách tùy chỉnh
-                    </Button>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button 
+                          onClick={handleApplyCustomStyle}
+                          disabled={(!uploadedImage && !referenceImage) || !customPrompt.trim() || isProcessing}
+                          className="w-full bg-gradient-primary"
+                        >
+                          <Sparkles className="w-4 h-4 mr-2" />
+                          Áp dụng phong cách tùy chỉnh
+                        </Button>
+                      </TooltipTrigger>
+                      {((!uploadedImage && !referenceImage) || !customPrompt.trim() || isProcessing) && (
+                        <TooltipContent>
+                          <p>
+                            {!uploadedImage && !referenceImage 
+                              ? "Vui lòng tải ảnh lên (phần trên hoặc ảnh tham chiếu)"
+                              : !customPrompt.trim()
+                              ? "Vui lòng nhập hoặc phân tích prompt"
+                              : "Đang xử lý..."}
+                          </p>
+                        </TooltipContent>
+                      )}
+                    </Tooltip>
                   </Card>
                 </div>
               </TabsContent>
