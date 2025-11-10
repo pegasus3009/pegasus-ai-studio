@@ -906,8 +906,8 @@ export default function Editor() {
         <main className="pt-24 pb-12 px-4">
           <div className="container mx-auto max-w-7xl">
             <div className="mb-8 animate-slide-up">
-              <h1 className="text-4xl font-bold mb-2">AI Photo Editor</h1>
-              <p className="text-muted-foreground">Enhance your images with powerful AI tools (Max 10MB)</p>
+              <h1 className="text-4xl font-bold mb-2">{t('editor.title')}</h1>
+              <p className="text-muted-foreground">{t('editor.description')}</p>
             </div>
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -917,35 +917,35 @@ export default function Editor() {
                   className="flex items-center gap-2 data-[state=active]:bg-[hsl(var(--feature-remix))] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[hsl(var(--feature-remix))]/30 transition-all hover:scale-105"
                 >
                   <Copy className="w-4 h-4" />
-                  <span className="hidden sm:inline">Remix</span>
+                  <span className="hidden sm:inline">{t('editor.tab.remix')}</span>
                 </TabsTrigger>
                 <TabsTrigger 
                   value="restoration" 
                   className="flex items-center gap-2 data-[state=active]:bg-[hsl(var(--feature-restoration))] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[hsl(var(--feature-restoration))]/30 transition-all hover:scale-105"
                 >
                   <HistoryIcon className="w-4 h-4" />
-                  <span className="hidden sm:inline">Phục hồi</span>
+                  <span className="hidden sm:inline">{t('editor.tab.restoration')}</span>
                 </TabsTrigger>
                 <TabsTrigger 
                   value="trends" 
                   className="flex items-center gap-2 data-[state=active]:bg-[hsl(var(--feature-trends))] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[hsl(var(--feature-trends))]/30 transition-all hover:scale-105"
                 >
                   <TrendingUp className="w-4 h-4" />
-                  <span className="hidden sm:inline">Trends</span>
+                  <span className="hidden sm:inline">{t('editor.tab.trends')}</span>
                 </TabsTrigger>
                 <TabsTrigger 
                   value="id-photo" 
                   className="flex items-center gap-2 data-[state=active]:bg-[hsl(var(--feature-id-photo))] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[hsl(var(--feature-id-photo))]/30 transition-all hover:scale-105"
                 >
                   <ImageIcon2 className="w-4 h-4" />
-                  <span className="hidden sm:inline">Ảnh thẻ</span>
+                  <span className="hidden sm:inline">{t('editor.tab.id_photo')}</span>
                 </TabsTrigger>
               </TabsList>
 
               <TabsContent value="remix" className="animate-fade-in">
                 <div className="grid lg:grid-cols-[380px_1fr] gap-6">
                   <Card className="p-6 h-fit space-y-4">
-                    <h2 className="font-semibold mb-4">AI Tools</h2>
+                    <h2 className="font-semibold mb-4">{t('editor.remix.tools_title')}</h2>
               
               <input
                 ref={fileInputRef}
@@ -959,7 +959,7 @@ export default function Editor() {
                 <Button className="w-full pointer-events-none" variant="outline" asChild>
                   <span className="cursor-pointer pointer-events-auto">
                     <Upload className="w-4 h-4 mr-2" />
-                    Upload Image
+                    {t('editor.remix.upload_image')}
                   </span>
                 </Button>
               </label>
@@ -973,19 +973,19 @@ export default function Editor() {
                     disabled={isAnalyzingImage}
                   />
                   <Label htmlFor="auto-analyze-upload" className="text-sm cursor-pointer font-normal">
-                    Tự động phân tích ảnh khi upload
+                    {t('editor.remix.auto_analyze')}
                   </Label>
                 </div>
                 {isAnalyzingImage && (
-                  <span className="text-xs text-muted-foreground animate-pulse">Đang phân tích...</span>
+                  <span className="text-xs text-muted-foreground animate-pulse">{t('editor.remix.analyzing')}</span>
                 )}
               </div>
 
               <div className="space-y-3">
-                <Label htmlFor="custom-prompt">Mô tả chỉnh sửa (tùy chọn)</Label>
+                <Label htmlFor="custom-prompt">{t('editor.remix.custom_prompt_label')}</Label>
                 <Textarea
                   id="custom-prompt"
-                  placeholder="VD: làm sáng hơn, thêm hiệu ứng nắng vàng, chuyển thành phong cảnh mùa thu..."
+                  placeholder={t('editor.remix.custom_prompt_placeholder')}
                   value={customPrompt}
                   onChange={(e) => setCustomPrompt(e.target.value)}
                   className="min-h-[80px]"
@@ -994,7 +994,7 @@ export default function Editor() {
               </div>
 
               <div className="space-y-3 pt-3 border-t border-border">
-                <Label>Tùy chọn nâng cao</Label>
+                <Label>{t('editor.remix.advanced_options')}</Label>
                 
                 <div className="flex items-center space-x-2">
                   <Checkbox 
@@ -1006,7 +1006,7 @@ export default function Editor() {
                     disabled={isProcessing}
                   />
                   <Label htmlFor="preserve-face" className="text-sm font-normal cursor-pointer">
-                    Giữ khuôn mặt gốc
+                    {t('editor.remix.preserve_face')}
                   </Label>
                 </div>
 
@@ -1021,7 +1021,7 @@ export default function Editor() {
                       disabled={isProcessing}
                     />
                     <Label htmlFor="replace-face" className="text-sm font-normal cursor-pointer">
-                      Thay khuôn mặt
+                      {t('editor.remix.replace_face')}
                     </Label>
                   </div>
                   {enhanceOptions.replaceFace && (
@@ -1038,7 +1038,7 @@ export default function Editor() {
                         <Button variant="outline" size="sm" className="w-full pointer-events-none" asChild>
                           <span className="cursor-pointer pointer-events-auto">
                             <Upload className="w-3 h-3 mr-2" />
-                            {faceImage ? "✓ Đã tải ảnh khuôn mặt" : "Tải ảnh khuôn mặt"}
+                            {faceImage ? t('editor.remix.face_uploaded') : t('editor.remix.upload_face')}
                           </span>
                         </Button>
                       </label>
@@ -1057,7 +1057,7 @@ export default function Editor() {
                       disabled={isProcessing}
                     />
                     <Label htmlFor="add-person" className="text-sm font-normal cursor-pointer">
-                      Thêm nhân vật
+                      {t('editor.remix.add_person')}
                     </Label>
                   </div>
                   {enhanceOptions.addPerson && (
@@ -1074,12 +1074,12 @@ export default function Editor() {
                         <Button variant="outline" size="sm" className="w-full pointer-events-none" asChild>
                           <span className="cursor-pointer pointer-events-auto">
                             <Upload className="w-3 h-3 mr-2" />
-                            {personImage ? "✓ Đã tải ảnh nhân vật" : "Tải ảnh nhân vật"}
+                            {personImage ? t('editor.remix.person_uploaded') : t('editor.remix.upload_person')}
                           </span>
                         </Button>
                       </label>
                       <Textarea
-                        placeholder="Hoặc mô tả nhân vật: VD: một cô gái mặc áo dài đỏ đứng bên phải..."
+                        placeholder={t('editor.remix.person_prompt')}
                         value={personPrompt}
                         onChange={(e) => setPersonPrompt(e.target.value)}
                         className="min-h-[60px] text-sm"
@@ -1100,13 +1100,13 @@ export default function Editor() {
                         disabled={!selectedImage || isProcessing}
                       >
                         <Sparkles className="w-4 h-4 mr-2" />
-                        {isProcessing ? 'Đang xử lý...' : 'AI Enhance'}
+                        {isProcessing ? t('editor.remix.processing') : t('editor.remix.enhance_button')}
                       </Button>
                     </div>
                   </TooltipTrigger>
                   {(!selectedImage || isProcessing) && (
                     <TooltipContent>
-                      <p>{!selectedImage ? "Vui lòng tải ảnh lên trước" : "Đang xử lý..."}</p>
+                      <p>{!selectedImage ? t('editor.remix.upload_first') : t('editor.remix.processing')}</p>
                     </TooltipContent>
                   )}
                 </Tooltip>
@@ -1122,13 +1122,13 @@ export default function Editor() {
                         disabled={!selectedImage}
                       >
                         <Download className="w-4 h-4 mr-2" />
-                        Download
+                        {t('editor.remix.download')}
                       </Button>
                     </div>
                   </TooltipTrigger>
                   {!selectedImage && (
                     <TooltipContent>
-                      <p>Vui lòng tải ảnh lên trước</p>
+                      <p>{t('editor.remix.upload_first')}</p>
                     </TooltipContent>
                   )}
                 </Tooltip>
@@ -1139,7 +1139,7 @@ export default function Editor() {
               {selectedImage && (
                 <div className="grid md:grid-cols-2 gap-4">
                   <Card className="p-4">
-                    <p className="text-sm font-medium text-muted-foreground mb-3">Original</p>
+                    <p className="text-sm font-medium text-muted-foreground mb-3">{t('editor.remix.original')}</p>
                     <img
                       src={selectedImage}
                       alt="Original"
@@ -1148,7 +1148,7 @@ export default function Editor() {
                   </Card>
                   
                   <Card className="p-4">
-                    <p className="text-sm font-medium text-primary mb-3">AI Enhanced</p>
+                    <p className="text-sm font-medium text-primary mb-3">{t('editor.remix.enhanced')}</p>
                     {processedImage ? (
                       <img
                         src={processedImage}
@@ -1163,16 +1163,16 @@ export default function Editor() {
                             <div className="absolute inset-0 flex items-center justify-center">
                               <div className="text-center px-8 w-full max-w-xs">
                                 <Sparkles className="w-12 h-12 mx-auto mb-4 text-primary animate-pulse" />
-                                <p className="text-sm font-medium text-foreground mb-2">AI đang xử lý...</p>
+                                <p className="text-sm font-medium text-foreground mb-2">{t('editor.remix.ai_processing')}</p>
                                 <Progress value={progress} className="mb-2" />
-                                <p className="text-xs text-muted-foreground">{Math.round(progress)}% hoàn thành</p>
+                                <p className="text-xs text-muted-foreground">{Math.round(progress)}% {t('editor.remix.complete')}</p>
                               </div>
                             </div>
                           </div>
                         ) : (
                           <div className="text-center text-muted-foreground">
                             <Wand2 className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                            <p className="text-sm">Click "AI Enhance" to process</p>
+                            <p className="text-sm">{t('editor.remix.click_enhance')}</p>
                           </div>
                         )}
                       </div>
@@ -1186,8 +1186,8 @@ export default function Editor() {
                   <div className="text-center space-y-4">
                     <Upload className="w-16 h-16 mx-auto text-muted-foreground/50" />
                     <div>
-                      <p className="text-lg font-medium text-muted-foreground">No image selected</p>
-                      <p className="text-sm text-muted-foreground/70">Upload an image to start editing</p>
+                      <p className="text-lg font-medium text-muted-foreground">{t('editor.remix.no_image')}</p>
+                      <p className="text-sm text-muted-foreground/70">{t('editor.remix.upload_to_start')}</p>
                     </div>
                   </div>
                 </Card>
