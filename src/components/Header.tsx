@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Sparkles, Menu, User, LogOut, Crown, Zap, Users } from "lucide-react";
+import { Sparkles, Menu, User, LogOut, Crown, Zap, Users, Shield } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
@@ -8,6 +8,7 @@ import { useDailyQuota } from "@/hooks/useDailyQuota";
 import { Badge } from "@/components/ui/badge";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { Skeleton } from "@/components/ui/skeleton";
+import { supabase } from "@/integrations/supabase/client";
 import {
   Tooltip,
   TooltipContent,
@@ -27,6 +28,7 @@ export const Header = () => {
   const { user, signOut } = useAuth();
   const { isPremium } = useSubscription();
   const { usage, remaining, dailyLimit, extraQuota, loading: quotaLoading } = useDailyQuota();
+  const [isAdmin, setIsAdmin] = useState(false);
   const [workInProgress, setWorkInProgress] = useState({
     editor: false,
     restoration: false,
@@ -56,6 +58,26 @@ export const Header = () => {
     
     return () => clearInterval(interval);
   }, []);
+
+  useEffect(() => {
+    const checkAdminRole = async () => {
+      if (!user) {
+        setIsAdmin(false);
+        return;
+      }
+
+      const { data } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', user.id)
+        .eq('role', 'admin')
+        .maybeSingle();
+
+      setIsAdmin(!!data);
+    };
+
+    checkAdminRole();
+  }, [user]);
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
@@ -111,6 +133,17 @@ export const Header = () => {
 
           {/* Desktop Actions */}
           <div className="hidden md:flex items-center gap-3">
+            {isAdmin && (
+              <Link to="/admin">
+                <Button 
+                  size="sm" 
+                  className="bg-[hsl(var(--admin))] hover:bg-[hsl(var(--admin))]/90 text-[hsl(var(--admin-foreground))] shadow-lg hover:shadow-[0_0_24px_hsl(var(--admin-glow)/0.5)] transition-all"
+                >
+                  <Shield className="h-4 w-4 mr-2" />
+                  Admin Panel
+                </Button>
+              </Link>
+            )}
             {user && (
               <TooltipProvider>
                 <Tooltip>
@@ -262,6 +295,17 @@ export const Header = () => {
                 <LanguageSelector />
                 {user ? (
                   <>
+                    {isAdmin && (
+                      <Link to="/admin">
+                        <Button 
+                          size="sm" 
+                          className="w-full bg-[hsl(var(--admin))] hover:bg-[hsl(var(--admin))]/90 text-[hsl(var(--admin-foreground))]"
+                        >
+                          <Shield className="w-4 h-4 mr-2" />
+                          Admin Panel
+                        </Button>
+                      </Link>
+                    )}
                     <Link to="/profile">
                       <Button variant="ghost" size="sm" className="w-full justify-start">
                         <User className="w-4 h-4 mr-2" />

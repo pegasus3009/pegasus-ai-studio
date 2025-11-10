@@ -41,6 +41,16 @@ All colors MUST be HSL.
     --cta-foreground: 0 0% 100%;
     --cta-glow: 24 95% 63%;
 
+    /* Admin: Bold red for admin panel */
+    --admin: 0 84% 60%;
+    --admin-foreground: 0 0% 100%;
+    --admin-glow: 0 84% 70%;
+
+    /* Feature colors */
+    --feature-enhance: 24 95% 53%; /* Orange for AI Enhance */
+    --feature-mimic: 271 81% 56%;  /* Purple for Mimic */
+    --feature-card: 189 94% 43%;   /* Cyan for Card Photo */
+
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
@@ -98,6 +108,14 @@ All colors MUST be HSL.
 
     --accent: 189 94% 43%;
     --accent-foreground: 0 0% 100%;
+
+    --admin: 0 84% 60%;
+    --admin-foreground: 0 0% 100%;
+    --admin-glow: 0 84% 70%;
+
+    --feature-enhance: 24 95% 53%;
+    --feature-mimic: 271 81% 56%;
+    --feature-card: 189 94% 43%;
     --accent-glow: 189 94% 53%;
 
     --cta: 24 95% 53%;

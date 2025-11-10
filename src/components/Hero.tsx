@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Sparkles, Wand2, Image } from "lucide-react";
+import { ArrowRight, Sparkles, Wand2, Image, Copy } from "lucide-react";
 import { Link } from "react-router-dom";
 
 export const Hero = () => {
@@ -47,37 +47,64 @@ export const Hero = () => {
             </Link>
           </div>
 
-          {/* Feature Icons */}
+          {/* Feature Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-12 max-w-4xl mx-auto">
-            <div className="flex flex-col items-center gap-3 p-6 rounded-2xl bg-gradient-card border border-border hover:shadow-md transition-shadow">
-              <div className="p-3 rounded-xl bg-primary/10">
-                <Wand2 className="w-6 h-6 text-primary" />
+            <Link to="/editor" className="group">
+              <div className="flex flex-col items-center gap-3 p-6 rounded-2xl border border-border hover:shadow-lg transition-all bg-gradient-to-br from-[hsl(var(--feature-enhance))]/10 to-[hsl(var(--feature-enhance))]/5 hover:from-[hsl(var(--feature-enhance))]/15 hover:to-[hsl(var(--feature-enhance))]/10">
+                <div className="p-4 rounded-xl bg-[hsl(var(--feature-enhance))]/20 group-hover:bg-[hsl(var(--feature-enhance))]/30 transition-colors">
+                  <Wand2 className="w-8 h-8 text-[hsl(var(--feature-enhance))]" />
+                </div>
+                <h3 className="font-semibold text-lg text-foreground">AI Enhance</h3>
+                <p className="text-sm text-muted-foreground text-center">
+                  Nâng cao chất lượng ảnh tự động với AI thông minh
+                </p>
+                <Button 
+                  size="sm" 
+                  className="mt-2 bg-[hsl(var(--feature-enhance))] hover:bg-[hsl(var(--feature-enhance))]/90 text-white"
+                >
+                  Thử ngay
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
               </div>
-              <h3 className="font-semibold text-foreground">Photo Restoration</h3>
-              <p className="text-sm text-muted-foreground text-center">
-                Bring old photos back to life with AI-powered restoration
-              </p>
-            </div>
+            </Link>
 
-            <div className="flex flex-col items-center gap-3 p-6 rounded-2xl bg-gradient-card border border-border hover:shadow-md transition-shadow">
-              <div className="p-3 rounded-xl bg-accent/10">
-                <Image className="w-6 h-6 text-accent" />
+            <Link to="/editor" className="group">
+              <div className="flex flex-col items-center gap-3 p-6 rounded-2xl border border-border hover:shadow-lg transition-all bg-gradient-to-br from-[hsl(var(--feature-mimic))]/10 to-[hsl(var(--feature-mimic))]/5 hover:from-[hsl(var(--feature-mimic))]/15 hover:to-[hsl(var(--feature-mimic))]/10">
+                <div className="p-4 rounded-xl bg-[hsl(var(--feature-mimic))]/20 group-hover:bg-[hsl(var(--feature-mimic))]/30 transition-colors">
+                  <Copy className="w-8 h-8 text-[hsl(var(--feature-mimic))]" />
+                </div>
+                <h3 className="font-semibold text-lg text-foreground">Bắt chước phong cách</h3>
+                <p className="text-sm text-muted-foreground text-center">
+                  Áp dụng phong cách từ ảnh mẫu vào ảnh của bạn
+                </p>
+                <Button 
+                  size="sm" 
+                  className="mt-2 bg-[hsl(var(--feature-mimic))] hover:bg-[hsl(var(--feature-mimic))]/90 text-white"
+                >
+                  Khám phá
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
               </div>
-              <h3 className="font-semibold text-foreground">Smart Editing</h3>
-              <p className="text-sm text-muted-foreground text-center">
-                Professional editing tools with intelligent AI assistance
-              </p>
-            </div>
+            </Link>
 
-            <div className="flex flex-col items-center gap-3 p-6 rounded-2xl bg-gradient-card border border-border hover:shadow-md transition-shadow">
-              <div className="p-3 rounded-xl bg-cta/10">
-                <Sparkles className="w-6 h-6 text-cta" />
+            <Link to="/trends" className="group">
+              <div className="flex flex-col items-center gap-3 p-6 rounded-2xl border border-border hover:shadow-lg transition-all bg-gradient-to-br from-[hsl(var(--feature-card))]/10 to-[hsl(var(--feature-card))]/5 hover:from-[hsl(var(--feature-card))]/15 hover:to-[hsl(var(--feature-card))]/10">
+                <div className="p-4 rounded-xl bg-[hsl(var(--feature-card))]/20 group-hover:bg-[hsl(var(--feature-card))]/30 transition-colors">
+                  <Sparkles className="w-8 h-8 text-[hsl(var(--feature-card))]" />
+                </div>
+                <h3 className="font-semibold text-lg text-foreground">Ảnh thẻ & Trends</h3>
+                <p className="text-sm text-muted-foreground text-center">
+                  Tạo ảnh thẻ chuyên nghiệp và áp dụng xu hướng hot
+                </p>
+                <Button 
+                  size="sm" 
+                  className="mt-2 bg-[hsl(var(--feature-card))] hover:bg-[hsl(var(--feature-card))]/90 text-white"
+                >
+                  Xem thêm
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
               </div>
-              <h3 className="font-semibold text-foreground">Trend Library</h3>
-              <p className="text-sm text-muted-foreground text-center">
-                Apply trending styles and effects to your photos instantly
-              </p>
-            </div>
+            </Link>
           </div>
         </div>
       </div>

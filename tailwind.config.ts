@@ -46,6 +46,14 @@ export default {
           foreground: "hsl(var(--cta-foreground))",
           glow: "hsl(var(--cta-glow))",
         },
+        admin: {
+          DEFAULT: "hsl(var(--admin))",
+          foreground: "hsl(var(--admin-foreground))",
+          glow: "hsl(var(--admin-glow))",
+        },
+        "feature-enhance": "hsl(var(--feature-enhance))",
+        "feature-mimic": "hsl(var(--feature-mimic))",
+        "feature-card": "hsl(var(--feature-card))",
         popover: {
           DEFAULT: "hsl(var(--popover))",
           foreground: "hsl(var(--popover-foreground))",
