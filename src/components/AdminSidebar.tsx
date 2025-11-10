@@ -1,5 +1,6 @@
 import { useLocation } from "react-router-dom";
 import { NavLink } from "@/components/NavLink";
+import { useLanguage } from "@/contexts/LanguageContext";
 import {
   LayoutDashboard,
   Users,
@@ -23,23 +24,24 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 
-const menuItems = [
-  { title: "Dashboard", url: "/admin/dashboard", icon: LayoutDashboard },
-  { title: "Users", url: "/admin/users", icon: Users },
-  { title: "Payments", url: "/admin/payments", icon: DollarSign },
-  { title: "Credits", url: "/admin/credits", icon: CreditCard },
-  { title: "Mã Credits", url: "/admin/credit-codes", icon: Gift },
-  { title: "Revenue", url: "/admin/revenue", icon: TrendingUp },
-  { title: "Trends", url: "/admin/trends", icon: TrendingUp },
-  { title: "Ngôn ngữ", url: "/admin/translations", icon: Globe },
-  { title: "Custom Domain", url: "/admin/domain", icon: Globe },
-  { title: "Cài đặt", url: "/admin", icon: Settings },
-];
-
 export function AdminSidebar() {
   const { state } = useSidebar();
+  const { t } = useLanguage();
   const location = useLocation();
   const collapsed = state === "collapsed";
+
+  const menuItems = [
+    { titleKey: "admin.dashboard", url: "/admin/dashboard", icon: LayoutDashboard },
+    { titleKey: "admin.users", url: "/admin/users", icon: Users },
+    { titleKey: "admin.payments", url: "/admin/payments", icon: DollarSign },
+    { titleKey: "admin.credits", url: "/admin/credits", icon: CreditCard },
+    { titleKey: "admin.credit_codes", url: "/admin/credit-codes", icon: Gift },
+    { titleKey: "admin.revenue", url: "/admin/revenue", icon: TrendingUp },
+    { titleKey: "admin.trends", url: "/admin/trends", icon: TrendingUp },
+    { titleKey: "admin.language", url: "/admin/translations", icon: Globe },
+    { titleKey: "admin.domain", url: "/admin/domain", icon: Globe },
+    { titleKey: "admin.settings", url: "/admin", icon: Settings },
+  ];
 
   return (
     <Sidebar
@@ -49,7 +51,7 @@ export function AdminSidebar() {
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupLabel className={collapsed ? "text-xs" : ""}>
-            {collapsed ? <Shield className="h-4 w-4" /> : "Admin Panel"}
+            {collapsed ? <Shield className="h-4 w-4" /> : t('nav.admin_panel', 'Admin Panel')}
           </SidebarGroupLabel>
 
           <SidebarGroupContent>
@@ -58,7 +60,7 @@ export function AdminSidebar() {
                 const isActive = location.pathname === item.url;
                 
                 return (
-                  <SidebarMenuItem key={item.title}>
+                  <SidebarMenuItem key={item.titleKey}>
                     <SidebarMenuButton asChild>
                       <NavLink
                         to={item.url}
@@ -66,7 +68,7 @@ export function AdminSidebar() {
                         activeClassName="bg-accent text-accent-foreground font-medium"
                       >
                         <item.icon className={collapsed ? "h-5 w-5" : "h-4 w-4 mr-2"} />
-                        {!collapsed && <span>{item.title}</span>}
+                        {!collapsed && <span>{t(item.titleKey, item.titleKey)}</span>}
                       </NavLink>
                     </SidebarMenuButton>
                   </SidebarMenuItem>

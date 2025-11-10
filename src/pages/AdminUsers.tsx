@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
@@ -21,6 +22,7 @@ interface User {
 
 export default function AdminUsers() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [users, setUsers] = useState<User[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(true);
   const [editingUser, setEditingUser] = useState<User | null>(null);
@@ -162,27 +164,27 @@ export default function AdminUsers() {
   return (
     <div>
       <div className="mb-8">
-        <h1 className="text-4xl font-bold mb-2">Quản lý Users</h1>
-        <p className="text-muted-foreground">Cấp và thu hồi quyền admin</p>
+        <h1 className="text-4xl font-bold mb-2">{t('admin.users.title', 'User Management')}</h1>
+        <p className="text-muted-foreground">{t('admin.users.subtitle', 'Grant and revoke admin permissions')}</p>
       </div>
 
         <Card>
           <CardHeader>
-            <CardTitle>Danh sách tất cả Users</CardTitle>
+            <CardTitle>{t('admin.users.all_users', 'All Users List')}</CardTitle>
             <CardDescription>
-              Quản lý quyền truy cập admin cho người dùng
+              {t('admin.users.manage_access', 'Manage admin access for users')}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Credits</TableHead>
-                  <TableHead>Joined</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Actions</TableHead>
+                  <TableHead>{t('admin.users.name', 'Name')}</TableHead>
+                  <TableHead>{t('admin.users.email', 'Email')}</TableHead>
+                  <TableHead>{t('admin.users.credits', 'Credits')}</TableHead>
+                  <TableHead>{t('admin.users.joined', 'Joined')}</TableHead>
+                  <TableHead>{t('admin.users.role', 'Role')}</TableHead>
+                  <TableHead>{t('admin.users.actions', 'Actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -205,7 +207,7 @@ export default function AdminUsers() {
                     </TableCell>
                     <TableCell>
                       <Badge variant={userData.isAdmin ? 'default' : 'outline'}>
-                        {userData.isAdmin ? 'Admin' : 'User'}
+                        {t(`admin.users.${userData.isAdmin ? 'admin' : 'user'}`, userData.isAdmin ? 'Admin' : 'User')}
                       </Badge>
                     </TableCell>
                     <TableCell>
@@ -218,40 +220,40 @@ export default function AdminUsers() {
                               onClick={() => openEditDialog(userData)}
                             >
                               <Edit className="w-4 h-4 mr-2" />
-                              Edit
+                              {t('admin.users.edit', 'Edit')}
                             </Button>
                           </DialogTrigger>
                           <DialogContent>
                             <DialogHeader>
-                              <DialogTitle>Edit User Information</DialogTitle>
+                              <DialogTitle>{t('admin.users.edit_title', 'Edit User Information')}</DialogTitle>
                             </DialogHeader>
                             <div className="space-y-4 py-4">
                               <div className="space-y-2">
-                                <label className="text-sm font-medium">Full Name</label>
+                                <label className="text-sm font-medium">{t('admin.users.full_name', 'Full Name')}</label>
                                 <Input
                                   value={editForm.full_name}
                                   onChange={(e) => setEditForm({ ...editForm, full_name: e.target.value })}
-                                  placeholder="Enter full name"
+                                  placeholder={t('admin.users.full_name', 'Full Name')}
                                 />
                               </div>
                               <div className="space-y-2">
-                                <label className="text-sm font-medium">Extra Credits</label>
+                                <label className="text-sm font-medium">{t('admin.users.extra_credits', 'Extra Credits')}</label>
                                 <Input
                                   type="number"
                                   value={editForm.extra_quota}
                                   onChange={(e) => setEditForm({ ...editForm, extra_quota: parseInt(e.target.value) || 0 })}
-                                  placeholder="Enter extra credits"
+                                  placeholder={t('admin.users.extra_credits', 'Extra Credits')}
                                 />
                               </div>
                               <div className="space-y-2">
-                                <label className="text-sm font-medium text-muted-foreground">Email (read-only)</label>
+                                <label className="text-sm font-medium text-muted-foreground">{t('admin.users.email', 'Email')} (read-only)</label>
                                 <Input
                                   value={userData.email || ''}
                                   disabled
                                 />
                               </div>
                               <Button onClick={saveUserEdit} className="w-full">
-                                Save Changes
+                                {t('admin.users.save_changes', 'Save Changes')}
                               </Button>
                             </div>
                           </DialogContent>
@@ -265,12 +267,12 @@ export default function AdminUsers() {
                           {userData.isAdmin ? (
                             <>
                               <ShieldOff className="w-4 h-4 mr-2" />
-                              Thu hồi
+                              {t('admin.users.revoke_admin', 'Revoke')}
                             </>
                           ) : (
                             <>
                               <Shield className="w-4 h-4 mr-2" />
-                              Cấp Admin
+                              {t('admin.users.grant_admin', 'Grant Admin')}
                             </>
                           )}
                         </Button>

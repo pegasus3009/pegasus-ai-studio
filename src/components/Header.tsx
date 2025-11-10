@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useDailyQuota } from "@/hooks/useDailyQuota";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { Badge } from "@/components/ui/badge";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -29,6 +30,7 @@ export const Header = () => {
   const { user, signOut } = useAuth();
   const { isPremium } = useSubscription();
   const { usage, remaining, dailyLimit, extraQuota, loading: quotaLoading } = useDailyQuota();
+  const { t, language } = useLanguage();
   const [isAdmin, setIsAdmin] = useState(false);
   const [hoveredMenu, setHoveredMenu] = useState<string | null>(null);
   const [workInProgress, setWorkInProgress] = useState({
@@ -39,15 +41,15 @@ export const Header = () => {
 
   const megaMenuContent = {
     editor: {
-      title: "Sáng tạo với AI",
-      description: "Công cụ chỉnh sửa ảnh thông minh với AI",
+      title: t('features.title', 'Create with AI'),
+      description: t('features.description', 'Intelligent AI-powered photo editing tools'),
       icon: Wand2,
       color: "feature-enhance",
       features: [
-        { icon: Copy, name: "Remix phong cách", desc: "Áp dụng phong cách nghệ thuật độc đáo", link: '/editor?tab=remix', color: 'feature-remix' },
-        { icon: Wand2, name: "Phục hồi ảnh cũ", desc: "Khôi phục và tô màu ảnh cũ", link: '/editor?tab=restoration', color: 'feature-restoration' },
-        { icon: Sparkles, name: "Ảnh theo trend", desc: "Các phong cách ảnh đang thịnh hành", link: '/editor?tab=trends', color: 'feature-trends' },
-        { icon: ImageIcon, name: "Làm ảnh thẻ", desc: "Tạo ảnh thẻ CCCD chuyên nghiệp", link: '/editor?tab=id-photo', color: 'feature-id-photo' }
+        { icon: Copy, name: t('features.remix_style', 'Style Remix'), desc: t('features.remix_style_desc', 'Apply unique artistic styles'), link: '/editor?tab=remix', color: 'feature-remix' },
+        { icon: Wand2, name: t('features.restore_photo', 'Photo Restoration'), desc: t('features.restore_photo_desc', 'Restore and colorize old photos'), link: '/editor?tab=restoration', color: 'feature-restoration' },
+        { icon: Sparkles, name: t('features.trend_photo', 'Trend Photos'), desc: t('features.trend_photo_desc', 'Trending photo styles'), link: '/editor?tab=trends', color: 'feature-trends' },
+        { icon: ImageIcon, name: t('features.id_photo', 'ID Photos'), desc: t('features.id_photo_desc', 'Create professional ID photos'), link: '/editor?tab=id-photo', color: 'feature-id-photo' }
       ]
     }
   };
@@ -131,7 +133,7 @@ export const Header = () => {
                 className="px-3 py-2 text-sm font-medium text-foreground hover:text-[hsl(var(--feature-enhance))] transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50 relative"
               >
                 <Wand2 className="w-4 h-4" />
-                Sáng tạo với AI
+                {t('nav.create_with_ai', 'Create with AI')}
                 {workInProgress.editor && (
                   <span className="absolute top-1 right-1 w-2 h-2 bg-[hsl(var(--feature-enhance))] rounded-full animate-pulse" />
                 )}
@@ -196,18 +198,18 @@ export const Header = () => {
             {/* Other menu items */}
             <Link to="/history" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
               <History className="w-4 h-4" />
-              Lịch sử
+              {t('nav.history', 'History')}
             </Link>
             {user && !isPremium && remaining === 0 && (
               <Link to="/premium" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
                 <Crown className="w-4 h-4" />
-                Premium
+                {t('nav.premium', 'Premium')}
               </Link>
             )}
             {user && (
               <Link to="/referral" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
                 <Users className="w-4 h-4" />
-                Giới thiệu
+                {t('nav.referral', 'Referral')}
               </Link>
             )}
           </nav>
@@ -221,7 +223,7 @@ export const Header = () => {
                   className="bg-[hsl(var(--admin))] hover:bg-[hsl(var(--admin))]/90 text-[hsl(var(--admin-foreground))] shadow-lg hover:shadow-[0_0_24px_hsl(var(--admin-glow)/0.5)] transition-all"
                 >
                   <Shield className="h-4 w-4 mr-2" />
-                  Admin Panel
+                  {t('nav.admin_panel', 'Admin Panel')}
                 </Button>
               </Link>
             )}
@@ -245,10 +247,10 @@ export const Header = () => {
                   <TooltipContent>
                     <p>
                       {isPremium 
-                        ? "Quota không giới hạn - Xem thống kê" 
+                        ? t('tooltip.unlimited_quota', 'Unlimited quota - View statistics')
                         : extraQuota > 0
-                        ? `Còn ${remaining} ảnh hôm nay (${Math.max(0, dailyLimit - usage)} miễn phí + ${extraQuota} đã mua)`
-                        : `Còn ${remaining}/${dailyLimit} ảnh miễn phí hôm nay`}
+                        ? t('tooltip.quota_remaining', `${remaining} images left today (${Math.max(0, dailyLimit - usage)} free + ${extraQuota} purchased)`)
+                        : t('tooltip.quota_free', `${remaining}/${dailyLimit} free images left today`)}
                     </p>
                   </TooltipContent>
                 </Tooltip>
@@ -284,7 +286,7 @@ export const Header = () => {
                       <DropdownMenuItem asChild>
                         <Link to="/premium" className="cursor-pointer text-primary font-medium">
                           <Crown className="w-4 h-4 mr-2" />
-                          Nâng cấp Premium
+                          {t('menu.upgrade_premium', 'Upgrade to Premium')}
                         </Link>
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
@@ -293,20 +295,20 @@ export const Header = () => {
                   <DropdownMenuItem asChild>
                     <Link to="/referral" className="cursor-pointer">
                       <Users className="w-4 h-4 mr-2" />
-                      Giới thiệu bạn bè
+                      {t('menu.refer_friends', 'Refer Friends')}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
                     <Link to="/profile" className="cursor-pointer">
                       <User className="w-4 h-4 mr-2" />
-                      Profile Settings
+                      {t('menu.profile_settings', 'Profile Settings')}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={signOut} className="cursor-pointer text-destructive">
                     <LogOut className="w-4 h-4 mr-2" />
-                    Sign Out
+                    {t('nav.sign_out', 'Sign Out')}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -314,12 +316,12 @@ export const Header = () => {
               <>
                 <Link to="/auth">
                   <Button variant="ghost" size="sm">
-                    Sign In
+                    {t('nav.sign_in', 'Sign In')}
                   </Button>
                 </Link>
                 <Link to="/auth">
                   <Button size="sm" className="bg-gradient-primary hover:opacity-90 transition-opacity">
-                    Get Started
+                    {t('nav.get_started', 'Get Started')}
                   </Button>
                 </Link>
               </>
@@ -341,24 +343,24 @@ export const Header = () => {
             <nav className="flex flex-col gap-3">
               <Link to="/editor" className="text-sm font-medium text-foreground hover:text-[hsl(var(--feature-enhance))] transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50 relative">
                 <Wand2 className="w-4 h-4" />
-                Sáng tạo với AI
+                {t('nav.create_with_ai', 'Create with AI')}
                 {(workInProgress.editor || workInProgress.restoration || workInProgress.trends) && (
                   <span className="absolute top-1 right-1 w-2 h-2 bg-[hsl(var(--feature-enhance))] rounded-full animate-pulse" />
                 )}
               </Link>
               <Link to="/history" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50">
-                Lịch sử
+                {t('nav.history', 'History')}
               </Link>
               {user && !isPremium && remaining === 0 && (
                 <Link to="/premium" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50">
                   <Crown className="w-4 h-4" />
-                  Premium
+                  {t('nav.premium', 'Premium')}
                 </Link>
               )}
               {user && (
                 <Link to="/referral" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50">
                   <Users className="w-4 h-4" />
-                  Giới thiệu
+                  {t('nav.referral', 'Referral')}
                 </Link>
               )}
               <div className="flex flex-col gap-2 pt-2 border-t border-border">
@@ -372,14 +374,14 @@ export const Header = () => {
                           className="w-full bg-[hsl(var(--admin))] hover:bg-[hsl(var(--admin))]/90 text-[hsl(var(--admin-foreground))]"
                         >
                           <Shield className="w-4 h-4 mr-2" />
-                          Admin Panel
+                          {t('nav.admin_panel', 'Admin Panel')}
                         </Button>
                       </Link>
                     )}
                     <Link to="/profile">
                       <Button variant="ghost" size="sm" className="w-full justify-start">
                         <User className="w-4 h-4 mr-2" />
-                        Profile
+                        {t('nav.profile', 'Profile')}
                       </Button>
                     </Link>
                     <Button 
@@ -389,19 +391,19 @@ export const Header = () => {
                       onClick={signOut}
                     >
                       <LogOut className="w-4 h-4 mr-2" />
-                      Sign Out
+                      {t('nav.sign_out', 'Sign Out')}
                     </Button>
                   </>
                 ) : (
                   <>
                     <Link to="/auth">
                       <Button variant="ghost" size="sm" className="w-full">
-                        Sign In
+                        {t('nav.sign_in', 'Sign In')}
                       </Button>
                     </Link>
                     <Link to="/auth">
                       <Button size="sm" className="w-full bg-gradient-primary hover:opacity-90 transition-opacity">
-                        Get Started
+                        {t('nav.get_started', 'Get Started')}
                       </Button>
                     </Link>
                   </>

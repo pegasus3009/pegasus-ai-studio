@@ -1,14 +1,11 @@
-import { Header } from "@/components/Header";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { useAuth } from "@/hooks/useAuth";
-import { useNavigate } from "react-router-dom";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { Shield, Users, Image as ImageIcon, CreditCard, Loader2 } from "lucide-react";
 
 interface User {
@@ -37,6 +34,7 @@ interface Stats {
 }
 
 export default function AdminDashboard() {
+  const { t } = useLanguage();
   const [users, setUsers] = useState<User[]>([]);
   const [images, setImages] = useState<ProcessedImage[]>([]);
   const [stats, setStats] = useState<Stats>({
@@ -119,8 +117,8 @@ export default function AdminDashboard() {
       <div className="mb-8 flex items-center gap-3">
         <Shield className="w-8 h-8 text-primary" />
         <div>
-          <h1 className="text-4xl font-bold">Admin Dashboard</h1>
-          <p className="text-muted-foreground">Manage users, images, and system settings</p>
+          <h1 className="text-4xl font-bold">{t('admin.dashboard.title', 'Admin Dashboard')}</h1>
+          <p className="text-muted-foreground">{t('admin.dashboard.subtitle', 'Manage users, images, and system settings')}</p>
         </div>
       </div>
 
@@ -132,7 +130,7 @@ export default function AdminDashboard() {
                   <Users className="w-6 h-6 text-primary" />
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Total Users</p>
+                  <p className="text-sm text-muted-foreground">{t('admin.dashboard.total_users', 'Total Users')}</p>
                   <p className="text-2xl font-bold">{stats.totalUsers}</p>
                 </div>
               </div>
@@ -144,7 +142,7 @@ export default function AdminDashboard() {
                   <CreditCard className="w-6 h-6 text-accent" />
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Paid Users</p>
+                  <p className="text-sm text-muted-foreground">{t('admin.dashboard.paid_users', 'Paid Users')}</p>
                   <p className="text-2xl font-bold">{stats.paidUsers}</p>
                 </div>
               </div>
@@ -156,7 +154,7 @@ export default function AdminDashboard() {
                   <ImageIcon className="w-6 h-6 text-cta" />
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Images Processed</p>
+                  <p className="text-sm text-muted-foreground">{t('admin.dashboard.images_processed', 'Images Processed')}</p>
                   <p className="text-2xl font-bold">{stats.imagesProcessed}</p>
                 </div>
               </div>
@@ -168,7 +166,7 @@ export default function AdminDashboard() {
                   <Users className="w-6 h-6 text-primary" />
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Active Users</p>
+                  <p className="text-sm text-muted-foreground">{t('admin.dashboard.active_users', 'Active Users')}</p>
                   <p className="text-2xl font-bold">{stats.activeUsers}</p>
                 </div>
               </div>
@@ -178,8 +176,8 @@ export default function AdminDashboard() {
           {/* Data Tables */}
           <Tabs defaultValue="users" className="space-y-6">
             <TabsList>
-              <TabsTrigger value="users">Users</TabsTrigger>
-              <TabsTrigger value="images">Processed Images</TabsTrigger>
+              <TabsTrigger value="users">{t('admin.users', 'Users')}</TabsTrigger>
+              <TabsTrigger value="images">{t('admin.dashboard.images_processed', 'Processed Images')}</TabsTrigger>
             </TabsList>
 
             <TabsContent value="users">
@@ -187,11 +185,11 @@ export default function AdminDashboard() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Name</TableHead>
+                      <TableHead>{t('admin.users.name', 'Name')}</TableHead>
                       <TableHead>User ID</TableHead>
                       <TableHead>Plan</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead>Joined</TableHead>
+                      <TableHead>{t('admin.users.joined', 'Joined')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
