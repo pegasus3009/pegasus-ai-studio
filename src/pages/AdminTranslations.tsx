@@ -46,7 +46,9 @@ const AdminTranslations = () => {
   const [newViValue, setNewViValue] = useState("");
   const [newEnValue, setNewEnValue] = useState("");
   const [isTranslating, setIsTranslating] = useState(false);
+  const [isBatchTranslating, setIsBatchTranslating] = useState(false);
   const [translationProvider, setTranslationProvider] = useState<'google' | 'deepl'>('google');
+  const [missingTranslations, setMissingTranslations] = useState<{key: string, value: string, language: string}[]>([]);
 
   useEffect(() => {
     checkAdminAndFetch();
@@ -183,6 +185,105 @@ const AdminTranslations = () => {
     fetchTranslations();
   };
 
+  const detectMissingTranslations = () => {
+    const missing: {key: string, value: string, language: string}[] = [];
+    
+    Object.entries(groupedTranslations).forEach(([key, langs]) => {
+      if (langs.vi && !langs.en) {
+        missing.push({
+          key,
+          value: langs.vi.translation_value,
+          language: 'en'
+        });
+      } else if (langs.en && !langs.vi) {
+        missing.push({
+          key,
+          value: langs.en.translation_value,
+          language: 'vi'
+        });
+      }
+    });
+
+    setMissingTranslations(missing);
+    
+    if (missing.length === 0) {
+      toast.info("Không có translation nào thiếu");
+    } else {
+      toast.success(`Phát hiện ${missing.length} translation thiếu`);
+    }
+  };
+
+  const batchTranslateWithAI = async () => {
+    if (missingTranslations.length === 0) {
+      toast.error("Không có translation nào cần dịch");
+      return;
+    }
+
+    setIsBatchTranslating(true);
+    try {
+      const enToVi = missingTranslations.filter(m => m.language === 'vi');
+      const viToEn = missingTranslations.filter(m => m.language === 'en');
+
+      let allTranslations: any[] = [];
+
+      if (viToEn.length > 0) {
+        const { data, error } = await supabase.functions.invoke('translate-batch', {
+          body: {
+            translations: viToEn.map(m => ({ key: m.key, value: m.value })),
+            sourceLanguage: 'vi',
+            targetLanguage: 'en'
+          }
+        });
+
+        if (error) throw error;
+        allTranslations = [...allTranslations, ...data.translations.map((t: any) => ({
+          ...t,
+          language: 'en'
+        }))];
+      }
+
+      if (enToVi.length > 0) {
+        const { data, error } = await supabase.functions.invoke('translate-batch', {
+          body: {
+            translations: enToVi.map(m => ({ key: m.key, value: m.value })),
+            sourceLanguage: 'en',
+            targetLanguage: 'vi'
+          }
+        });
+
+        if (error) throw error;
+        allTranslations = [...allTranslations, ...data.translations.map((t: any) => ({
+          ...t,
+          language: 'vi'
+        }))];
+      }
+
+      // Insert all translations
+      const inserts = allTranslations.map(t => ({
+        translation_key: t.key,
+        language: t.language,
+        translation_value: t.translation,
+        category: 'ui'
+      }));
+
+      const { error: insertError } = await supabase
+        .from('translations')
+        .insert(inserts);
+
+      if (insertError) throw insertError;
+
+      toast.success(`Đã dịch ${allTranslations.length} translations bằng AI`);
+      setMissingTranslations([]);
+      await fetchTranslations();
+      
+    } catch (error) {
+      console.error('Batch translation error:', error);
+      toast.error("Không thể dịch hàng loạt");
+    } finally {
+      setIsBatchTranslating(false);
+    }
+  };
+
   const filteredTranslations = translations.filter(t =>
     t.translation_key.toLowerCase().includes(searchTerm.toLowerCase()) ||
     t.translation_value.toLowerCase().includes(searchTerm.toLowerCase())
@@ -277,7 +378,33 @@ const AdminTranslations = () => {
 
             <Card>
               <CardHeader>
-                <CardTitle>Existing Translations</CardTitle>
+                <div className="flex items-center justify-between mb-4">
+                  <CardTitle>Existing Translations</CardTitle>
+                  <div className="flex gap-2">
+                    <Button
+                      onClick={detectMissingTranslations}
+                      variant="outline"
+                      size="sm"
+                    >
+                      <Sparkles className="h-4 w-4 mr-2" />
+                      Phát hiện thiếu
+                    </Button>
+                    {missingTranslations.length > 0 && (
+                      <Button
+                        onClick={batchTranslateWithAI}
+                        disabled={isBatchTranslating}
+                        size="sm"
+                      >
+                        {isBatchTranslating ? (
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        ) : (
+                          <Sparkles className="h-4 w-4 mr-2" />
+                        )}
+                        Dịch {missingTranslations.length} bản
+                      </Button>
+                    )}
+                  </div>
+                </div>
                 <div className="relative">
                   <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                   <Input
