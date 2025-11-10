@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Settings, DollarSign, Key, BarChart, Globe, TrendingUp, Users, Gift } from "lucide-react";
+import { Settings, DollarSign, Key, BarChart, Globe, TrendingUp, Users, Gift, LayoutDashboard, Shield } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -172,9 +172,17 @@ export default function Admin() {
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-4 mb-6">
             <Link to="/admin/dashboard">
               <Card className="p-4 hover:bg-accent transition-colors cursor-pointer">
-                <BarChart className="h-5 w-5 mb-2 text-primary" />
+                <LayoutDashboard className="h-5 w-5 mb-2 text-primary" />
                 <h3 className="font-semibold">Dashboard</h3>
-                <p className="text-sm text-muted-foreground">Xem thống kê chi tiết</p>
+                <p className="text-sm text-muted-foreground">Thống kê tổng quan</p>
+              </Card>
+            </Link>
+
+            <Link to="/admin/users">
+              <Card className="p-4 hover:bg-accent transition-colors cursor-pointer">
+                <Shield className="h-5 w-5 mb-2 text-primary" />
+                <h3 className="font-semibold">Users</h3>
+                <p className="text-sm text-muted-foreground">Quản lý users</p>
               </Card>
             </Link>
             

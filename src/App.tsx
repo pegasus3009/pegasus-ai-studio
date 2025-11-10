@@ -12,6 +12,7 @@ import Restoration from "./pages/Restoration";
 import History from "./pages/History";
 import Admin from "./pages/Admin";
 import AdminDashboard from "./pages/AdminDashboard";
+import AdminUsers from "./pages/AdminUsers";
 import AdminTranslations from "./pages/AdminTranslations";
 import AdminDomain from "./pages/AdminDomain";
 import AdminTrends from "./pages/AdminTrends";
@@ -46,6 +47,7 @@ const App = () => (
               <Route path="/history" element={<History />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/admin/dashboard" element={<AdminDashboard />} />
+              <Route path="/admin/users" element={<AdminUsers />} />
               <Route path="/admin/translations" element={<AdminTranslations />} />
               <Route path="/admin/payments" element={<AdminPayments />} />
               <Route path="/admin/revenue" element={<AdminRevenue />} />
