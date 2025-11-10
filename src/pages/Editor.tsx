@@ -26,6 +26,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 export default function Editor() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState(() => {
+    return sessionStorage.getItem('editor_active_tab') || 'remix';
+  });
   const [selectedImage, setSelectedImage] = useState<string | null>(() => {
     return sessionStorage.getItem('editor_selected') || null;
   });

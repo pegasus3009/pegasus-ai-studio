@@ -44,31 +44,9 @@ export const Header = () => {
       icon: Wand2,
       color: "feature-enhance",
       features: [
-        { icon: Wand2, name: "AI Enhance", desc: "Nâng cao chất lượng ảnh tự động" },
-        { icon: Copy, name: "Remix phong cách", desc: "Áp dụng phong cách từ ảnh mẫu" },
-        { icon: ImageIcon, name: "Ảnh thẻ CCCD", desc: "Tạo ảnh thẻ chuyên nghiệp" },
-      ]
-    },
-    restoration: {
-      title: "Phục hồi ảnh cũ",
-      description: "Khôi phục và làm mới ảnh cũ, hư hỏng",
-      icon: History,
-      color: "primary",
-      features: [
-        { icon: Wand2, name: "Tự động phục hồi", desc: "AI phát hiện và sửa lỗi" },
-        { icon: Sparkles, name: "Tô màu ảnh đen trắng", desc: "Thêm màu sắc tự nhiên" },
-        { icon: ImageIcon, name: "Tăng độ nét", desc: "Làm rõ chi tiết ảnh" },
-      ]
-    },
-    trends: {
-      title: "Ảnh theo trend",
-      description: "Áp dụng phong cách và xu hướng hot nhất",
-      icon: Sparkles,
-      color: "feature-card",
-      features: [
-        { icon: Sparkles, name: "Thư viện trend", desc: "Hàng trăm phong cách đa dạng" },
-        { icon: Wand2, name: "Tự động phân tích", desc: "AI gợi ý phong cách phù hợp" },
-        { icon: Copy, name: "Lưu phong cách", desc: "Lưu và tái sử dụng" },
+        { icon: Wand2, name: "Remix phong cách", desc: "Áp dụng phong cách nghệ thuật độc đáo" },
+        { icon: History, name: "Phục hồi ảnh cũ", desc: "Khôi phục và tô màu ảnh cũ" },
+        { icon: Sparkles, name: "Ảnh theo trend", desc: "Các phong cách ảnh đang thịnh hành" },
       ]
     }
   };
@@ -180,97 +158,10 @@ export const Header = () => {
               )}
             </div>
 
-            {/* Phục hồi ảnh cũ */}
-            <div 
-              className="relative"
-              onMouseEnter={() => setHoveredMenu('restoration')}
-              onMouseLeave={() => setHoveredMenu(null)}
-            >
-              <Link 
-                to="/restoration" 
-                className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50 relative"
-              >
-                <History className="w-4 h-4" />
-                Phục hồi ảnh cũ
-                {workInProgress.restoration && (
-                  <span className="absolute top-1 right-1 w-2 h-2 bg-primary rounded-full animate-pulse" />
-                )}
-              </Link>
-              
-              {hoveredMenu === 'restoration' && (
-                <div className="absolute top-full left-0 mt-2 w-[480px] z-50 animate-fade-in">
-                  <Card className="p-6 shadow-2xl border-2 border-primary/20">
-                    <div className="flex gap-4 mb-4">
-                      <div className="p-3 rounded-xl bg-primary/10">
-                        <History className="w-8 h-8 text-primary" />
-                      </div>
-                      <div>
-                        <h3 className="font-bold text-lg mb-1">{megaMenuContent.restoration.title}</h3>
-                        <p className="text-sm text-muted-foreground">{megaMenuContent.restoration.description}</p>
-                      </div>
-                    </div>
-                    <div className="grid gap-3">
-                      {megaMenuContent.restoration.features.map((feature, idx) => (
-                        <div key={idx} className="flex items-start gap-3 p-2 rounded-lg hover:bg-muted/50 transition-colors">
-                          <feature.icon className="w-5 h-5 text-primary mt-0.5" />
-                          <div>
-                            <p className="font-medium text-sm">{feature.name}</p>
-                            <p className="text-xs text-muted-foreground">{feature.desc}</p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </Card>
-                </div>
-              )}
-            </div>
-
-            {/* Ảnh theo trend */}
-            <div 
-              className="relative"
-              onMouseEnter={() => setHoveredMenu('trends')}
-              onMouseLeave={() => setHoveredMenu(null)}
-            >
-              <Link 
-                to="/trends" 
-                className="px-3 py-2 text-sm font-medium text-foreground hover:text-[hsl(var(--feature-card))] transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50 relative"
-              >
-                <Sparkles className="w-4 h-4" />
-                Ảnh theo trend
-                {workInProgress.trends && (
-                  <span className="absolute top-1 right-1 w-2 h-2 bg-[hsl(var(--feature-card))] rounded-full animate-pulse" />
-                )}
-              </Link>
-              
-              {hoveredMenu === 'trends' && (
-                <div className="absolute top-full left-0 mt-2 w-[480px] z-50 animate-fade-in">
-                  <Card className="p-6 shadow-2xl border-2 border-[hsl(var(--feature-card))]/20">
-                    <div className="flex gap-4 mb-4">
-                      <div className="p-3 rounded-xl bg-[hsl(var(--feature-card))]/10">
-                        <Sparkles className="w-8 h-8 text-[hsl(var(--feature-card))]" />
-                      </div>
-                      <div>
-                        <h3 className="font-bold text-lg mb-1">{megaMenuContent.trends.title}</h3>
-                        <p className="text-sm text-muted-foreground">{megaMenuContent.trends.description}</p>
-                      </div>
-                    </div>
-                    <div className="grid gap-3">
-                      {megaMenuContent.trends.features.map((feature, idx) => (
-                        <div key={idx} className="flex items-start gap-3 p-2 rounded-lg hover:bg-muted/50 transition-colors">
-                          <feature.icon className="w-5 h-5 text-[hsl(var(--feature-card))] mt-0.5" />
-                          <div>
-                            <p className="font-medium text-sm">{feature.name}</p>
-                            <p className="text-xs text-muted-foreground">{feature.desc}</p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </Card>
-                </div>
-              )}
-            </div>
-
             {/* Other menu items */}
+            <Link to="/premium" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
+              Làm ảnh thẻ
+            </Link>
             <Link to="/history" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
               <History className="w-4 h-4" />
               Lịch sử
@@ -419,26 +310,14 @@ export const Header = () => {
               <Link to="/editor" className="text-sm font-medium text-foreground hover:text-[hsl(var(--feature-enhance))] transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50 relative">
                 <Wand2 className="w-4 h-4" />
                 Sáng tạo với AI
-                {workInProgress.editor && (
+                {(workInProgress.editor || workInProgress.restoration || workInProgress.trends) && (
                   <span className="absolute top-1 right-1 w-2 h-2 bg-[hsl(var(--feature-enhance))] rounded-full animate-pulse" />
                 )}
               </Link>
-              <Link to="/restoration" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50 relative">
-                <History className="w-4 h-4" />
-                Phục hồi ảnh cũ
-                {workInProgress.restoration && (
-                  <span className="absolute top-1 right-1 w-2 h-2 bg-primary rounded-full animate-pulse" />
-                )}
-              </Link>
-              <Link to="/trends" className="text-sm font-medium text-foreground hover:text-[hsl(var(--feature-card))] transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50 relative">
-                <Sparkles className="w-4 h-4" />
-                Ảnh theo trend
-                {workInProgress.trends && (
-                  <span className="absolute top-1 right-1 w-2 h-2 bg-[hsl(var(--feature-card))] rounded-full animate-pulse" />
-                )}
+              <Link to="/premium" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50">
+                Làm ảnh thẻ
               </Link>
               <Link to="/history" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50">
-                <History className="w-4 h-4" />
                 Lịch sử
               </Link>
               {user && !isPremium && remaining === 0 && (

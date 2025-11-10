@@ -1,0 +1,375 @@
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { Upload, Wand2, Download, ImageIcon, Sparkles, Share2 } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Progress } from "@/components/ui/progress";
+import { useState, useEffect, useRef } from "react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useNavigate } from "react-router-dom";
+import { ImageCropDialog } from "@/components/ImageCropDialog";
+import { ImageAdjustmentPanel, AdjustmentParams } from "@/components/ImageAdjustmentPanel";
+import { compressImage } from "@/lib/imageUtils";
+
+export function RestorationFeature() {
+  const navigate = useNavigate();
+  const [originalImage, setOriginalImage] = useState<string | null>(() => {
+    return sessionStorage.getItem('restoration_original') || null;
+  });
+  const [restoredImage, setRestoredImage] = useState<string | null>(() => {
+    return sessionStorage.getItem('restoration_restored') || null;
+  });
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [restoreOptions, setRestoreOptions] = useState(() => {
+    const saved = sessionStorage.getItem('restoration_options');
+    return saved ? JSON.parse(saved) : {
+      colorize: true,
+      smooth: true,
+      contrast: true,
+      sharpen: true,
+      fixDefects: true,
+      fixBackground: true,
+      enhanceContext: true
+    };
+  });
+  const [showCropDialog, setShowCropDialog] = useState(false);
+  const [tempUploadedImage, setTempUploadedImage] = useState<string | null>(null);
+  const [adjustedVersions, setAdjustedVersions] = useState<Array<{ id: string; imageUrl: string; params: AdjustmentParams }>>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (originalImage) {
+      sessionStorage.setItem('restoration_original', originalImage);
+    } else {
+      sessionStorage.removeItem('restoration_original');
+    }
+  }, [originalImage]);
+
+  useEffect(() => {
+    if (restoredImage) {
+      sessionStorage.setItem('restoration_restored', restoredImage);
+    } else {
+      sessionStorage.removeItem('restoration_restored');
+    }
+  }, [restoredImage]);
+
+  useEffect(() => {
+    sessionStorage.setItem('restoration_options', JSON.stringify(restoreOptions));
+  }, [restoreOptions]);
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
+      if (!validTypes.includes(file.type)) {
+        toast.error("Định dạng không hỗ trợ! Vui lòng chọn file JPG, PNG, WEBP hoặc GIF.");
+        return;
+      }
+      const maxSize = 10 * 1024 * 1024;
+      if (file.size > maxSize) {
+        toast.error("Kích thước file quá lớn! Vui lòng chọn ảnh nhỏ hơn 10MB.");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const imageUrl = event.target?.result as string;
+        setTempUploadedImage(imageUrl);
+        setShowCropDialog(true);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleCropConfirm = (croppedImageUrl: string) => {
+    setOriginalImage(croppedImageUrl);
+    setRestoredImage(null);
+    setAdjustedVersions([]);
+    setShowCropDialog(false);
+    setTempUploadedImage(null);
+    toast.success("Ảnh đã được tải lên thành công!");
+  };
+
+  const handleRestore = async () => {
+    if (!originalImage) return;
+    
+    setIsProcessing(true);
+    setProgress(0);
+    toast.info("AI restoration in progress...");
+    
+    try {
+      setProgress(10);
+      const compressedImage = await compressImage(originalImage, 2, 2048);
+      setProgress(20);
+
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.error("Please sign in to use photo restoration");
+        navigate("/auth");
+        return;
+      }
+
+      setProgress(30);
+      const { data, error } = await supabase.functions.invoke('process-image', {
+        body: { 
+          imageUrl: compressedImage,
+          operation: 'restore',
+          options: restoreOptions
+        },
+        headers: {
+          Authorization: `Bearer ${session.access_token}`
+        }
+      });
+
+      setProgress(60);
+
+      if (error) {
+        console.error('Restoration error:', error);
+        throw error;
+      }
+
+      setProgress(90);
+
+      if (data?.processedImageUrl) {
+        setProgress(100);
+        setRestoredImage(data.processedImageUrl);
+        
+        if (data.remainingQuota !== null && data.remainingQuota !== undefined) {
+          toast.success(`Khôi phục thành công! Còn lại ${data.remainingQuota}/5 ảnh hôm nay.`);
+        } else if (data.isPremium) {
+          toast.success("Khôi phục thành công! (Premium - Không giới hạn)");
+        } else {
+          toast.success("Khôi phục thành công!");
+        }
+      } else {
+        throw new Error("No processed image returned");
+      }
+    } catch (error: any) {
+      console.error('Restoration error:', error);
+      const errorMsg = error?.message || String(error);
+      if (errorMsg.includes('giới hạn') && errorMsg.includes('ảnh/ngày')) {
+        toast.error(errorMsg);
+      } else if (errorMsg.includes('Rate limit')) {
+        toast.error("AI usage limit reached. Please try again later.");
+      } else if (errorMsg.includes('credits')) {
+        toast.error("AI credits depleted. Please add credits to continue.");
+      } else {
+        toast.error(errorMsg || "Restoration failed. Please try again.");
+      }
+    } finally {
+      setIsProcessing(false);
+      setTimeout(() => setProgress(0), 1000);
+    }
+  };
+
+  return (
+    <>
+      <input
+        ref={fileInputRef}
+        id="restoration-file-input"
+        type="file"
+        accept="image/*"
+        onChange={handleImageUpload}
+        className="sr-only"
+      />
+      {!originalImage ? (
+        <Card className="p-12 text-center bg-gradient-card border-2 border-dashed border-primary/30 animate-slide-up">
+          <Upload className="w-16 h-16 mx-auto mb-6 text-primary" />
+          <h2 className="text-2xl font-bold mb-3">Upload Old Photo</h2>
+          <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+            Choose a photo that needs restoration. We'll automatically fix scratches, color fading, and other damage.
+          </p>
+          
+          <label htmlFor="restoration-file-input" className="inline-block">
+            <Button size="lg" className="bg-gradient-primary pointer-events-none" asChild>
+              <span className="cursor-pointer pointer-events-auto">
+                <Upload className="w-5 h-5 mr-2" />
+                Select Photo
+              </span>
+            </Button>
+          </label>
+        </Card>
+      ) : (
+        <div className="space-y-6 animate-fade-in">
+          <Card className="p-6">
+            <h3 className="font-semibold mb-4 flex items-center gap-2">
+              <Wand2 className="w-5 h-5 text-primary" />
+              Tùy chọn khôi phục
+            </h3>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="flex items-center space-x-2">
+                <Checkbox 
+                  id="colorize" 
+                  checked={restoreOptions.colorize}
+                  onCheckedChange={(checked) => 
+                    setRestoreOptions(prev => ({ ...prev, colorize: checked as boolean }))
+                  }
+                />
+                <Label htmlFor="colorize" className="cursor-pointer">
+                  Tô màu ảnh trắng đen (tự nhiên)
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox 
+                  id="smooth" 
+                  checked={restoreOptions.smooth}
+                  onCheckedChange={(checked) => 
+                    setRestoreOptions(prev => ({ ...prev, smooth: checked as boolean }))
+                  }
+                />
+                <Label htmlFor="smooth" className="cursor-pointer">
+                  Làm mịn & giảm nhiễu
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox 
+                  id="contrast" 
+                  checked={restoreOptions.contrast}
+                  onCheckedChange={(checked) => 
+                    setRestoreOptions(prev => ({ ...prev, contrast: checked as boolean }))
+                  }
+                />
+                <Label htmlFor="contrast" className="cursor-pointer">
+                  Tăng tương phản
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox 
+                  id="sharpen" 
+                  checked={restoreOptions.sharpen}
+                  onCheckedChange={(checked) => 
+                    setRestoreOptions(prev => ({ ...prev, sharpen: checked as boolean }))
+                  }
+                />
+                <Label htmlFor="sharpen" className="cursor-pointer">
+                  Tăng độ sắc nét
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2 sm:col-span-2">
+                <Checkbox 
+                  id="fixDefects" 
+                  checked={restoreOptions.fixDefects}
+                  onCheckedChange={(checked) => 
+                    setRestoreOptions(prev => ({ ...prev, fixDefects: checked as boolean }))
+                  }
+                />
+                <Label htmlFor="fixDefects" className="cursor-pointer">
+                  Tự động sửa vết xước, rách, phai màu
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox 
+                  id="fixBackground" 
+                  checked={restoreOptions.fixBackground}
+                  onCheckedChange={(checked) => 
+                    setRestoreOptions(prev => ({ ...prev, fixBackground: checked as boolean }))
+                  }
+                />
+                <Label htmlFor="fixBackground" className="cursor-pointer">
+                  Khôi phục & làm sạch nền
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Checkbox 
+                  id="enhanceContext" 
+                  checked={restoreOptions.enhanceContext}
+                  onCheckedChange={(checked) => 
+                    setRestoreOptions(prev => ({ ...prev, enhanceContext: checked as boolean }))
+                  }
+                />
+                <Label htmlFor="enhanceContext" className="cursor-pointer">
+                  Cải thiện bối cảnh & ánh sáng
+                </Label>
+              </div>
+            </div>
+          </Card>
+
+          <div className="grid md:grid-cols-2 gap-6">
+            <Card className="p-4">
+              <div className="flex items-center gap-2 mb-3">
+                <ImageIcon className="w-4 h-4 text-muted-foreground" />
+                <span className="text-sm font-medium text-muted-foreground">Original</span>
+              </div>
+              <div className="aspect-square bg-muted rounded-lg overflow-hidden">
+                <img
+                  src={originalImage}
+                  alt="Original"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            </Card>
+
+            <Card className="p-4">
+              <div className="flex items-center gap-2 mb-3">
+                <Wand2 className="w-4 h-4 text-primary" />
+                <span className="text-sm font-medium text-primary">Restored</span>
+              </div>
+              <div className="aspect-square bg-gradient-card rounded-lg flex items-center justify-center border border-border overflow-hidden relative">
+                {isProcessing ? (
+                  <div className="w-full h-full animate-fade-in">
+                    <Skeleton className="w-full h-full rounded-lg" />
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="text-center px-8 w-full max-w-xs">
+                        <Sparkles className="w-12 h-12 mx-auto mb-4 text-primary animate-pulse" />
+                        <p className="text-sm font-medium text-foreground mb-2">Đang khôi phục...</p>
+                        <Progress value={progress} className="mb-2" />
+                        <p className="text-xs text-muted-foreground">{Math.round(progress)}% hoàn thành</p>
+                      </div>
+                    </div>
+                  </div>
+                ) : restoredImage ? (
+                  <img
+                    src={restoredImage}
+                    alt="Restored"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="text-center text-muted-foreground p-8">
+                    <Wand2 className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                    <p className="text-sm">Click Restore to begin</p>
+                  </div>
+                )}
+              </div>
+            </Card>
+          </div>
+
+          <div className="flex gap-3">
+            <Button
+              onClick={handleRestore}
+              disabled={isProcessing}
+              size="lg"
+              className="flex-1 bg-gradient-primary"
+            >
+              <Wand2 className="w-5 h-5 mr-2" />
+              {isProcessing ? "Processing..." : "Restore Photo"}
+            </Button>
+            
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={() => {
+                setOriginalImage(null);
+                setRestoredImage(null);
+              }}
+            >
+              Clear
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <ImageCropDialog
+        open={showCropDialog}
+        imageUrl={tempUploadedImage || ""}
+        onConfirm={handleCropConfirm}
+        onClose={() => {
+          setShowCropDialog(false);
+          setTempUploadedImage(null);
+        }}
+      />
+    </>
+  );
+}
