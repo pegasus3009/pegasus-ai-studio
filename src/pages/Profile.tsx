@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { User, Key, CreditCard, Image, Trash2, Eye, EyeOff, Crown, Gift } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router-dom";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface ApiKey {
   id: string;
@@ -30,6 +31,7 @@ interface Subscription {
 export default function Profile() {
   const { user } = useAuth();
   const { subscription, isPremium } = useSubscription();
+  const { tDynamic } = useLanguage();
   const [apiKeys, setApiKeys] = useState<ApiKey[]>([]);
   const [newApiKey, setNewApiKey] = useState({ provider: '', key: '' });
   const [showKey, setShowKey] = useState<Record<string, boolean>>({});
@@ -58,7 +60,7 @@ export default function Profile() {
 
   const handleAddApiKey = async () => {
     if (!newApiKey.provider || !newApiKey.key) {
-      toast.error('Please fill in all fields');
+      toast.error(tDynamic('profile', 'error_fill_fields', 'text', 'Please fill in all fields'));
       return;
     }
 
@@ -71,12 +73,12 @@ export default function Profile() {
       });
 
     if (error) {
-      toast.error('Failed to add API key');
+      toast.error(tDynamic('profile', 'error_add_key', 'text', 'Failed to add API key'));
       console.error(error);
       return;
     }
 
-    toast.success('API key added successfully');
+    toast.success(tDynamic('profile', 'success_add_key', 'text', 'API key added successfully'));
     setNewApiKey({ provider: '', key: '' });
     fetchApiKeys();
   };
@@ -88,17 +90,17 @@ export default function Profile() {
       .eq('id', id);
 
     if (error) {
-      toast.error('Failed to delete API key');
+      toast.error(tDynamic('profile', 'error_delete_key', 'text', 'Failed to delete API key'));
       return;
     }
 
-    toast.success('API key deleted');
+    toast.success(tDynamic('profile', 'success_delete_key', 'text', 'API key deleted'));
     fetchApiKeys();
   };
 
   const handleRedeemCode = async () => {
     if (!creditCode.trim()) {
-      toast.error('Vui lòng nhập mã credit');
+      toast.error(tDynamic('profile', 'error_enter_code', 'text', 'Please enter credit code'));
       return;
     }
 
@@ -120,7 +122,7 @@ export default function Profile() {
       }
     } catch (error: any) {
       console.error('Error redeeming code:', error);
-      toast.error('Không thể sử dụng mã credit');
+      toast.error(tDynamic('profile', 'error_redeem_failed', 'text', 'Unable to redeem credit code'));
     } finally {
       setRedeemingCode(false);
     }
@@ -133,33 +135,33 @@ export default function Profile() {
       <main className="pt-24 pb-12 px-4">
         <div className="container mx-auto max-w-4xl">
           <div className="mb-8 animate-slide-up">
-            <h1 className="text-4xl font-bold mb-2">Profile Settings</h1>
-            <p className="text-muted-foreground">Manage your account and API configurations</p>
+            <h1 className="text-4xl font-bold mb-2">{tDynamic('profile', 'page_title', 'text', 'Profile Settings')}</h1>
+            <p className="text-muted-foreground">{tDynamic('profile', 'page_subtitle', 'text', 'Manage your account and API configurations')}</p>
           </div>
 
             <Tabs defaultValue="account" className="space-y-6">
             <TabsList className="grid w-full max-w-2xl grid-cols-4">
               <TabsTrigger value="account">
                 <User className="w-4 h-4 mr-2" />
-                Account
+                {tDynamic('profile', 'tab_account', 'text', 'Account')}
               </TabsTrigger>
               <TabsTrigger value="credits">
                 <Gift className="w-4 h-4 mr-2" />
-                Credit Code
+                {tDynamic('profile', 'tab_credits', 'text', 'Credit Code')}
               </TabsTrigger>
               <TabsTrigger value="api">
                 <Key className="w-4 h-4 mr-2" />
-                API Keys
+                {tDynamic('profile', 'tab_api', 'text', 'API Keys')}
               </TabsTrigger>
               <TabsTrigger value="subscription">
                 <CreditCard className="w-4 h-4 mr-2" />
-                Subscription
+                {tDynamic('profile', 'tab_subscription', 'text', 'Subscription')}
               </TabsTrigger>
             </TabsList>
 
             <TabsContent value="account" className="animate-fade-in">
               <Card className="p-6">
-                <h2 className="text-xl font-semibold mb-4">Account Information</h2>
+                <h2 className="text-xl font-semibold mb-4">{tDynamic('profile', 'account_title', 'text', 'Account Information')}</h2>
                 
                 <div className="space-y-4">
                   <div className="flex items-center gap-4">
@@ -186,7 +188,7 @@ export default function Profile() {
 
                   <div className="pt-4 border-t border-border">
                     <p className="text-sm text-muted-foreground">
-                      Signed in with Google
+                      {tDynamic('profile', 'signed_in_google', 'text', 'Signed in with Google')}
                     </p>
                   </div>
                 </div>
@@ -196,18 +198,18 @@ export default function Profile() {
             <TabsContent value="credits" className="animate-fade-in">
               <Card className="p-6 space-y-6">
                 <div>
-                  <h2 className="text-xl font-semibold mb-2">Nhập mã Credit</h2>
+                  <h2 className="text-xl font-semibold mb-2">{tDynamic('profile', 'credit_title', 'text', 'Enter Credit Code')}</h2>
                   <p className="text-sm text-muted-foreground mb-4">
-                    Nhập mã credit để nhận thêm quota xử lý ảnh
+                    {tDynamic('profile', 'credit_subtitle', 'text', 'Enter credit code to receive additional image processing quota')}
                   </p>
                 </div>
 
                 <div className="space-y-4 p-4 border border-border rounded-lg bg-muted/30">
                   <div>
-                    <Label htmlFor="creditCode">Mã Credit</Label>
+                    <Label htmlFor="creditCode">{tDynamic('profile', 'credit_code_label', 'text', 'Credit Code')}</Label>
                     <Input
                       id="creditCode"
-                      placeholder="XXXX-XXXX-XXXX"
+                      placeholder={tDynamic('profile', 'credit_code_placeholder', 'text', 'XXXX-XXXX-XXXX')}
                       value={creditCode}
                       onChange={(e) => setCreditCode(e.target.value.toUpperCase())}
                       className="font-mono"
@@ -219,16 +221,16 @@ export default function Profile() {
                     className="w-full bg-gradient-primary"
                     disabled={redeemingCode || !creditCode.trim()}
                   >
-                    {redeemingCode ? 'Đang xử lý...' : 'Sử dụng mã'}
+                    {redeemingCode ? tDynamic('profile', 'redeeming', 'text', 'Processing...') : tDynamic('profile', 'redeem_button', 'text', 'Redeem Code')}
                   </Button>
                 </div>
 
                 <div className="text-sm text-muted-foreground space-y-2">
-                  <p>💡 <strong>Lưu ý:</strong></p>
+                  <p>💡 <strong>{tDynamic('profile', 'note_title', 'text', 'Note:')}</strong></p>
                   <ul className="list-disc list-inside space-y-1 ml-2">
-                    <li>Mỗi mã chỉ có thể sử dụng một lần</li>
-                    <li>Credit được thêm vào quota hàng ngày của bạn</li>
-                    <li>Kiểm tra hạn sử dụng trên mã credit</li>
+                    <li>{tDynamic('profile', 'note_once', 'text', 'Each code can only be used once')}</li>
+                    <li>{tDynamic('profile', 'note_quota', 'text', 'Credits are added to your daily quota')}</li>
+                    <li>{tDynamic('profile', 'note_expiry', 'text', 'Check expiration date on credit code')}</li>
                   </ul>
                 </div>
               </Card>
@@ -237,22 +239,22 @@ export default function Profile() {
             <TabsContent value="api" className="animate-fade-in">
               <Card className="p-6 space-y-6">
                 <div>
-                  <h2 className="text-xl font-semibold mb-2">API Keys</h2>
+                  <h2 className="text-xl font-semibold mb-2">{tDynamic('profile', 'api_title', 'text', 'API Keys')}</h2>
                   <p className="text-sm text-muted-foreground mb-4">
-                    Add your own API keys to use external AI services with your quota
+                    {tDynamic('profile', 'api_subtitle', 'text', 'Add your own API keys to use external AI services with your quota')}
                   </p>
                 </div>
 
                 {/* Add New API Key */}
                 <div className="space-y-4 p-4 border border-border rounded-lg bg-muted/30">
-                  <h3 className="font-medium">Add New API Key</h3>
+                  <h3 className="font-medium">{tDynamic('profile', 'add_new_key', 'text', 'Add New API Key')}</h3>
                   
                   <div className="grid gap-4">
                     <div>
-                      <Label htmlFor="provider">Provider</Label>
+                      <Label htmlFor="provider">{tDynamic('profile', 'provider_label', 'text', 'Provider')}</Label>
                       <Input
                         id="provider"
-                        placeholder="e.g., OpenAI, Stable Diffusion"
+                        placeholder={tDynamic('profile', 'provider_placeholder', 'text', 'e.g., OpenAI, Stable Diffusion')}
                         value={newApiKey.provider}
                         onChange={(e) => setNewApiKey({ ...newApiKey, provider: e.target.value })}
                       />
@@ -270,18 +272,18 @@ export default function Profile() {
                     </div>
 
                     <Button onClick={handleAddApiKey} className="bg-gradient-primary">
-                      Add API Key
+                      {tDynamic('profile', 'add_new_key', 'text', 'Add API Key')}
                     </Button>
                   </div>
                 </div>
 
                 {/* Existing API Keys */}
                 <div className="space-y-3">
-                  <h3 className="font-medium">Your API Keys</h3>
+                  <h3 className="font-medium">{tDynamic('profile', 'your_api_keys', 'text', 'Your API Keys')}</h3>
                   
                   {apiKeys.length === 0 ? (
                     <p className="text-sm text-muted-foreground py-4">
-                      No API keys added yet
+                      {tDynamic('profile', 'no_keys', 'text', 'No API keys added yet')}
                     </p>
                   ) : (
                     apiKeys.map((key) => (
@@ -292,7 +294,7 @@ export default function Profile() {
                         <div className="flex-1">
                           <p className="font-medium capitalize">{key.provider}</p>
                           <p className="text-sm text-muted-foreground">
-                            Quota: {key.quota_used} / {key.quota_limit}
+                            {tDynamic('profile', 'quota_label', 'text', 'Quota')}: {key.quota_used} / {key.quota_limit}
                           </p>
                         </div>
                         
@@ -312,14 +314,14 @@ export default function Profile() {
 
             <TabsContent value="subscription" className="animate-fade-in">
               <Card className="p-6">
-                <h2 className="text-xl font-semibold mb-4">Subscription Plan</h2>
+                <h2 className="text-xl font-semibold mb-4">{tDynamic('profile', 'subscription_title', 'text', 'Subscription Plan')}</h2>
                 
                 {subscription && (
                   <div className="space-y-4">
                     <div className="p-4 border border-border rounded-lg">
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-2">
-                          <span className="text-lg font-semibold capitalize">{subscription.plan} Plan</span>
+                          <span className="text-lg font-semibold capitalize">{subscription.plan} {tDynamic('profile', 'plan_label', 'text', 'Plan')}</span>
                           {isPremium && (
                             <Crown className="w-5 h-5 text-primary" />
                           )}
@@ -331,11 +333,11 @@ export default function Profile() {
                       
                       {subscription.plan === 'free' ? (
                         <p className="text-sm text-muted-foreground">
-                          Nâng cấp để bỏ quảng cáo và mở khóa AI không giới hạn
+                          {tDynamic('profile', 'upgrade_message', 'text', 'Upgrade to remove ads and unlock unlimited AI')}
                         </p>
                       ) : (
                         <p className="text-sm text-muted-foreground">
-                          Cảm ơn bạn đã là thành viên Premium! 🎉
+                          {tDynamic('profile', 'premium_thanks', 'text', 'Thank you for being a Premium member! 🎉')}
                         </p>
                       )}
                     </div>
@@ -345,12 +347,12 @@ export default function Profile() {
                         <Link to="/pricing">
                           <Button size="lg" className="w-full bg-gradient-primary hover:opacity-90">
                             <Crown className="w-5 h-5 mr-2" />
-                            Xem so sánh gói dịch vụ
+                            {tDynamic('profile', 'view_comparison', 'text', 'View plan comparison')}
                           </Button>
                         </Link>
                         <Link to="/premium">
                           <Button size="lg" variant="outline" className="w-full">
-                            Nâng cấp Premium ngay
+                            {tDynamic('profile', 'upgrade_now', 'text', 'Upgrade to Premium now')}
                           </Button>
                         </Link>
                       </div>
