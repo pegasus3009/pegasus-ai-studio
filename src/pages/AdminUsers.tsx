@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Shield, ShieldOff } from 'lucide-react';
+import { Shield, ShieldOff, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAdminCheck } from '@/hooks/useAdminCheck';
 
@@ -20,22 +20,12 @@ interface User {
 
 export default function AdminUsers() {
   const { user } = useAuth();
-  const navigate = useNavigate();
-  const { isAdmin, loading } = useAdminCheck();
   const [users, setUsers] = useState<User[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(true);
 
   useEffect(() => {
-    if (!loading && !isAdmin) {
-      navigate('/');
-    }
-  }, [isAdmin, loading, navigate]);
-
-  useEffect(() => {
-    if (isAdmin) {
-      loadUsers();
-    }
-  }, [isAdmin]);
+    loadUsers();
+  }, []);
 
   const loadUsers = async () => {
     try {
@@ -100,18 +90,20 @@ export default function AdminUsers() {
     }
   };
 
-  if (loading || loadingUsers) {
-    return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
+  if (loadingUsers) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <div className="container mx-auto p-6 pt-24">
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold mb-2">Quản lý Users</h1>
-          <p className="text-muted-foreground">Cấp và thu hồi quyền admin</p>
-        </div>
+    <div>
+      <div className="mb-8">
+        <h1 className="text-4xl font-bold mb-2">Quản lý Users</h1>
+        <p className="text-muted-foreground">Cấp và thu hồi quyền admin</p>
+      </div>
 
         <Card>
           <CardHeader>
@@ -174,7 +166,6 @@ export default function AdminUsers() {
             </Table>
           </CardContent>
         </Card>
-      </div>
     </div>
   );
 }

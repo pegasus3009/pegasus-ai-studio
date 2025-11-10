@@ -9,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
-import { Shield, Users, Image as ImageIcon, CreditCard } from "lucide-react";
+import { Shield, Users, Image as ImageIcon, CreditCard, Loader2 } from "lucide-react";
 
 interface User {
   id: string;
@@ -37,10 +37,6 @@ interface Stats {
 }
 
 export default function AdminDashboard() {
-  const { user } = useAuth();
-  const navigate = useNavigate();
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState<User[]>([]);
   const [images, setImages] = useState<ProcessedImage[]>([]);
   const [stats, setStats] = useState<Stats>({
@@ -49,39 +45,11 @@ export default function AdminDashboard() {
     imagesProcessed: 0,
     activeUsers: 0
   });
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    checkAdminAccess();
-  }, [user]);
-
-  const checkAdminAccess = async () => {
-    if (!user) {
-      navigate('/auth');
-      return;
-    }
-
-    try {
-      const { data: hasRole } = await supabase.rpc('has_role', {
-        _user_id: user.id,
-        _role: 'admin'
-      });
-
-      if (!hasRole) {
-        toast.error("Access denied. Admin only.");
-        navigate('/');
-        return;
-      }
-
-      setIsAdmin(true);
-      loadDashboardData();
-    } catch (error) {
-      console.error('Admin check error:', error);
-      toast.error("Failed to verify admin access");
-      navigate('/');
-    } finally {
-      setLoading(false);
-    }
-  };
+    loadDashboardData();
+  }, []);
 
   const loadDashboardData = async () => {
     try {
@@ -133,32 +101,28 @@ export default function AdminDashboard() {
     } catch (error) {
       console.error('Dashboard data error:', error);
       toast.error("Failed to load dashboard data");
+    } finally {
+      setLoading(false);
     }
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="w-12 h-12 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
 
-  if (!isAdmin) return null;
-
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      
-      <main className="pt-24 pb-12 px-4">
-        <div className="container mx-auto max-w-7xl">
-          <div className="mb-8 flex items-center gap-3">
-            <Shield className="w-8 h-8 text-primary" />
-            <div>
-              <h1 className="text-4xl font-bold">Admin Dashboard</h1>
-              <p className="text-muted-foreground">Manage users, images, and system settings</p>
-            </div>
-          </div>
+    <div>
+      <div className="mb-8 flex items-center gap-3">
+        <Shield className="w-8 h-8 text-primary" />
+        <div>
+          <h1 className="text-4xl font-bold">Admin Dashboard</h1>
+          <p className="text-muted-foreground">Manage users, images, and system settings</p>
+        </div>
+      </div>
 
           {/* Stats Cards */}
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
@@ -298,8 +262,7 @@ export default function AdminDashboard() {
               </Card>
             </TabsContent>
           </Tabs>
-        </div>
-      </main>
+        
     </div>
   );
 }

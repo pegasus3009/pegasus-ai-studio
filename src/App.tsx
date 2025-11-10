@@ -29,6 +29,8 @@ import QuotaDashboard from "./pages/QuotaDashboard";
 import Referral from "./pages/Referral";
 import NotFound from "./pages/NotFound";
 
+import { AdminLayout } from "./components/AdminLayout";
+
 const queryClient = new QueryClient();
 
 const App = () => (
@@ -45,16 +47,19 @@ const App = () => (
               <Route path="/trends" element={<Trends />} />
               <Route path="/restoration" element={<Restoration />} />
               <Route path="/history" element={<History />} />
-              <Route path="/admin" element={<Admin />} />
-              <Route path="/admin/dashboard" element={<AdminDashboard />} />
-              <Route path="/admin/users" element={<AdminUsers />} />
-              <Route path="/admin/translations" element={<AdminTranslations />} />
-              <Route path="/admin/payments" element={<AdminPayments />} />
-              <Route path="/admin/revenue" element={<AdminRevenue />} />
-              <Route path="/admin/credits" element={<AdminCredits />} />
-              <Route path="/admin/credit-codes" element={<AdminCreditCodes />} />
-              <Route path="/admin/domain" element={<AdminDomain />} />
-              <Route path="/admin/trends" element={<AdminTrends />} />
+              
+              {/* Admin routes with sidebar */}
+              <Route path="/admin" element={<AdminLayout><Admin /></AdminLayout>} />
+              <Route path="/admin/dashboard" element={<AdminLayout><AdminDashboard /></AdminLayout>} />
+              <Route path="/admin/users" element={<AdminLayout><AdminUsers /></AdminLayout>} />
+              <Route path="/admin/translations" element={<AdminLayout><AdminTranslations /></AdminLayout>} />
+              <Route path="/admin/payments" element={<AdminLayout><AdminPayments /></AdminLayout>} />
+              <Route path="/admin/revenue" element={<AdminLayout><AdminRevenue /></AdminLayout>} />
+              <Route path="/admin/credits" element={<AdminLayout><AdminCredits /></AdminLayout>} />
+              <Route path="/admin/credit-codes" element={<AdminLayout><AdminCreditCodes /></AdminLayout>} />
+              <Route path="/admin/domain" element={<AdminLayout><AdminDomain /></AdminLayout>} />
+              <Route path="/admin/trends" element={<AdminLayout><AdminTrends /></AdminLayout>} />
+              
               <Route path="/auth" element={<Auth />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/premium" element={<Premium />} />
