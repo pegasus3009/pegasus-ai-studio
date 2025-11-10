@@ -1571,48 +1571,11 @@ export default function Editor() {
                   </label>
                 </div>
 
-                {/* Step 2: Select Gender */}
-                {idPhotoImage && (
-                  <div className="space-y-3 pt-3 border-t border-border animate-fade-in">
-                    <div className="flex items-center gap-2">
-                      <Badge variant="default" className="h-6 w-6 rounded-full p-0 flex items-center justify-center">2</Badge>
-                      <Label className="font-semibold">{t('id_photo.gender.title')}</Label>
-                    </div>
-                    {suggestedGender && (
-                      <p className="text-xs text-muted-foreground">
-                        💡 {suggestedGender === 'male' ? t('id_photo.gender.male') : t('id_photo.gender.female')}
-                      </p>
-                    )}
-                    <div className="grid grid-cols-2 gap-2">
-                      <Button
-                        variant={idPhotoGender === 'male' ? 'default' : 'outline'}
-                        onClick={() => {
-                          setIdPhotoGender('male');
-                          setIdPhotoAttire('vest-black-formal');
-                        }}
-                        disabled={isProcessing}
-                      >
-                        {t('id_photo.gender.male')}
-                      </Button>
-                      <Button
-                        variant={idPhotoGender === 'female' ? 'default' : 'outline'}
-                        onClick={() => {
-                          setIdPhotoGender('female');
-                          setIdPhotoAttire('ao-dai-red');
-                        }}
-                        disabled={isProcessing}
-                      >
-                        {t('id_photo.gender.female')}
-                      </Button>
-                    </div>
-                  </div>
-                )}
-
-                {/* Step 3: Select Background */}
+                {/* Step 2: Select Background */}
                 {idPhotoGender && (
                   <div className="space-y-3 pt-3 border-t border-border animate-fade-in">
                     <div className="flex items-center gap-2">
-                      <Badge variant="default" className="h-6 w-6 rounded-full p-0 flex items-center justify-center">3</Badge>
+                      <Badge variant="default" className="h-6 w-6 rounded-full p-0 flex items-center justify-center">2</Badge>
                       <Label className="font-semibold">{t('id_photo.background.title')}</Label>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
@@ -1634,11 +1597,11 @@ export default function Editor() {
                   </div>
                 )}
 
-                {/* Step 4: Select Attire Type and Preview */}
+                {/* Step 3: Select Attire Type and Preview */}
                 {idPhotoGender && (
                   <div className="space-y-3 pt-3 border-t border-border animate-fade-in">
                     <div className="flex items-center gap-2">
-                      <Badge variant="default" className="h-6 w-6 rounded-full p-0 flex items-center justify-center">4</Badge>
+                      <Badge variant="default" className="h-6 w-6 rounded-full p-0 flex items-center justify-center">3</Badge>
                       <Label className="font-semibold">{t('id_photo.attire.title')}</Label>
                     </div>
                     
