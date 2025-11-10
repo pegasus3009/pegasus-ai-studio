@@ -28,7 +28,7 @@ interface TrendTemplate {
 
 export function TrendsFeature() {
   const navigate = useNavigate();
-  const { t } = useLanguage();
+  const { t, tDynamic } = useLanguage();
   const [uploadedImage, setUploadedImage] = useState<string | null>(() => {
     return sessionStorage.getItem('trends_uploaded') || null;
   });
@@ -314,7 +314,7 @@ export function TrendsFeature() {
                       )}
                     </div>
                     <p className="text-sm text-muted-foreground line-clamp-2">
-                      {trend.description}
+                      {tDynamic('trend_template', trend.id, 'description', trend.description)}
                     </p>
                     {isProcessing && selectedStyle === trend.title && (
                       <div className="mt-3">
