@@ -138,9 +138,16 @@ const Premium = () => {
         }
       );
 
-      if (payosError) {
-        console.error('PayOS error:', payosError);
-        toast.error(t('premium.payos_error', 'Không thể tạo link thanh toán'));
+      if (payosError || payosData?.error) {
+        console.error('PayOS error:', payosError || payosData);
+        
+        // If PayOS fails, use static QR code fallback
+        if (payosData?.useStaticQR) {
+          toast.info(t('premium.using_static_qr', 'Sử dụng mã QR tĩnh để thanh toán'));
+          setPayosPaymentUrl(null); // This will make PaymentQRCode use static payos_link
+        } else {
+          toast.error(t('premium.payos_error', 'Không thể tạo link thanh toán PayOS'));
+        }
         setLoading(false);
         return;
       }
@@ -149,7 +156,8 @@ const Premium = () => {
         setPayosPaymentUrl(payosData.paymentUrl);
         toast.success(t('premium.link_generated', '✅ Link thanh toán đã được tạo!'));
       } else {
-        toast.error(t('premium.no_payment_url', 'Không nhận được link thanh toán'));
+        toast.info(t('premium.using_static_qr', 'Sử dụng mã QR tĩnh để thanh toán'));
+        setPayosPaymentUrl(null);
       }
 
       setLoading(false);
