@@ -270,18 +270,27 @@ export default function AdminPaymentConfig() {
                       />
                     </div>
 
-                    <div className="space-y-2">
-                      <Label>PayOS Payment Link</Label>
-                      <Input
-                        value={bankConfig.bank_details?.payos_link || ""}
-                        onChange={(e) =>
-                          handleBankDetailsChange(bankConfig.id, "payos_link", e.target.value)
-                        }
-                        placeholder="https://pay.payos.vn/web/..."
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        Link thanh toán PayOS (tùy chọn). Nếu để trống, sẽ sử dụng VietQR tự động.
+                    <div className="space-y-4">
+                      <Label>PayOS Payment Links (Static) - Theo từng mức giá</Label>
+                      <p className="text-xs text-muted-foreground mb-2">
+                        Cấu hình link PayOS tĩnh cho từng gói. Nếu để trống, sẽ sử dụng VietQR tự động.
                       </p>
+                      
+                      {[30000, 100000, 125000, 250000, 500000].map(amount => (
+                        <div key={amount} className="space-y-2">
+                          <Label htmlFor={`payos_link_${amount}`}>
+                            Gói {amount.toLocaleString('vi-VN')}đ
+                          </Label>
+                          <Input
+                            id={`payos_link_${amount}`}
+                            placeholder="https://pay.payos.vn/web/..."
+                            value={(bankConfig.bank_details as any)?.[`payos_link_${amount}`] || ''}
+                            onChange={(e) =>
+                              handleBankDetailsChange(bankConfig.id, `payos_link_${amount}`, e.target.value)
+                            }
+                          />
+                        </div>
+                      ))}
                     </div>
 
                     <div className="space-y-2">

@@ -281,58 +281,66 @@ const Premium = () => {
                       </p>
                     </div>
                     
-                    {currentTransactionId && (payosPaymentUrl || paymentSettings.find(p => p.payment_method === 'bank_transfer')?.bank_details?.payos_link) ? (
-                      <>
-                        <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-3 mb-4">
-                          <p className="text-sm font-semibold text-green-600 dark:text-green-400 text-center">
-                            ✅ {t('premium.qr_ready', 'Mã QR PayOS đã sẵn sàng!')}
-                          </p>
-                          <p className="text-xs text-muted-foreground text-center mt-1">
-                            {t('premium.scan_qr', 'Vui lòng quét mã QR bên dưới để thanh toán')}
-                          </p>
-                        </div>
-                        
-                        <PaymentQRCode 
-                          amount={selectedPackage.price_vnd}
-                          paymentMethod="bank_transfer"
-                          currency="VND"
-                          bankDetails={{
-                            ...paymentSettings.find(p => p.payment_method === 'bank_transfer')?.bank_details,
-                            payos_payment_url: payosPaymentUrl
-                          }}
-                        />
-                        
-                        <div className="space-y-2">
-                          <Button
-                            onClick={handleSubmitPayment}
-                            className="w-full"
-                            variant="default"
-                          >
-                            <Check className="mr-2 h-4 w-4" />
-                            {t('premium.check_payment', 'Kiểm tra thanh toán')}
-                          </Button>
-                          <p className="text-xs text-center text-muted-foreground">
-                            {t('premium.after_payment_note', '💡 Sau khi thanh toán xong, hệ thống sẽ tự động xác minh và cộng credits trong vài giây.')}
-                          </p>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="text-center py-8">
-                        <div className="mb-4">
-                          {loading ? (
-                            <div className="flex flex-col items-center gap-3">
-                              <div className="h-12 w-12 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-                              <p className="text-sm text-muted-foreground">
-                                {t('premium.creating_payment', 'Đang tạo link thanh toán PayOS...')}
-                              </p>
-                            </div>
-                          ) : (
-                            <p className="text-sm text-muted-foreground">
-                              {t('premium.select_package_first', 'Vui lòng chọn gói credits bên trên để bắt đầu')}
+                    {currentTransactionId && (() => {
+                      const bankTransferSettings = paymentSettings.find(p => p.payment_method === 'bank_transfer');
+                      const staticLinkKey = `payos_link_${selectedPackage.price_vnd}`;
+                      const staticLink = bankTransferSettings?.bank_details?.[staticLinkKey];
+                      
+                      return (payosPaymentUrl || staticLink) ? (
+                        <>
+                          <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-3 mb-4">
+                            <p className="text-sm font-semibold text-green-600 dark:text-green-400 text-center">
+                              ✅ {t('premium.qr_ready', 'Mã QR PayOS đã sẵn sàng!')}
                             </p>
-                          )}
+                            <p className="text-xs text-muted-foreground text-center mt-1">
+                              {t('premium.scan_qr', 'Vui lòng quét mã QR bên dưới để thanh toán')}
+                            </p>
+                          </div>
+                          
+                          <PaymentQRCode 
+                            amount={selectedPackage.price_vnd}
+                            paymentMethod="bank_transfer"
+                            currency="VND"
+                            bankDetails={{
+                              ...bankTransferSettings?.bank_details,
+                              payos_payment_url: payosPaymentUrl || staticLink
+                            }}
+                          />
+                        
+                          <div className="space-y-2">
+                            <Button
+                              onClick={handleSubmitPayment}
+                              className="w-full"
+                              variant="default"
+                            >
+                              <Check className="mr-2 h-4 w-4" />
+                              {t('premium.check_payment', 'Kiểm tra thanh toán')}
+                            </Button>
+                            <p className="text-xs text-center text-muted-foreground">
+                              {t('premium.after_payment_note', '💡 Sau khi thanh toán xong, hệ thống sẽ tự động xác minh và cộng credits trong vài giây.')}
+                            </p>
+                          </div>
+                        </>
+                      ) : null;
+                    })()}
+                    
+                    {!currentTransactionId && (
+                        <div className="text-center py-8">
+                          <div className="mb-4">
+                            {loading ? (
+                              <div className="flex flex-col items-center gap-3">
+                                <div className="h-12 w-12 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+                                <p className="text-sm text-muted-foreground">
+                                  {t('premium.creating_payment', 'Đang tạo link thanh toán PayOS...')}
+                                </p>
+                              </div>
+                            ) : (
+                              <p className="text-sm text-muted-foreground">
+                                {t('premium.select_package_first', 'Vui lòng chọn gói credits bên trên để bắt đầu')}
+                              </p>
+                            )}
+                          </div>
                         </div>
-                      </div>
                     )}
                   </TabsContent>
                 )}
