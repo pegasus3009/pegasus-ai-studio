@@ -367,6 +367,55 @@ const Premium = () => {
         {currentTransactionId && selectedPackage && (() => {
           const bankTransferSettings = paymentSettings.find(p => p.payment_method === 'bank_transfer');
           
+          // Try to find package-specific static PayOS link
+          const staticLinkKey = `payos_link_${selectedPackage.price_vnd}`;
+          const packageStaticLink = bankTransferSettings?.bank_details?.[staticLinkKey];
+          
+          // Fallback to general static PayOS link
+          const generalStaticLink = bankTransferSettings?.bank_details?.payos_link;
+          
+          // Final PayOS URL: dynamic > package-specific static > general static
+          const finalPayosUrl = payosPaymentUrl || packageStaticLink || generalStaticLink;
+          
+          if (!finalPayosUrl) {
+            // No PayOS link available at all
+            return (
+              <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                <Card className="w-full max-w-md relative">
+                  <button 
+                    onClick={() => {
+                      setCurrentTransactionId(null);
+                      setPayosPaymentUrl(null);
+                      setSelectedPackage(null);
+                    }}
+                    className="absolute top-4 right-4 text-muted-foreground hover:text-foreground"
+                  >
+                    ✕
+                  </button>
+                  <CardHeader>
+                    <CardTitle>{t('premium.payment_error', 'Lỗi thanh toán')}</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-center text-muted-foreground mb-4">
+                      {t('premium.no_payment_link', 'Chưa cấu hình PayOS link. Vui lòng liên hệ admin để được hỗ trợ.')}
+                    </p>
+                    <Button
+                      onClick={() => {
+                        setCurrentTransactionId(null);
+                        setPayosPaymentUrl(null);
+                        setSelectedPackage(null);
+                      }}
+                      className="w-full"
+                      variant="outline"
+                    >
+                      {t('premium.close', 'Đóng')}
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
+            );
+          }
+          
           return (
             <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
               <Card className="w-full max-w-md relative">
@@ -400,8 +449,7 @@ const Premium = () => {
                     currency="VND"
                     transactionId={currentTransactionId}
                     bankDetails={{
-                      ...bankTransferSettings?.bank_details,
-                      payos_payment_url: payosPaymentUrl || undefined
+                      payos_payment_url: finalPayosUrl
                     }}
                   />
                 

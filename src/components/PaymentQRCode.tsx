@@ -32,18 +32,17 @@ export const PaymentQRCode = ({ paymentMethod, amount, currency = 'USD', transac
   
   const generateQRContent = () => {
     if (paymentMethod === "bank_transfer" && bankDetails) {
-      // If there's a PayOS payment link, generate QR for it
+      // Only use PayOS payment links
       if (bankDetails.payos_payment_url) {
         return bankDetails.payos_payment_url;
       }
       
-      // Always use VietQR with transaction-specific details if no PayOS URL
-      const { bank_bin, account_number, account_name } = bankDetails;
-      if (!bank_bin || !account_number || !account_name) return null;
+      // Fallback to static PayOS link if configured
+      if (bankDetails.payos_link) {
+        return bankDetails.payos_link;
+      }
       
-      // Include transaction ID in description for manual verification
-      const description = transactionId ? `GD${transactionId.slice(-8)}` : `topup ${formattedAmount}`;
-      return `https://api.vietqr.io/image/${bank_bin}-${account_number}-o2Su2jV.jpg?accountName=${encodeURIComponent(account_name)}&amount=${amountInVND}&addInfo=${encodeURIComponent(description)}`;
+      return null;
     }
     
     if (paymentMethod === "momo" && walletAddress) {
@@ -60,49 +59,35 @@ export const PaymentQRCode = ({ paymentMethod, amount, currency = 'USD', transac
 
   const handleDownloadQR = async () => {
     try {
-      if (paymentMethod === "bank_transfer") {
-        // Download VietQR image directly
-        const response = await fetch(qrContent);
-        const blob = await response.blob();
-        const url = window.URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `QR-Payment-${formattedAmount}VND.png`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        window.URL.revokeObjectURL(url);
-      } else {
-        // Download Momo QR from SVG
-        const svg = qrRef.current?.querySelector('svg');
-        if (!svg) return;
+      // Download QR from SVG
+      const svg = qrRef.current?.querySelector('svg');
+      if (!svg) return;
+      
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const svgData = new XMLSerializer().serializeToString(svg);
+      const img = new Image();
+      
+      img.onload = () => {
+        canvas.width = img.width;
+        canvas.height = img.height;
+        ctx?.drawImage(img, 0, 0);
         
-        const canvas = document.createElement('canvas');
-        const ctx = canvas.getContext('2d');
-        const svgData = new XMLSerializer().serializeToString(svg);
-        const img = new Image();
-        
-        img.onload = () => {
-          canvas.width = img.width;
-          canvas.height = img.height;
-          ctx?.drawImage(img, 0, 0);
-          
-          canvas.toBlob((blob) => {
-            if (blob) {
-              const url = window.URL.createObjectURL(blob);
-              const link = document.createElement('a');
-              link.href = url;
-              link.download = `QR-Momo-${formattedAmount}VND.png`;
-              document.body.appendChild(link);
-              link.click();
-              document.body.removeChild(link);
-              window.URL.revokeObjectURL(url);
-            }
-          });
-        };
-        
-        img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
-      }
+        canvas.toBlob((blob) => {
+          if (blob) {
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `QR-Payment-${formattedAmount}VND.png`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+          }
+        });
+      };
+      
+      img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
       
       toast.success(t('qrcode.downloaded', 'Đã tải ảnh QR code!'));
     } catch (error) {
@@ -117,7 +102,7 @@ export const PaymentQRCode = ({ paymentMethod, amount, currency = 'USD', transac
         <div className="text-sm font-medium text-muted-foreground">
           {paymentMethod === "bank_transfer" ? (
             <div>
-              <p>{t('qrcode.scan_to_transfer', 'Quét mã QR để chuyển khoản')}</p>
+              <p>{t('qrcode.scan_to_transfer', 'Quét mã QR để thanh toán')}</p>
               <p className="text-xs text-yellow-600 dark:text-yellow-500 mt-1">
                 ({t('qrcode.vietnam_only', 'Chỉ dành cho người dùng Việt Nam')})
               </p>
@@ -127,24 +112,14 @@ export const PaymentQRCode = ({ paymentMethod, amount, currency = 'USD', transac
           )}
         </div>
         
-        {paymentMethod === "bank_transfer" ? (
-          <div className="flex justify-center">
-            <img 
-              src={qrContent} 
-              alt="VietQR Code"
-              className="max-w-[280px] rounded-lg shadow-lg"
-            />
-          </div>
-        ) : (
-          <div ref={qrRef} className="flex justify-center bg-white p-4 rounded-lg inline-block mx-auto">
-            <QRCodeSVG 
-              value={qrContent}
-              size={256}
-              level="H"
-              includeMargin={true}
-            />
-          </div>
-        )}
+        <div ref={qrRef} className="flex justify-center bg-white p-4 rounded-lg inline-block mx-auto">
+          <QRCodeSVG 
+            value={qrContent}
+            size={256}
+            level="H"
+            includeMargin={true}
+          />
+        </div>
 
         <div className="space-y-2">
           <p className="text-xs text-muted-foreground">
