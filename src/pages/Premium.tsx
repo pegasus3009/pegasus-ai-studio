@@ -126,20 +126,48 @@ const Premium = () => {
 
       if (insertError) throw insertError;
 
-      toast.success(t('premium.payment_submitted', 'Đã gửi yêu cầu thanh toán. Admin sẽ xác minh trong 5-30 phút.'));
+      toast.success(t('premium.payment_submitted', 'Đã gửi yêu cầu thanh toán.'));
       
-      // Show pending notification
-      toast.info(
-        t('premium.payment_pending', 'Giao dịch đang chờ xác minh. Bạn có thể kiểm tra trạng thái tại trang Lịch sử thanh toán.'),
-        { duration: 5000 }
+      // Show loading state for verification
+      const loadingToast = toast.loading(
+        t('premium.checking_payment', 'Đang kiểm tra giao dịch trong lịch sử ngân hàng...'),
+        { duration: Infinity }
       );
       
-      // Clear selection and redirect to payment history
-      setTimeout(() => {
-        setSelectedPackage(null);
-        setLoading(false);
-        navigate('/payment-history');
-      }, 2000);
+      // Auto-check transaction after 3 seconds
+      setTimeout(async () => {
+        try {
+          const { data: checkResult } = await supabase.functions.invoke('check-bank-transaction', {
+            body: { transaction_id: newTransaction.id }
+          });
+
+          console.log('Bank check result:', checkResult);
+          toast.dismiss(loadingToast);
+
+          if (checkResult?.verified) {
+            toast.success(
+              t('premium.payment_verified', '✅ Thanh toán đã được xác minh! Credits đã được cộng vào tài khoản.'),
+              { duration: 5000 }
+            );
+            setTimeout(() => {
+              setSelectedPackage(null);
+              navigate('/credits-dashboard');
+            }, 2000);
+          } else {
+            toast.warning(
+              t('premium.payment_not_found', '⏳ Chưa tìm thấy giao dịch khớp. Vui lòng thử lại sau 1-2 phút hoặc kiểm tra lại nội dung chuyển khoản.'),
+              { duration: 7000 }
+            );
+            setSelectedPackage(null);
+          }
+        } catch (checkError) {
+          console.error('Error checking transaction:', checkError);
+          toast.dismiss(loadingToast);
+          toast.error(t('premium.check_error', 'Lỗi khi kiểm tra giao dịch. Vui lòng thử lại sau.'));
+        } finally {
+          setLoading(false);
+        }
+      }, 3000);
 
     } catch (error: any) {
       console.error('Error submitting payment:', error);
@@ -239,12 +267,23 @@ const Premium = () => {
 
                 {paymentSettings.find(p => p.payment_method === 'bank_transfer')?.is_enabled && (
                   <TabsContent value="bank_transfer" className="space-y-4">
-                    <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-4 mb-4">
-                      <p className="text-sm font-semibold text-yellow-600 dark:text-yellow-400">
-                        ⏱️ {t('premium.manual_verify', 'Admin sẽ xác minh thanh toán thủ công')}
+                    <div className="bg-primary/10 border border-primary/20 rounded-lg p-4 mb-4">
+                      <p className="text-sm font-semibold text-primary">
+                        ⚡ {t('premium.auto_verify', 'Tự động xác minh thanh toán')}
                       </p>
                       <p className="text-xs text-muted-foreground mt-2">
-                        {t('premium.verify_time', 'Thời gian xác minh: 5-30 phút. Credits sẽ được cộng sau khi xác minh.')}
+                        {t('premium.auto_verify_note', 'Hệ thống sẽ tự động kiểm tra giao dịch trong lịch sử ngân hàng. Nếu khớp số tiền và nội dung, credits sẽ được cộng ngay lập tức.')}
+                      </p>
+                    </div>
+                    <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-3 mb-4 text-xs">
+                      <p className="font-semibold text-blue-600 dark:text-blue-400 mb-1">
+                        📝 {t('premium.transfer_content', 'Nội dung chuyển khoản:')}
+                      </p>
+                      <code className="bg-background/50 px-2 py-1 rounded text-foreground font-mono">
+                        NAPTIEN {user?.id?.substring(0, 8)}
+                      </code>
+                      <p className="text-muted-foreground mt-2">
+                        {t('premium.content_note', 'Vui lòng nhập chính xác nội dung này khi chuyển khoản để hệ thống tự động xác minh.')}
                       </p>
                     </div>
                     <PaymentQRCode 
@@ -272,7 +311,7 @@ const Premium = () => {
                       )}
                     </Button>
                     <p className="text-xs text-center text-muted-foreground mt-2">
-                      {t('premium.pending_note', '💡 Giao dịch sẽ được admin xác minh trong 5-30 phút. Bạn có thể kiểm tra trạng thái tại trang Lịch sử thanh toán.')}
+                      {t('premium.auto_check_note', '💡 Sau khi bấm xác nhận, hệ thống sẽ tự động kiểm tra ngay. Nếu chưa tìm thấy, vui lòng đợi 1-2 phút và thử lại.')}
                     </p>
                   </TabsContent>
                 )}
