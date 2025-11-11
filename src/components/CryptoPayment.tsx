@@ -8,6 +8,7 @@ import { Copy, ExternalLink, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { FunctionsHttpError } from '@supabase/supabase-js';
 import {
   Select,
   SelectContent,
@@ -74,7 +75,7 @@ export const CryptoPayment = ({ amountUSD, walletAddress, plan }: CryptoPaymentP
         
         // Extract error message from FunctionsHttpError
         let errorMessage = 'Payment creation failed';
-        if (error.context && typeof error.context.json === 'function') {
+        if (error instanceof FunctionsHttpError) {
           try {
             const errorData = await error.context.json();
             errorMessage = errorData.error || errorMessage;
