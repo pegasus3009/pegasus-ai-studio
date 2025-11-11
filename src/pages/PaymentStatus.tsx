@@ -17,9 +17,7 @@ interface PaymentTransaction {
   payment_method: string;
   created_at: string;
   bank_info: {
-    payos_order_code?: number;
-    payos_payment_url?: string;
-    payos_status?: string;
+    transaction_code?: string;
   } | null;
 }
 
@@ -32,6 +30,7 @@ export default function PaymentStatus() {
   
   const [transaction, setTransaction] = useState<PaymentTransaction | null>(null);
   const [loading, setLoading] = useState(true);
+  const [bankDetails, setBankDetails] = useState<any>(null);
 
   useEffect(() => {
     if (!user) {
@@ -95,6 +94,17 @@ export default function PaymentStatus() {
       }
 
       setTransaction(data as any);
+      
+      // Fetch bank details for VietQR
+      const { data: bankSettings } = await supabase
+        .from('payment_settings')
+        .select('bank_details')
+        .eq('payment_method', 'bank_transfer')
+        .single();
+      
+      if (bankSettings?.bank_details) {
+        setBankDetails(bankSettings.bank_details);
+      }
     } catch (error) {
       console.error('Error fetching transaction:', error);
       toast.error(t('payment_status.fetch_error', 'Lỗi khi tải thông tin giao dịch'));
@@ -142,7 +152,7 @@ export default function PaymentStatus() {
       case 'failed':
         return t('payment_status.desc_failed', 'Giao dịch không thành công. Vui lòng thử lại');
       case 'pending':
-        return t('payment_status.desc_pending', 'Vui lòng hoàn tất thanh toán trên PayOS. Trang này sẽ tự động cập nhật khi thanh toán hoàn tất.');
+        return t('payment_status.desc_pending', 'Vui lòng hoàn tất thanh toán qua chuyển khoản ngân hàng. Trang này sẽ tự động cập nhật khi thanh toán hoàn tất.');
       default:
         return '';
     }
@@ -177,15 +187,14 @@ export default function PaymentStatus() {
               <p className="text-muted-foreground">{getStatusDescription()}</p>
             </div>
 
-            {transaction?.status === 'pending' && transaction.bank_info?.payos_payment_url && (
+            {transaction?.status === 'pending' && bankDetails && (
               <div className="w-full">
                 <PaymentQRCode
                   paymentMethod={transaction.payment_method}
                   amount={transaction.amount}
                   currency="VND"
-                  bankDetails={{
-                    payos_payment_url: transaction.bank_info.payos_payment_url
-                  }}
+                  transactionId={transaction.id}
+                  bankDetails={bankDetails}
                 />
               </div>
             )}
@@ -207,14 +216,12 @@ export default function PaymentStatus() {
                       {transaction.amount.toLocaleString('vi-VN')} VND
                     </p>
                   </div>
-                  {transaction.bank_info?.payos_order_code && (
-                    <div className="col-span-2">
-                      <p className="text-sm text-muted-foreground">
-                        {t('payment_status.order_code', 'Mã đơn hàng')}
-                      </p>
-                      <p className="font-mono text-sm">{transaction.bank_info.payos_order_code}</p>
-                    </div>
-                  )}
+                  <div className="col-span-2">
+                    <p className="text-sm text-muted-foreground">
+                      {t('payment_status.transaction_id', 'Mã giao dịch')}
+                    </p>
+                    <p className="font-mono text-sm">{transaction.id.slice(0, 8)}</p>
+                  </div>
                   <div className="col-span-2">
                     <p className="text-sm text-muted-foreground">
                       {t('payment_status.created_at', 'Ngày tạo')}
@@ -225,14 +232,6 @@ export default function PaymentStatus() {
                   </div>
                 </div>
 
-                {transaction.status === 'pending' && transaction.bank_info?.payos_payment_url && (
-                  <Button
-                    className="w-full"
-                    onClick={() => window.open(transaction.bank_info?.payos_payment_url, '_blank')}
-                  >
-                    {t('payment_status.open_payment', 'Mở trang thanh toán')}
-                  </Button>
-                )}
 
                 {transaction.status === 'completed' && (
                   <Button

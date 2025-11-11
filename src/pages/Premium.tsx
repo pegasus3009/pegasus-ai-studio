@@ -127,10 +127,10 @@ const Premium = () => {
   };
 
 
-  const handleGeneratePayOSLink = async (pkg: CreditPackage) => {
+  const handleCreateTransaction = async (pkg: CreditPackage) => {
     setLoading(true);
     try {
-      // Create transaction first
+      // Create transaction
       const { data: newTransaction, error: insertError } = await supabase
         .from('payment_transactions')
         .insert({
@@ -149,45 +149,11 @@ const Premium = () => {
       if (insertError) throw insertError;
 
       setCurrentTransactionId(newTransaction.id);
-
-      // Generate PayOS payment link
-      const { data: payosData, error: payosError } = await supabase.functions.invoke(
-        'create-payos-payment',
-        {
-          body: {
-            transactionId: newTransaction.id,
-            amount: pkg.price_vnd,
-            packageName: pkg.name,
-          },
-        }
-      );
-
-      if (payosError) {
-        console.error('PayOS invocation error:', payosError);
-        toast.info(t('premium.using_static_qr', '📱 Sử dụng mã QR tĩnh để thanh toán'));
-        setPayosPaymentUrl(null);
-        setLoading(false);
-        return;
-      }
-
-      // Check if we should use static QR (PayOS gateway unavailable)
-      if (payosData?.useStaticQR) {
-        console.log('Using static QR code fallback');
-        toast.info(t('premium.using_static_qr', '📱 Sử dụng mã QR tĩnh để thanh toán'));
-        setPayosPaymentUrl(null);
-      } else if (payosData?.paymentUrl) {
-        setPayosPaymentUrl(payosData.paymentUrl);
-        toast.success(t('premium.link_generated', '✅ Link thanh toán đã được tạo!'));
-      } else {
-        toast.info(t('premium.using_static_qr', '📱 Sử dụng mã QR tĩnh để thanh toán'));
-        setPayosPaymentUrl(null);
-      }
-
+      toast.success(t('premium.transaction_created', '✅ Giao dịch đã được tạo!'));
       setLoading(false);
     } catch (error: any) {
-      console.error('Error generating PayOS link:', error);
-      toast.info(t('premium.using_static_qr', '📱 Sử dụng mã QR tĩnh để thanh toán'));
-      setPayosPaymentUrl(null);
+      console.error('Error creating transaction:', error);
+      toast.error(t('premium.error_creating_transaction', 'Không thể tạo giao dịch'));
       setLoading(false);
     }
   };
@@ -281,7 +247,7 @@ const Premium = () => {
                         setSelectedPackage(pkg);
                         setPayosPaymentUrl(null);
                         setCurrentTransactionId(null);
-                        handleGeneratePayOSLink(pkg);
+                        handleCreateTransaction(pkg);
                       }}
                       disabled={loading && selectedPackage?.id === pkg.id}
                     >
@@ -363,33 +329,11 @@ const Premium = () => {
           </TabsContent>
         </Tabs>
 
-        {/* PayOS QR Code Dialog */}
+        {/* VietQR Payment Dialog */}
         {currentTransactionId && selectedPackage && (() => {
           const bankTransferSettings = paymentSettings.find(p => p.payment_method === 'bank_transfer');
           
-          // Try to find package-specific static PayOS link
-          const staticLinkKey = `payos_link_${selectedPackage.price_vnd}`;
-          const packageStaticLink = bankTransferSettings?.bank_details?.[staticLinkKey];
-          
-          // Fallback to general static PayOS link
-          const generalStaticLink = bankTransferSettings?.bank_details?.payos_link;
-          
-          // Final PayOS URL: dynamic > package-specific static > general static
-          const finalPayosUrl = payosPaymentUrl || packageStaticLink || generalStaticLink;
-          
-          console.log('💳 PayOS URL Selection:', {
-            selectedPackage: selectedPackage.name,
-            priceVND: selectedPackage.price_vnd,
-            staticLinkKey,
-            payosPaymentUrl,
-            packageStaticLink,
-            generalStaticLink,
-            finalPayosUrl,
-            source: payosPaymentUrl ? 'dynamic_api' : packageStaticLink ? 'package_static' : generalStaticLink ? 'general_static' : 'none'
-          });
-          
-          if (!finalPayosUrl) {
-            // No PayOS link available at all
+          if (!bankTransferSettings?.bank_details?.bank_bin || !bankTransferSettings?.bank_details?.account_number) {
             return (
               <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
                 <Card className="w-full max-w-md relative">
@@ -408,7 +352,7 @@ const Premium = () => {
                   </CardHeader>
                   <CardContent>
                     <p className="text-center text-muted-foreground mb-4">
-                      {t('premium.no_payment_link', 'Chưa cấu hình PayOS link cho gói này. Vui lòng liên hệ admin để được hỗ trợ.')}
+                      {t('premium.no_bank_config', 'Chưa cấu hình thông tin ngân hàng. Vui lòng liên hệ admin để được hỗ trợ.')}
                     </p>
                     <Button
                       onClick={() => {
@@ -447,16 +391,11 @@ const Premium = () => {
                 <CardContent className="space-y-4">
                   <div className="bg-primary/10 border border-primary/20 rounded-lg p-4">
                     <p className="text-sm font-semibold text-primary text-center">
-                      💳 {t('premium.payos_title', 'Thanh toán qua PayOS')}
+                      💳 {t('premium.bank_transfer', 'Chuyển khoản ngân hàng')}
                     </p>
                     <p className="text-xs text-muted-foreground text-center mt-2">
-                      {t('premium.payos_note', 'Quét mã QR PayOS bằng app ngân hàng để thanh toán nhanh chóng và bảo mật.')}
+                      {t('premium.vietqr_note', 'Quét mã VietQR bằng app ngân hàng để thanh toán nhanh chóng và bảo mật.')}
                     </p>
-                    {!payosPaymentUrl && (packageStaticLink || generalStaticLink) && (
-                      <p className="text-xs text-blue-600 dark:text-blue-400 text-center mt-2">
-                        🔗 Sử dụng link PayOS đã cấu hình cho gói này
-                      </p>
-                    )}
                   </div>
                   
                   <PaymentQRCode 
@@ -464,9 +403,7 @@ const Premium = () => {
                     paymentMethod="bank_transfer"
                     currency="VND"
                     transactionId={currentTransactionId}
-                    bankDetails={{
-                      payos_payment_url: finalPayosUrl
-                    }}
+                    bankDetails={bankTransferSettings.bank_details}
                   />
                 
                   <div className="space-y-2">

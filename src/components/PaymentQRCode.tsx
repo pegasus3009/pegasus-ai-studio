@@ -16,8 +16,6 @@ interface PaymentQRCodeProps {
     bank_bin?: string;
     account_number?: string;
     account_name?: string;
-    payos_link?: string;
-    payos_payment_url?: string;
   };
   walletAddress?: string;
 }
@@ -32,21 +30,10 @@ export const PaymentQRCode = ({ paymentMethod, amount, currency = 'USD', transac
   
   const generateQRContent = () => {
     if (paymentMethod === "bank_transfer" && bankDetails) {
-      // VietQR format for bank transfer QR codes
-      // PayOS URLs should be encoded into QR, not displayed as images
+      // Chỉ sử dụng VietQR API để tạo QR code ngân hàng
       if (bankDetails.bank_bin && bankDetails.account_number) {
-        // VietQR format: https://img.vietqr.io/image/[BANK_BIN]-[ACCOUNT_NO]-[TEMPLATE].png?amount=[AMOUNT]&addInfo=[DESCRIPTION]
         const description = transactionId ? `GD${transactionId.slice(-8)}` : `Topup ${formattedAmount} VND`;
         return `https://img.vietqr.io/image/${bankDetails.bank_bin}-${bankDetails.account_number}-compact.png?amount=${amountInVND}&addInfo=${encodeURIComponent(description)}&accountName=${encodeURIComponent(bankDetails.account_name || '')}`;
-      }
-      
-      // Fallback to PayOS URLs encoded as QR codes
-      if (bankDetails.payos_payment_url) {
-        return bankDetails.payos_payment_url;
-      }
-      
-      if (bankDetails.payos_link) {
-        return bankDetails.payos_link;
       }
       
       return null;
@@ -120,25 +107,16 @@ export const PaymentQRCode = ({ paymentMethod, amount, currency = 'USD', transac
         </div>
         
         <div ref={qrRef} className="flex justify-center bg-white p-4 rounded-lg inline-block mx-auto">
-          {/* VietQR API returns actual images, PayOS URLs need to be encoded */}
-          {bankDetails?.bank_bin && bankDetails?.account_number ? (
-            <img 
-              src={qrContent} 
-              alt="VietQR Payment Code"
-              className="w-64 h-64 object-contain"
-              onError={(e) => {
-                console.error('VietQR image failed to load');
-                e.currentTarget.style.display = 'none';
-              }}
-            />
-          ) : (
-            <QRCodeSVG 
-              value={qrContent}
-              size={256}
-              level="H"
-              includeMargin={true}
-            />
-          )}
+          {/* VietQR API trả về hình ảnh QR code */}
+          <img 
+            src={qrContent} 
+            alt="VietQR Payment Code"
+            className="w-64 h-64 object-contain"
+            onError={(e) => {
+              console.error('VietQR image failed to load');
+              toast.error(t('qrcode.load_error', 'Không thể tải mã QR. Vui lòng kiểm tra thông tin ngân hàng.'));
+            }}
+          />
         </div>
 
         <div className="space-y-2">
