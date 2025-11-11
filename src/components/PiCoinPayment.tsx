@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Copy, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface PiCoinPaymentProps {
   amountUSD: number;
@@ -12,6 +13,7 @@ interface PiCoinPaymentProps {
 }
 
 export const PiCoinPayment = ({ amountUSD, walletAddress }: PiCoinPaymentProps) => {
+  const { t } = useLanguage();
   const [piPrice, setPiPrice] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [piAmount, setPiAmount] = useState<number>(0);
@@ -37,7 +39,7 @@ export const PiCoinPayment = ({ amountUSD, walletAddress }: PiCoinPaymentProps) 
       const fallbackPrice = 0.5;
       setPiPrice(fallbackPrice);
       setPiAmount(amountUSD / fallbackPrice);
-      toast.error("Không thể lấy giá Pi coin từ thị trường, sử dụng giá ước tính");
+      toast.error(t('picoin.price_error', 'Không thể lấy giá Pi coin từ thị trường, sử dụng giá ước tính'));
     } finally {
       setLoading(false);
     }
@@ -50,7 +52,7 @@ export const PiCoinPayment = ({ amountUSD, walletAddress }: PiCoinPaymentProps) 
   const handleCopyAddress = () => {
     if (walletAddress) {
       navigator.clipboard.writeText(walletAddress);
-      toast.success("Đã copy địa chỉ ví!");
+      toast.success(t('picoin.address_copied', 'Đã copy địa chỉ ví!'));
     }
   };
 
@@ -60,15 +62,15 @@ export const PiCoinPayment = ({ amountUSD, walletAddress }: PiCoinPaymentProps) 
     <Card className="p-4 bg-background border-2">
       <div className="space-y-4">
         <div className="text-center">
-          <h3 className="font-semibold mb-2">Thanh toán bằng Pi Coin</h3>
+          <h3 className="font-semibold mb-2">{t('picoin.title', 'Thanh toán bằng Pi Coin')}</h3>
           <p className="text-xs text-muted-foreground">
-            Giá Pi coin được cập nhật theo thị trường
+            {t('picoin.price_info', 'Giá Pi coin được cập nhật theo thị trường')}
           </p>
         </div>
 
         <div className="bg-muted p-4 rounded-lg space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-sm text-muted-foreground">Giá Pi coin:</span>
+            <span className="text-sm text-muted-foreground">{t('picoin.price', 'Giá Pi coin')}:</span>
             <div className="flex items-center gap-2">
               <span className="font-bold">${piPrice.toFixed(4)}</span>
               <Button
@@ -84,11 +86,11 @@ export const PiCoinPayment = ({ amountUSD, walletAddress }: PiCoinPaymentProps) 
 
           <div className="pt-2 border-t border-border">
             <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Số tiền:</span>
+              <span className="text-sm text-muted-foreground">{t('picoin.amount', 'Số tiền')}:</span>
               <span className="font-bold">${amountUSD}</span>
             </div>
             <div className="flex items-center justify-between mt-2">
-              <span className="text-sm text-muted-foreground">Cần thanh toán:</span>
+              <span className="text-sm text-muted-foreground">{t('picoin.need_to_pay', 'Cần thanh toán')}:</span>
               <span className="font-bold text-primary text-lg">
                 {piAmount.toFixed(2)} Pi
               </span>
@@ -97,7 +99,7 @@ export const PiCoinPayment = ({ amountUSD, walletAddress }: PiCoinPaymentProps) 
         </div>
 
         <div className="space-y-2">
-          <Label>Địa chỉ ví Pi Network</Label>
+          <Label>{t('picoin.wallet_address', 'Địa chỉ ví Pi Network')}</Label>
           <div className="flex items-center gap-2">
             <Input value={walletAddress} readOnly className="font-mono text-sm" />
             <Button
@@ -112,8 +114,7 @@ export const PiCoinPayment = ({ amountUSD, walletAddress }: PiCoinPaymentProps) 
 
         <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-3">
           <p className="text-xs text-yellow-700 dark:text-yellow-500">
-            ⚠️ <strong>Lưu ý:</strong> Vui lòng chuyển đúng số lượng Pi coin như trên. 
-            Sau khi chuyển, chụp ảnh giao dịch và upload bên dưới để xác minh.
+            ⚠️ <strong>{t('picoin.note', 'Lưu ý')}:</strong> {t('picoin.manual_note', 'Vui lòng chuyển đúng số lượng Pi coin như trên. Sau khi chuyển, chụp ảnh giao dịch và upload bên dưới để xác minh.')}
           </p>
         </div>
       </div>

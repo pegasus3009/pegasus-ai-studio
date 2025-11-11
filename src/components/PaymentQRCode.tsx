@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Download } from "lucide-react";
 import { toast } from "sonner";
 import { useRef } from "react";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface PaymentQRCodeProps {
   paymentMethod: string;
@@ -19,6 +20,7 @@ interface PaymentQRCodeProps {
 }
 
 export const PaymentQRCode = ({ paymentMethod, amount, currency = 'USD', bankDetails, walletAddress }: PaymentQRCodeProps) => {
+  const { t } = useLanguage();
   const qrRef = useRef<HTMLDivElement>(null);
   
   // Convert to VND if needed
@@ -94,10 +96,10 @@ export const PaymentQRCode = ({ paymentMethod, amount, currency = 'USD', bankDet
         img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
       }
       
-      toast.success("Đã tải ảnh QR code!");
+      toast.success(t('qrcode.downloaded', 'Đã tải ảnh QR code!'));
     } catch (error) {
       console.error('Error downloading QR:', error);
-      toast.error("Không thể tải ảnh QR code");
+      toast.error(t('qrcode.download_error', 'Không thể tải ảnh QR code'));
     }
   };
 
@@ -107,13 +109,13 @@ export const PaymentQRCode = ({ paymentMethod, amount, currency = 'USD', bankDet
         <div className="text-sm font-medium text-muted-foreground">
           {paymentMethod === "bank_transfer" ? (
             <div>
-              <p>Quét mã QR để chuyển khoản</p>
+              <p>{t('qrcode.scan_to_transfer', 'Quét mã QR để chuyển khoản')}</p>
               <p className="text-xs text-yellow-600 dark:text-yellow-500 mt-1">
-                (Chỉ dành cho người dùng Việt Nam)
+                ({t('qrcode.vietnam_only', 'Chỉ dành cho người dùng Việt Nam')})
               </p>
             </div>
           ) : (
-            "Quét mã QR để thanh toán Momo"
+            t('qrcode.scan_momo', 'Quét mã QR để thanh toán Momo')
           )}
         </div>
         
@@ -138,10 +140,10 @@ export const PaymentQRCode = ({ paymentMethod, amount, currency = 'USD', bankDet
 
         <div className="space-y-2">
           <p className="text-xs text-muted-foreground">
-            Số tiền: <span className="font-bold text-foreground">{formattedAmount} VND</span>
+            {t('qrcode.amount', 'Số tiền')}: <span className="font-bold text-foreground">{formattedAmount} VND</span>
           </p>
           <p className="text-xs text-muted-foreground">
-            Nội dung: <span className="font-mono text-foreground">Topup {formattedAmount} VND</span>
+            {t('qrcode.description', 'Nội dung')}: <span className="font-mono text-foreground">Topup {formattedAmount} VND</span>
           </p>
         </div>
 
@@ -152,11 +154,11 @@ export const PaymentQRCode = ({ paymentMethod, amount, currency = 'USD', bankDet
           className="w-full"
         >
           <Download className="h-4 w-4 mr-2" />
-          Tải ảnh QR code thanh toán
+          {t('qrcode.download', 'Tải ảnh QR code thanh toán')}
         </Button>
 
         <p className="text-xs text-muted-foreground italic">
-          * Sau khi chuyển khoản, vui lòng chụp ảnh bill và upload bên dưới
+          * {t('qrcode.upload_note', 'Sau khi chuyển khoản, vui lòng chụp ảnh bill và upload bên dưới')}
         </p>
       </div>
     </Card>

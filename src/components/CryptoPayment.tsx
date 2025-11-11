@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Copy, ExternalLink, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useLanguage } from "@/contexts/LanguageContext";
 import {
   Select,
   SelectContent,
@@ -28,20 +29,21 @@ const CRYPTO_OPTIONS = [
 ];
 
 export const CryptoPayment = ({ amountUSD, walletAddress, plan }: CryptoPaymentProps) => {
+  const { t } = useLanguage();
   const [selectedCrypto, setSelectedCrypto] = useState<string>('USDT');
   const [loading, setLoading] = useState(false);
 
   const handleCopyAddress = () => {
     if (walletAddress) {
       navigator.clipboard.writeText(walletAddress);
-      toast.success("Đã copy địa chỉ ví!");
+      toast.success(t('crypto.address_copied', 'Đã copy địa chỉ ví!'));
     }
   };
 
   const handleOpenNowPayments = async () => {
     try {
       setLoading(true);
-      toast.info("Đang tạo thanh toán...");
+      toast.info(t('crypto.creating_payment', 'Đang tạo thanh toán...'));
 
       const { data, error } = await supabase.functions.invoke('create-crypto-payment', {
         body: {
@@ -53,14 +55,14 @@ export const CryptoPayment = ({ amountUSD, walletAddress, plan }: CryptoPaymentP
       if (error) throw error;
 
       if (data?.payment_url) {
-        toast.success("Chuyển đến trang thanh toán...");
+        toast.success(t('crypto.redirecting', 'Chuyển đến trang thanh toán...'));
         window.location.href = data.payment_url;
       } else {
         throw new Error('No payment URL received');
       }
     } catch (error: any) {
       console.error('Payment error:', error);
-      toast.error("Lỗi tạo thanh toán: " + (error.message || "Vui lòng thử lại"));
+      toast.error(t('crypto.payment_error', 'Lỗi tạo thanh toán: ') + (error.message || t('crypto.try_again', 'Vui lòng thử lại')));
     } finally {
       setLoading(false);
     }
@@ -74,9 +76,9 @@ export const CryptoPayment = ({ amountUSD, walletAddress, plan }: CryptoPaymentP
     <Card className="p-4 bg-background border-2">
       <div className="space-y-4">
         <div className="text-center">
-          <h3 className="font-semibold mb-2">Thanh toán bằng Cryptocurrency</h3>
+          <h3 className="font-semibold mb-2">{t('crypto.title', 'Thanh toán bằng Cryptocurrency')}</h3>
           <p className="text-xs text-muted-foreground">
-            Thanh toán tức thời qua cổng thanh toán an toàn
+            {t('crypto.instant_payment', 'Thanh toán tức thời qua cổng thanh toán an toàn')}
           </p>
         </div>
 
@@ -84,8 +86,8 @@ export const CryptoPayment = ({ amountUSD, walletAddress, plan }: CryptoPaymentP
         <div className="bg-gradient-to-r from-primary/10 to-primary/5 p-4 rounded-lg border border-primary/20">
           <div className="flex items-center justify-between mb-3">
             <div>
-              <p className="font-semibold text-sm">Thanh toán tức thời</p>
-              <p className="text-xs text-muted-foreground">Xác nhận ngay lập tức</p>
+              <p className="font-semibold text-sm">{t('crypto.instant_payment_title', 'Thanh toán tức thời')}</p>
+              <p className="text-xs text-muted-foreground">{t('crypto.instant_confirmation', 'Xác nhận ngay lập tức')}</p>
             </div>
             <div className="text-right">
               <p className="text-2xl font-bold text-primary">${amountUSD}</p>
@@ -101,18 +103,18 @@ export const CryptoPayment = ({ amountUSD, walletAddress, plan }: CryptoPaymentP
             {loading ? (
               <>
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Đang xử lý...
+                {t('crypto.processing', 'Đang xử lý...')}
               </>
             ) : (
               <>
                 <ExternalLink className="h-4 w-4 mr-2" />
-                Thanh toán ngay với Crypto
+                {t('crypto.pay_now', 'Thanh toán ngay với Crypto')}
               </>
             )}
           </Button>
           
           <p className="text-xs text-muted-foreground text-center mt-2">
-            Hỗ trợ: BTC, ETH, USDT, BNB và 150+ loại coin khác
+            {t('crypto.supported_coins', 'Hỗ trợ: BTC, ETH, USDT, BNB và 150+ loại coin khác')}
           </p>
         </div>
 
@@ -123,14 +125,14 @@ export const CryptoPayment = ({ amountUSD, walletAddress, plan }: CryptoPaymentP
           </div>
           <div className="relative flex justify-center text-xs uppercase">
             <span className="bg-background px-2 text-muted-foreground">
-              Hoặc chuyển thủ công
+              {t('crypto.or_manual', 'Hoặc chuyển thủ công')}
             </span>
           </div>
         </div>
 
         <div className="space-y-3">
           <div>
-            <Label>Chọn loại Crypto</Label>
+            <Label>{t('crypto.select_crypto', 'Chọn loại Crypto')}</Label>
             <Select value={selectedCrypto} onValueChange={setSelectedCrypto}>
               <SelectTrigger>
                 <SelectValue />
@@ -147,7 +149,7 @@ export const CryptoPayment = ({ amountUSD, walletAddress, plan }: CryptoPaymentP
 
           <div className="bg-muted p-3 rounded-lg">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm text-muted-foreground">Số tiền:</span>
+              <span className="text-sm text-muted-foreground">{t('crypto.amount', 'Số tiền')}:</span>
               <span className="font-bold">${amountUSD}</span>
             </div>
             <div className="flex items-center justify-between">
@@ -157,7 +159,7 @@ export const CryptoPayment = ({ amountUSD, walletAddress, plan }: CryptoPaymentP
           </div>
 
           <div className="space-y-2">
-            <Label>Địa chỉ ví {selectedCrypto}</Label>
+            <Label>{t('crypto.wallet_address', 'Địa chỉ ví')} {selectedCrypto}</Label>
             <div className="flex items-center gap-2">
               <Input value={walletAddress} readOnly className="font-mono text-xs" />
               <Button
@@ -172,8 +174,7 @@ export const CryptoPayment = ({ amountUSD, walletAddress, plan }: CryptoPaymentP
 
           <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-3">
             <p className="text-xs text-blue-700 dark:text-blue-400">
-              💡 <strong>Lưu ý:</strong> Vui lòng chuyển đúng network và số tiền tương đương ${amountUSD} USD. 
-              Sau khi chuyển, chụp ảnh giao dịch (Transaction Hash) và upload bên dưới.
+              💡 <strong>{t('crypto.note', 'Lưu ý')}:</strong> {t('crypto.manual_note', `Vui lòng chuyển đúng network và số tiền tương đương $${amountUSD} USD. Sau khi chuyển, chụp ảnh giao dịch (Transaction Hash) và upload bên dưới.`)}
             </p>
           </div>
         </div>

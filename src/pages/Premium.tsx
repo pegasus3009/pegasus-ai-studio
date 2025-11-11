@@ -80,7 +80,7 @@ const Premium = () => {
 
     if (error) {
       console.error('Error fetching credit packages:', error);
-      toast.error('Không thể tải gói credit');
+      toast.error(t('premium.error_loading_packages', 'Không thể tải gói credit'));
     } else {
       setPackages(data || []);
     }
@@ -103,7 +103,7 @@ const Premium = () => {
 
   const handleSubmitPayment = async () => {
     if (!selectedPackage) {
-      toast.error("Vui lòng chọn gói");
+      toast.error(t('premium.please_select_package', 'Vui lòng chọn gói'));
       return;
     }
 
@@ -124,11 +124,11 @@ const Premium = () => {
 
       if (insertError) throw insertError;
 
-      toast.success("Đã gửi yêu cầu thanh toán. Hệ thống sẽ tự động xác minh qua API ngân hàng.");
+      toast.success(t('premium.payment_submitted', 'Đã gửi yêu cầu thanh toán. Hệ thống sẽ tự động xác minh qua API ngân hàng.'));
       setSelectedPackage(null);
     } catch (error: any) {
       console.error('Error submitting payment:', error);
-      toast.error("Có lỗi xảy ra: " + error.message);
+      toast.error(t('premium.payment_error', 'Có lỗi xảy ra: ') + error.message);
     } finally {
       setLoading(false);
     }
@@ -142,15 +142,15 @@ const Premium = () => {
           <div className="flex items-center justify-center gap-3 mb-4">
             <Coins className="w-10 h-10 text-primary" />
             <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-purple-600 bg-clip-text text-transparent">
-              Mua Credits
+              {t('premium.title', 'Mua Credits')}
             </h1>
           </div>
           <p className="text-muted-foreground text-lg mb-2">
-            🧋 Tiết kiệm 1 ly trà sữa có thể tạo 20 ảnh
+            {t('premium.subtitle', '🧋 Tiết kiệm 1 ly trà sữa có thể tạo 20 ảnh')}
           </p>
           <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
             <Zap className="w-4 h-4 text-yellow-500" />
-            <span>Số dư hiện tại: <strong className="text-primary">{credits.available_credits} credits</strong></span>
+            <span>{t('premium.current_balance', 'Số dư hiện tại')}: <strong className="text-primary">{credits.available_credits} credits</strong></span>
           </div>
         </div>
 
@@ -165,7 +165,7 @@ const Premium = () => {
               {pkg.is_popular && (
                 <div className="absolute -top-4 left-1/2 -translate-x-1/2">
                   <span className="bg-gradient-to-r from-primary to-purple-600 text-white px-4 py-1 rounded-full text-sm font-semibold">
-                    Phổ Biến Nhất
+                    {t('premium.most_popular', 'Phổ Biến Nhất')}
                   </span>
                 </div>
               )}
@@ -194,7 +194,7 @@ const Premium = () => {
                   variant={pkg.is_popular ? "default" : "outline"}
                   onClick={() => setSelectedPackage(pkg)}
                 >
-                  Chọn Gói
+                  {t('premium.select_package', 'Chọn Gói')}
                 </Button>
               </CardContent>
             </Card>
@@ -204,17 +204,17 @@ const Premium = () => {
         {selectedPackage && (
           <Card className="p-6">
             <CardHeader>
-              <CardTitle>Thanh Toán - {selectedPackage.name} ({selectedPackage.credits} credits)</CardTitle>
-              <CardDescription>Chọn phương thức thanh toán phù hợp</CardDescription>
+              <CardTitle>{t('premium.payment_title', 'Thanh Toán')} - {selectedPackage.name} ({selectedPackage.credits} credits)</CardTitle>
+              <CardDescription>{t('premium.select_payment_method', 'Chọn phương thức thanh toán phù hợp')}</CardDescription>
             </CardHeader>
             <CardContent>
               <Tabs defaultValue={defaultPaymentMethod} key={defaultPaymentMethod}>
                 <TabsList className="grid w-full grid-cols-3 mb-6">
                   {paymentSettings.map((setting) => (
                     <TabsTrigger key={setting.payment_method} value={setting.payment_method}>
-                      {setting.payment_method === 'bank_transfer' && '🏦 Ngân hàng VN'}
-                      {setting.payment_method === 'crypto' && '₿ Crypto'}
-                      {setting.payment_method === 'picoin' && '🥧 Pi Coin'}
+                      {setting.payment_method === 'bank_transfer' && `🏦 ${t('premium.bank_vn', 'Ngân hàng VN')}`}
+                      {setting.payment_method === 'crypto' && `₿ ${t('premium.crypto', 'Crypto')}`}
+                      {setting.payment_method === 'picoin' && `🥧 ${t('premium.picoin', 'Pi Coin')}`}
                     </TabsTrigger>
                   ))}
                 </TabsList>
@@ -223,7 +223,10 @@ const Premium = () => {
                   <TabsContent value="bank_transfer" className="space-y-4">
                     <div className="bg-primary/10 border border-primary/20 rounded-lg p-4 mb-4">
                       <p className="text-sm font-semibold text-primary">
-                        ✓ Tự động xác minh - Nhận credits ngay sau khi chuyển khoản
+                        ✓ {t('premium.auto_verify', 'Tự động xác minh - Nhận credits ngay sau khi chuyển khoản')}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-2">
+                        {t('premium.manual_transfer_note', 'Hoặc chuyển thủ công (nếu không thể thanh toán tự động)')}
                       </p>
                     </div>
                     <PaymentQRCode 
@@ -238,7 +241,7 @@ const Premium = () => {
                       variant="default"
                     >
                       <Upload className="mr-2 h-4 w-4" />
-                      {loading ? 'Đang xử lý...' : 'Xác nhận đã chuyển khoản'}
+                      {loading ? t('premium.processing', 'Đang xử lý...') : t('premium.confirm_transfer', 'Xác nhận đã chuyển khoản')}
                     </Button>
                   </TabsContent>
                 )}
