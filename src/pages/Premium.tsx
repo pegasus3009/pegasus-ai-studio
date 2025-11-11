@@ -109,7 +109,7 @@ const Premium = () => {
 
     setLoading(true);
     try {
-      const { error: insertError } = await supabase
+      const { data: newTransaction, error: insertError } = await supabase
         .from('payment_transactions')
         .insert({
           user_id: user?.id,
@@ -120,11 +120,38 @@ const Premium = () => {
           payment_method: 'bank_transfer',
           transaction_type: 'credit_purchase',
           transaction_proof: null,
-        });
+        })
+        .select()
+        .single();
 
       if (insertError) throw insertError;
 
       toast.success(t('premium.payment_submitted', 'Đã gửi yêu cầu thanh toán. Hệ thống sẽ tự động xác minh qua API ngân hàng.'));
+      
+      // Auto-check transaction after 3 seconds
+      setTimeout(async () => {
+        try {
+          const { data: checkResult } = await supabase.functions.invoke('check-bank-transaction', {
+            body: { transaction_id: newTransaction.id }
+          });
+
+          console.log('Transaction check result:', checkResult);
+
+          if (checkResult?.verified) {
+            toast.success(t('premium.payment_verified', 'Thanh toán đã được xác nhận! Credits đã được cộng vào tài khoản.'));
+            // Clear selection and redirect after 2 seconds
+            setTimeout(() => {
+              setSelectedPackage(null);
+              navigate('/credits-dashboard');
+            }, 2000);
+          } else {
+            toast.info(t('premium.payment_pending', 'Đang chờ xác nhận thanh toán. Vui lòng kiểm tra lại sau.'));
+          }
+        } catch (checkError) {
+          console.error('Error checking transaction:', checkError);
+        }
+      }, 3000);
+
       setSelectedPackage(null);
     } catch (error: any) {
       console.error('Error submitting payment:', error);

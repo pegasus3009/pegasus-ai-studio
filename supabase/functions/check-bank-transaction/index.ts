@@ -89,6 +89,39 @@ Deno.serve(async (req) => {
 
         if (updateError) throw updateError;
 
+        // Process credit purchase
+        if (transaction.transaction_type === 'credit_purchase') {
+          console.log('Processing credit purchase for transaction:', transaction_id);
+          
+          // Get credit package details
+          const { data: creditPackage } = await supabaseClient
+            .from('credit_packages')
+            .select('credits, bonus_percentage')
+            .eq('name', transaction.subscription_plan)
+            .single();
+
+          if (creditPackage) {
+            const baseCredits = creditPackage.credits;
+            const bonusCredits = Math.floor(baseCredits * (creditPackage.bonus_percentage / 100));
+            const totalCredits = baseCredits + bonusCredits;
+
+            // Add credits to user
+            const { error: creditError } = await supabaseClient.rpc('add_credits', {
+              _user_id: transaction.user_id,
+              _amount: totalCredits,
+              _transaction_type: 'purchase',
+              _description: `Purchased ${transaction.subscription_plan} package (${baseCredits} credits + ${bonusCredits} bonus)`,
+              _reference_id: transaction_id
+            });
+
+            if (creditError) {
+              console.error('Error adding credits:', creditError);
+            } else {
+              console.log(`Successfully added ${totalCredits} credits to user ${transaction.user_id}`);
+            }
+          }
+        }
+
         // Add quota to user if it's a quota topup
         if (transaction.transaction_type === 'quota_topup' && transaction.quota_package_id) {
           const { data: packageData } = await supabaseClient
@@ -181,6 +214,29 @@ Deno.serve(async (req) => {
 
         if (!updateError) {
           verifiedCount++;
+
+          // Process credit purchase
+          if (transaction.transaction_type === 'credit_purchase') {
+            const { data: creditPackage } = await supabaseClient
+              .from('credit_packages')
+              .select('credits, bonus_percentage')
+              .eq('name', transaction.subscription_plan)
+              .single();
+
+            if (creditPackage) {
+              const baseCredits = creditPackage.credits;
+              const bonusCredits = Math.floor(baseCredits * (creditPackage.bonus_percentage / 100));
+              const totalCredits = baseCredits + bonusCredits;
+
+              await supabaseClient.rpc('add_credits', {
+                _user_id: transaction.user_id,
+                _amount: totalCredits,
+                _transaction_type: 'purchase',
+                _description: `Purchased ${transaction.subscription_plan} package (${baseCredits} credits + ${bonusCredits} bonus)`,
+                _reference_id: transaction.id
+              });
+            }
+          }
 
           // Add quota if it's a quota topup
           if (transaction.transaction_type === 'quota_topup' && transaction.quota_package_id) {
