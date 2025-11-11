@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2, CheckCircle, XCircle, Clock, ArrowLeft } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { toast } from "sonner";
+import { PaymentQRCode } from "@/components/PaymentQRCode";
 
 interface PaymentTransaction {
   id: string;
@@ -175,6 +176,19 @@ export default function PaymentStatus() {
               <h1 className="text-2xl font-bold">{getStatusText()}</h1>
               <p className="text-muted-foreground">{getStatusDescription()}</p>
             </div>
+
+            {transaction?.status === 'pending' && transaction.bank_info?.payos_payment_url && (
+              <div className="w-full">
+                <PaymentQRCode
+                  paymentMethod={transaction.payment_method}
+                  amount={transaction.amount}
+                  currency="VND"
+                  bankDetails={{
+                    payos_payment_url: transaction.bank_info.payos_payment_url
+                  }}
+                />
+              </div>
+            )}
 
             {transaction && (
               <div className="w-full space-y-4 text-left">
