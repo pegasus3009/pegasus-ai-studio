@@ -46,6 +46,8 @@ const Premium = () => {
   const [loading, setLoading] = useState(false);
   const [isVietnamIP, setIsVietnamIP] = useState(false);
   const [defaultPaymentMethod, setDefaultPaymentMethod] = useState("bank_transfer");
+  const [payosPaymentUrl, setPayosPaymentUrl] = useState<string | null>(null);
+  const [currentTransactionId, setCurrentTransactionId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) {
@@ -101,20 +103,16 @@ const Premium = () => {
   };
 
 
-  const handleSubmitPayment = async () => {
-    if (!selectedPackage) {
-      toast.error(t('premium.please_select_package', 'Vui lòng chọn gói'));
-      return;
-    }
-
+  const handleGeneratePayOSLink = async (pkg: CreditPackage) => {
     setLoading(true);
     try {
+      // Create transaction first
       const { data: newTransaction, error: insertError } = await supabase
         .from('payment_transactions')
         .insert({
           user_id: user?.id,
-          subscription_plan: selectedPackage.name,
-          amount: selectedPackage.price_vnd,
+          subscription_plan: pkg.name,
+          amount: pkg.price_vnd,
           currency: 'VND',
           status: 'pending',
           payment_method: 'bank_transfer',
@@ -126,16 +124,16 @@ const Premium = () => {
 
       if (insertError) throw insertError;
 
+      setCurrentTransactionId(newTransaction.id);
+
       // Generate PayOS payment link
-      toast.loading(t('premium.generating_link', 'Đang tạo link thanh toán...'));
-      
       const { data: payosData, error: payosError } = await supabase.functions.invoke(
         'create-payos-payment',
         {
           body: {
             transactionId: newTransaction.id,
-            amount: selectedPackage.price_vnd,
-            packageName: selectedPackage.name,
+            amount: pkg.price_vnd,
+            packageName: pkg.name,
           },
         }
       );
@@ -148,26 +146,28 @@ const Premium = () => {
       }
 
       if (payosData?.paymentUrl) {
-        toast.success(t('premium.opening_payment', '✅ Đang mở trang thanh toán PayOS...'));
-        // Open PayOS payment page in new tab
-        window.open(payosData.paymentUrl, '_blank');
-        
-        // Redirect to payment status page
-        setTimeout(() => {
-          setSelectedPackage(null);
-          navigate(`/payment-status?id=${newTransaction.id}`);
-        }, 1500);
+        setPayosPaymentUrl(payosData.paymentUrl);
+        toast.success(t('premium.link_generated', '✅ Link thanh toán đã được tạo!'));
       } else {
         toast.error(t('premium.no_payment_url', 'Không nhận được link thanh toán'));
       }
 
       setLoading(false);
-
     } catch (error: any) {
-      console.error('Error submitting payment:', error);
+      console.error('Error generating PayOS link:', error);
       toast.error(t('premium.payment_error', 'Có lỗi xảy ra: ') + error.message);
       setLoading(false);
     }
+  };
+
+  const handleSubmitPayment = async () => {
+    if (!currentTransactionId) {
+      toast.error(t('premium.no_transaction', 'Không tìm thấy giao dịch'));
+      return;
+    }
+
+    // Redirect to payment status page
+    navigate(`/payment-status?id=${currentTransactionId}`);
   };
 
   return (
@@ -228,7 +228,12 @@ const Premium = () => {
                 <Button 
                   className="w-full" 
                   variant={pkg.is_popular ? "default" : "outline"}
-                  onClick={() => setSelectedPackage(pkg)}
+                  onClick={() => {
+                    setSelectedPackage(pkg);
+                    setPayosPaymentUrl(null);
+                    setCurrentTransactionId(null);
+                    handleGeneratePayOSLink(pkg);
+                  }}
                 >
                   {t('premium.select_package', 'Chọn Gói')}
                 </Button>
@@ -284,18 +289,21 @@ const Premium = () => {
                       amount={selectedPackage.price_vnd}
                       paymentMethod="bank_transfer"
                       currency="VND"
-                      bankDetails={paymentSettings.find(p => p.payment_method === 'bank_transfer')?.bank_details}
+                      bankDetails={{
+                        ...paymentSettings.find(p => p.payment_method === 'bank_transfer')?.bank_details,
+                        payos_payment_url: payosPaymentUrl
+                      }}
                     />
                     <Button
                       onClick={handleSubmitPayment}
-                      disabled={loading}
+                      disabled={loading || !payosPaymentUrl}
                       className="w-full relative"
                       variant="default"
                     >
                       {loading ? (
                         <>
                           <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-background border-t-transparent" />
-                          {t('premium.processing', 'Đang xử lý...')}
+                          {t('premium.generating_link', 'Đang tạo link thanh toán...')}
                         </>
                       ) : (
                         <>
