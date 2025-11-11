@@ -196,177 +196,208 @@ const Premium = () => {
           </div>
         </div>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-          {packages.map((pkg) => (
-            <Card 
-              key={pkg.id}
-              className={`relative transition-all hover:scale-105 ${
-                pkg.is_popular ? 'border-primary shadow-lg shadow-primary/20' : ''
-              } ${selectedPackage?.id === pkg.id ? 'ring-2 ring-primary' : ''}`}
+        <Tabs defaultValue="qr_code" className="w-full">
+          <TabsList className="grid w-full max-w-md mx-auto grid-cols-2 mb-8 bg-muted p-1">
+            <TabsTrigger 
+              value="qr_code"
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all"
             >
-              {pkg.is_popular && (
-                <div className="absolute -top-4 left-1/2 -translate-x-1/2">
-                  <span className="bg-gradient-to-r from-primary to-purple-600 text-white px-4 py-1 rounded-full text-sm font-semibold">
-                    {t('premium.most_popular', 'Phổ Biến Nhất')}
-                  </span>
-                </div>
-              )}
-              {pkg.bonus_percentage > 0 && (
-                <div className="absolute -top-3 -right-3">
-                  <div className="bg-yellow-500 text-white text-xs font-bold px-2 py-1 rounded-full">
-                    +{pkg.bonus_percentage}%
-                  </div>
-                </div>
-              )}
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-2xl">
-                  <Coins className="w-6 h-6 text-primary" />
-                  {pkg.credits}
-                </CardTitle>
-                <CardDescription className="text-lg font-semibold">
-                  {pkg.price_vnd.toLocaleString('vi-VN')}đ
-                </CardDescription>
-                <p className="text-xs text-muted-foreground">
-                  ~${pkg.price_usd.toFixed(1)} • {(pkg.price_vnd / pkg.credits).toLocaleString('vi-VN')}đ/ảnh
-                </p>
-              </CardHeader>
-              <CardContent>
-                <Button 
-                  className="w-full" 
-                  variant={pkg.is_popular ? "default" : "outline"}
-                  onClick={() => {
-                    setSelectedPackage(pkg);
-                    setPayosPaymentUrl(null);
-                    setCurrentTransactionId(null);
-                    handleGeneratePayOSLink(pkg);
-                  }}
+              🏦 {t('premium.qr_payment', 'Thanh toán QR')}
+            </TabsTrigger>
+            <TabsTrigger 
+              value="crypto"
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all"
+            >
+              ₿ {t('premium.crypto', 'Crypto')}
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="qr_code">
+            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {packages.map((pkg) => (
+                <Card 
+                  key={pkg.id}
+                  className={`relative transition-all hover:scale-105 ${
+                    pkg.is_popular ? 'border-primary shadow-lg shadow-primary/20' : ''
+                  }`}
                 >
-                  {t('premium.select_package', 'Chọn Gói')}
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        {selectedPackage && (
-          <Card className="p-6">
-            <CardHeader>
-              <CardTitle>{t('premium.payment_title', 'Thanh Toán')} - {selectedPackage.name} ({selectedPackage.credits} credits)</CardTitle>
-              <CardDescription>{t('premium.select_payment_method', 'Chọn phương thức thanh toán phù hợp')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Tabs defaultValue={defaultPaymentMethod} key={defaultPaymentMethod}>
-                <TabsList className="grid w-full grid-cols-3 mb-6 bg-muted p-1">
-                  {paymentSettings.map((setting) => (
-                    <TabsTrigger 
-                      key={setting.payment_method} 
-                      value={setting.payment_method}
-                      className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all"
-                    >
-                      {setting.payment_method === 'bank_transfer' && `🏦 ${t('premium.bank_vn', 'Ngân hàng VN')}`}
-                      {setting.payment_method === 'crypto' && `₿ ${t('premium.crypto', 'Crypto')}`}
-                      {setting.payment_method === 'picoin' && `🥧 ${t('premium.picoin', 'Pi Coin')}`}
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-
-                {paymentSettings.find(p => p.payment_method === 'bank_transfer')?.is_enabled && (
-                  <TabsContent value="bank_transfer" className="space-y-4">
-                    <div className="bg-primary/10 border border-primary/20 rounded-lg p-4 mb-4">
-                      <p className="text-sm font-semibold text-primary">
-                        💳 {t('premium.payos_title', 'Thanh toán qua PayOS')}
-                      </p>
-                      <p className="text-xs text-muted-foreground mt-2">
-                        {t('premium.payos_note', 'Quét mã QR PayOS bằng app ngân hàng để thanh toán nhanh chóng và bảo mật.')}
-                      </p>
+                  {pkg.is_popular && (
+                    <div className="absolute -top-4 left-1/2 -translate-x-1/2">
+                      <span className="bg-gradient-to-r from-primary to-purple-600 text-white px-4 py-1 rounded-full text-sm font-semibold">
+                        {t('premium.most_popular', 'Phổ Biến Nhất')}
+                      </span>
                     </div>
-                    
-                    {currentTransactionId && (() => {
-                      const bankTransferSettings = paymentSettings.find(p => p.payment_method === 'bank_transfer');
-                      const staticLinkKey = `payos_link_${selectedPackage.price_vnd}`;
-                      const staticLink = bankTransferSettings?.bank_details?.[staticLinkKey];
-                      
-                      return (payosPaymentUrl || staticLink) ? (
-                        <>
-                          <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-3 mb-4">
-                            <p className="text-sm font-semibold text-green-600 dark:text-green-400 text-center">
-                              ✅ {t('premium.qr_ready', 'Mã QR PayOS đã sẵn sàng!')}
-                            </p>
-                            <p className="text-xs text-muted-foreground text-center mt-1">
-                              {t('premium.scan_qr', 'Vui lòng quét mã QR bên dưới để thanh toán')}
-                            </p>
-                          </div>
-                          
-                          <PaymentQRCode 
-                            amount={selectedPackage.price_vnd}
-                            paymentMethod="bank_transfer"
-                            currency="VND"
-                            bankDetails={{
-                              ...bankTransferSettings?.bank_details,
-                              payos_payment_url: payosPaymentUrl || staticLink
-                            }}
-                          />
-                        
-                          <div className="space-y-2">
-                            <Button
-                              onClick={handleSubmitPayment}
-                              className="w-full"
-                              variant="default"
-                            >
-                              <Check className="mr-2 h-4 w-4" />
-                              {t('premium.check_payment', 'Kiểm tra thanh toán')}
-                            </Button>
-                            <p className="text-xs text-center text-muted-foreground">
-                              {t('premium.after_payment_note', '💡 Sau khi thanh toán xong, hệ thống sẽ tự động xác minh và cộng credits trong vài giây.')}
-                            </p>
-                          </div>
-                        </>
-                      ) : null;
-                    })()}
-                    
-                    {!currentTransactionId && (
-                        <div className="text-center py-8">
-                          <div className="mb-4">
-                            {loading ? (
-                              <div className="flex flex-col items-center gap-3">
-                                <div className="h-12 w-12 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-                                <p className="text-sm text-muted-foreground">
-                                  {t('premium.creating_payment', 'Đang tạo link thanh toán PayOS...')}
-                                </p>
-                              </div>
-                            ) : (
-                              <p className="text-sm text-muted-foreground">
-                                {t('premium.select_package_first', 'Vui lòng chọn gói credits bên trên để bắt đầu')}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                    )}
-                  </TabsContent>
-                )}
+                  )}
+                  {pkg.bonus_percentage > 0 && (
+                    <div className="absolute -top-3 -right-3">
+                      <div className="bg-yellow-500 text-white text-xs font-bold px-2 py-1 rounded-full">
+                        +{pkg.bonus_percentage}%
+                      </div>
+                    </div>
+                  )}
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-2xl">
+                      <Coins className="w-6 h-6 text-primary" />
+                      {pkg.credits}
+                    </CardTitle>
+                    <CardDescription className="text-lg font-semibold">
+                      {pkg.price_vnd.toLocaleString('vi-VN')}đ
+                    </CardDescription>
+                    <p className="text-xs text-muted-foreground">
+                      ~${pkg.price_usd.toFixed(1)} • {(pkg.price_vnd / pkg.credits).toLocaleString('vi-VN')}đ/ảnh
+                    </p>
+                  </CardHeader>
+                  <CardContent>
+                    <Button 
+                      className="w-full" 
+                      variant={pkg.is_popular ? "default" : "outline"}
+                      onClick={() => {
+                        setSelectedPackage(pkg);
+                        setPayosPaymentUrl(null);
+                        setCurrentTransactionId(null);
+                        handleGeneratePayOSLink(pkg);
+                      }}
+                      disabled={loading && selectedPackage?.id === pkg.id}
+                    >
+                      {loading && selectedPackage?.id === pkg.id ? t('premium.processing', 'Đang xử lý...') : t('premium.select_package', 'Chọn Gói')}
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </TabsContent>
 
-                {paymentSettings.find(p => p.payment_method === 'crypto')?.is_enabled && (
-                  <TabsContent value="crypto">
+          <TabsContent value="crypto">
+            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+              {packages.map((pkg) => (
+                <Card 
+                  key={pkg.id}
+                  className={`relative transition-all hover:scale-105 ${
+                    pkg.is_popular ? 'border-primary shadow-lg shadow-primary/20' : ''
+                  } ${selectedPackage?.id === pkg.id ? 'ring-2 ring-primary' : ''}`}
+                >
+                  {pkg.is_popular && (
+                    <div className="absolute -top-4 left-1/2 -translate-x-1/2">
+                      <span className="bg-gradient-to-r from-primary to-purple-600 text-white px-4 py-1 rounded-full text-sm font-semibold">
+                        {t('premium.most_popular', 'Phổ Biến Nhất')}
+                      </span>
+                    </div>
+                  )}
+                  {pkg.bonus_percentage > 0 && (
+                    <div className="absolute -top-3 -right-3">
+                      <div className="bg-yellow-500 text-white text-xs font-bold px-2 py-1 rounded-full">
+                        +{pkg.bonus_percentage}%
+                      </div>
+                    </div>
+                  )}
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-2xl">
+                      <Coins className="w-6 h-6 text-primary" />
+                      {pkg.credits}
+                    </CardTitle>
+                    <CardDescription className="text-lg font-semibold">
+                      ${pkg.price_usd.toFixed(2)}
+                    </CardDescription>
+                    <p className="text-xs text-muted-foreground">
+                      {pkg.price_vnd.toLocaleString('vi-VN')}đ • ${(pkg.price_usd / pkg.credits).toFixed(3)}/ảnh
+                    </p>
+                  </CardHeader>
+                  <CardContent>
+                    <Button 
+                      className="w-full" 
+                      variant={pkg.is_popular ? "default" : "outline"}
+                      onClick={() => setSelectedPackage(pkg)}
+                    >
+                      {t('premium.select_package', 'Chọn Gói')}
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            {selectedPackage && (
+              <Card className="p-6">
+                <CardHeader>
+                  <CardTitle>{t('premium.payment_title', 'Thanh Toán')} - {selectedPackage.name} ({selectedPackage.credits} credits)</CardTitle>
+                  <CardDescription>{t('premium.crypto_payment_desc', 'Thanh toán bằng cryptocurrency')}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {paymentSettings.find(p => p.payment_method === 'crypto')?.is_enabled ? (
                     <CryptoPayment 
                       amountUSD={selectedPackage.price_usd}
                       walletAddress={paymentSettings.find(p => p.payment_method === 'crypto')?.wallet_address}
                       plan={selectedPackage.name}
                     />
-                  </TabsContent>
-                )}
+                  ) : (
+                    <p className="text-center text-muted-foreground">{t('premium.crypto_unavailable', 'Thanh toán Crypto chưa khả dụng')}</p>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+          </TabsContent>
+        </Tabs>
 
-                {paymentSettings.find(p => p.payment_method === 'picoin')?.is_enabled && (
-                  <TabsContent value="picoin">
-                    <PiCoinPayment 
-                      amountUSD={selectedPackage.price_usd}
-                      walletAddress={paymentSettings.find(p => p.payment_method === 'picoin')?.wallet_address}
-                    />
-                  </TabsContent>
-                )}
-              </Tabs>
-            </CardContent>
-          </Card>
-        )}
+        {/* PayOS QR Code Dialog */}
+        {currentTransactionId && selectedPackage && (() => {
+          const bankTransferSettings = paymentSettings.find(p => p.payment_method === 'bank_transfer');
+          const staticLinkKey = `payos_link_${selectedPackage.price_vnd}`;
+          const staticLink = bankTransferSettings?.bank_details?.[staticLinkKey];
+          
+          return (payosPaymentUrl || staticLink) && (
+            <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+              <Card className="w-full max-w-md relative">
+                <button 
+                  onClick={() => {
+                    setCurrentTransactionId(null);
+                    setPayosPaymentUrl(null);
+                    setSelectedPackage(null);
+                  }}
+                  className="absolute top-4 right-4 text-muted-foreground hover:text-foreground"
+                >
+                  ✕
+                </button>
+                <CardHeader>
+                  <CardTitle>{t('premium.scan_to_pay', 'Quét mã để thanh toán')}</CardTitle>
+                  <CardDescription>{selectedPackage.name} - {selectedPackage.price_vnd.toLocaleString('vi-VN')}đ</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="bg-primary/10 border border-primary/20 rounded-lg p-4">
+                    <p className="text-sm font-semibold text-primary text-center">
+                      💳 {t('premium.payos_title', 'Thanh toán qua PayOS')}
+                    </p>
+                    <p className="text-xs text-muted-foreground text-center mt-2">
+                      {t('premium.payos_note', 'Quét mã QR PayOS bằng app ngân hàng để thanh toán nhanh chóng và bảo mật.')}
+                    </p>
+                  </div>
+                  
+                  <PaymentQRCode 
+                    amount={selectedPackage.price_vnd}
+                    paymentMethod="bank_transfer"
+                    currency="VND"
+                    bankDetails={{
+                      ...bankTransferSettings?.bank_details,
+                      payos_payment_url: payosPaymentUrl || staticLink
+                    }}
+                  />
+                
+                  <div className="space-y-2">
+                    <Button
+                      onClick={handleSubmitPayment}
+                      className="w-full"
+                      variant="default"
+                    >
+                      <Check className="mr-2 h-4 w-4" />
+                      {t('premium.check_payment', 'Kiểm tra thanh toán')}
+                    </Button>
+                    <p className="text-xs text-center text-muted-foreground">
+                      {t('premium.after_payment_note', '💡 Sau khi thanh toán xong, hệ thống sẽ tự động xác minh và cộng credits trong vài giây.')}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          );
+        })()}
       </div>
     </div>
   );
