@@ -10,6 +10,7 @@ interface PaymentQRCodeProps {
   paymentMethod: string;
   amount: number;
   currency?: string;
+  transactionId?: string;
   bankDetails?: {
     bank_name?: string;
     bank_bin?: string;
@@ -21,7 +22,7 @@ interface PaymentQRCodeProps {
   walletAddress?: string;
 }
 
-export const PaymentQRCode = ({ paymentMethod, amount, currency = 'USD', bankDetails, walletAddress }: PaymentQRCodeProps) => {
+export const PaymentQRCode = ({ paymentMethod, amount, currency = 'USD', transactionId, bankDetails, walletAddress }: PaymentQRCodeProps) => {
   const { t } = useLanguage();
   const qrRef = useRef<HTMLDivElement>(null);
   
@@ -36,16 +37,12 @@ export const PaymentQRCode = ({ paymentMethod, amount, currency = 'USD', bankDet
         return bankDetails.payos_payment_url;
       }
       
-      // Use static PayOS link from admin settings if available
-      if (bankDetails.payos_link) {
-        return bankDetails.payos_link;
-      }
-      
-      // Fallback to VietQR format if no PayOS link configured
+      // Always use VietQR with transaction-specific details if no PayOS URL
       const { bank_bin, account_number, account_name } = bankDetails;
       if (!bank_bin || !account_number || !account_name) return null;
       
-      const description = `topup ${formattedAmount} VND`;
+      // Include transaction ID in description for manual verification
+      const description = transactionId ? `GD${transactionId.slice(-8)}` : `topup ${formattedAmount}`;
       return `https://api.vietqr.io/image/${bank_bin}-${account_number}-o2Su2jV.jpg?accountName=${encodeURIComponent(account_name)}&amount=${amountInVND}&addInfo=${encodeURIComponent(description)}`;
     }
     
@@ -154,7 +151,7 @@ export const PaymentQRCode = ({ paymentMethod, amount, currency = 'USD', bankDet
             {t('qrcode.amount', 'Số tiền')}: <span className="font-bold text-foreground">{formattedAmount} VND</span>
           </p>
           <p className="text-xs text-muted-foreground">
-            {t('qrcode.description', 'Nội dung')}: <span className="font-mono text-foreground">Topup {formattedAmount} VND</span>
+            {t('qrcode.description', 'Nội dung')}: <span className="font-mono text-foreground">{transactionId ? `GD${transactionId.slice(-8)}` : `Topup ${formattedAmount} VND`}</span>
           </p>
         </div>
 

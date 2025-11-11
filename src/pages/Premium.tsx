@@ -366,22 +366,8 @@ const Premium = () => {
         {/* PayOS QR Code Dialog */}
         {currentTransactionId && selectedPackage && (() => {
           const bankTransferSettings = paymentSettings.find(p => p.payment_method === 'bank_transfer');
-          const staticLinkKey = `payos_link_${selectedPackage.price_vnd}`;
-          const staticLink = bankTransferSettings?.bank_details?.[staticLinkKey];
-          // Fallback to general payos_link if specific link not found
-          const fallbackLink = bankTransferSettings?.bank_details?.payos_link;
-          const finalPaymentUrl = payosPaymentUrl || staticLink || fallbackLink;
           
-          console.log('Payment URL debug:', {
-            payosPaymentUrl,
-            staticLinkKey,
-            staticLink,
-            fallbackLink,
-            finalPaymentUrl,
-            bankDetails: bankTransferSettings?.bank_details
-          });
-          
-          return finalPaymentUrl ? (
+          return (
             <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
               <Card className="w-full max-w-md relative">
                 <button 
@@ -412,9 +398,10 @@ const Premium = () => {
                     amount={selectedPackage.price_vnd}
                     paymentMethod="bank_transfer"
                     currency="VND"
+                    transactionId={currentTransactionId}
                     bankDetails={{
                       ...bankTransferSettings?.bank_details,
-                      payos_payment_url: finalPaymentUrl
+                      payos_payment_url: payosPaymentUrl || undefined
                     }}
                   />
                 
@@ -431,40 +418,6 @@ const Premium = () => {
                       {t('premium.after_payment_note', '💡 Sau khi thanh toán xong, hệ thống sẽ tự động xác minh và cộng credits trong vài giây.')}
                     </p>
                   </div>
-                </CardContent>
-              </Card>
-            </div>
-          ) : (
-            <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-              <Card className="w-full max-w-md relative">
-                <button 
-                  onClick={() => {
-                    setCurrentTransactionId(null);
-                    setPayosPaymentUrl(null);
-                    setSelectedPackage(null);
-                  }}
-                  className="absolute top-4 right-4 text-muted-foreground hover:text-foreground"
-                >
-                  ✕
-                </button>
-                <CardHeader>
-                  <CardTitle>{t('premium.payment_error', 'Lỗi thanh toán')}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-center text-muted-foreground mb-4">
-                    {t('premium.no_payment_link', 'Không tìm thấy link thanh toán. Vui lòng liên hệ admin để được hỗ trợ.')}
-                  </p>
-                  <Button
-                    onClick={() => {
-                      setCurrentTransactionId(null);
-                      setPayosPaymentUrl(null);
-                      setSelectedPackage(null);
-                    }}
-                    className="w-full"
-                    variant="outline"
-                  >
-                    {t('premium.close', 'Đóng')}
-                  </Button>
                 </CardContent>
               </Card>
             </div>
