@@ -59,15 +59,15 @@ const Premium = () => {
 
   const detectIPLocation = async () => {
     try {
-      const response = await fetch('https://ipapi.co/json/');
-      const data = await response.json();
-      const isVN = data.country_code === 'VN';
+      // Use timezone as fallback for IP detection to avoid rate limits
+      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const isVN = timezone.includes('Asia/Ho_Chi_Minh') || timezone.includes('Asia/Saigon');
       setIsVietnamIP(isVN);
       setDefaultPaymentMethod(isVN ? 'bank_transfer' : 'crypto');
     } catch (error) {
-      console.error('Error detecting IP:', error);
-      // Default to crypto if detection fails
-      setDefaultPaymentMethod('crypto');
+      console.error('Error detecting location:', error);
+      // Default to bank_transfer for Vietnamese users
+      setDefaultPaymentMethod('bank_transfer');
     }
   };
 
@@ -209,9 +209,13 @@ const Premium = () => {
             </CardHeader>
             <CardContent>
               <Tabs defaultValue={defaultPaymentMethod} key={defaultPaymentMethod}>
-                <TabsList className="grid w-full grid-cols-3 mb-6">
+                <TabsList className="grid w-full grid-cols-3 mb-6 bg-muted p-1">
                   {paymentSettings.map((setting) => (
-                    <TabsTrigger key={setting.payment_method} value={setting.payment_method}>
+                    <TabsTrigger 
+                      key={setting.payment_method} 
+                      value={setting.payment_method}
+                      className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all"
+                    >
                       {setting.payment_method === 'bank_transfer' && `🏦 ${t('premium.bank_vn', 'Ngân hàng VN')}`}
                       {setting.payment_method === 'crypto' && `₿ ${t('premium.crypto', 'Crypto')}`}
                       {setting.payment_method === 'picoin' && `🥧 ${t('premium.picoin', 'Pi Coin')}`}
@@ -233,6 +237,7 @@ const Premium = () => {
                       amount={selectedPackage.price_vnd}
                       paymentMethod="bank_transfer"
                       currency="VND"
+                      bankDetails={paymentSettings.find(p => p.payment_method === 'bank_transfer')?.bank_details}
                     />
                     <Button
                       onClick={handleSubmitPayment}
