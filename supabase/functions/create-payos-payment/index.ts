@@ -100,13 +100,20 @@ serve(async (req) => {
     if (!payosResponse.ok) {
       const errorText = await payosResponse.text();
       console.error('PayOS API error:', payosResponse.status, errorText);
+      // Return 200 with useStaticQR flag instead of error
       return new Response(
         JSON.stringify({ 
-          error: 'Failed to create payment link',
-          details: errorText 
+          success: false,
+          useStaticQR: true,
+          paymentUrl: null,
+          message: 'Using static QR code - PayOS API error',
+          payosError: {
+            status: payosResponse.status,
+            details: errorText
+          }
         }),
         {
-          status: 500,
+          status: 200,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         }
       );
@@ -184,12 +191,17 @@ serve(async (req) => {
 
   } catch (error) {
     console.error('Error in create-payos-payment:', error);
+    // Return 200 with useStaticQR flag for graceful fallback
     return new Response(
       JSON.stringify({ 
-        error: error instanceof Error ? error.message : 'Unknown error' 
+        success: false,
+        useStaticQR: true,
+        paymentUrl: null,
+        message: 'Using static QR code - Unexpected error',
+        error: error instanceof Error ? error.message : 'Unknown error'
       }),
       {
-        status: 500,
+        status: 200,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       }
     );
