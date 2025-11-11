@@ -28,15 +28,35 @@ export const PaymentQRCode = ({ paymentMethod, amount, currency = 'USD', transac
   const amountInVND = currency === 'VND' ? amount : amount * 25000;
   const formattedAmount = amountInVND.toLocaleString('vi-VN');
   
+  // Helper function to normalize Vietnamese text (remove accents and convert to uppercase)
+  const normalizeVietnameseText = (text: string) => {
+    if (!text) return '';
+    
+    // Remove Vietnamese accents
+    const str = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    // Convert to uppercase and remove extra spaces
+    return str.toUpperCase().trim().replace(/\s+/g, ' ');
+  };
+
   const generateQRContent = () => {
     if (paymentMethod === "bank_transfer" && bankDetails) {
-      // Chỉ sử dụng VietQR API để tạo QR code ngân hàng
-      if (bankDetails.bank_bin && bankDetails.account_number) {
-        const description = transactionId ? `GD${transactionId.slice(-8)}` : `Topup ${formattedAmount} VND`;
-        return `https://img.vietqr.io/image/${bankDetails.bank_bin}-${bankDetails.account_number}-compact.png?amount=${amountInVND}&addInfo=${encodeURIComponent(description)}&accountName=${encodeURIComponent(bankDetails.account_name || '')}`;
+      // Check if required fields are present
+      if (!bankDetails.bank_bin || !bankDetails.account_number) {
+        console.error('Missing bank_bin or account_number');
+        return null;
       }
       
-      return null;
+      if (!bankDetails.account_name) {
+        console.error('Missing account_name - required for VietQR');
+        toast.error(t('qrcode.missing_account_name', 'Thiếu thông tin chủ tài khoản. Vui lòng liên hệ admin.'));
+        return null;
+      }
+      
+      // Use VietQR API to generate QR code image
+      const description = transactionId ? `GD${transactionId.slice(-8)}` : `Topup ${formattedAmount} VND`;
+      const normalizedAccountName = normalizeVietnameseText(bankDetails.account_name);
+      
+      return `https://img.vietqr.io/image/${bankDetails.bank_bin}-${bankDetails.account_number}-compact2.jpg?amount=${amountInVND}&addInfo=${encodeURIComponent(description)}&accountName=${encodeURIComponent(normalizedAccountName)}`;
     }
     
     if (paymentMethod === "momo" && walletAddress) {
