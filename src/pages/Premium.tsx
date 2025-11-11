@@ -368,7 +368,18 @@ const Premium = () => {
           const bankTransferSettings = paymentSettings.find(p => p.payment_method === 'bank_transfer');
           const staticLinkKey = `payos_link_${selectedPackage.price_vnd}`;
           const staticLink = bankTransferSettings?.bank_details?.[staticLinkKey];
-          const finalPaymentUrl = payosPaymentUrl || staticLink;
+          // Fallback to general payos_link if specific link not found
+          const fallbackLink = bankTransferSettings?.bank_details?.payos_link;
+          const finalPaymentUrl = payosPaymentUrl || staticLink || fallbackLink;
+          
+          console.log('Payment URL debug:', {
+            payosPaymentUrl,
+            staticLinkKey,
+            staticLink,
+            fallbackLink,
+            finalPaymentUrl,
+            bankDetails: bankTransferSettings?.bank_details
+          });
           
           return finalPaymentUrl ? (
             <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
