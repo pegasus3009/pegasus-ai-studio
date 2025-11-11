@@ -50,7 +50,9 @@ export default function CreditsDashboard() {
 
       const result = data as any;
       if (result?.success) {
-        toast.success(t('credits.claimed_success', `Đã nhận ${result.credits_added} credits hôm nay!`));
+        toast.success(
+          t('credits.claimed_success', 'Đã nhận credits hôm nay!').replace('{amount}', result.credits_added || '5')
+        );
         setCanClaimDaily(false);
         refetch();
       } else {
