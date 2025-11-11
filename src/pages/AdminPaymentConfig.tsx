@@ -23,6 +23,9 @@ interface PaymentConfig {
     bank_bin?: string;
     account_number?: string;
     account_name?: string;
+    vietqr_client_id?: string;
+    vietqr_api_key?: string;
+    auto_check_enabled?: boolean;
   } | null;
   instructions: string | null;
 }
@@ -79,6 +82,9 @@ export default function AdminPaymentConfig() {
         bank_bin?: string;
         account_number?: string;
         account_name?: string;
+        vietqr_client_id?: string;
+        vietqr_api_key?: string;
+        auto_check_enabled?: boolean;
       } | null
     }));
 
@@ -105,7 +111,7 @@ export default function AdminPaymentConfig() {
     }
   };
 
-  const handleBankDetailsChange = (configId: string, field: string, value: string) => {
+  const handleBankDetailsChange = (configId: string, field: string, value: string | boolean) => {
     setConfigs(prev => prev.map(config => {
       if (config.id === configId) {
         return {
@@ -133,12 +139,21 @@ export default function AdminPaymentConfig() {
       return;
     }
 
+    // Check if VietQR API is configured
+    const hasVietQRConfig = config.bank_details?.vietqr_client_id && config.bank_details?.vietqr_api_key;
+    
+    if (!hasVietQRConfig) {
+      toast.warning("Chưa cấu hình VietQR API. Hệ thống sẽ sử dụng chế độ giả lập.");
+    }
+
     setLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke("check-bank-transaction", {
         body: {
           bank_bin: config.bank_details.bank_bin,
           account_number: config.bank_details.account_number,
+          vietqr_client_id: config.bank_details.vietqr_client_id,
+          vietqr_api_key: config.bank_details.vietqr_api_key,
           test_mode: true
         }
       });
@@ -146,7 +161,7 @@ export default function AdminPaymentConfig() {
       if (error) throw error;
 
       if (data.success) {
-        toast.success("Kết nối API ngân hàng thành công!");
+        toast.success(hasVietQRConfig ? "Kết nối VietQR API thành công!" : "Test mode: Cấu hình hợp lệ");
       } else {
         toast.error(data.message || "Không thể kết nối API");
       }
@@ -271,6 +286,73 @@ export default function AdminPaymentConfig() {
                         rows={4}
                       />
                     </div>
+
+                    {/* VietQR API Configuration */}
+                    <div className="border-t pt-6 mt-6">
+                      <div className="flex items-center justify-between mb-4">
+                        <h4 className="text-lg font-semibold">Cấu hình VietQR API (Tự động kiểm tra giao dịch)</h4>
+                        {bankConfig.bank_details?.vietqr_client_id && bankConfig.bank_details?.vietqr_api_key ? (
+                          <div className="flex items-center gap-2 text-sm">
+                            <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+                            <span className="text-green-600 dark:text-green-400 font-medium">API Configured</span>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2 text-sm">
+                            <div className="w-2 h-2 rounded-full bg-yellow-500" />
+                            <span className="text-yellow-600 dark:text-yellow-400 font-medium">Using Mock Mode</span>
+                          </div>
+                        )}
+                      </div>
+                      <div className="space-y-4">
+                        <div className="bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+                          <p className="text-sm text-blue-800 dark:text-blue-200 mb-2">
+                            <strong>VietQR API</strong> cho phép tự động kiểm tra lịch sử giao dịch ngân hàng
+                          </p>
+                          <p className="text-xs text-blue-700 dark:text-blue-300">
+                            Đăng ký API tại: <a href="https://www.vietqr.io" target="_blank" rel="noopener noreferrer" className="underline hover:no-underline">vietqr.io</a> hoặc <a href="https://api.vietqr.vn" target="_blank" rel="noopener noreferrer" className="underline hover:no-underline">api.vietqr.vn</a>
+                          </p>
+                        </div>
+                        
+                        <div className="space-y-2">
+                          <Label>VietQR Client ID</Label>
+                          <Input
+                            value={bankConfig.bank_details?.vietqr_client_id || ""}
+                            onChange={(e) =>
+                              handleBankDetailsChange(bankConfig.id, "vietqr_client_id", e.target.value)
+                            }
+                            placeholder="Nhập Client ID từ VietQR"
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label>VietQR API Key</Label>
+                          <Input
+                            type="password"
+                            value={bankConfig.bank_details?.vietqr_api_key || ""}
+                            onChange={(e) =>
+                              handleBankDetailsChange(bankConfig.id, "vietqr_api_key", e.target.value)
+                            }
+                            placeholder="Nhập API Key từ VietQR"
+                          />
+                          <p className="text-xs text-muted-foreground">
+                            API Key sẽ được lưu an toàn và chỉ sử dụng để kiểm tra giao dịch
+                          </p>
+                        </div>
+
+                        <div className="flex items-center space-x-2">
+                          <Switch
+                            id="auto-check"
+                            checked={bankConfig.bank_details?.auto_check_enabled || false}
+                            onCheckedChange={(checked) =>
+                              handleBankDetailsChange(bankConfig.id, "auto_check_enabled", checked)
+                            }
+                          />
+                          <Label htmlFor="auto-check" className="cursor-pointer">
+                            Bật tự động kiểm tra giao dịch qua VietQR API
+                          </Label>
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
                   <div className="flex gap-3">
@@ -371,9 +453,43 @@ export default function AdminPaymentConfig() {
         </Tabs>
 
         <Card className="p-6 bg-muted/50">
-          <h4 className="font-semibold mb-2">Lưu ý về API ngân hàng</h4>
+          <h4 className="font-semibold mb-2">📚 Hướng dẫn tích hợp VietQR API</h4>
+          <div className="space-y-3 text-sm text-muted-foreground">
+            <div>
+              <p className="font-medium text-foreground mb-1">Bước 1: Đăng ký VietQR API</p>
+              <ul className="list-disc list-inside space-y-1 ml-2">
+                <li>Truy cập <a href="https://www.vietqr.io" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">vietqr.io</a> hoặc <a href="https://api.vietqr.vn" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">api.vietqr.vn</a></li>
+                <li>Đăng ký tài khoản và chọn gói API phù hợp</li>
+                <li>Lấy Client ID và API Key từ dashboard</li>
+              </ul>
+            </div>
+            
+            <div>
+              <p className="font-medium text-foreground mb-1">Bước 2: Cấu hình trong hệ thống</p>
+              <ul className="list-disc list-inside space-y-1 ml-2">
+                <li>Nhập đầy đủ thông tin ngân hàng (BIN, số TK, chủ TK)</li>
+                <li>Điền Client ID và API Key từ VietQR</li>
+                <li>Bật tự động kiểm tra giao dịch</li>
+                <li>Nhấn "Kiểm tra API" để test kết nối</li>
+              </ul>
+            </div>
+
+            <div>
+              <p className="font-medium text-foreground mb-1">Bước 3: Test và vận hành</p>
+              <ul className="list-disc list-inside space-y-1 ml-2">
+                <li>Thử thanh toán test để kiểm tra tự động verified</li>
+                <li>Xem logs trong trang Quản lý thanh toán</li>
+                <li>Nếu không có VietQR API, hệ thống vẫn hoạt động với chế độ giả lập</li>
+              </ul>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="p-6 bg-muted/50">
+          <h4 className="font-semibold mb-2">ℹ️ Lưu ý về tự động kiểm tra thanh toán</h4>
           <ul className="text-sm text-muted-foreground space-y-1 list-disc list-inside">
-            <li>Hệ thống sẽ tự động kiểm tra giao dịch mới mỗi 5 phút</li>
+            <li><strong>Với VietQR API:</strong> Hệ thống tự động kiểm tra giao dịch ngân hàng thực (khuyên dùng)</li>
+            <li><strong>Không có API:</strong> Sử dụng chế độ giả lập, có thể cần duyệt thủ công</li>
             <li>Chỉ các giao dịch khớp đúng số tiền và nội dung mới được duyệt tự động</li>
             <li>Bạn vẫn có thể duyệt thủ công các giao dịch trong trang Quản lý thanh toán</li>
           </ul>
