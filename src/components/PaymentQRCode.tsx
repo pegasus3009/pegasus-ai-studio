@@ -56,7 +56,7 @@ export const PaymentQRCode = ({ paymentMethod, amount, currency = 'USD', transac
       const description = transactionId ? `GD${transactionId.slice(-8)}` : `Topup ${formattedAmount} VND`;
       const normalizedAccountName = normalizeVietnameseText(bankDetails.account_name);
       
-      return `https://api.vietqr.io/image/${bankDetails.bank_bin}-${bankDetails.account_number}-compact2.jpg?accountName=${encodeURIComponent(normalizedAccountName)}&amount=${amountInVND}&addInfo=${encodeURIComponent(description)}`;
+      return `https://api.vietqr.io/image/${bankDetails.bank_bin}-${bankDetails.account_number}-compact.jpg?accountName=${encodeURIComponent(normalizedAccountName)}&amount=${amountInVND}&addInfo=${encodeURIComponent(description)}`;
     }
     
     if (paymentMethod === "momo" && walletAddress) {
