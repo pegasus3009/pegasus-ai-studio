@@ -24,6 +24,11 @@ interface PaymentConfig {
     account_number?: string;
     account_name?: string;
     payos_link?: string;
+    payos_link_30000?: string;
+    payos_link_100000?: string;
+    payos_link_125000?: string;
+    payos_link_250000?: string;
+    payos_link_500000?: string;
     vietqr_client_id?: string;
     vietqr_api_key?: string;
     auto_check_enabled?: boolean;
@@ -83,6 +88,12 @@ export default function AdminPaymentConfig() {
         bank_bin?: string;
         account_number?: string;
         account_name?: string;
+        payos_link?: string;
+        payos_link_30000?: string;
+        payos_link_100000?: string;
+        payos_link_125000?: string;
+        payos_link_250000?: string;
+        payos_link_500000?: string;
         vietqr_client_id?: string;
         vietqr_api_key?: string;
         auto_check_enabled?: boolean;
@@ -270,27 +281,34 @@ export default function AdminPaymentConfig() {
                       />
                     </div>
 
-                    <div className="space-y-4">
-                      <Label>PayOS Payment Links (Static) - Theo từng mức giá</Label>
-                      <p className="text-xs text-muted-foreground mb-2">
-                        Cấu hình link PayOS tĩnh cho từng gói. Nếu để trống, sẽ sử dụng VietQR tự động.
+                    <div className="border-t pt-6 mt-6">
+                      <h4 className="text-lg font-semibold mb-4">PayOS Payment Links (Theo từng gói)</h4>
+                      <p className="text-sm text-muted-foreground mb-4">
+                        📱 Cấu hình link PayOS tĩnh riêng cho từng gói credits. Khi người dùng chọn gói, hệ thống sẽ ưu tiên hiển thị link tĩnh này.
                       </p>
-                      
-                      {[30000, 100000, 125000, 250000, 500000].map(amount => (
-                        <div key={amount} className="space-y-2">
-                          <Label htmlFor={`payos_link_${amount}`}>
-                            Gói {amount.toLocaleString('vi-VN')}đ
-                          </Label>
-                          <Input
-                            id={`payos_link_${amount}`}
-                            placeholder="https://pay.payos.vn/web/..."
-                            value={(bankConfig.bank_details as any)?.[`payos_link_${amount}`] || ''}
-                            onChange={(e) =>
-                              handleBankDetailsChange(bankConfig.id, `payos_link_${amount}`, e.target.value)
-                            }
-                          />
-                        </div>
-                      ))}
+                      <div className="space-y-4">
+                        {[30000, 100000, 125000, 250000, 500000].map(amount => (
+                          <div key={amount} className="space-y-2">
+                            <Label htmlFor={`payos_link_${amount}`} className="flex items-center gap-2">
+                              <span className="font-medium">Gói {amount.toLocaleString('vi-VN')}đ</span>
+                              {bankConfig.bank_details?.[`payos_link_${amount}` as keyof typeof bankConfig.bank_details] && (
+                                <span className="text-xs text-green-600 dark:text-green-400">✓ Đã cấu hình</span>
+                              )}
+                            </Label>
+                            <Input
+                              id={`payos_link_${amount}`}
+                              placeholder="https://pay.payos.vn/web/... hoặc https://qr.sepay.vn/..."
+                              value={bankConfig.bank_details?.[`payos_link_${amount}` as keyof typeof bankConfig.bank_details] as string || ''}
+                              onChange={(e) =>
+                                handleBankDetailsChange(bankConfig.id, `payos_link_${amount}`, e.target.value)
+                              }
+                            />
+                          </div>
+                        ))}
+                      </div>
+                      <p className="text-xs text-yellow-600 dark:text-yellow-400 mt-3">
+                        ⚠️ Nếu để trống, hệ thống sẽ tự động tạo VietQR với thông tin tài khoản ở trên.
+                      </p>
                     </div>
 
                     <div className="space-y-2">
