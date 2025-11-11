@@ -71,7 +71,19 @@ export const CryptoPayment = ({ amountUSD, walletAddress, plan }: CryptoPaymentP
 
       if (error) {
         console.error('Edge function error:', error);
-        throw error;
+        
+        // Extract error message from FunctionsHttpError
+        let errorMessage = 'Payment creation failed';
+        if (error.context && typeof error.context.json === 'function') {
+          try {
+            const errorData = await error.context.json();
+            errorMessage = errorData.error || errorMessage;
+          } catch (e) {
+            console.error('Failed to parse error context:', e);
+          }
+        }
+        
+        throw new Error(errorMessage);
       }
 
       if (data?.payment_url) {
