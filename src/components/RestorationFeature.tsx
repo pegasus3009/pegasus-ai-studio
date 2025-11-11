@@ -13,6 +13,7 @@ import { useNavigate } from "react-router-dom";
 import { ImageCropDialog } from "@/components/ImageCropDialog";
 import { ImageAdjustmentPanel, AdjustmentParams } from "@/components/ImageAdjustmentPanel";
 import { compressImage } from "@/lib/imageUtils";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 export function RestorationFeature() {
   const navigate = useNavigate();
@@ -40,6 +41,8 @@ export function RestorationFeature() {
   const [tempUploadedImage, setTempUploadedImage] = useState<string | null>(null);
   const [adjustedVersions, setAdjustedVersions] = useState<Array<{ id: string; imageUrl: string; params: AdjustmentParams }>>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [errorDialogOpen, setErrorDialogOpen] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
     if (originalImage) {
@@ -150,14 +153,30 @@ export function RestorationFeature() {
     } catch (error: any) {
       console.error('Restoration error:', error);
       const errorMsg = error?.message || String(error);
-      if (errorMsg.includes('giới hạn') && errorMsg.includes('ảnh/ngày')) {
+      const lower = errorMsg.toLowerCase();
+      
+      if (lower.includes('giới hạn') && lower.includes('ảnh/ngày')) {
         toast.error(errorMsg);
-      } else if (errorMsg.includes('Rate limit')) {
-        toast.error("AI usage limit reached. Please try again later.");
-      } else if (errorMsg.includes('credits')) {
-        toast.error("AI credits depleted. Please add credits to continue.");
       } else {
-        toast.error(errorMsg || "Restoration failed. Please try again.");
+        // Show error dialog for all other errors
+        let friendlyMessage = "Rất tiếc, hệ thống đang gặp sự cố khi khôi phục ảnh của bạn. ";
+        
+        if (lower.includes('timeout') || lower.includes('quá lâu') || lower.includes('timed out')) {
+          friendlyMessage += "Quá trình xử lý mất quá nhiều thời gian. ";
+        } else if (lower.includes('503') || lower.includes('unavailable') || lower.includes('quá tải')) {
+          friendlyMessage += "Dịch vụ đang quá tải. ";
+        } else if (lower.includes('network') || lower.includes('connection') || lower.includes('kết nối')) {
+          friendlyMessage += "Có vấn đề về kết nối mạng. ";
+        } else if (lower.includes('rate limit') || lower.includes('429')) {
+          friendlyMessage += "Hệ thống đang xử lý quá nhiều yêu cầu. ";
+        } else if (lower.includes('credits') || lower.includes('402')) {
+          friendlyMessage += "Hết credit AI. ";
+        }
+        
+        friendlyMessage += "Vui lòng thử lại sau vài phút hoặc sử dụng ảnh nhỏ hơn.";
+        
+        setErrorMessage(friendlyMessage);
+        setErrorDialogOpen(true);
       }
     } finally {
       setIsProcessing(false);
@@ -370,6 +389,30 @@ export function RestorationFeature() {
           setTempUploadedImage(null);
         }}
       />
+
+      <Dialog open={errorDialogOpen} onOpenChange={setErrorDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>⚠️ Lỗi khôi phục ảnh</DialogTitle>
+            <DialogDescription className="space-y-3 pt-2">
+              <p className="text-foreground">{errorMessage}</p>
+              <p className="text-sm text-muted-foreground">
+                Nếu lỗi vẫn tiếp diễn, vui lòng thử:
+              </p>
+              <ul className="text-sm text-muted-foreground list-disc list-inside space-y-1">
+                <li>Sử dụng ảnh có kích thước nhỏ hơn</li>
+                <li>Bỏ bớt một số tùy chọn khôi phục</li>
+                <li>Thử lại vào thời điểm khác trong ngày</li>
+              </ul>
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end">
+            <Button onClick={() => setErrorDialogOpen(false)}>
+              Đã hiểu
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

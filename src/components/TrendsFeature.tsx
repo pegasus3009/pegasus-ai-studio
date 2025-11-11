@@ -50,6 +50,8 @@ export function TrendsFeature() {
   const [processedImage, setProcessedImage] = useState<string | null>(null);
   const [lastUsedPrompt, setLastUsedPrompt] = useState<string>("");
   const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
+  const [errorDialogOpen, setErrorDialogOpen] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
     localStorage.setItem('trends_auto_analyze', String(autoAnalyze));
@@ -180,12 +182,29 @@ export function TrendsFeature() {
       
       const errorMsg = error?.message || String(error);
       const lower = errorMsg.toLowerCase();
+      
       if (lower.includes('quota') || lower.includes('hết quota')) {
         setQuotaDialogOpen(true);
       } else if (lower.includes('giới hạn') && lower.includes('ảnh/ngày')) {
         toast.error(errorMsg);
       } else {
-        toast.error(errorMsg || "Không thể áp dụng phong cách. Vui lòng thử lại.");
+        // Show error dialog for all other errors
+        let friendlyMessage = "Rất tiếc, hệ thống đang gặp sự cố khi xử lý ảnh của bạn. ";
+        
+        if (lower.includes('timeout') || lower.includes('quá lâu') || lower.includes('timed out')) {
+          friendlyMessage += "Quá trình xử lý mất quá nhiều thời gian. ";
+        } else if (lower.includes('503') || lower.includes('unavailable') || lower.includes('quá tải')) {
+          friendlyMessage += "Dịch vụ đang quá tải. ";
+        } else if (lower.includes('network') || lower.includes('connection') || lower.includes('kết nối')) {
+          friendlyMessage += "Có vấn đề về kết nối mạng. ";
+        } else if (lower.includes('429') || lower.includes('rate limit')) {
+          friendlyMessage += "Hệ thống đang xử lý quá nhiều yêu cầu. ";
+        }
+        
+        friendlyMessage += "Vui lòng thử lại sau vài phút hoặc sử dụng ảnh nhỏ hơn.";
+        
+        setErrorMessage(friendlyMessage);
+        setErrorDialogOpen(true);
       }
     } finally {
       setIsProcessing(false);
@@ -345,6 +364,30 @@ export function TrendsFeature() {
               Đã hết quota hôm nay. Hãy mua thêm quota hoặc nâng cấp Premium!
             </DialogDescription>
           </DialogHeader>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={errorDialogOpen} onOpenChange={setErrorDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>⚠️ Lỗi xử lý ảnh</DialogTitle>
+            <DialogDescription className="space-y-3 pt-2">
+              <p className="text-foreground">{errorMessage}</p>
+              <p className="text-sm text-muted-foreground">
+                Nếu lỗi vẫn tiếp diễn, vui lòng thử:
+              </p>
+              <ul className="text-sm text-muted-foreground list-disc list-inside space-y-1">
+                <li>Sử dụng ảnh có kích thước nhỏ hơn</li>
+                <li>Chọn phong cách đơn giản hơn</li>
+                <li>Thử lại vào thời điểm khác trong ngày</li>
+              </ul>
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end">
+            <Button onClick={() => setErrorDialogOpen(false)}>
+              Đã hiểu
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </>
