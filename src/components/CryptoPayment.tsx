@@ -88,9 +88,14 @@ export const CryptoPayment = ({ amountUSD, walletAddress, plan }: CryptoPaymentP
       }
 
       if (data?.payment_url) {
+        console.log('Redirecting to:', data.payment_url);
         toast.success(t('crypto.redirecting', 'Chuyển đến trang thanh toán...'));
-        window.location.href = data.payment_url;
+        // Use a slight delay to ensure toast is visible
+        setTimeout(() => {
+          window.location.href = data.payment_url;
+        }, 500);
       } else {
+        console.error('No payment URL in response:', data);
         throw new Error('No payment URL received');
       }
     } catch (error: any) {
