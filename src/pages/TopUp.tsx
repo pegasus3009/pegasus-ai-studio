@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { Upload, Wallet, Building2, Coins, Check, Zap } from "lucide-react";
+import { PaymentQRCode } from "@/components/PaymentQRCode";
 
 interface QuotaPackage {
   id: string;
@@ -272,6 +273,16 @@ export default function TopUp() {
             {paymentSettings.map((setting) => (
               <TabsContent key={setting.payment_method} value={setting.payment_method}>
                 <div className="space-y-4">
+                  {/* QR Code Display */}
+                  {selectedPackage && (setting.payment_method === "bank_transfer" || setting.payment_method === "momo") && (
+                    <PaymentQRCode
+                      paymentMethod={setting.payment_method}
+                      amount={selectedPackage.price}
+                      bankDetails={setting.bank_details}
+                      walletAddress={setting.wallet_address || undefined}
+                    />
+                  )}
+
                   <div className="bg-muted p-4 rounded-lg">
                     <p className="text-sm mb-4">{setting.instructions}</p>
                     
@@ -306,6 +317,12 @@ export default function TopUp() {
                           <div>
                             <Label className="text-xs">Số tài khoản</Label>
                             <p className="font-mono">{setting.bank_details.account_number}</p>
+                          </div>
+                        )}
+                        {setting.bank_details.account_name && (
+                          <div>
+                            <Label className="text-xs">Chủ tài khoản</Label>
+                            <p className="font-mono">{setting.bank_details.account_name}</p>
                           </div>
                         )}
                       </div>
