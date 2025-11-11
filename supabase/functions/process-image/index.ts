@@ -7,39 +7,106 @@ const corsHeaders = {
 };
 
 serve(async (req) => {
+  // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { imageUrl, operation, prompt, options, referenceImage } = await req.json();
-    console.log('Processing image:', { operation, hasPrompt: !!prompt, options, hasReference: !!referenceImage, intensity: options?.intensity, blendStyles: options?.blendStyles });
+    // Parse request body with error handling
+    let requestBody;
+    try {
+      requestBody = await req.json();
+    } catch (parseError) {
+      console.error('Failed to parse request body:', parseError);
+      return new Response(
+        JSON.stringify({ error: 'Yêu cầu không hợp lệ. Vui lòng thử lại.' }), 
+        {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
 
+    const { imageUrl, operation, prompt, options, referenceImage } = requestBody;
+    console.log('Processing image:', { 
+      operation, 
+      hasPrompt: !!prompt, 
+      options, 
+      hasReference: !!referenceImage, 
+      intensity: options?.intensity, 
+      blendStyles: options?.blendStyles 
+    });
+
+    // Validate required fields
+    if (!imageUrl || !operation) {
+      console.error('Missing required fields:', { hasImageUrl: !!imageUrl, hasOperation: !!operation });
+      return new Response(
+        JSON.stringify({ error: 'Thiếu thông tin bắt buộc. Vui lòng thử lại.' }), 
+        {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
+    // Check API key
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) {
-      throw new Error('LOVABLE_API_KEY not configured');
+      console.error('LOVABLE_API_KEY not configured');
+      return new Response(
+        JSON.stringify({ error: 'Dịch vụ chưa được cấu hình. Vui lòng liên hệ quản trị viên.' }), 
+        {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
     }
 
+    // Check authorization
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
-      return new Response(JSON.stringify({ error: 'Missing authorization' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+      console.error('Missing authorization header');
+      return new Response(
+        JSON.stringify({ error: 'Bạn cần đăng nhập để sử dụng chức năng này.' }), 
+        {
+          status: 401,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
     }
 
+    // Create Supabase client
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_ANON_KEY') ?? '',
       { global: { headers: { Authorization: authHeader } } }
     );
 
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+    // Get user with error handling
+    let user;
+    try {
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      if (userError || !userData.user) {
+        console.error('Failed to get user:', userError);
+        return new Response(
+          JSON.stringify({ error: 'Không thể xác thực người dùng. Vui lòng đăng nhập lại.' }), 
+          {
+            status: 401,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        );
+      }
+      user = userData.user;
+    } catch (authError) {
+      console.error('Auth error:', authError);
+      return new Response(
+        JSON.stringify({ error: 'Lỗi xác thực. Vui lòng đăng nhập lại.' }), 
+        {
+          status: 401,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
     }
 
     // Check user subscription and quota
@@ -275,6 +342,7 @@ CRITICAL RULES:
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 60000);
 
+    // Call AI with proper error handling
     let response;
     try {
       response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
@@ -292,50 +360,134 @@ CRITICAL RULES:
       });
     } catch (fetchError: any) {
       clearTimeout(timeoutId);
+      console.error('AI fetch error:', fetchError);
+      
       if (fetchError.name === 'AbortError') {
         console.error('AI request timeout after 60 seconds');
-        return new Response(JSON.stringify({ 
-          error: 'Xử lý ảnh quá lâu. Vui lòng thử lại với ảnh nhỏ hơn hoặc đơn giản hơn.' 
-        }), {
-          status: 504,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
+        return new Response(
+          JSON.stringify({ 
+            error: 'Xử lý ảnh quá lâu (timeout 60s). Vui lòng thử lại với ảnh nhỏ hơn hoặc đơn giản hơn.' 
+          }), 
+          {
+            status: 504,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        );
       }
-      console.error('AI request failed:', fetchError);
-      throw new Error('Không thể kết nối đến AI. Vui lòng thử lại.');
+      
+      if (fetchError.message?.includes('network') || fetchError.message?.includes('connection')) {
+        return new Response(
+          JSON.stringify({ 
+            error: 'Lỗi kết nối mạng. Vui lòng kiểm tra kết nối internet và thử lại.' 
+          }), 
+          {
+            status: 503,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        );
+      }
+      
+      return new Response(
+        JSON.stringify({ 
+          error: 'Không thể kết nối đến AI. Vui lòng thử lại sau.' 
+        }), 
+        {
+          status: 503,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
     }
     
     clearTimeout(timeoutId);
 
+    // Handle AI response errors
     if (!response.ok) {
-      if (response.status === 429) {
-        return new Response(JSON.stringify({ error: 'Đã vượt quá giới hạn AI. Vui lòng thử lại sau.' }), {
-          status: 429,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
+      const status = response.status;
+      let errorText = '';
+      try {
+        errorText = await response.text();
+      } catch (e) {
+        console.error('Failed to read error response:', e);
       }
-      if (response.status === 402) {
-        return new Response(JSON.stringify({ error: 'Hết credit AI. Vui lòng nâng cấp gói Premium.' }), {
-          status: 402,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
+      
+      console.error('AI gateway error:', status, errorText);
+      
+      if (status === 429) {
+        return new Response(
+          JSON.stringify({ 
+            error: 'Đã vượt quá giới hạn AI. Vui lòng thử lại sau 1-2 phút.' 
+          }), 
+          {
+            status: 429,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        );
       }
-      if (response.status === 503) {
-        const errorText = await response.text();
-        console.error('AI gateway unavailable (503):', errorText);
-        return new Response(JSON.stringify({ 
-          error: 'Dịch vụ AI tạm thời quá tải. Vui lòng thử lại sau vài giây hoặc sử dụng ảnh nhỏ hơn.' 
-        }), {
-          status: 503,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
+      
+      if (status === 402) {
+        return new Response(
+          JSON.stringify({ 
+            error: 'Hết credit AI. Vui lòng nâng cấp gói Premium hoặc mua thêm credit.' 
+          }), 
+          {
+            status: 402,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        );
       }
-      const errorText = await response.text();
-      console.error('AI gateway error:', response.status, errorText);
-      throw new Error(`AI xử lý thất bại (${response.status}). Vui lòng thử lại.`);
+      
+      if (status === 503 || status === 504) {
+        return new Response(
+          JSON.stringify({ 
+            error: 'Dịch vụ AI tạm thời quá tải hoặc bảo trì. Vui lòng thử lại sau vài phút.' 
+          }), 
+          {
+            status: 503,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        );
+      }
+      
+      if (status === 400) {
+        return new Response(
+          JSON.stringify({ 
+            error: 'Yêu cầu không hợp lệ. Vui lòng thử với ảnh khác hoặc mô tả khác.' 
+          }), 
+          {
+            status: 400,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        );
+      }
+      
+      // Generic error for other status codes
+      return new Response(
+        JSON.stringify({ 
+          error: `AI xử lý thất bại (mã lỗi: ${status}). Vui lòng thử lại sau.` 
+        }), 
+        {
+          status: status >= 500 ? 503 : status,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
     }
 
-    const data = await response.json();
+    // Parse AI response with error handling
+    let data;
+    try {
+      data = await response.json();
+    } catch (parseError) {
+      console.error('Failed to parse AI response:', parseError);
+      return new Response(
+        JSON.stringify({ 
+          error: 'Lỗi xử lý phản hồi từ AI. Vui lòng thử lại.' 
+        }), 
+        {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
     
     // Handle different response types based on operation
     if (operation === 'detect-gender') {
@@ -377,7 +529,16 @@ CRITICAL RULES:
     const processedImageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
 
     if (!processedImageUrl) {
-      throw new Error('No image returned from AI');
+      console.error('No image in AI response:', JSON.stringify(data));
+      return new Response(
+        JSON.stringify({ 
+          error: 'AI không trả về ảnh. Vui lòng thử lại với ảnh khác hoặc mô tả khác.' 
+        }), 
+        {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
     }
 
     // Save to database
@@ -452,11 +613,58 @@ CRITICAL RULES:
     );
 
   } catch (error) {
-    console.error('Error in process-image:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Processing failed';
-    return new Response(JSON.stringify({ error: errorMessage }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    // Catch-all error handler
+    console.error('Unexpected error in process-image:', error);
+    console.error('Error stack:', error instanceof Error ? error.stack : 'No stack trace');
+    
+    const errorMessage = error instanceof Error ? error.message : 'Đã xảy ra lỗi không xác định';
+    
+    // Check for specific error types
+    if (errorMessage.includes('quota') || errorMessage.includes('limit')) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'Đã hết quota. Vui lòng mua thêm credit hoặc nâng cấp Premium.' 
+        }), 
+        {
+          status: 429,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+    
+    if (errorMessage.includes('timeout') || errorMessage.includes('time out')) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'Xử lý ảnh mất quá nhiều thời gian. Vui lòng thử lại với ảnh nhỏ hơn.' 
+        }), 
+        {
+          status: 504,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+    
+    if (errorMessage.includes('network') || errorMessage.includes('connection')) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'Lỗi kết nối. Vui lòng kiểm tra internet và thử lại.' 
+        }), 
+        {
+          status: 503,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+    
+    // Generic error message
+    return new Response(
+      JSON.stringify({ 
+        error: 'Đã xảy ra lỗi khi xử lý ảnh. Vui lòng thử lại sau hoặc liên hệ hỗ trợ nếu lỗi vẫn tiếp diễn.' 
+      }), 
+      {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
   }
 });
