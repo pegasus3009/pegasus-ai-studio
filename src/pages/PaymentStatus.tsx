@@ -31,6 +31,7 @@ export default function PaymentStatus() {
   const [transaction, setTransaction] = useState<PaymentTransaction | null>(null);
   const [loading, setLoading] = useState(true);
   const [bankDetails, setBankDetails] = useState<any>(null);
+  const [checking, setChecking] = useState(false);
 
   useEffect(() => {
     if (!user) {
@@ -71,10 +72,26 @@ export default function PaymentStatus() {
       )
       .subscribe();
 
+    // Auto-check transaction after 5 seconds if pending
+    const autoCheckTimer = setTimeout(() => {
+      if (transaction?.status === 'pending') {
+        checkTransaction();
+      }
+    }, 5000);
+
+    // Set up periodic check every 30 seconds for pending transactions
+    const intervalId = setInterval(() => {
+      if (transaction?.status === 'pending') {
+        checkTransaction();
+      }
+    }, 30000);
+
     return () => {
       supabase.removeChannel(channel);
+      clearTimeout(autoCheckTimer);
+      clearInterval(intervalId);
     };
-  }, [user, transactionId, navigate]);
+  }, [user, transactionId, navigate, transaction]);
 
   const fetchTransaction = async () => {
     try {
@@ -110,6 +127,36 @@ export default function PaymentStatus() {
       toast.error(t('payment_status.fetch_error', 'Lỗi khi tải thông tin giao dịch'));
     } finally {
       setLoading(false);
+    }
+  };
+
+  const checkTransaction = async () => {
+    if (!transactionId || checking) return;
+    
+    setChecking(true);
+    toast.info('Đang kiểm tra giao dịch ngân hàng...');
+    
+    try {
+      const { data, error } = await supabase.functions.invoke('check-bank-transaction', {
+        body: { transaction_id: transactionId }
+      });
+
+      if (error) throw error;
+
+      console.log('Check transaction result:', data);
+      
+      if (data.verified) {
+        toast.success(data.message || 'Đã xác nhận thanh toán thành công!');
+        // Reload transaction data
+        await fetchTransaction();
+      } else {
+        toast.info(data.message || 'Chưa phát hiện giao dịch. Vui lòng thử lại sau.');
+      }
+    } catch (error) {
+      console.error('Error checking transaction:', error);
+      toast.error('Lỗi khi kiểm tra giao dịch. Vui lòng thử lại.');
+    } finally {
+      setChecking(false);
     }
   };
 
@@ -232,6 +279,23 @@ export default function PaymentStatus() {
                   </div>
                 </div>
 
+
+                {transaction.status === 'pending' && (
+                  <Button
+                    className="w-full"
+                    onClick={checkTransaction}
+                    disabled={checking}
+                  >
+                    {checking ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Đang kiểm tra...
+                      </>
+                    ) : (
+                      'Kiểm tra thanh toán'
+                    )}
+                  </Button>
+                )}
 
                 {transaction.status === 'completed' && (
                   <Button
