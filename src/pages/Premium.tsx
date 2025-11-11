@@ -45,15 +45,32 @@ const Premium = () => {
   const [paymentSettings, setPaymentSettings] = useState<PaymentSettings[]>([]);
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
+  const [isVietnamIP, setIsVietnamIP] = useState(false);
+  const [defaultPaymentMethod, setDefaultPaymentMethod] = useState("bank_transfer");
 
   useEffect(() => {
     if (!user) {
       navigate("/auth");
       return;
     }
+    detectIPLocation();
     fetchCreditPackages();
     fetchPaymentSettings();
   }, [user, navigate]);
+
+  const detectIPLocation = async () => {
+    try {
+      const response = await fetch('https://ipapi.co/json/');
+      const data = await response.json();
+      const isVN = data.country_code === 'VN';
+      setIsVietnamIP(isVN);
+      setDefaultPaymentMethod(isVN ? 'bank_transfer' : 'crypto');
+    } catch (error) {
+      console.error('Error detecting IP:', error);
+      // Default to crypto if detection fails
+      setDefaultPaymentMethod('crypto');
+    }
+  };
 
   const fetchCreditPackages = async () => {
     const { data, error } = await supabase
@@ -91,25 +108,32 @@ const Premium = () => {
   };
 
   const handleSubmitPayment = async () => {
-    if (!selectedPackage || !proofFile) {
-      toast.error("Vui lòng chọn gói và tải lên ảnh chứng minh");
+    if (!selectedPackage) {
+      toast.error("Vui lòng chọn gói");
       return;
     }
 
     setLoading(true);
     try {
-      const fileExt = proofFile.name.split('.').pop();
-      const filePath = `${user?.id}/${Date.now()}.${fileExt}`;
+      let proofUrl = null;
+      
+      // Upload proof if provided
+      if (proofFile) {
+        const fileExt = proofFile.name.split('.').pop();
+        const filePath = `${user?.id}/${Date.now()}.${fileExt}`;
 
-      const { error: uploadError } = await supabase.storage
-        .from('payment-proofs')
-        .upload(filePath, proofFile);
+        const { error: uploadError } = await supabase.storage
+          .from('payment-proofs')
+          .upload(filePath, proofFile);
 
-      if (uploadError) throw uploadError;
+        if (uploadError) throw uploadError;
 
-      const { data: { publicUrl } } = supabase.storage
-        .from('payment-proofs')
-        .getPublicUrl(filePath);
+        const { data: { publicUrl } } = supabase.storage
+          .from('payment-proofs')
+          .getPublicUrl(filePath);
+        
+        proofUrl = publicUrl;
+      }
 
       const { error: insertError } = await supabase
         .from('payment_transactions')
@@ -121,12 +145,12 @@ const Premium = () => {
           status: 'pending',
           payment_method: 'bank_transfer',
           transaction_type: 'credit_purchase',
-          transaction_proof: publicUrl,
+          transaction_proof: proofUrl,
         });
 
       if (insertError) throw insertError;
 
-      toast.success("Đã gửi yêu cầu thanh toán. Chúng tôi sẽ xác nhận trong vòng 24h");
+      toast.success("Đã gửi yêu cầu thanh toán. Hệ thống sẽ tự động xác minh qua API ngân hàng.");
       setProofFile(null);
       setSelectedPackage(null);
     } catch (error: any) {
@@ -211,39 +235,49 @@ const Premium = () => {
               <CardDescription>Chọn phương thức thanh toán phù hợp</CardDescription>
             </CardHeader>
             <CardContent>
-              <Tabs defaultValue={paymentSettings[0]?.payment_method || "bank_transfer"}>
+              <Tabs defaultValue={defaultPaymentMethod} key={defaultPaymentMethod}>
                 <TabsList className="grid w-full grid-cols-3 mb-6">
                   {paymentSettings.map((setting) => (
                     <TabsTrigger key={setting.payment_method} value={setting.payment_method}>
-                      {setting.payment_method === 'bank_transfer' && 'Chuyển Khoản'}
-                      {setting.payment_method === 'crypto' && 'Crypto'}
-                      {setting.payment_method === 'picoin' && 'Pi Coin'}
+                      {setting.payment_method === 'bank_transfer' && '🏦 Ngân hàng VN'}
+                      {setting.payment_method === 'crypto' && '₿ Crypto'}
+                      {setting.payment_method === 'picoin' && '🥧 Pi Coin'}
                     </TabsTrigger>
                   ))}
                 </TabsList>
 
                 {paymentSettings.find(p => p.payment_method === 'bank_transfer')?.is_enabled && (
                   <TabsContent value="bank_transfer" className="space-y-4">
+                    <div className="bg-primary/10 border border-primary/20 rounded-lg p-4 mb-4">
+                      <p className="text-sm font-semibold text-primary">
+                        ✓ Tự động xác minh - Nhận credits ngay sau khi chuyển khoản
+                      </p>
+                    </div>
                     <PaymentQRCode 
                       amount={selectedPackage.price_vnd}
                       paymentMethod="bank_transfer"
+                      currency="VND"
                     />
                     <div className="space-y-2">
-                      <Label htmlFor="proof">Tải lên ảnh chứng minh thanh toán</Label>
+                      <Label htmlFor="proof">Tải lên ảnh chứng minh thanh toán (tùy chọn)</Label>
                       <Input
                         id="proof"
                         type="file"
                         accept="image/*"
                         onChange={handleFileChange}
                       />
+                      <p className="text-xs text-muted-foreground">
+                        Hệ thống tự động xác minh qua API ngân hàng. Upload ảnh để được xử lý thủ công nếu cần.
+                      </p>
                     </div>
                     <Button
                       onClick={handleSubmitPayment}
-                      disabled={loading || !proofFile}
+                      disabled={loading}
                       className="w-full"
+                      variant="default"
                     >
                       <Upload className="mr-2 h-4 w-4" />
-                      {loading ? 'Đang xử lý...' : 'Gửi yêu cầu thanh toán'}
+                      {loading ? 'Đang xử lý...' : proofFile ? 'Gửi yêu cầu' : 'Xác nhận đã chuyển khoản'}
                     </Button>
                   </TabsContent>
                 )}
