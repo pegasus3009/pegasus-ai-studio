@@ -28,7 +28,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 export default function Editor() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   
   // Read tab from URL query params
   const [searchParams] = useState(() => new URLSearchParams(window.location.search));
@@ -367,7 +367,8 @@ export default function Editor() {
           const { data, error } = await supabase.functions.invoke('process-image', {
             body: { 
               imageUrl: imageData, 
-              operation: 'analyze-style'
+              operation: 'analyze-style',
+              language: language
             },
             headers: {
               Authorization: `Bearer ${session.access_token}`

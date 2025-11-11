@@ -28,14 +28,15 @@ serve(async (req) => {
       );
     }
 
-    const { imageUrl, operation, prompt, options, referenceImage } = requestBody;
+    const { imageUrl, operation, prompt, options, referenceImage, language } = requestBody;
     console.log('Processing image:', { 
       operation, 
       hasPrompt: !!prompt, 
       options, 
       hasReference: !!referenceImage, 
       intensity: options?.intensity, 
-      blendStyles: options?.blendStyles 
+      blendStyles: options?.blendStyles,
+      language: language || 'en'
     });
 
     // Validate required fields
@@ -486,7 +487,42 @@ CRITICAL RULES:
 
     if (operation === 'analyze-style') {
       // Extract text response for style analysis
-      const stylePrompt = data.choices?.[0]?.message?.content?.trim() || '';
+      let stylePrompt = data.choices?.[0]?.message?.content?.trim() || '';
+      
+      // Translate prompt if language is not English
+      if (language && language !== 'en' && stylePrompt) {
+        try {
+          const targetLangName = language === 'vi' ? 'Vietnamese' : language;
+          const translateResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              model: 'google/gemini-2.5-flash',
+              messages: [{
+                role: 'user',
+                content: `Translate the following AI image style prompt to ${targetLangName}. Keep technical terms and artistic language natural. Only return the translated prompt without any explanation:\n\n${stylePrompt}`
+              }]
+            })
+          });
+          
+          if (translateResponse.ok) {
+            const translateData = await translateResponse.json();
+            const translatedPrompt = translateData.choices?.[0]?.message?.content?.trim();
+            if (translatedPrompt) {
+              stylePrompt = translatedPrompt;
+              console.log('Style prompt translated to', language);
+            }
+          } else {
+            console.warn('Translation failed, using original prompt');
+          }
+        } catch (translateError) {
+          console.error('Translation error:', translateError);
+          // Continue with English prompt if translation fails
+        }
+      }
       
       console.log('Style prompt generated:', stylePrompt);
       return new Response(

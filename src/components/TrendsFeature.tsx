@@ -28,7 +28,7 @@ interface TrendTemplate {
 
 export function TrendsFeature() {
   const navigate = useNavigate();
-  const { t, tDynamic } = useLanguage();
+  const { t, tDynamic, language } = useLanguage();
   const [uploadedImage, setUploadedImage] = useState<string | null>(() => {
     return sessionStorage.getItem('trends_uploaded') || null;
   });
@@ -139,7 +139,8 @@ export function TrendsFeature() {
           imageUrl: compressedImage,
           operation: 'trend',
           prompt: trendPrompt,
-          trendId: trendTitle
+          trendId: trendTitle,
+          language: language
         },
         headers: {
           Authorization: `Bearer ${session.access_token}`

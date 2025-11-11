@@ -32,7 +32,7 @@ interface TrendTemplate {
 export default function Trends() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { t, tDynamic } = useLanguage();
+  const { t, tDynamic, language } = useLanguage();
   const [uploadedImage, setUploadedImage] = useState<string | null>(() => {
     return sessionStorage.getItem('trends_uploaded') || null;
   });
@@ -238,7 +238,8 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
       const { data, error } = await supabase.functions.invoke('process-image', {
         body: { 
           imageUrl: referenceImage, 
-          operation: 'analyze-style'
+          operation: 'analyze-style',
+          language: language
         },
         headers: {
           Authorization: `Bearer ${session.access_token}`
@@ -318,7 +319,8 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
           const { data, error } = await supabase.functions.invoke('process-image', {
             body: { 
               imageUrl: imageData, 
-              operation: 'analyze-style'
+              operation: 'analyze-style',
+              language: language
             },
             headers: {
               Authorization: `Bearer ${session.access_token}`
