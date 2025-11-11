@@ -795,6 +795,50 @@ export type Database = {
         }
         Relationships: []
       }
+      vietqr_transaction_logs: {
+        Row: {
+          check_type: string
+          checked_by: string | null
+          created_at: string
+          error_message: string | null
+          id: string
+          matched_bank_transaction: Json | null
+          status: string
+          transaction_id: string | null
+          vietqr_response: Json | null
+        }
+        Insert: {
+          check_type: string
+          checked_by?: string | null
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          matched_bank_transaction?: Json | null
+          status: string
+          transaction_id?: string | null
+          vietqr_response?: Json | null
+        }
+        Update: {
+          check_type?: string
+          checked_by?: string | null
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          matched_bank_transaction?: Json | null
+          status?: string
+          transaction_id?: string | null
+          vietqr_response?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vietqr_transaction_logs_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "payment_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

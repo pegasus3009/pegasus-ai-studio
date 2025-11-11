@@ -355,6 +355,17 @@ Deno.serve(async (req) => {
 
         if (updateError) throw updateError;
 
+        // Log successful verification
+        await supabaseClient
+          .from('vietqr_transaction_logs')
+          .insert({
+            transaction_id: transaction_id,
+            check_type: 'manual',
+            status: 'success',
+            matched_bank_transaction: matchingTransaction,
+            checked_by: 'system'
+          });
+
         // Process credit purchase
         if (transaction.transaction_type === 'credit_purchase') {
           console.log('Processing credit purchase for transaction:', transaction_id);
@@ -402,6 +413,17 @@ Deno.serve(async (req) => {
         );
       } else {
         console.log('❌ No matching transaction found in bank history');
+        
+        // Log no match found
+        await supabaseClient
+          .from('vietqr_transaction_logs')
+          .insert({
+            transaction_id: transaction_id,
+            check_type: 'manual',
+            status: 'no_match',
+            checked_by: 'system',
+            error_message: 'No matching transaction found in bank history'
+          });
         
         return new Response(
           JSON.stringify({ 

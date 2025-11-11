@@ -304,6 +304,33 @@ export default function AdminPaymentConfig() {
                           </div>
                         )}
                       </div>
+
+                      {/* Webhook URL */}
+                      <div className="bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4 mb-4">
+                        <p className="text-sm font-medium text-blue-800 dark:text-blue-200 mb-2">
+                          <strong>Webhook URL</strong> (Cấu hình trong VietQR Dashboard)
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <code className="flex-1 bg-white dark:bg-gray-900 px-3 py-2 rounded text-xs font-mono border">
+                            {`${window.location.origin.replace(/^https?:\/\/[^.]+\.lovableproject\.com/, 'https://dlufwapfmnjasqzwwvkk.supabase.co')}/functions/v1/vietqr-webhook`}
+                          </code>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              navigator.clipboard.writeText(
+                                `${window.location.origin.replace(/^https?:\/\/[^.]+\.lovableproject\.com/, 'https://dlufwapfmnjasqzwwvkk.supabase.co')}/functions/v1/vietqr-webhook`
+                              );
+                              toast.success("Đã copy webhook URL");
+                            }}
+                          >
+                            Copy
+                          </Button>
+                        </div>
+                        <p className="text-xs text-blue-700 dark:text-blue-300 mt-2">
+                          Cấu hình URL này trong VietQR Dashboard để nhận thông báo tức thì khi có giao dịch mới
+                        </p>
+                      </div>
                       <div className="space-y-4">
                         <div className="bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
                           <p className="text-sm text-blue-800 dark:text-blue-200 mb-2">
