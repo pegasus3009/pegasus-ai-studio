@@ -21,6 +21,7 @@ interface CryptoPaymentProps {
   amountUSD: number;
   walletAddress?: string;
   plan: string;
+  minUsd?: number;
 }
 
 const CRYPTO_OPTIONS = [
@@ -30,13 +31,13 @@ const CRYPTO_OPTIONS = [
   { id: 'BNB', name: 'Binance Coin (BNB)', network: 'BSC' },
 ];
 
-export const CryptoPayment = ({ amountUSD, walletAddress, plan }: CryptoPaymentProps) => {
+export const CryptoPayment = ({ amountUSD, walletAddress, plan, minUsd }: CryptoPaymentProps) => {
   const { t } = useLanguage();
   const [selectedCrypto, setSelectedCrypto] = useState<string>('USDT');
   const [loading, setLoading] = useState(false);
 
-  // NOWPayments minimum varies; enforce $10 to avoid API rejections
-  const meetsMinimum = amountUSD >= 10;
+// NOWPayments minimum varies; enforce dynamic minimum (fallback $10)
+const meetsMinimum = amountUSD >= (minUsd ?? 10);
 
   const handleCopyAddress = () => {
     if (walletAddress) {
@@ -138,14 +139,14 @@ export const CryptoPayment = ({ amountUSD, walletAddress, plan }: CryptoPaymentP
 
         {/* Instant Payment Gateway Option */}
         <div className="bg-gradient-to-r from-primary/10 to-primary/5 p-4 rounded-lg border border-primary/20">
-          {!meetsMinimum && (
-            <Alert className="mb-4">
-              <AlertDescription className="text-sm">
-                <strong>Minimum $10 USD required</strong> - Crypto payments require at least $10 USD.
-                Please choose a larger package or use another payment method.
-              </AlertDescription>
-            </Alert>
-          )}
+{!meetsMinimum && (
+  <Alert className="mb-4">
+    <AlertDescription className="text-sm">
+      <strong>Minimum ${minUsd ?? 10} USD required</strong> - Crypto payments require at least ${minUsd ?? 10} USD.
+      Please choose a larger package or use another payment method.
+    </AlertDescription>
+  </Alert>
+)}
           
           <div className="flex items-center justify-between mb-3">
             <div>

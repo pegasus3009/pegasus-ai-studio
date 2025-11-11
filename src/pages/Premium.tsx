@@ -46,18 +46,33 @@ const Premium = () => {
   const [loading, setLoading] = useState(false);
   const [isVietnamIP, setIsVietnamIP] = useState(false);
   const [defaultPaymentMethod, setDefaultPaymentMethod] = useState("bank_transfer");
-  const [payosPaymentUrl, setPayosPaymentUrl] = useState<string | null>(null);
-  const [currentTransactionId, setCurrentTransactionId] = useState<string | null>(null);
+const [payosPaymentUrl, setPayosPaymentUrl] = useState<string | null>(null);
+const [currentTransactionId, setCurrentTransactionId] = useState<string | null>(null);
+const [minCryptoUSD, setMinCryptoUSD] = useState<number | null>(null);
 
   useEffect(() => {
     if (!user) {
       navigate("/auth");
       return;
     }
-    detectIPLocation();
-    fetchCreditPackages();
-    fetchPaymentSettings();
-  }, [user, navigate]);
+detectIPLocation();
+fetchCreditPackages();
+fetchPaymentSettings();
+}, [user, navigate]);
+
+// Fetch dynamic crypto minimum
+useEffect(() => {
+  const getMin = async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke('get-crypto-min');
+      if (!error && data?.min_amount) setMinCryptoUSD(Number(data.min_amount));
+    } catch (e) {
+      console.warn('Failed to fetch crypto min, defaulting to 20', e);
+      setMinCryptoUSD(20);
+    }
+  };
+  getMin();
+}, []);
 
   // Auto-check payment status for popup auto-close
   useEffect(() => {
@@ -262,7 +277,7 @@ const Premium = () => {
           <TabsContent value="crypto">
             <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
               {packages
-                .filter((pkg) => Number(pkg.price_usd) >= 10)
+                .filter((pkg) => Number(pkg.price_usd) >= (minCryptoUSD ?? 10))
                 .map((pkg) => (
                 <Card 
                   key={pkg.id}
@@ -317,11 +332,12 @@ const Premium = () => {
                 </CardHeader>
                 <CardContent>
                   {paymentSettings.find(p => p.payment_method === 'crypto')?.is_enabled ? (
-                    <CryptoPayment 
-                      amountUSD={Number(selectedPackage.price_usd)}
-                      walletAddress={paymentSettings.find(p => p.payment_method === 'crypto')?.wallet_address}
-                      plan={selectedPackage.name}
-                    />
+<CryptoPayment 
+  amountUSD={Number(selectedPackage.price_usd)}
+  walletAddress={paymentSettings.find(p => p.payment_method === 'crypto')?.wallet_address}
+  plan={selectedPackage.name}
+  minUsd={minCryptoUSD ?? 10}
+/>
                   ) : (
                     <p className="text-center text-muted-foreground">{t('premium.crypto_unavailable', 'Thanh toán Crypto chưa khả dụng')}</p>
                   )}

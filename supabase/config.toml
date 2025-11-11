@@ -23,3 +23,6 @@ verify_jwt = false
 
 [functions.vietqr-webhook]
 verify_jwt = false
+
+[functions.get-crypto-min]
+verify_jwt = false
