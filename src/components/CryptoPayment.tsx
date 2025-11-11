@@ -1,0 +1,149 @@
+import { useState } from "react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Copy, ExternalLink } from "lucide-react";
+import { toast } from "sonner";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+interface CryptoPaymentProps {
+  amountUSD: number;
+  walletAddress?: string;
+}
+
+const CRYPTO_OPTIONS = [
+  { id: 'BTC', name: 'Bitcoin (BTC)', network: 'Bitcoin' },
+  { id: 'ETH', name: 'Ethereum (ETH)', network: 'ERC20' },
+  { id: 'USDT', name: 'USDT', network: 'TRC20/ERC20' },
+  { id: 'BNB', name: 'Binance Coin (BNB)', network: 'BSC' },
+];
+
+export const CryptoPayment = ({ amountUSD, walletAddress }: CryptoPaymentProps) => {
+  const [selectedCrypto, setSelectedCrypto] = useState<string>('USDT');
+
+  const handleCopyAddress = () => {
+    if (walletAddress) {
+      navigator.clipboard.writeText(walletAddress);
+      toast.success("Đã copy địa chỉ ví!");
+    }
+  };
+
+  const handleOpenNowPayments = () => {
+    // In production, integrate with NOWPayments API to create payment
+    // This is a placeholder for instant crypto payment gateway
+    window.open('https://nowpayments.io', '_blank');
+    toast.info("Đang chuyển đến cổng thanh toán...");
+  };
+
+  if (!walletAddress) return null;
+
+  const selectedCryptoInfo = CRYPTO_OPTIONS.find(c => c.id === selectedCrypto);
+
+  return (
+    <Card className="p-4 bg-background border-2">
+      <div className="space-y-4">
+        <div className="text-center">
+          <h3 className="font-semibold mb-2">Thanh toán bằng Cryptocurrency</h3>
+          <p className="text-xs text-muted-foreground">
+            Thanh toán tức thời qua cổng thanh toán an toàn
+          </p>
+        </div>
+
+        {/* Instant Payment Gateway Option */}
+        <div className="bg-gradient-to-r from-primary/10 to-primary/5 p-4 rounded-lg border border-primary/20">
+          <div className="flex items-center justify-between mb-3">
+            <div>
+              <p className="font-semibold text-sm">Thanh toán tức thời</p>
+              <p className="text-xs text-muted-foreground">Xác nhận ngay lập tức</p>
+            </div>
+            <div className="text-right">
+              <p className="text-2xl font-bold text-primary">${amountUSD}</p>
+            </div>
+          </div>
+          
+          <Button 
+            onClick={handleOpenNowPayments}
+            className="w-full"
+            size="lg"
+          >
+            <ExternalLink className="h-4 w-4 mr-2" />
+            Thanh toán ngay với Crypto
+          </Button>
+          
+          <p className="text-xs text-muted-foreground text-center mt-2">
+            Hỗ trợ: BTC, ETH, USDT, BNB và 150+ loại coin khác
+          </p>
+        </div>
+
+        {/* Manual Payment Option */}
+        <div className="relative">
+          <div className="absolute inset-0 flex items-center">
+            <span className="w-full border-t" />
+          </div>
+          <div className="relative flex justify-center text-xs uppercase">
+            <span className="bg-background px-2 text-muted-foreground">
+              Hoặc chuyển thủ công
+            </span>
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          <div>
+            <Label>Chọn loại Crypto</Label>
+            <Select value={selectedCrypto} onValueChange={setSelectedCrypto}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {CRYPTO_OPTIONS.map((crypto) => (
+                  <SelectItem key={crypto.id} value={crypto.id}>
+                    {crypto.name} ({crypto.network})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="bg-muted p-3 rounded-lg">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm text-muted-foreground">Số tiền:</span>
+              <span className="font-bold">${amountUSD}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">Network:</span>
+              <span className="text-sm font-medium">{selectedCryptoInfo?.network}</span>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Địa chỉ ví {selectedCrypto}</Label>
+            <div className="flex items-center gap-2">
+              <Input value={walletAddress} readOnly className="font-mono text-xs" />
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={handleCopyAddress}
+              >
+                <Copy className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+
+          <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-3">
+            <p className="text-xs text-blue-700 dark:text-blue-400">
+              💡 <strong>Lưu ý:</strong> Vui lòng chuyển đúng network và số tiền tương đương ${amountUSD} USD. 
+              Sau khi chuyển, chụp ảnh giao dịch (Transaction Hash) và upload bên dưới.
+            </p>
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+};

@@ -13,6 +13,8 @@ import { Upload, Wallet, Building2, Coins, Check } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { PaymentQRCode } from "@/components/PaymentQRCode";
+import { PiCoinPayment } from "@/components/PiCoinPayment";
+import { CryptoPayment } from "@/components/CryptoPayment";
 
 interface PaymentSettings {
   payment_method: string;
@@ -330,7 +332,28 @@ export default function Premium() {
                       />
                     )}
 
-                    {setting.wallet_address && setting.payment_method !== 'momo' && setting.payment_method !== 'bank_transfer' && (
+                    {/* Pi Coin Payment */}
+                    {setting.payment_method === 'pi_coin' && selectedPlan && (
+                      <PiCoinPayment
+                        amountUSD={plans[selectedPlan as keyof typeof plans].priceUSD}
+                        walletAddress={setting.wallet_address}
+                      />
+                    )}
+
+                    {/* Crypto Payment with Instant Gateway */}
+                    {setting.payment_method === 'crypto' && selectedPlan && (
+                      <CryptoPayment
+                        amountUSD={plans[selectedPlan as keyof typeof plans].priceUSD}
+                        walletAddress={setting.wallet_address}
+                      />
+                    )}
+
+                    {/* Other payment methods - show wallet address if available */}
+                    {setting.wallet_address && 
+                     setting.payment_method !== 'momo' && 
+                     setting.payment_method !== 'bank_transfer' && 
+                     setting.payment_method !== 'pi_coin' && 
+                     setting.payment_method !== 'crypto' && (
                       <div className="space-y-2">
                         <Label>{tDynamic('premium', 'wallet_address', 'text', 'Wallet Address / Username')}</Label>
                         <div className="flex items-center gap-2">
