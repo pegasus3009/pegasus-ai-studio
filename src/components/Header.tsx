@@ -104,9 +104,13 @@ export const Header = () => {
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2 group">
-            <div className="relative">
-              <Sparkles className="w-8 h-8 text-primary transition-transform group-hover:scale-110" />
-              <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full animate-glow-pulse" />
+            <div className="relative w-10 h-10">
+              <img 
+                src="/pegasus-logo.jpg" 
+                alt="Pegasus AI" 
+                className="w-full h-full object-contain transition-transform group-hover:scale-110"
+              />
+              <div className="absolute inset-0 bg-primary/10 blur-lg rounded-full animate-glow-pulse" />
             </div>
             <span className="text-xl font-bold bg-gradient-primary bg-clip-text text-transparent">
               Pegasus AI

@@ -56,7 +56,14 @@ export function ProcessingProgress({ isProcessing, onProgressUpdate, estimatedTi
   return (
     <div className="w-full animate-fade-in">
       <div className="text-center mb-4">
-        <Sparkles className="w-12 h-12 mx-auto mb-3 text-primary animate-pulse" />
+        <div className="relative w-20 h-20 mx-auto mb-3">
+          <img 
+            src="/pegasus-logo.jpg" 
+            alt="Processing" 
+            className="w-full h-full object-contain animate-spin-slow"
+          />
+          <div className="absolute inset-0 bg-primary/20 blur-2xl rounded-full animate-pulse" />
+        </div>
         <p className="text-sm font-medium text-foreground mb-2">{stage}</p>
         <p className="text-xs text-muted-foreground mb-3">Ước tính: {estimatedTime}</p>
         <Progress value={progress} className="mb-2" />
