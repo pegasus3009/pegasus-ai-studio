@@ -327,6 +327,9 @@ export default function AdminPaymentConfig() {
                         }
                         placeholder="0901234567"
                       />
+                      <p className="text-xs text-muted-foreground">
+                        Nhập số điện thoại đã đăng ký ví Momo. Người dùng sẽ quét mã QR để chuyển tiền trực tiếp vào ví này.
+                      </p>
                     </div>
 
                     <div className="space-y-2">
