@@ -59,6 +59,30 @@ const Premium = () => {
     fetchPaymentSettings();
   }, [user, navigate]);
 
+  // Auto-check payment status for popup auto-close
+  useEffect(() => {
+    if (!currentTransactionId) return;
+
+    const checkPaymentStatus = async () => {
+      const { data } = await supabase
+        .from('payment_transactions')
+        .select('status')
+        .eq('id', currentTransactionId)
+        .single();
+
+      if (data?.status === 'completed') {
+        toast.success(t('premium.payment_success', '✅ Thanh toán thành công!'));
+        setCurrentTransactionId(null);
+        setPayosPaymentUrl(null);
+        setSelectedPackage(null);
+        navigate('/credits-dashboard');
+      }
+    };
+
+    const interval = setInterval(checkPaymentStatus, 3000);
+    return () => clearInterval(interval);
+  }, [currentTransactionId, t, navigate]);
+
   const detectIPLocation = async () => {
     try {
       // Use timezone as fallback for IP detection to avoid rate limits
@@ -140,7 +164,8 @@ const Premium = () => {
 
       if (payosError) {
         console.error('PayOS invocation error:', payosError);
-        toast.error(t('premium.payos_error', 'Không thể kết nối đến PayOS'));
+        toast.info(t('premium.using_static_qr', '📱 Sử dụng mã QR tĩnh để thanh toán'));
+        setPayosPaymentUrl(null);
         setLoading(false);
         return;
       }
@@ -149,7 +174,7 @@ const Premium = () => {
       if (payosData?.useStaticQR) {
         console.log('Using static QR code fallback');
         toast.info(t('premium.using_static_qr', '📱 Sử dụng mã QR tĩnh để thanh toán'));
-        setPayosPaymentUrl(null); // This will make PaymentQRCode use static payos_link
+        setPayosPaymentUrl(null);
       } else if (payosData?.paymentUrl) {
         setPayosPaymentUrl(payosData.paymentUrl);
         toast.success(t('premium.link_generated', '✅ Link thanh toán đã được tạo!'));
@@ -161,7 +186,8 @@ const Premium = () => {
       setLoading(false);
     } catch (error: any) {
       console.error('Error generating PayOS link:', error);
-      toast.error(t('premium.payment_error', 'Có lỗi xảy ra: ') + error.message);
+      toast.info(t('premium.using_static_qr', '📱 Sử dụng mã QR tĩnh để thanh toán'));
+      setPayosPaymentUrl(null);
       setLoading(false);
     }
   };
@@ -342,8 +368,9 @@ const Premium = () => {
           const bankTransferSettings = paymentSettings.find(p => p.payment_method === 'bank_transfer');
           const staticLinkKey = `payos_link_${selectedPackage.price_vnd}`;
           const staticLink = bankTransferSettings?.bank_details?.[staticLinkKey];
+          const finalPaymentUrl = payosPaymentUrl || staticLink;
           
-          return (payosPaymentUrl || staticLink) && (
+          return finalPaymentUrl ? (
             <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
               <Card className="w-full max-w-md relative">
                 <button 
@@ -376,7 +403,7 @@ const Premium = () => {
                     currency="VND"
                     bankDetails={{
                       ...bankTransferSettings?.bank_details,
-                      payos_payment_url: payosPaymentUrl || staticLink
+                      payos_payment_url: finalPaymentUrl
                     }}
                   />
                 
@@ -393,6 +420,40 @@ const Premium = () => {
                       {t('premium.after_payment_note', '💡 Sau khi thanh toán xong, hệ thống sẽ tự động xác minh và cộng credits trong vài giây.')}
                     </p>
                   </div>
+                </CardContent>
+              </Card>
+            </div>
+          ) : (
+            <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+              <Card className="w-full max-w-md relative">
+                <button 
+                  onClick={() => {
+                    setCurrentTransactionId(null);
+                    setPayosPaymentUrl(null);
+                    setSelectedPackage(null);
+                  }}
+                  className="absolute top-4 right-4 text-muted-foreground hover:text-foreground"
+                >
+                  ✕
+                </button>
+                <CardHeader>
+                  <CardTitle>{t('premium.payment_error', 'Lỗi thanh toán')}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-center text-muted-foreground mb-4">
+                    {t('premium.no_payment_link', 'Không tìm thấy link thanh toán. Vui lòng liên hệ admin để được hỗ trợ.')}
+                  </p>
+                  <Button
+                    onClick={() => {
+                      setCurrentTransactionId(null);
+                      setPayosPaymentUrl(null);
+                      setSelectedPackage(null);
+                    }}
+                    className="w-full"
+                    variant="outline"
+                  >
+                    {t('premium.close', 'Đóng')}
+                  </Button>
                 </CardContent>
               </Card>
             </div>
