@@ -88,12 +88,28 @@ export const CryptoPayment = ({ amountUSD, walletAddress, plan }: CryptoPaymentP
       }
 
       if (data?.payment_url) {
-        console.log('Redirecting to:', data.payment_url);
+        const url = data.payment_url as string;
+        console.log('Redirecting to:', url);
         toast.success(t('crypto.redirecting', 'Chuyển đến trang thanh toán...'));
-        // Use a slight delay to ensure toast is visible
+        
+        // Primary redirect
         setTimeout(() => {
-          window.location.href = data.payment_url;
-        }, 500);
+          try {
+            window.location.assign(url);
+          } catch (e) {
+            console.error('assign failed, fallback to open:', e);
+            window.open(url, '_blank', 'noopener');
+          }
+        }, 300);
+        
+        // Fallback: open new tab if still on the same page after 1.2s
+        setTimeout(() => {
+          try {
+            window.open(url, '_blank', 'noopener');
+          } catch (e) {
+            console.error('fallback open failed:', e);
+          }
+        }, 1200);
       } else {
         console.error('No payment URL in response:', data);
         throw new Error('No payment URL received');

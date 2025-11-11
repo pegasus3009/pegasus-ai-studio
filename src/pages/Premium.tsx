@@ -261,7 +261,9 @@ const Premium = () => {
 
           <TabsContent value="crypto">
             <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-              {packages.map((pkg) => (
+              {packages
+                .filter((pkg) => Number(pkg.price_usd) >= 5)
+                .map((pkg) => (
                 <Card 
                   key={pkg.id}
                   className={`relative transition-all hover:scale-105 ${
@@ -288,10 +290,10 @@ const Premium = () => {
                       {pkg.credits}
                     </CardTitle>
                     <CardDescription className="text-lg font-semibold">
-                      ${pkg.price_usd.toFixed(2)}
+                      ${Number(pkg.price_usd).toFixed(2)}
                     </CardDescription>
                     <p className="text-xs text-muted-foreground">
-                      {pkg.price_vnd.toLocaleString('vi-VN')}đ • ${(pkg.price_usd / pkg.credits).toFixed(3)}/ảnh
+                      {pkg.price_vnd.toLocaleString('vi-VN')}đ • ${(Number(pkg.price_usd) / pkg.credits).toFixed(3)}/ảnh
                     </p>
                   </CardHeader>
                   <CardContent>
@@ -316,7 +318,7 @@ const Premium = () => {
                 <CardContent>
                   {paymentSettings.find(p => p.payment_method === 'crypto')?.is_enabled ? (
                     <CryptoPayment 
-                      amountUSD={selectedPackage.price_usd}
+                      amountUSD={Number(selectedPackage.price_usd)}
                       walletAddress={paymentSettings.find(p => p.payment_method === 'crypto')?.wallet_address}
                       plan={selectedPackage.name}
                     />
