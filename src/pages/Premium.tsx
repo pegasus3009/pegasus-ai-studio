@@ -128,6 +128,12 @@ const Premium = () => {
 
       toast.success(t('premium.payment_submitted', 'Đã gửi yêu cầu thanh toán. Hệ thống sẽ tự động xác minh qua API ngân hàng.'));
       
+      // Show loading toast for verification process
+      const verifyingToast = toast.loading(
+        t('premium.verifying_payment', 'Đang xác minh thanh toán...'), 
+        { duration: 3000 }
+      );
+      
       // Auto-check transaction after 3 seconds
       setTimeout(async () => {
         try {
@@ -138,7 +144,9 @@ const Premium = () => {
           console.log('Transaction check result:', checkResult);
 
           if (checkResult?.verified) {
-            toast.success(t('premium.payment_verified', 'Thanh toán đã được xác nhận! Credits đã được cộng vào tài khoản.'));
+            toast.success(t('premium.payment_verified', 'Thanh toán đã được xác nhận! Credits đã được cộng vào tài khoản.'), {
+              duration: 5000
+            });
             // Clear selection and redirect after 2 seconds
             setTimeout(() => {
               setSelectedPackage(null);
@@ -146,17 +154,20 @@ const Premium = () => {
             }, 2000);
           } else {
             toast.info(t('premium.payment_pending', 'Đang chờ xác nhận thanh toán. Vui lòng kiểm tra lại sau.'));
+            setSelectedPackage(null);
           }
         } catch (checkError) {
           console.error('Error checking transaction:', checkError);
+          toast.error(t('premium.verification_error', 'Không thể xác minh thanh toán. Vui lòng kiểm tra lịch sử giao dịch.'));
+          setSelectedPackage(null);
+        } finally {
+          setLoading(false);
         }
       }, 3000);
 
-      setSelectedPackage(null);
     } catch (error: any) {
       console.error('Error submitting payment:', error);
       toast.error(t('premium.payment_error', 'Có lỗi xảy ra: ') + error.message);
-    } finally {
       setLoading(false);
     }
   };
@@ -269,12 +280,24 @@ const Premium = () => {
                     <Button
                       onClick={handleSubmitPayment}
                       disabled={loading}
-                      className="w-full"
+                      className="w-full relative"
                       variant="default"
                     >
-                      <Upload className="mr-2 h-4 w-4" />
-                      {loading ? t('premium.processing', 'Đang xử lý...') : t('premium.confirm_transfer', 'Xác nhận đã chuyển khoản')}
+                      {loading ? (
+                        <>
+                          <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-background border-t-transparent" />
+                          {t('premium.processing', 'Đang xử lý...')}
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="mr-2 h-4 w-4" />
+                          {t('premium.confirm_transfer', 'Xác nhận đã chuyển khoản')}
+                        </>
+                      )}
                     </Button>
+                    <p className="text-xs text-center text-muted-foreground mt-2">
+                      {t('premium.auto_verify_note', '💡 Sau khi xác nhận, hệ thống sẽ tự động kiểm tra thanh toán trong vài giây')}
+                    </p>
                   </TabsContent>
                 )}
 

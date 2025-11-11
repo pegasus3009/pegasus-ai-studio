@@ -30,6 +30,7 @@ import AdminCreditsManagement from "./pages/AdminCreditsManagement";
 import CreditsDashboard from "./pages/CreditsDashboard";
 import Referral from "./pages/Referral";
 import TransactionHistory from "./pages/TransactionHistory";
+import PaymentHistory from "./pages/PaymentHistory";
 import NotFound from "./pages/NotFound";
 
 import { AdminLayout } from "./components/AdminLayout";
@@ -72,6 +73,7 @@ const App = () => (
               <Route path="/credits-dashboard" element={<CreditsDashboard />} />
               <Route path="/referral" element={<Referral />} />
               <Route path="/transaction-history" element={<TransactionHistory />} />
+              <Route path="/payment-history" element={<PaymentHistory />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>
