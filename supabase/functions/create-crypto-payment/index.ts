@@ -107,13 +107,30 @@ Deno.serve(async (req) => {
       throw new Error('NOWPayments API key not configured');
     }
 
+    // Determine preferred crypto network/currency from settings
+    let payCurrency = 'usdttrc20';
+    try {
+      const { data: cryptoSetting } = await supabaseClient
+        .from('payment_settings')
+        .select('bank_details')
+        .eq('payment_method', 'crypto')
+        .eq('is_enabled', true)
+        .single();
+      const net = (cryptoSetting as any)?.bank_details?.network?.toLowerCase?.();
+      if (net) {
+        if (net.includes('bsc') || net.includes('bep20')) payCurrency = 'usdtbsc';
+        else if (net.includes('erc')) payCurrency = 'usdterc20';
+        else if (net.includes('trc')) payCurrency = 'usdttrc20';
+      }
+      console.log('Selected pay currency based on network:', payCurrency);
+    } catch (e) {
+      console.warn('Could not read crypto settings, using default pay currency:', payCurrency);
+    }
+
     // Check NOWPayments minimum amount dynamically for the selected pay currency
-    const payCurrency = 'usdttrc20';
     try {
       const minRes = await fetch(`https://api.nowpayments.io/v1/min-amount?currency_from=usd&currency_to=${payCurrency}`, {
-        headers: {
-          'x-api-key': NOWPAYMENTS_API_KEY,
-        },
+        headers: { 'x-api-key': NOWPAYMENTS_API_KEY },
       });
       if (minRes.ok) {
         const minData = await minRes.json();
@@ -158,7 +175,7 @@ Deno.serve(async (req) => {
     const paymentData: PaymentRequest = {
       price_amount: amountUSD,
       price_currency: 'usd',
-      pay_currency: 'usdttrc20', // Default to USDT TRC20
+      pay_currency: payCurrency,
       order_id: transaction.id,
       order_description: `${plan.toUpperCase()} Plan Subscription`,
       ipn_callback_url: `${SUPABASE_URL}/functions/v1/crypto-webhook`,
