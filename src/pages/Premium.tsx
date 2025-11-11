@@ -345,6 +345,7 @@ export default function Premium() {
                       <CryptoPayment
                         amountUSD={plans[selectedPlan as keyof typeof plans].priceUSD}
                         walletAddress={setting.wallet_address}
+                        plan={selectedPlan}
                       />
                     )}
 

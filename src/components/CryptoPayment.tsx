@@ -3,8 +3,9 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Copy, ExternalLink } from "lucide-react";
+import { Copy, ExternalLink, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import {
   Select,
   SelectContent,
@@ -16,6 +17,7 @@ import {
 interface CryptoPaymentProps {
   amountUSD: number;
   walletAddress?: string;
+  plan: string;
 }
 
 const CRYPTO_OPTIONS = [
@@ -25,8 +27,9 @@ const CRYPTO_OPTIONS = [
   { id: 'BNB', name: 'Binance Coin (BNB)', network: 'BSC' },
 ];
 
-export const CryptoPayment = ({ amountUSD, walletAddress }: CryptoPaymentProps) => {
+export const CryptoPayment = ({ amountUSD, walletAddress, plan }: CryptoPaymentProps) => {
   const [selectedCrypto, setSelectedCrypto] = useState<string>('USDT');
+  const [loading, setLoading] = useState(false);
 
   const handleCopyAddress = () => {
     if (walletAddress) {
@@ -35,11 +38,32 @@ export const CryptoPayment = ({ amountUSD, walletAddress }: CryptoPaymentProps) 
     }
   };
 
-  const handleOpenNowPayments = () => {
-    // In production, integrate with NOWPayments API to create payment
-    // This is a placeholder for instant crypto payment gateway
-    window.open('https://nowpayments.io', '_blank');
-    toast.info("Đang chuyển đến cổng thanh toán...");
+  const handleOpenNowPayments = async () => {
+    try {
+      setLoading(true);
+      toast.info("Đang tạo thanh toán...");
+
+      const { data, error } = await supabase.functions.invoke('create-crypto-payment', {
+        body: {
+          plan,
+          amountUSD,
+        }
+      });
+
+      if (error) throw error;
+
+      if (data?.payment_url) {
+        toast.success("Chuyển đến trang thanh toán...");
+        window.location.href = data.payment_url;
+      } else {
+        throw new Error('No payment URL received');
+      }
+    } catch (error: any) {
+      console.error('Payment error:', error);
+      toast.error("Lỗi tạo thanh toán: " + (error.message || "Vui lòng thử lại"));
+    } finally {
+      setLoading(false);
+    }
   };
 
   if (!walletAddress) return null;
@@ -72,9 +96,19 @@ export const CryptoPayment = ({ amountUSD, walletAddress }: CryptoPaymentProps) 
             onClick={handleOpenNowPayments}
             className="w-full"
             size="lg"
+            disabled={loading}
           >
-            <ExternalLink className="h-4 w-4 mr-2" />
-            Thanh toán ngay với Crypto
+            {loading ? (
+              <>
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                Đang xử lý...
+              </>
+            ) : (
+              <>
+                <ExternalLink className="h-4 w-4 mr-2" />
+                Thanh toán ngay với Crypto
+              </>
+            )}
           </Button>
           
           <p className="text-xs text-muted-foreground text-center mt-2">
