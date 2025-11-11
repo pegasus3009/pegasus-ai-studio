@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/Header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,6 +29,7 @@ interface Transaction {
 export default function TransactionHistory() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -56,7 +58,7 @@ export default function TransactionHistory() {
       setTransactions(data || []);
     } catch (error) {
       console.error('Error fetching transactions:', error);
-      toast.error('Không thể tải lịch sử giao dịch');
+      toast.error(t('credits.load_error', 'Không thể tải lịch sử giao dịch'));
     } finally {
       setLoading(false);
     }
@@ -136,12 +138,12 @@ export default function TransactionHistory() {
 
   const getTransactionTypeLabel = (type: string): string => {
     const labels: Record<string, string> = {
-      'referral_signup': 'Thưởng giới thiệu',
-      'referral_topup_bonus': 'Thưởng nạp tiền (20%)',
-      'credit_purchase': 'Mua credits',
-      'daily': 'Credits hàng ngày',
-      'welcome': 'Credits chào mừng',
-      'usage': 'Sử dụng',
+      'referral_signup': t('credits.referral_bonus', 'Thưởng giới thiệu'),
+      'referral_topup_bonus': t('credits.topup_bonus', 'Thưởng nạp tiền (20%)'),
+      'credit_purchase': t('credits.purchase', 'Mua credits'),
+      'daily': t('credits.daily_credits', 'Credits hàng ngày'),
+      'welcome': t('credits.welcome_credits', 'Credits chào mừng'),
+      'usage': t('credits.usage', 'Sử dụng'),
     };
     return labels[type] || type;
   };
@@ -163,14 +165,14 @@ export default function TransactionHistory() {
       <Header />
       <div className="container mx-auto px-4 py-8 mt-16">
         <div className="max-w-4xl mx-auto">
-          <h1 className="text-3xl font-bold mb-2">Lịch sử giao dịch</h1>
+          <h1 className="text-3xl font-bold mb-2">{t('credits.transaction_history', 'Lịch sử giao dịch')}</h1>
           <p className="text-muted-foreground mb-8">
-            Xem chi tiết tất cả các giao dịch credits của bạn
+            {t('credits.view_all_transactions', 'Xem chi tiết tất cả các giao dịch credits của bạn')}
           </p>
 
           <Card>
             <CardHeader>
-              <CardTitle>Giao dịch gần đây</CardTitle>
+              <CardTitle>{t('credits.recent_transactions', 'Giao dịch gần đây')}</CardTitle>
             </CardHeader>
             <CardContent>
               {loading ? (
@@ -189,7 +191,7 @@ export default function TransactionHistory() {
               ) : transactions.length === 0 ? (
                 <div className="text-center py-12 text-muted-foreground">
                   <TrendingUp className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                  <p>Chưa có giao dịch nào</p>
+                  <p>{t('credits.no_transactions', 'Chưa có giao dịch nào')}</p>
                 </div>
               ) : (
                 <div className="space-y-4">

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useCredits } from "@/hooks/useCredits";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/Header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,6 +14,7 @@ export default function CreditsDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { credits, refetch } = useCredits();
+  const { t } = useLanguage();
   const [canClaimDaily, setCanClaimDaily] = useState(false);
   const [claiming, setClaiming] = useState(false);
 
@@ -48,15 +50,15 @@ export default function CreditsDashboard() {
 
       const result = data as any;
       if (result?.success) {
-        toast.success(`Đã nhận ${result.credits_added} credits hôm nay!`);
+        toast.success(t('credits.claimed_success', `Đã nhận ${result.credits_added} credits hôm nay!`));
         setCanClaimDaily(false);
         refetch();
       } else {
-        toast.error(result?.message || 'Đã nhận credits hôm nay rồi');
+        toast.error(result?.message || t('credits.already_claimed', 'Đã nhận credits hôm nay rồi'));
       }
     } catch (error) {
       console.error('Error claiming daily credits:', error);
-      toast.error('Có lỗi xảy ra');
+      toast.error(t('credits.error', 'Có lỗi xảy ra'));
     }
     setClaiming(false);
   };
@@ -65,20 +67,20 @@ export default function CreditsDashboard() {
     <div className="min-h-screen bg-background">
       <Header />
       <div className="container mx-auto px-4 py-8">
-        <h1 className="text-3xl font-bold mb-8">Credits Dashboard</h1>
+        <h1 className="text-3xl font-bold mb-8">{t('credits.dashboard', 'Credits Dashboard')}</h1>
 
         <div className="grid md:grid-cols-3 gap-6 mb-8">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Coins className="w-5 h-5" />
-                Số dư hiện tại
+                {t('credits.current_balance', 'Số dư hiện tại')}
               </CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-4xl font-bold text-primary">{credits.available_credits}</p>
               <p className="text-sm text-muted-foreground mt-2">
-                {credits.used_credits} đã sử dụng / {credits.total_credits} tổng
+                {credits.used_credits} {t('credits.used', 'đã sử dụng')} / {credits.total_credits} {t('credits.total', 'tổng')}
               </p>
             </CardContent>
           </Card>
@@ -87,7 +89,7 @@ export default function CreditsDashboard() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Gift className="w-5 h-5" />
-                Credits miễn phí hàng ngày
+                {t('credits.daily_free', 'Credits miễn phí hàng ngày')}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -96,7 +98,12 @@ export default function CreditsDashboard() {
                 disabled={!canClaimDaily || claiming}
                 className="w-full"
               >
-                {claiming ? 'Đang nhận...' : canClaimDaily ? 'Nhận 5 credits' : 'Đã nhận hôm nay'}
+                {claiming 
+                  ? t('credits.claiming', 'Đang nhận...') 
+                  : canClaimDaily 
+                    ? t('credits.claim_5', 'Nhận 5 credits') 
+                    : t('credits.claimed_today', 'Đã nhận hôm nay')
+                }
               </Button>
             </CardContent>
           </Card>
@@ -105,12 +112,12 @@ export default function CreditsDashboard() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <TrendingUp className="w-5 h-5" />
-                Mua thêm
+                {t('credits.buy_more', 'Mua thêm')}
               </CardTitle>
             </CardHeader>
             <CardContent>
               <Button onClick={() => navigate('/premium')} className="w-full">
-                Mua Credits
+                {t('credits.buy_credits', 'Mua Credits')}
               </Button>
             </CardContent>
           </Card>
@@ -120,7 +127,7 @@ export default function CreditsDashboard() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <History className="w-5 h-5" />
-              Lịch sử giao dịch
+              {t('credits.transaction_history', 'Lịch sử giao dịch')}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -129,7 +136,7 @@ export default function CreditsDashboard() {
               variant="outline"
               className="w-full"
             >
-              Xem chi tiết
+              {t('credits.view_details', 'Xem chi tiết')}
             </Button>
           </CardContent>
         </Card>
