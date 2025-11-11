@@ -302,7 +302,7 @@ const Premium = () => {
                     />
                     <Button
                       onClick={handleSubmitPayment}
-                      disabled={loading || !payosPaymentUrl}
+                      disabled={loading || !currentTransactionId}
                       className="w-full relative"
                       variant="default"
                     >
