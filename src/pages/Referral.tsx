@@ -75,9 +75,10 @@ export default function Referral() {
       if (referralError) throw referralError;
       setReferrals(referralData || []);
       
-      // Calculate total bonus
-      const completedReferrals = (referralData || []).filter(r => r.status === "completed").length;
-      setTotalBonus(completedReferrals * 5);
+      // Calculate total bonus: signup bonuses + topup bonuses
+      const totalSignupBonus = (referralData || []).reduce((sum, r) => sum + (r.referral_bonus_granted || 0), 0);
+      const totalTopupBonus = (referralData || []).reduce((sum, r) => sum + (r.topup_bonus_granted || 0), 0);
+      setTotalBonus(totalSignupBonus + totalTopupBonus);
     } catch (error) {
       console.error("Error fetching referral data:", error);
       toast.error(t('referral.toast.error_loading', 'Không thể tải dữ liệu giới thiệu'));
@@ -99,7 +100,7 @@ export default function Referral() {
 
   const shareReferral = async () => {
     const referralLink = `${domain}/auth?ref=${referralCode}`;
-    const shareText = t('referral.share.text', 'Tham gia Pegasus AI và nhận ngay 5 ảnh miễn phí! Sử dụng mã giới thiệu của tôi: {code}').replace('{code}', referralCode);
+    const shareText = t('referral.share.text', 'Tham gia Pegasus AI và nhận ngay 20 credits miễn phí! Sử dụng mã giới thiệu của tôi: {code}').replace('{code}', referralCode);
 
     if (navigator.share) {
       try {
@@ -124,21 +125,21 @@ export default function Referral() {
 
   const shareToTwitter = () => {
     const referralLink = `${domain}/auth?ref=${referralCode}`;
-    const text = t('referral.share.twitter_text', '🎨 Tham gia Pegasus AI - Công cụ chỉnh sửa ảnh AI mạnh mẽ!\n\n✨ Nhận ngay 5 ảnh miễn phí khi đăng ký\n🎁 Sử dụng mã: {code}\n\n').replace('{code}', referralCode);
+    const text = t('referral.share.twitter_text', '🎨 Tham gia Pegasus AI - Công cụ chỉnh sửa ảnh AI mạnh mẽ!\n\n✨ Nhận ngay 20 credits miễn phí khi đăng ký\n🎁 Sử dụng mã: {code}\n\n').replace('{code}', referralCode);
     const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(referralLink)}`;
     window.open(url, '_blank', 'width=600,height=400');
   };
 
   const shareToTelegram = () => {
     const referralLink = `${domain}/auth?ref=${referralCode}`;
-    const text = t('referral.share.telegram_text', '🎨 Tham gia Pegasus AI và nhận ngay 5 ảnh miễn phí!\n\nSử dụng mã giới thiệu: {code}').replace('{code}', referralCode);
+    const text = t('referral.share.telegram_text', '🎨 Tham gia Pegasus AI và nhận ngay 20 credits miễn phí!\n\nSử dụng mã giới thiệu: {code}').replace('{code}', referralCode);
     const url = `https://t.me/share/url?url=${encodeURIComponent(referralLink)}&text=${encodeURIComponent(text)}`;
     window.open(url, '_blank', 'width=600,height=400');
   };
 
   const shareToWhatsApp = () => {
     const referralLink = `${domain}/auth?ref=${referralCode}`;
-    const text = t('referral.share.whatsapp_text', '🎨 *Pegasus AI - Chỉnh sửa ảnh bằng AI*\n\n✨ Nhận ngay *5 ảnh miễn phí* khi đăng ký!\n\n🎁 Mã giới thiệu: *{code}*\n\n').replace('{code}', referralCode) + referralLink;
+    const text = t('referral.share.whatsapp_text', '🎨 *Pegasus AI - Chỉnh sửa ảnh bằng AI*\n\n✨ Nhận ngay *20 credits miễn phí* khi đăng ký!\n\n🎁 Mã giới thiệu: *{code}*\n\n').replace('{code}', referralCode) + referralLink;
     const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
     window.open(url, '_blank', 'width=600,height=400');
   };
@@ -160,7 +161,7 @@ export default function Referral() {
       <main className="container mx-auto px-4 py-8 max-w-6xl">
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold mb-2">{t('referral.title', 'Giới thiệu bạn bè')}</h1>
-          <p className="text-muted-foreground">{t('referral.subtitle', 'Mời bạn bè và cả hai đều nhận 5 ảnh miễn phí!')}</p>
+          <p className="text-muted-foreground">{t('referral.subtitle', 'Mời bạn bè và nhận 20 credits + 20% mỗi khi họ nạp tiền!')}</p>
         </div>
 
         {/* Stats Cards */}
@@ -191,7 +192,7 @@ export default function Referral() {
               <h3 className="font-semibold">{t('referral.stats.total_bonus', 'Tổng thưởng')}</h3>
             </div>
             <p className="text-3xl font-bold">{totalBonus}</p>
-            <p className="text-sm text-muted-foreground mt-1">{t('referral.stats.images_received', 'Ảnh đã nhận thưởng')}</p>
+            <p className="text-sm text-muted-foreground mt-1">{t('referral.stats.credits_received', 'Credits đã nhận thưởng')}</p>
           </Card>
         </div>
 
@@ -208,7 +209,7 @@ export default function Referral() {
               <div className="flex-1 min-w-0">
                 <h3 className="font-bold text-sm mb-1">Pegasus AI - Transform Photos with AI Magic 🎨</h3>
                 <p className="text-xs text-muted-foreground line-clamp-2">
-                  ✨ Professional AI-powered photo editing • Restore old memories • Apply trending effects • Get 5 FREE images when you sign up!
+                  ✨ Professional AI-powered photo editing • Restore old memories • Apply trending effects • Get 20 FREE credits when you sign up!
                 </p>
                 <p className="text-xs text-primary mt-1 font-medium">
                   {domain}/auth?ref={referralCode}
@@ -309,11 +310,15 @@ export default function Referral() {
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold">2.</span>
-                  <span>{t('referral.how_it_works.step2', 'Bạn bè đăng ký bằng mã của bạn và nhận ngay 5 ảnh miễn phí')}</span>
+                  <span>{t('referral.how_it_works.step2', 'Bạn bè đăng ký bằng mã của bạn và nhận ngay 10 credits miễn phí')}</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold">3.</span>
-                  <span>{t('referral.how_it_works.step3', 'Bạn cũng nhận 5 ảnh thưởng cho mỗi người đăng ký thành công')}</span>
+                  <span>{t('referral.how_it_works.step3', 'Bạn cũng nhận 20 credits thưởng cho mỗi người đăng ký thành công')}</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-primary font-bold">4.</span>
+                  <span>{t('referral.how_it_works.step4', 'Khi bạn bè nạp tiền, bạn nhận thêm 20% số credits họ mua')}</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-primary font-bold">💡</span>
@@ -357,7 +362,7 @@ export default function Referral() {
                       {referral.status === "completed" ? (
                         <>
                           <CheckCircle2 className="h-3 w-3 mr-1" />
-                          {t('referral.list.bonus_images', '+5 ảnh')}
+                          {t('referral.list.bonus_credits', '+20 credits')}
                         </>
                       ) : (
                         t('referral.list.pending', 'Đang chờ')

@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 
 interface CreditBalance {
   total_credits: number;
@@ -10,6 +12,7 @@ interface CreditBalance {
 
 export const useCredits = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [credits, setCredits] = useState<CreditBalance>({
     total_credits: 0,
     used_credits: 0,
@@ -88,10 +91,20 @@ export const useCredits = () => {
 
   const hasCredits = credits.available_credits > 0;
 
+  const checkCreditsAndRedirect = () => {
+    if (credits.available_credits <= 0) {
+      toast.error('Bạn đã hết credits. Vui lòng nạp thêm để tiếp tục!');
+      navigate('/credits-dashboard');
+      return false;
+    }
+    return true;
+  };
+
   return {
     credits,
     loading,
     hasCredits,
-    refetch: fetchCredits
+    refetch: fetchCredits,
+    checkCreditsAndRedirect
   };
 };

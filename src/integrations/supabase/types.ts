@@ -533,25 +533,31 @@ export type Database = {
           bonus_granted: boolean | null
           created_at: string | null
           id: string
+          referral_bonus_granted: number | null
           referred_user_id: string
           referrer_id: string
           status: string
+          topup_bonus_granted: number | null
         }
         Insert: {
           bonus_granted?: boolean | null
           created_at?: string | null
           id?: string
+          referral_bonus_granted?: number | null
           referred_user_id: string
           referrer_id: string
           status?: string
+          topup_bonus_granted?: number | null
         }
         Update: {
           bonus_granted?: boolean | null
           created_at?: string | null
           id?: string
+          referral_bonus_granted?: number | null
           referred_user_id?: string
           referrer_id?: string
           status?: string
+          topup_bonus_granted?: number | null
         }
         Relationships: [
           {

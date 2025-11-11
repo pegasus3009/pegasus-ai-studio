@@ -15,7 +15,6 @@ import { Switch } from "@/components/ui/switch";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { AdBanner } from "@/components/AdBanner";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { cropAndResizeImage, compressImage } from "@/lib/imageUtils";
@@ -901,7 +900,6 @@ export default function Editor() {
     <TooltipProvider>
       <div className="min-h-screen bg-background">
         <Header />
-        <AdBanner />
         
         <main className="pt-24 pb-12 px-4">
           <div className="container mx-auto max-w-7xl">
