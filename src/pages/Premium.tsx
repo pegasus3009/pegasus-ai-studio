@@ -43,7 +43,6 @@ const Premium = () => {
   const [packages, setPackages] = useState<CreditPackage[]>([]);
   const [selectedPackage, setSelectedPackage] = useState<CreditPackage | null>(null);
   const [paymentSettings, setPaymentSettings] = useState<PaymentSettings[]>([]);
-  const [proofFile, setProofFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [isVietnamIP, setIsVietnamIP] = useState(false);
   const [defaultPaymentMethod, setDefaultPaymentMethod] = useState("bank_transfer");
@@ -101,11 +100,6 @@ const Premium = () => {
     setPaymentSettings(data || []);
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setProofFile(e.target.files[0]);
-    }
-  };
 
   const handleSubmitPayment = async () => {
     if (!selectedPackage) {
@@ -115,26 +109,6 @@ const Premium = () => {
 
     setLoading(true);
     try {
-      let proofUrl = null;
-      
-      // Upload proof if provided
-      if (proofFile) {
-        const fileExt = proofFile.name.split('.').pop();
-        const filePath = `${user?.id}/${Date.now()}.${fileExt}`;
-
-        const { error: uploadError } = await supabase.storage
-          .from('payment-proofs')
-          .upload(filePath, proofFile);
-
-        if (uploadError) throw uploadError;
-
-        const { data: { publicUrl } } = supabase.storage
-          .from('payment-proofs')
-          .getPublicUrl(filePath);
-        
-        proofUrl = publicUrl;
-      }
-
       const { error: insertError } = await supabase
         .from('payment_transactions')
         .insert({
@@ -145,13 +119,12 @@ const Premium = () => {
           status: 'pending',
           payment_method: 'bank_transfer',
           transaction_type: 'credit_purchase',
-          transaction_proof: proofUrl,
+          transaction_proof: null,
         });
 
       if (insertError) throw insertError;
 
       toast.success("Đã gửi yêu cầu thanh toán. Hệ thống sẽ tự động xác minh qua API ngân hàng.");
-      setProofFile(null);
       setSelectedPackage(null);
     } catch (error: any) {
       console.error('Error submitting payment:', error);
@@ -258,18 +231,6 @@ const Premium = () => {
                       paymentMethod="bank_transfer"
                       currency="VND"
                     />
-                    <div className="space-y-2">
-                      <Label htmlFor="proof">Tải lên ảnh chứng minh thanh toán (tùy chọn)</Label>
-                      <Input
-                        id="proof"
-                        type="file"
-                        accept="image/*"
-                        onChange={handleFileChange}
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        Hệ thống tự động xác minh qua API ngân hàng. Upload ảnh để được xử lý thủ công nếu cần.
-                      </p>
-                    </div>
                     <Button
                       onClick={handleSubmitPayment}
                       disabled={loading}
@@ -277,7 +238,7 @@ const Premium = () => {
                       variant="default"
                     >
                       <Upload className="mr-2 h-4 w-4" />
-                      {loading ? 'Đang xử lý...' : proofFile ? 'Gửi yêu cầu' : 'Xác nhận đã chuyển khoản'}
+                      {loading ? 'Đang xử lý...' : 'Xác nhận đã chuyển khoản'}
                     </Button>
                   </TabsContent>
                 )}
