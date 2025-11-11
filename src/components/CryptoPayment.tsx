@@ -43,6 +43,14 @@ export const CryptoPayment = ({ amountUSD, walletAddress, plan }: CryptoPaymentP
   const handleOpenNowPayments = async () => {
     try {
       setLoading(true);
+      
+      // Check authentication first
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.error(t('crypto.login_required', 'Vui lòng đăng nhập để tiếp tục'));
+        return;
+      }
+
       toast.info(t('crypto.creating_payment', 'Đang tạo thanh toán...'));
 
       const { data, error } = await supabase.functions.invoke('create-crypto-payment', {
