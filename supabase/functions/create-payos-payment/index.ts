@@ -118,15 +118,21 @@ serve(async (req) => {
     // Check if PayOS returned an error (e.g., code: "214")
     if (payosData.code && payosData.code !== "00") {
       console.error('PayOS returned error code:', payosData.code, payosData.desc);
+      
+      // Return 200 status with useStaticQR flag so frontend can handle gracefully
       return new Response(
         JSON.stringify({ 
-          error: 'PayOS configuration error',
-          details: payosData.desc || 'Payment gateway not available',
-          code: payosData.code,
-          useStaticQR: true // Signal frontend to use static QR
+          success: false,
+          useStaticQR: true,
+          paymentUrl: null,
+          message: 'Using static QR code - PayOS gateway unavailable',
+          payosError: {
+            code: payosData.code,
+            description: payosData.desc
+          }
         }),
         {
-          status: 500,
+          status: 200, // Return 200 so frontend gets the data
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         }
       );
@@ -135,13 +141,16 @@ serve(async (req) => {
     const paymentUrl = payosData.data?.checkoutUrl || payosData.data?.paymentLinkId;
 
     if (!paymentUrl) {
+      // Return 200 status with useStaticQR flag
       return new Response(
         JSON.stringify({ 
-          error: 'No payment URL returned from PayOS',
-          useStaticQR: true
+          success: false,
+          useStaticQR: true,
+          paymentUrl: null,
+          message: 'Using static QR code - No payment URL from PayOS'
         }),
         {
-          status: 500,
+          status: 200,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         }
       );
