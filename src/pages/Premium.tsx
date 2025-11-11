@@ -126,48 +126,50 @@ const Premium = () => {
 
       if (insertError) throw insertError;
 
-      toast.success(t('premium.payment_submitted', 'Đã gửi yêu cầu thanh toán.'));
+      // Generate PayOS payment link
+      toast.loading(t('premium.generating_link', 'Đang tạo link thanh toán...'));
       
-      // Show loading state for verification
-      const loadingToast = toast.loading(
-        t('premium.checking_payment', 'Đang kiểm tra giao dịch trong lịch sử ngân hàng...'),
-        { duration: Infinity }
-      );
-      
-      // Auto-check transaction after 3 seconds
-      setTimeout(async () => {
-        try {
-          const { data: checkResult } = await supabase.functions.invoke('check-bank-transaction', {
-            body: { transaction_id: newTransaction.id }
-          });
-
-          console.log('Bank check result:', checkResult);
-          toast.dismiss(loadingToast);
-
-          if (checkResult?.verified) {
-            toast.success(
-              t('premium.payment_verified', '✅ Thanh toán đã được xác minh! Credits đã được cộng vào tài khoản.'),
-              { duration: 5000 }
-            );
-            setTimeout(() => {
-              setSelectedPackage(null);
-              navigate('/credits-dashboard');
-            }, 2000);
-          } else {
-            toast.warning(
-              t('premium.payment_not_found', '⏳ Chưa tìm thấy giao dịch khớp. Vui lòng thử lại sau 1-2 phút hoặc kiểm tra lại nội dung chuyển khoản.'),
-              { duration: 7000 }
-            );
-            setSelectedPackage(null);
-          }
-        } catch (checkError) {
-          console.error('Error checking transaction:', checkError);
-          toast.dismiss(loadingToast);
-          toast.error(t('premium.check_error', 'Lỗi khi kiểm tra giao dịch. Vui lòng thử lại sau.'));
-        } finally {
-          setLoading(false);
+      const { data: payosData, error: payosError } = await supabase.functions.invoke(
+        'create-payos-payment',
+        {
+          body: {
+            transactionId: newTransaction.id,
+            amount: selectedPackage.price_vnd,
+            packageName: selectedPackage.name,
+          },
         }
-      }, 3000);
+      );
+
+      if (payosError) {
+        console.error('PayOS error:', payosError);
+        toast.error(t('premium.payos_error', 'Không thể tạo link thanh toán'));
+        setLoading(false);
+        return;
+      }
+
+      if (payosData?.paymentUrl) {
+        toast.success(t('premium.opening_payment', '✅ Đang mở trang thanh toán PayOS...'));
+        // Open PayOS payment page in new tab
+        window.open(payosData.paymentUrl, '_blank');
+        
+        // Show instruction to complete payment
+        setTimeout(() => {
+          toast.info(
+            t('premium.complete_payment', 'Vui lòng hoàn tất thanh toán trên trang PayOS. Hệ thống sẽ tự động cập nhật credits sau khi thanh toán thành công.'),
+            { duration: 7000 }
+          );
+        }, 1000);
+        
+        // Navigate to payment history after 3 seconds
+        setTimeout(() => {
+          setSelectedPackage(null);
+          navigate('/payment-history');
+        }, 3000);
+      } else {
+        toast.error(t('premium.no_payment_url', 'Không nhận được link thanh toán'));
+      }
+
+      setLoading(false);
 
     } catch (error: any) {
       console.error('Error submitting payment:', error);
