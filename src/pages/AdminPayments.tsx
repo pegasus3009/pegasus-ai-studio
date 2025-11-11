@@ -100,6 +100,30 @@ export default function AdminPayments() {
     setTransactions(transactionsWithProfiles as any);
   };
 
+  const handleVerifyTransaction = async (transactionId: string) => {
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("check-bank-transaction", {
+        body: { transaction_id: transactionId }
+      });
+
+      if (error) throw error;
+
+      if (data.verified) {
+        toast.success("Giao dịch đã được xác minh tự động!");
+        fetchTransactions();
+        setSelectedTransaction(null);
+      } else {
+        toast.error(data.message || "Không thể xác minh giao dịch");
+      }
+    } catch (error) {
+      console.error("Error verifying transaction:", error);
+      toast.error("Lỗi khi xác minh giao dịch");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleUpdateStatus = async (transactionId: string, newStatus: "completed" | "rejected") => {
     setLoading(true);
     try {
@@ -286,7 +310,18 @@ export default function AdminPayments() {
                 </div>
 
                 {selectedTransaction.status === "pending" && (
-                  <div className="flex gap-4">
+                  <div className="flex gap-3">
+                    {selectedTransaction.payment_method === "bank_transfer" && (
+                      <Button
+                        onClick={() => handleVerifyTransaction(selectedTransaction.id)}
+                        disabled={loading}
+                        variant="outline"
+                        className="flex-1"
+                      >
+                        <FileText className="mr-2 h-4 w-4" />
+                        {loading ? tDynamic('admin_payments', 'verifying', 'text', 'Verifying...') : tDynamic('admin_payments', 'verify_auto', 'text', 'Auto Verify')}
+                      </Button>
+                    )}
                     <Button
                       onClick={() => handleUpdateStatus(selectedTransaction.id, "completed")}
                       disabled={loading}

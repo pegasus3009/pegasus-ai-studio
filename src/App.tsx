@@ -24,6 +24,7 @@ import AdminPayments from "./pages/AdminPayments";
 import AdminRevenue from "./pages/AdminRevenue";
 import AdminCredits from "./pages/AdminCredits";
 import AdminCreditCodes from "./pages/AdminCreditCodes";
+import AdminPaymentConfig from "./pages/AdminPaymentConfig";
 import TopUp from "./pages/TopUp";
 import QuotaDashboard from "./pages/QuotaDashboard";
 import Referral from "./pages/Referral";
@@ -57,6 +58,7 @@ const App = () => (
               <Route path="/admin/revenue" element={<AdminLayout><AdminRevenue /></AdminLayout>} />
               <Route path="/admin/credits" element={<AdminLayout><AdminCredits /></AdminLayout>} />
               <Route path="/admin/credit-codes" element={<AdminLayout><AdminCreditCodes /></AdminLayout>} />
+              <Route path="/admin/payment-config" element={<AdminLayout><AdminPaymentConfig /></AdminLayout>} />
               <Route path="/admin/domain" element={<AdminLayout><AdminDomain /></AdminLayout>} />
               <Route path="/admin/trends" element={<AdminLayout><AdminTrends /></AdminLayout>} />
               

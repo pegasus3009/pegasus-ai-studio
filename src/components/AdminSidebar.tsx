@@ -10,7 +10,8 @@ import {
   TrendingUp,
   Globe,
   Settings,
-  Shield
+  Shield,
+  QrCode
 } from "lucide-react";
 import {
   Sidebar,
@@ -34,6 +35,7 @@ export function AdminSidebar() {
     { titleKey: "admin.dashboard", url: "/admin/dashboard", icon: LayoutDashboard },
     { titleKey: "admin.users", url: "/admin/users", icon: Users },
     { titleKey: "admin.payments", url: "/admin/payments", icon: DollarSign },
+    { titleKey: "admin.payment_config", url: "/admin/payment-config", icon: QrCode },
     { titleKey: "admin.credits", url: "/admin/credits", icon: CreditCard },
     { titleKey: "admin.credit_codes", url: "/admin/credit-codes", icon: Gift },
     { titleKey: "admin.revenue", url: "/admin/revenue", icon: TrendingUp },
