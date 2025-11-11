@@ -12,7 +12,8 @@ import {
   Settings,
   Shield,
   QrCode,
-  FileCheck
+  FileCheck,
+  Wallet
 } from "lucide-react";
 import {
   Sidebar,
@@ -38,6 +39,7 @@ export function AdminSidebar() {
     { titleKey: "admin.payments", url: "/admin/payments", icon: DollarSign },
     { titleKey: "admin.payment_config", url: "/admin/payment-config", icon: QrCode },
     { titleKey: "admin.vietqr_logs", url: "/admin/vietqr-logs", icon: FileCheck },
+    { titleKey: "admin.nowpayments", url: "/admin/nowpayments", icon: Wallet },
     { titleKey: "admin.payos_transactions", url: "/admin/payos-transactions", icon: CreditCard },
     { titleKey: "admin.credits", url: "/admin/credits", icon: CreditCard },
     { titleKey: "admin.credit_codes", url: "/admin/credit-codes", icon: Gift },
