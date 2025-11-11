@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { LanguageProvider } from "@/contexts/LanguageContext";
+import { CreditAlertDialog } from "@/components/CreditAlertDialog";
 import Index from "./pages/Index";
 import Editor from "./pages/Editor";
 import Trends from "./pages/Trends";
@@ -43,6 +44,7 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <LanguageProvider>
+            <CreditAlertDialog />
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/editor" element={<Editor />} />

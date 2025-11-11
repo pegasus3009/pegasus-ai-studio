@@ -94,7 +94,6 @@ export const useCredits = () => {
   const checkCreditsAndRedirect = () => {
     if (credits.available_credits <= 0) {
       toast.error('Bạn đã hết credits. Vui lòng nạp thêm để tiếp tục!');
-      navigate('/credits-dashboard');
       return false;
     }
     return true;
