@@ -987,7 +987,7 @@ export default function Editor() {
                   placeholder={t('editor.remix.custom_prompt_placeholder')}
                   value={customPrompt}
                   onChange={(e) => setCustomPrompt(e.target.value)}
-                  className="min-h-[80px]"
+                  className="min-h-[150px]"
                   disabled={isProcessing}
                 />
               </div>
@@ -995,18 +995,25 @@ export default function Editor() {
               <div className="space-y-3 pt-3 border-t border-border">
                 <Label>{t('editor.remix.advanced_options')}</Label>
                 
-                <div className="flex items-center space-x-2">
-                  <Checkbox 
-                    id="preserve-face" 
-                    checked={enhanceOptions.preserveFace}
-                    onCheckedChange={(checked) => 
-                      setEnhanceOptions(prev => ({ ...prev, preserveFace: checked as boolean }))
-                    }
-                    disabled={isProcessing}
-                  />
-                  <Label htmlFor="preserve-face" className="text-sm font-normal cursor-pointer">
-                    {t('editor.remix.preserve_face')}
-                  </Label>
+                <div className="space-y-2">
+                  <div className="flex items-center space-x-2">
+                    <Checkbox 
+                      id="preserve-face" 
+                      checked={enhanceOptions.preserveFace}
+                      onCheckedChange={(checked) => 
+                        setEnhanceOptions(prev => ({ ...prev, preserveFace: checked as boolean }))
+                      }
+                      disabled={isProcessing}
+                    />
+                    <div className="flex-1">
+                      <Label htmlFor="preserve-face" className="text-sm font-medium cursor-pointer">
+                        Giữ khuôn mặt gốc
+                      </Label>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Giữ nguyên thông tin cơ bản khuôn mặt nhân vật ảnh gốc, chỉ sửa bối cảnh lại
+                      </p>
+                    </div>
+                  </div>
                 </div>
 
                 <div className="space-y-2">
@@ -1019,9 +1026,14 @@ export default function Editor() {
                       }
                       disabled={isProcessing}
                     />
-                    <Label htmlFor="replace-face" className="text-sm font-normal cursor-pointer">
-                      {t('editor.remix.replace_face')}
-                    </Label>
+                    <div className="flex-1">
+                      <Label htmlFor="replace-face" className="text-sm font-medium cursor-pointer">
+                        Thay khuôn mặt
+                      </Label>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Thay mặt nhân vật trong ảnh tham chiếu vào khuôn mặt nhân vật ảnh gốc, giữ hoặc sửa ít bối cảnh lại
+                      </p>
+                    </div>
                   </div>
                   {enhanceOptions.replaceFace && (
                     <>
@@ -1055,9 +1067,14 @@ export default function Editor() {
                       }
                       disabled={isProcessing}
                     />
-                    <Label htmlFor="add-person" className="text-sm font-normal cursor-pointer">
-                      {t('editor.remix.add_person')}
-                    </Label>
+                    <div className="flex-1">
+                      <Label htmlFor="add-person" className="text-sm font-medium cursor-pointer">
+                        Thêm khuôn mặt
+                      </Label>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Thêm mặt nhân vật trong ảnh tham chiếu vào đúng bối cảnh ảnh gốc một cách hợp lý, hòa hợp với bối cảnh
+                      </p>
+                    </div>
                   </div>
                   {enhanceOptions.addPerson && (
                     <>
@@ -1099,35 +1116,13 @@ export default function Editor() {
                         disabled={!selectedImage || isProcessing}
                       >
                         <Sparkles className="w-4 h-4 mr-2" />
-                        {isProcessing ? t('editor.remix.processing') : t('editor.remix.enhance_button')}
+                        {isProcessing ? t('editor.remix.processing') : 'Xử lý'}
                       </Button>
                     </div>
                   </TooltipTrigger>
                   {(!selectedImage || isProcessing) && (
                     <TooltipContent>
                       <p>{!selectedImage ? t('editor.remix.upload_first') : t('editor.remix.processing')}</p>
-                    </TooltipContent>
-                  )}
-                </Tooltip>
-              </div>
-
-              <div className="pt-3 border-t border-border">
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <div className="w-full">
-                      <Button 
-                        className="w-full" 
-                        onClick={handleDownload}
-                        disabled={!selectedImage}
-                      >
-                        <Download className="w-4 h-4 mr-2" />
-                        {t('editor.remix.download')}
-                      </Button>
-                    </div>
-                  </TooltipTrigger>
-                  {!selectedImage && (
-                    <TooltipContent>
-                      <p>{t('editor.remix.upload_first')}</p>
                     </TooltipContent>
                   )}
                 </Tooltip>
@@ -1149,11 +1144,33 @@ export default function Editor() {
                   <Card className="p-4">
                     <p className="text-sm font-medium text-primary mb-3">{t('editor.remix.enhanced')}</p>
                     {processedImage ? (
-                      <img
-                        src={processedImage}
-                        alt="Processed"
-                        className="w-full rounded-lg animate-fade-in"
-                      />
+                      <div className="space-y-3">
+                        <img
+                          src={processedImage}
+                          alt="Processed"
+                          className="w-full rounded-lg animate-fade-in"
+                        />
+                        <div className="flex gap-2">
+                          <Button 
+                            className="flex-1" 
+                            onClick={handleDownload}
+                          >
+                            <Download className="w-4 h-4 mr-2" />
+                            Tải về
+                          </Button>
+                          <Button 
+                            variant="outline"
+                            className="flex-1" 
+                            onClick={() => {
+                              setProcessedImage(null);
+                              toast.info("Sửa prompt và nhấn Xử lý để tạo lại ảnh");
+                            }}
+                          >
+                            <Wand2 className="w-4 h-4 mr-2" />
+                            Tạo lại
+                          </Button>
+                        </div>
+                      </div>
                     ) : (
                       <div className="aspect-square bg-gradient-card rounded-lg flex items-center justify-center border border-border">
                         {isProcessing ? (
