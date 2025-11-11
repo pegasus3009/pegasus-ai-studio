@@ -3,20 +3,14 @@ import { Button } from "@/components/ui/button";
 import { Sparkles, Menu, User, LogOut, Coins, Zap, Users, Shield, Wand2, History, Copy, Image as ImageIcon, Receipt } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import { useCredits } from "@/hooks/useCredits";
 import { useDailyQuota } from "@/hooks/useDailyQuota";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Badge } from "@/components/ui/badge";
 import { LanguageSelector } from "@/components/LanguageSelector";
+import { CreditsDropdown } from "@/components/CreditsDropdown";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,7 +22,6 @@ import {
 export const Header = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user, signOut } = useAuth();
-  const { credits } = useCredits();
   const { usage, remaining, dailyLimit, extraQuota, loading: quotaLoading } = useDailyQuota();
   const { t, language } = useLanguage();
   const [isAdmin, setIsAdmin] = useState(false);
@@ -224,23 +217,7 @@ export const Header = () => {
                 </Button>
               </Link>
             )}
-            {user && (
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Link to="/premium">
-                      <Button variant="outline" size="sm" className="gap-2">
-                        <Coins className="h-4 w-4" />
-                        {credits.available_credits}
-                      </Button>
-                    </Link>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>{credits.available_credits} credits available - Click to top up</p>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            )}
+            {user && <CreditsDropdown />}
             <LanguageSelector />
             {user ? (
               <DropdownMenu>
