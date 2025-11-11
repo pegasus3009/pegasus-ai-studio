@@ -89,7 +89,7 @@ Deno.serve(async (req) => {
 
         if (updateError) throw updateError;
 
-        // Add quota to user
+        // Add quota to user if it's a quota topup
         if (transaction.transaction_type === 'quota_topup' && transaction.quota_package_id) {
           const { data: packageData } = await supabaseClient
             .from('quota_packages')
@@ -106,6 +106,28 @@ Deno.serve(async (req) => {
             if (quotaError) {
               console.error('Error adding quota:', quotaError);
             }
+          }
+        }
+
+        // Upgrade subscription if it's a subscription payment
+        if (transaction.transaction_type === 'subscription' || !transaction.transaction_type) {
+          const periodEnd = new Date();
+          periodEnd.setMonth(periodEnd.getMonth() + 1); // 1 month subscription
+
+          const { error: subError } = await supabaseClient
+            .from('subscriptions')
+            .update({
+              plan: transaction.subscription_plan,
+              status: 'active',
+              current_period_start: new Date().toISOString(),
+              current_period_end: periodEnd.toISOString()
+            })
+            .eq('user_id', transaction.user_id);
+
+          if (subError) {
+            console.error('Error updating subscription:', subError);
+          } else {
+            console.log('Successfully upgraded subscription for user:', transaction.user_id);
           }
         }
 
@@ -160,7 +182,7 @@ Deno.serve(async (req) => {
         if (!updateError) {
           verifiedCount++;
 
-          // Add quota
+          // Add quota if it's a quota topup
           if (transaction.transaction_type === 'quota_topup' && transaction.quota_package_id) {
             const { data: packageData } = await supabaseClient
               .from('quota_packages')
@@ -174,6 +196,22 @@ Deno.serve(async (req) => {
                 _amount: packageData.quota_amount
               });
             }
+          }
+
+          // Upgrade subscription if it's a subscription payment
+          if (transaction.transaction_type === 'subscription' || !transaction.transaction_type) {
+            const periodEnd = new Date();
+            periodEnd.setMonth(periodEnd.getMonth() + 1); // 1 month subscription
+
+            await supabaseClient
+              .from('subscriptions')
+              .update({
+                plan: transaction.subscription_plan,
+                status: 'active',
+                current_period_start: new Date().toISOString(),
+                current_period_end: periodEnd.toISOString()
+              })
+              .eq('user_id', transaction.user_id);
           }
         }
       }

@@ -61,6 +61,13 @@ export default function TopUp() {
     fetchQuotaPackages();
     fetchPaymentSettings();
     fetchTransactions();
+
+    // Check for completed transactions and auto-refresh
+    const checkInterval = setInterval(() => {
+      checkTransactionStatus();
+    }, 10000); // Check every 10 seconds
+
+    return () => clearInterval(checkInterval);
   }, [user, navigate]);
 
   const fetchQuotaPackages = async () => {
@@ -115,6 +122,34 @@ export default function TopUp() {
     }
 
     setTransactions(data || []);
+  };
+
+  const checkTransactionStatus = async () => {
+    if (!user) return;
+
+    const { data, error } = await supabase
+      .from("payment_transactions")
+      .select("*, quota_packages (name, quota_amount)")
+      .eq("user_id", user.id)
+      .eq("transaction_type", "quota_topup")
+      .eq("status", "completed")
+      .order("created_at", { ascending: false })
+      .limit(1);
+
+    if (error) {
+      console.error("Error checking transaction:", error);
+      return;
+    }
+
+    if (data && data.length > 0) {
+      const latestCompleted = data[0];
+      const completedRecently = new Date(latestCompleted.created_at) > new Date(Date.now() - 60000); // Within last 1 minute
+
+      if (completedRecently && latestCompleted.quota_packages) {
+        toast.success(`Đã thêm ${latestCompleted.quota_packages.quota_amount} ảnh vào tài khoản của bạn!`);
+        fetchTransactions(); // Refresh transaction list
+      }
+    }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {

@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { Upload, Wallet, Building2, Coins, Check } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { PaymentQRCode } from "@/components/PaymentQRCode";
 
 interface PaymentSettings {
   payment_method: string;
@@ -84,6 +85,13 @@ export default function Premium() {
     }
     fetchPaymentSettings();
     fetchPendingTransactions();
+
+    // Check for completed transactions and auto-refresh
+    const checkInterval = setInterval(() => {
+      checkTransactionStatus();
+    }, 10000); // Check every 10 seconds
+
+    return () => clearInterval(checkInterval);
   }, [user, navigate]);
 
   const fetchPaymentSettings = async () => {
@@ -116,6 +124,36 @@ export default function Premium() {
     }
 
     setPendingTransactions(data || []);
+  };
+
+  const checkTransactionStatus = async () => {
+    if (!user) return;
+
+    const { data, error } = await supabase
+      .from("payment_transactions")
+      .select("*")
+      .eq("user_id", user.id)
+      .eq("transaction_type", "subscription")
+      .eq("status", "completed")
+      .order("created_at", { ascending: false })
+      .limit(1);
+
+    if (error) {
+      console.error("Error checking transaction:", error);
+      return;
+    }
+
+    if (data && data.length > 0) {
+      const latestCompleted = data[0];
+      const completedRecently = new Date(latestCompleted.created_at) > new Date(Date.now() - 60000); // Within last 1 minute
+
+      if (completedRecently) {
+        toast.success(tDynamic('premium', 'subscription_upgraded', 'text', 'Your subscription has been upgraded successfully!'));
+        setTimeout(() => {
+          navigate("/");
+        }, 2000);
+      }
+    }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -165,6 +203,7 @@ export default function Premium() {
           user_id: user.id,
           subscription_plan: selectedPlan,
           payment_method: paymentMethod,
+          transaction_type: 'subscription',
           amount: getPriceForTransaction(selectedPlanData),
           currency: language === 'vi' ? 'VND' : 'USD',
           transaction_proof: proofUrl,
@@ -254,6 +293,14 @@ export default function Premium() {
         {/* Payment Methods */}
         <Card className="p-6 mb-8">
           <h2 className="text-2xl font-bold mb-6">{tDynamic('premium', 'select_payment_method', 'text', 'Select payment method')}</h2>
+          
+          {/* Auto-verification notice */}
+          <div className="mb-6 p-4 bg-primary/10 border border-primary/20 rounded-lg">
+            <p className="text-sm">
+              <span className="font-semibold">✓</span> {tDynamic('premium', 'auto_verify_notice', 'text', 'Bank transfer payments are automatically verified. Your subscription will be activated immediately after confirmation.')}
+            </p>
+          </div>
+
           <Tabs defaultValue={paymentSettings[0]?.payment_method || "crypto"}>
             <TabsList className="grid w-full grid-cols-3 mb-6">
               {paymentSettings.map((setting) => (
@@ -272,7 +319,17 @@ export default function Premium() {
                   <div className="bg-muted p-4 rounded-lg">
                     <p className="text-sm mb-4">{setting.instructions}</p>
                     
-                    {setting.wallet_address && (
+                    {/* QR Code for Bank Transfer and Momo */}
+                    {(setting.payment_method === 'bank_transfer' || setting.payment_method === 'momo') && selectedPlan && (
+                      <PaymentQRCode
+                        paymentMethod={setting.payment_method}
+                        amount={getPriceForTransaction(plans[selectedPlan as keyof typeof plans])}
+                        bankDetails={setting.bank_details}
+                        walletAddress={setting.wallet_address}
+                      />
+                    )}
+
+                    {setting.wallet_address && setting.payment_method !== 'momo' && setting.payment_method !== 'bank_transfer' && (
                       <div className="space-y-2">
                         <Label>{tDynamic('premium', 'wallet_address', 'text', 'Wallet Address / Username')}</Label>
                         <div className="flex items-center gap-2">
@@ -291,7 +348,7 @@ export default function Premium() {
                       </div>
                     )}
 
-                    {setting.bank_details && (
+                    {setting.bank_details && setting.payment_method !== 'bank_transfer' && (
                       <div className="space-y-2 mt-4">
                         {setting.bank_details.bank_name && (
                           <div>
