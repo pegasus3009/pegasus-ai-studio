@@ -21,6 +21,7 @@ interface Transaction {
   id: string;
   subscription_plan: string;
   amount: number;
+  currency: string;
   status: string;
   created_at: string;
   profiles?: { full_name: string | null };
@@ -228,7 +229,10 @@ export default function AdminRevenue() {
                     <div className="flex-1">
                       <p className="font-semibold">{transaction.profiles?.full_name || "Unknown User"}</p>
                       <p className="text-sm text-muted-foreground">
-                        {transaction.subscription_plan.toUpperCase()} - ${transaction.amount}
+                        {transaction.subscription_plan.toUpperCase()} - {transaction.currency === 'VND' 
+                          ? `${transaction.amount.toLocaleString('vi-VN')} VND`
+                          : `$${transaction.amount}`
+                        }
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {new Date(transaction.created_at).toLocaleString("vi-VN")}

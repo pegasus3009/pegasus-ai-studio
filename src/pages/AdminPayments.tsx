@@ -24,6 +24,7 @@ interface Transaction {
   subscription_plan: string;
   payment_method: string;
   amount: number;
+  currency: string;
   status: string;
   transaction_proof: string | null;
   created_at: string;
@@ -232,7 +233,10 @@ export default function AdminPayments() {
                         {transaction.profiles?.full_name || tDynamic('admin_payments', 'unknown_user', 'text', 'Unknown User')}
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        {transaction.subscription_plan.toUpperCase()} - ${transaction.amount}
+                        {transaction.subscription_plan.toUpperCase()} - {transaction.currency === 'VND' 
+                          ? `${transaction.amount.toLocaleString('vi-VN')} VND`
+                          : `$${transaction.amount}`
+                        }
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {new Date(transaction.created_at).toLocaleString(language === 'vi' ? "vi-VN" : "en-US")}
@@ -280,7 +284,12 @@ export default function AdminPayments() {
                   </div>
                   <div>
                     <Label>{tDynamic('admin_payments', 'amount', 'text', 'Amount')}</Label>
-                    <p className="font-semibold">${selectedTransaction.amount}</p>
+                    <p className="font-semibold">
+                      {selectedTransaction.currency === 'VND' 
+                        ? `${selectedTransaction.amount.toLocaleString('vi-VN')} VND`
+                        : `$${selectedTransaction.amount}`
+                      }
+                    </p>
                   </div>
                   <div>
                     <Label>{tDynamic('admin_payments', 'payment_method', 'text', 'Payment Method')}</Label>

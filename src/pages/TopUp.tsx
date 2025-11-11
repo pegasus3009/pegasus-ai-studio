@@ -33,6 +33,7 @@ interface Transaction {
   transaction_type: string;
   payment_method: string;
   amount: number;
+  currency: string;
   status: string;
   created_at: string;
   admin_note: string | null;
@@ -377,7 +378,12 @@ export default function TopUp() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="font-bold">${transaction.amount}</p>
+                    <p className="font-bold">
+                      {transaction.currency === 'VND' 
+                        ? `${transaction.amount.toLocaleString('vi-VN')} VND`
+                        : `$${transaction.amount}`
+                      }
+                    </p>
                     <span className={`inline-block px-2 py-1 rounded text-xs font-semibold ${getStatusBadge(transaction.status)}`}>
                       {transaction.status === "pending" && "Đang xử lý"}
                       {transaction.status === "completed" && "Đã duyệt"}

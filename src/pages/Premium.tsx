@@ -26,6 +26,7 @@ interface PendingTransaction {
   subscription_plan: string;
   payment_method: string;
   amount: number;
+  currency: string;
   status: string;
   created_at: string;
   admin_note: string | null;
@@ -44,7 +45,8 @@ export default function Premium() {
   const plans = {
     premium: { 
       name: tDynamic('premium', 'plan_premium', 'name', 'Premium'), 
-      price: 10, 
+      priceUSD: 5,
+      priceVND: 125000,
       features: [
         tDynamic('premium', 'feature_unlimited', 'text', 'Unlimited AI processing'),
         tDynamic('premium', 'feature_no_ads', 'text', 'No ads'),
@@ -53,7 +55,8 @@ export default function Premium() {
     },
     pro: { 
       name: tDynamic('premium', 'plan_pro', 'name', 'Pro'), 
-      price: 25, 
+      priceUSD: 25,
+      priceVND: 625000,
       features: [
         tDynamic('premium', 'feature_all_premium', 'text', 'All Premium features'),
         tDynamic('premium', 'feature_advanced_ai', 'text', 'Advanced AI models'),
@@ -61,6 +64,17 @@ export default function Premium() {
         tDynamic('premium', 'feature_api', 'text', 'API access')
       ] 
     }
+  };
+
+  const formatPrice = (plan: typeof plans.premium | typeof plans.pro) => {
+    if (language === 'vi') {
+      return `${plan.priceVND.toLocaleString('vi-VN')} VND`;
+    }
+    return `$${plan.priceUSD}`;
+  };
+
+  const getPriceForTransaction = (plan: typeof plans.premium | typeof plans.pro) => {
+    return language === 'vi' ? plan.priceVND : plan.priceUSD;
   };
 
   useEffect(() => {
@@ -151,7 +165,8 @@ export default function Premium() {
           user_id: user.id,
           subscription_plan: selectedPlan,
           payment_method: paymentMethod,
-          amount: selectedPlanData.price,
+          amount: getPriceForTransaction(selectedPlanData),
+          currency: language === 'vi' ? 'VND' : 'USD',
           transaction_proof: proofUrl,
           expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() // 24 hours
         });
@@ -216,7 +231,7 @@ export default function Premium() {
               <div className="flex items-start justify-between mb-4">
                 <div>
                   <h3 className="text-2xl font-bold">{plan.name}</h3>
-                  <p className="text-3xl font-bold text-primary mt-2">${plan.price}<span className="text-sm text-muted-foreground">{tDynamic('premium', 'per_month', 'text', '/month')}</span></p>
+                  <p className="text-3xl font-bold text-primary mt-2">{formatPrice(plan)}<span className="text-sm text-muted-foreground">{tDynamic('premium', 'per_month', 'text', '/month')}</span></p>
                 </div>
                 {selectedPlan === key && (
                   <div className="bg-primary text-primary-foreground rounded-full p-1">
@@ -346,7 +361,12 @@ export default function Premium() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="font-bold">${transaction.amount}</p>
+                    <p className="font-bold">
+                      {transaction.currency === 'VND' 
+                        ? `${transaction.amount.toLocaleString('vi-VN')} VND`
+                        : `$${transaction.amount}`
+                      }
+                    </p>
                     <span className={`inline-block px-2 py-1 rounded text-xs font-semibold ${getStatusBadge(transaction.status)}`}>
                       {transaction.status === "pending" && tDynamic('premium', 'status_pending', 'text', 'Pending')}
                       {transaction.status === "completed" && tDynamic('premium', 'status_completed', 'text', 'Approved')}
