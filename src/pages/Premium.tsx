@@ -377,6 +377,17 @@ const Premium = () => {
           // Final PayOS URL: dynamic > package-specific static > general static
           const finalPayosUrl = payosPaymentUrl || packageStaticLink || generalStaticLink;
           
+          console.log('💳 PayOS URL Selection:', {
+            selectedPackage: selectedPackage.name,
+            priceVND: selectedPackage.price_vnd,
+            staticLinkKey,
+            payosPaymentUrl,
+            packageStaticLink,
+            generalStaticLink,
+            finalPayosUrl,
+            source: payosPaymentUrl ? 'dynamic_api' : packageStaticLink ? 'package_static' : generalStaticLink ? 'general_static' : 'none'
+          });
+          
           if (!finalPayosUrl) {
             // No PayOS link available at all
             return (
@@ -397,7 +408,7 @@ const Premium = () => {
                   </CardHeader>
                   <CardContent>
                     <p className="text-center text-muted-foreground mb-4">
-                      {t('premium.no_payment_link', 'Chưa cấu hình PayOS link. Vui lòng liên hệ admin để được hỗ trợ.')}
+                      {t('premium.no_payment_link', 'Chưa cấu hình PayOS link cho gói này. Vui lòng liên hệ admin để được hỗ trợ.')}
                     </p>
                     <Button
                       onClick={() => {
@@ -441,6 +452,11 @@ const Premium = () => {
                     <p className="text-xs text-muted-foreground text-center mt-2">
                       {t('premium.payos_note', 'Quét mã QR PayOS bằng app ngân hàng để thanh toán nhanh chóng và bảo mật.')}
                     </p>
+                    {!payosPaymentUrl && (packageStaticLink || generalStaticLink) && (
+                      <p className="text-xs text-blue-600 dark:text-blue-400 text-center mt-2">
+                        🔗 Sử dụng link PayOS đã cấu hình cho gói này
+                      </p>
+                    )}
                   </div>
                   
                   <PaymentQRCode 
