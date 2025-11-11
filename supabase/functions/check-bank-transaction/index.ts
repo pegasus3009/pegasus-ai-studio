@@ -211,43 +211,117 @@ Deno.serve(async (req) => {
         try {
           console.log('🔄 Calling VietQR API to check transaction...');
           
-          // TODO: Replace with actual VietQR API endpoint
-          // Example endpoint structure (adjust based on actual VietQR docs):
-          // const vietqrResponse = await fetch('https://api.vietqr.vn/v1/transactions', {
-          //   method: 'POST',
-          //   headers: {
-          //     'Content-Type': 'application/json',
-          //     'x-client-id': vietqrConfig.vietqr_client_id,
-          //     'x-api-key': vietqrConfig.vietqr_api_key
-          //   },
-          //   body: JSON.stringify({
-          //     account_number: paymentSettings?.bank_details?.account_number,
-          //     from_date: new Date(transaction.created_at).toISOString(),
-          //     to_date: new Date().toISOString(),
-          //     limit: 50
-          //   })
-          // });
-          // 
-          // const transactions = await vietqrResponse.json();
-          // matchingTransaction = transactions.data?.find(tx => {
-          //   const amountMatch = Math.abs(tx.amount - transaction.amount) < 1000;
-          //   const contentMatch = tx.description.includes(transaction.id.substring(0, 8));
-          //   return amountMatch && contentMatch;
-          // });
-
-          // For now, use mock data with 60% success rate (better than 40%)
-          console.log('⚠️ Using enhanced mock mode (VietQR API integration pending)');
-          const mockTransactions = generateMockBankTransactions(transaction);
-          matchingTransaction = mockTransactions.find(bankTx => {
-            const amountMatch = Math.abs(bankTx.amount - transaction.amount) < 1000;
-            const descriptionMatch = bankTx.description.includes(transaction.id.substring(0, 8)) || 
-                                    bankTx.description.toLowerCase().includes(transaction.user_id.substring(0, 8).toLowerCase());
-            return amountMatch && descriptionMatch;
+          const fromDate = new Date(transaction.created_at);
+          const toDate = new Date();
+          
+          console.log('📊 API Request details:', {
+            account_number: paymentSettings?.bank_details?.account_number,
+            bank_bin: paymentSettings?.bank_details?.bank_bin,
+            from_date: fromDate.toISOString(),
+            to_date: toDate.toISOString(),
+            expected_amount: transaction.amount,
+            expected_description_prefix: transaction.id.substring(0, 8)
           });
+
+          // Call VietQR API
+          const vietqrResponse = await fetch('https://api.vietqr.io/v2/transactions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-client-id': vietqrConfig.vietqr_client_id!,
+              'x-api-key': vietqrConfig.vietqr_api_key!
+            },
+            body: JSON.stringify({
+              bin: paymentSettings?.bank_details?.bank_bin,
+              accountNumber: paymentSettings?.bank_details?.account_number,
+              fromDate: fromDate.toISOString().split('T')[0], // YYYY-MM-DD format
+              toDate: toDate.toISOString().split('T')[0]
+            })
+          });
+
+          if (!vietqrResponse.ok) {
+            throw new Error(`VietQR API returned ${vietqrResponse.status}: ${vietqrResponse.statusText}`);
+          }
+
+          const vietqrData = await vietqrResponse.json();
+          console.log('✅ VietQR API response received:', {
+            success: vietqrData.code === '00',
+            transactionCount: vietqrData.data?.transactions?.length || 0
+          });
+
+          const bankTransactions: BankTransaction[] = (vietqrData.data?.transactions || []).map((tx: any) => ({
+            id: tx.id || tx.transaction_id,
+            amount: parseFloat(tx.amount),
+            description: tx.description || tx.content || tx.addInfo || '',
+            transactionDate: tx.transactionDate || tx.when || tx.transaction_date,
+            referenceNumber: tx.reference || tx.refNo || tx.reference_number || tx.id
+          }));
+
+          console.log('🔍 Searching for matching transaction in', bankTransactions.length, 'bank transactions');
+          console.log('Expected criteria:', {
+            amount: transaction.amount,
+            amountTolerance: '±1000 VND',
+            descriptionContains: transaction.id.substring(0, 8),
+            timeWindow: '1 hour from transaction creation'
+          });
+
+          // Enhanced matching logic
+          const txIdShort = transaction.id.substring(0, 8);
+          const createdTime = new Date(transaction.created_at).getTime();
+
+          matchingTransaction = bankTransactions.find(bankTx => {
+            // Amount match (allow 1000 VND difference for rounding)
+            const amountMatch = Math.abs(bankTx.amount - transaction.amount) < 1000;
+            
+            // Description match (check for transaction ID in description)
+            const descriptionUpper = bankTx.description.toUpperCase();
+            const descriptionMatch = descriptionUpper.includes(txIdShort.toUpperCase()) ||
+                                    descriptionUpper.includes(transaction.id.toUpperCase());
+            
+            // Time match (within 1 hour of transaction creation)
+            const txTime = new Date(bankTx.transactionDate).getTime();
+            const timeDiff = Math.abs(txTime - createdTime);
+            const timeMatch = timeDiff < (60 * 60 * 1000); // 1 hour
+
+            const isMatch = amountMatch && descriptionMatch && timeMatch;
+
+            if (amountMatch || descriptionMatch) {
+              console.log('Potential match found:', {
+                bankTx: {
+                  amount: bankTx.amount,
+                  description: bankTx.description,
+                  date: bankTx.transactionDate
+                },
+                matches: {
+                  amount: amountMatch,
+                  description: descriptionMatch,
+                  time: timeMatch,
+                  overall: isMatch
+                },
+                timeDiff: `${Math.round(timeDiff / 60000)} minutes`
+              });
+            }
+
+            return isMatch;
+          });
+
+          if (matchingTransaction) {
+            console.log('✅ Perfect match found in VietQR API response');
+          } else {
+            console.log('❌ No matching transaction found in VietQR API response');
+            console.log('All bank transactions:', bankTransactions.map(tx => ({
+              amount: tx.amount,
+              description: tx.description.substring(0, 50),
+              date: tx.transactionDate
+            })));
+          }
           
         } catch (error) {
           console.error('❌ VietQR API error:', error);
-          // Fallback to mock if API fails
+          console.error('Error details:', error instanceof Error ? error.message : 'Unknown error');
+          
+          // Fallback to mock mode if API fails
+          console.log('⚠️ Falling back to mock mode due to API error');
           const mockTransactions = generateMockBankTransactions(transaction);
           matchingTransaction = mockTransactions.find(bankTx => {
             const amountMatch = Math.abs(bankTx.amount - transaction.amount) < 1000;
