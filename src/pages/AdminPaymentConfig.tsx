@@ -23,6 +23,7 @@ interface PaymentConfig {
     bank_bin?: string;
     account_number?: string;
     account_name?: string;
+    payos_link?: string;
     vietqr_client_id?: string;
     vietqr_api_key?: string;
     auto_check_enabled?: boolean;
@@ -267,6 +268,20 @@ export default function AdminPaymentConfig() {
                         }
                         placeholder="NGUYEN VAN A"
                       />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>PayOS Payment Link</Label>
+                      <Input
+                        value={bankConfig.bank_details?.payos_link || ""}
+                        onChange={(e) =>
+                          handleBankDetailsChange(bankConfig.id, "payos_link", e.target.value)
+                        }
+                        placeholder="https://pay.payos.vn/web/..."
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Link thanh toán PayOS (tùy chọn). Nếu để trống, sẽ sử dụng VietQR tự động.
+                      </p>
                     </div>
 
                     <div className="space-y-2">

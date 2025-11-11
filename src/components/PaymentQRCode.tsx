@@ -15,6 +15,7 @@ interface PaymentQRCodeProps {
     bank_bin?: string;
     account_number?: string;
     account_name?: string;
+    payos_link?: string;
   };
   walletAddress?: string;
 }
@@ -29,8 +30,17 @@ export const PaymentQRCode = ({ paymentMethod, amount, currency = 'USD', bankDet
   
   const generateQRContent = () => {
     if (paymentMethod === "bank_transfer" && bankDetails) {
-      // PayOS payment link format
-      return `https://pay.payos.vn/web/bf52c44e1220498baa3cb58b74a35ce9`;
+      // Use PayOS link from admin settings if available
+      if (bankDetails.payos_link) {
+        return bankDetails.payos_link;
+      }
+      
+      // Fallback to VietQR format if no PayOS link configured
+      const { bank_bin, account_number, account_name } = bankDetails;
+      if (!bank_bin || !account_number || !account_name) return null;
+      
+      const description = `topup ${formattedAmount} VND`;
+      return `https://api.vietqr.io/image/${bank_bin}-${account_number}-o2Su2jV.jpg?accountName=${encodeURIComponent(account_name)}&amount=${amountInVND}&addInfo=${encodeURIComponent(description)}`;
     }
     
     if (paymentMethod === "momo" && walletAddress) {
