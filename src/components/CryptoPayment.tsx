@@ -3,6 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Copy, ExternalLink, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -32,6 +33,9 @@ export const CryptoPayment = ({ amountUSD, walletAddress, plan }: CryptoPaymentP
   const { t } = useLanguage();
   const [selectedCrypto, setSelectedCrypto] = useState<string>('USDT');
   const [loading, setLoading] = useState(false);
+
+  // NOWPayments minimum is $5 USD
+  const meetsMinimum = amountUSD >= 5;
 
   const handleCopyAddress = () => {
     if (walletAddress) {
@@ -100,6 +104,15 @@ export const CryptoPayment = ({ amountUSD, walletAddress, plan }: CryptoPaymentP
 
         {/* Instant Payment Gateway Option */}
         <div className="bg-gradient-to-r from-primary/10 to-primary/5 p-4 rounded-lg border border-primary/20">
+          {!meetsMinimum && (
+            <Alert className="mb-4">
+              <AlertDescription className="text-sm">
+                <strong>Minimum $5 USD required</strong> - Crypto payments require at least $5 USD. 
+                Please choose a larger package or use another payment method.
+              </AlertDescription>
+            </Alert>
+          )}
+          
           <div className="flex items-center justify-between mb-3">
             <div>
               <p className="font-semibold text-sm">{t('crypto.instant_payment_title', 'Thanh toán tức thời')}</p>
@@ -114,7 +127,7 @@ export const CryptoPayment = ({ amountUSD, walletAddress, plan }: CryptoPaymentP
             onClick={handleOpenNowPayments}
             className="w-full"
             size="lg"
-            disabled={loading}
+            disabled={loading || !meetsMinimum}
           >
             {loading ? (
               <>

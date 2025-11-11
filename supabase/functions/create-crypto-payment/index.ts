@@ -155,7 +155,21 @@ Deno.serve(async (req) => {
     if (!nowPaymentsResponse.ok) {
       const errorText = await nowPaymentsResponse.text();
       console.error('NOWPayments API error:', errorText);
-      throw new Error(`NOWPayments API error: ${errorText}`);
+      
+      // Parse error to provide user-friendly message
+      let errorMessage = 'Payment creation failed';
+      try {
+        const errorData = JSON.parse(errorText);
+        if (errorData.code === 'AMOUNT_MINIMAL_ERROR') {
+          errorMessage = 'Payment amount is below minimum. Crypto payments require at least $5 USD. Please choose a larger package or use another payment method.';
+        } else {
+          errorMessage = errorData.message || errorMessage;
+        }
+      } catch (e) {
+        errorMessage = errorText;
+      }
+      
+      throw new Error(errorMessage);
     }
 
     const paymentResponse = await nowPaymentsResponse.json();
