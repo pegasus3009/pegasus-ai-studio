@@ -183,16 +183,16 @@ Deno.serve(async (req) => {
       cancel_url: `${req.headers.get('origin')}/premium?payment=cancelled`,
     };
 
-    console.log('Creating NOWPayments payment:', paymentData);
+console.log('Creating NOWPayments invoice:', paymentData);
 
-    const nowPaymentsResponse = await fetch('https://api.nowpayments.io/v1/payment', {
-      method: 'POST',
-      headers: {
-        'x-api-key': NOWPAYMENTS_API_KEY,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(paymentData),
-    });
+const nowPaymentsResponse = await fetch('https://api.nowpayments.io/v1/invoice', {
+  method: 'POST',
+  headers: {
+    'x-api-key': NOWPAYMENTS_API_KEY,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify(paymentData),
+});
 
     if (!nowPaymentsResponse.ok) {
       const errorText = await nowPaymentsResponse.text();
@@ -214,32 +214,41 @@ Deno.serve(async (req) => {
       throw new Error(errorMessage);
     }
 
-    const paymentResponse = await nowPaymentsResponse.json();
-    console.log('NOWPayments response:', paymentResponse);
+const invoiceResponse = await nowPaymentsResponse.json();
+console.log('NOWPayments invoice response:', invoiceResponse);
 
-    // Update transaction with payment details
-    await supabaseClient
-      .from('payment_transactions')
-      .update({
-        bank_info: {
-          payment_id: paymentResponse.payment_id,
-          payment_status: paymentResponse.payment_status,
-          pay_address: paymentResponse.pay_address,
-          pay_amount: paymentResponse.pay_amount,
-          pay_currency: paymentResponse.pay_currency,
-        }
-      })
-      .eq('id', transaction.id);
+// Update transaction with invoice details
+await supabaseClient
+  .from('payment_transactions')
+  .update({
+    bank_info: {
+      invoice_id: invoiceResponse.id,
+      invoice_url: invoiceResponse.invoice_url,
+      order_id: invoiceResponse.order_id,
+      order_description: invoiceResponse.order_description,
+      price_amount: invoiceResponse.price_amount,
+      price_currency: invoiceResponse.price_currency,
+      pay_currency: invoiceResponse.pay_currency || payCurrency,
+      created_at: invoiceResponse.created_at,
+    }
+  })
+  .eq('id', transaction.id);
 
-    return new Response(
-      JSON.stringify({
-        success: true,
-        payment_url: paymentResponse.invoice_url || `https://nowpayments.io/payment/?iid=${paymentResponse.payment_id}`,
-        payment_id: paymentResponse.payment_id,
-        transaction_id: transaction.id,
-      }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+// Invoice API always returns invoice_url
+if (!invoiceResponse.invoice_url) {
+  console.error('No invoice_url in response:', invoiceResponse);
+  throw new Error('Failed to get payment URL from NOWPayments');
+}
+
+return new Response(
+  JSON.stringify({
+    success: true,
+    payment_url: invoiceResponse.invoice_url,
+    invoice_id: invoiceResponse.id,
+    transaction_id: transaction.id,
+  }),
+  { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+);
   } catch (error) {
     console.error('Error in create-crypto-payment:', error);
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';
