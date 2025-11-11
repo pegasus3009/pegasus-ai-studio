@@ -16,6 +16,7 @@ interface PaymentQRCodeProps {
     account_number?: string;
     account_name?: string;
     payos_link?: string;
+    payos_payment_url?: string;
   };
   walletAddress?: string;
 }
@@ -30,7 +31,12 @@ export const PaymentQRCode = ({ paymentMethod, amount, currency = 'USD', bankDet
   
   const generateQRContent = () => {
     if (paymentMethod === "bank_transfer" && bankDetails) {
-      // Use PayOS link from admin settings if available
+      // If there's a PayOS payment link, generate QR for it
+      if (bankDetails.payos_payment_url) {
+        return bankDetails.payos_payment_url;
+      }
+      
+      // Use static PayOS link from admin settings if available
       if (bankDetails.payos_link) {
         return bankDetails.payos_link;
       }

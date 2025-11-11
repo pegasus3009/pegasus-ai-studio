@@ -152,19 +152,11 @@ const Premium = () => {
         // Open PayOS payment page in new tab
         window.open(payosData.paymentUrl, '_blank');
         
-        // Show instruction to complete payment
-        setTimeout(() => {
-          toast.info(
-            t('premium.complete_payment', 'Vui lòng hoàn tất thanh toán trên trang PayOS. Hệ thống sẽ tự động cập nhật credits sau khi thanh toán thành công.'),
-            { duration: 7000 }
-          );
-        }, 1000);
-        
-        // Navigate to payment history after 3 seconds
+        // Redirect to payment status page
         setTimeout(() => {
           setSelectedPackage(null);
-          navigate('/payment-history');
-        }, 3000);
+          navigate(`/payment-status?id=${newTransaction.id}`);
+        }, 1500);
       } else {
         toast.error(t('premium.no_payment_url', 'Không nhận được link thanh toán'));
       }

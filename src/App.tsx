@@ -33,6 +33,8 @@ import TransactionHistory from "./pages/TransactionHistory";
 import PaymentHistory from "./pages/PaymentHistory";
 import NotFound from "./pages/NotFound";
 
+import AdminPayOSTransactions from "./pages/AdminPayOSTransactions";
+import PaymentStatus from "./pages/PaymentStatus";
 import { AdminLayout } from "./components/AdminLayout";
 
 const queryClient = new QueryClient();
@@ -63,6 +65,7 @@ const App = () => (
               <Route path="/admin/credits-old" element={<AdminLayout><AdminCredits /></AdminLayout>} />
               <Route path="/admin/credit-codes" element={<AdminLayout><AdminCreditCodes /></AdminLayout>} />
               <Route path="/admin/payment-config" element={<AdminLayout><AdminPaymentConfig /></AdminLayout>} />
+              <Route path="/admin/payos-transactions" element={<AdminLayout><AdminPayOSTransactions /></AdminLayout>} />
               <Route path="/admin/domain" element={<AdminLayout><AdminDomain /></AdminLayout>} />
               <Route path="/admin/trends" element={<AdminLayout><AdminTrends /></AdminLayout>} />
               
@@ -74,6 +77,7 @@ const App = () => (
               <Route path="/referral" element={<Referral />} />
               <Route path="/transaction-history" element={<TransactionHistory />} />
               <Route path="/payment-history" element={<PaymentHistory />} />
+              <Route path="/payment-status" element={<PaymentStatus />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>
