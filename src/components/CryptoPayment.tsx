@@ -59,6 +59,10 @@ export const CryptoPayment = ({ amountUSD, walletAddress, plan }: CryptoPaymentP
       toast.info(t('crypto.creating_payment', 'Đang tạo thanh toán...'));
 
       const { data, error } = await supabase.functions.invoke('create-crypto-payment', {
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json',
+        },
         body: {
           plan,
           amountUSD,
