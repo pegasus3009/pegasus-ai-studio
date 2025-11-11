@@ -5,9 +5,10 @@ import { useEffect, useState } from "react";
 interface ProcessingProgressProps {
   isProcessing: boolean;
   onProgressUpdate?: (progress: number) => void;
+  estimatedTime?: string;
 }
 
-export function ProcessingProgress({ isProcessing, onProgressUpdate }: ProcessingProgressProps) {
+export function ProcessingProgress({ isProcessing, onProgressUpdate, estimatedTime = "30-60 giây" }: ProcessingProgressProps) {
   const [progress, setProgress] = useState(0);
   const [stage, setStage] = useState("");
 
@@ -57,6 +58,7 @@ export function ProcessingProgress({ isProcessing, onProgressUpdate }: Processin
       <div className="text-center mb-4">
         <Sparkles className="w-12 h-12 mx-auto mb-3 text-primary animate-pulse" />
         <p className="text-sm font-medium text-foreground mb-2">{stage}</p>
+        <p className="text-xs text-muted-foreground mb-3">Ước tính: {estimatedTime}</p>
         <Progress value={progress} className="mb-2" />
         <p className="text-xs text-muted-foreground">{Math.round(progress)}% hoàn thành</p>
       </div>
