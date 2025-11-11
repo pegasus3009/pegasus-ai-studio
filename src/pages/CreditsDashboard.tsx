@@ -68,7 +68,7 @@ export default function CreditsDashboard() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 py-8 pt-24">
         <h1 className="text-3xl font-bold mb-8">{t('credits.dashboard', 'Credits Dashboard')}</h1>
 
         <div className="grid md:grid-cols-3 gap-6 mb-8">
