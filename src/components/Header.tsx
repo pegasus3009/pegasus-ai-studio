@@ -197,10 +197,16 @@ export const Header = () => {
               {t('nav.history', 'History')}
             </Link>
             {user && (
-              <Link to="/referral" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
-                <Users className="w-4 h-4" />
-                {t('nav.referral', 'Referral')}
-              </Link>
+              <>
+                <Link to="/credits-dashboard" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
+                  <Coins className="w-4 h-4" />
+                  {t('nav.credits', 'Credits')}
+                </Link>
+                <Link to="/referral" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
+                  <Users className="w-4 h-4" />
+                  {t('nav.referral', 'Referral')}
+                </Link>
+              </>
             )}
           </nav>
 
@@ -302,13 +308,20 @@ export const Header = () => {
                 )}
               </Link>
               <Link to="/history" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50">
+                <History className="w-4 h-4" />
                 {t('nav.history', 'History')}
               </Link>
               {user && (
-                <Link to="/referral" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50">
-                  <Users className="w-4 h-4" />
-                  {t('nav.referral', 'Referral')}
-                </Link>
+                <>
+                  <Link to="/credits-dashboard" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50">
+                    <Coins className="w-4 h-4" />
+                    {t('nav.credits', 'Credits')}
+                  </Link>
+                  <Link to="/referral" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50">
+                    <Users className="w-4 h-4" />
+                    {t('nav.referral', 'Referral')}
+                  </Link>
+                </>
               )}
               <div className="flex flex-col gap-2 pt-2 border-t border-border">
                 <LanguageSelector />
