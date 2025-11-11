@@ -85,6 +85,78 @@ export type Database = {
         }
         Relationships: []
       }
+      credit_packages: {
+        Row: {
+          bonus_percentage: number
+          created_at: string
+          credits: number
+          display_order: number
+          id: string
+          is_active: boolean
+          is_popular: boolean
+          name: string
+          price_usd: number
+          price_vnd: number
+          updated_at: string
+        }
+        Insert: {
+          bonus_percentage?: number
+          created_at?: string
+          credits: number
+          display_order?: number
+          id?: string
+          is_active?: boolean
+          is_popular?: boolean
+          name: string
+          price_usd: number
+          price_vnd: number
+          updated_at?: string
+        }
+        Update: {
+          bonus_percentage?: number
+          created_at?: string
+          credits?: number
+          display_order?: number
+          id?: string
+          is_active?: boolean
+          is_popular?: boolean
+          name?: string
+          price_usd?: number
+          price_vnd?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      credit_transactions: {
+        Row: {
+          amount: number
+          created_at: string
+          description: string | null
+          id: string
+          reference_id: string | null
+          transaction_type: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          reference_id?: string | null
+          transaction_type: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          reference_id?: string | null
+          transaction_type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       custom_style_presets: {
         Row: {
           created_at: string
@@ -645,6 +717,33 @@ export type Database = {
         }
         Relationships: []
       }
+      user_credits: {
+        Row: {
+          created_at: string
+          id: string
+          total_credits: number
+          updated_at: string
+          used_credits: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          total_credits?: number
+          updated_at?: string
+          used_credits?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          total_credits?: number
+          updated_at?: string
+          used_credits?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -671,12 +770,27 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_credits: {
+        Args: {
+          _amount: number
+          _description?: string
+          _reference_id?: string
+          _transaction_type: string
+          _user_id: string
+        }
+        Returns: undefined
+      }
       add_extra_quota: {
         Args: { _amount: number; _user_id: string }
         Returns: undefined
       }
+      deduct_credit: {
+        Args: { _amount: number; _reference_id?: string; _user_id: string }
+        Returns: boolean
+      }
       generate_referral_code: { Args: never; Returns: string }
       get_daily_usage: { Args: { _user_id: string }; Returns: number }
+      get_user_credit_balance: { Args: { _user_id: string }; Returns: number }
       get_user_emails: {
         Args: never
         Returns: {

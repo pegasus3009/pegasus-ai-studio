@@ -1,20 +1,31 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Header } from "@/components/Header";
-import { Card } from "@/components/ui/card";
+import { useAuth } from "@/hooks/useAuth";
+import { useCredits } from "@/hooks/useCredits";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Check, Coins, Zap, Upload } from "lucide-react";
+import { toast } from "sonner";
+import { Header } from "@/components/Header";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PaymentQRCode } from "@/components/PaymentQRCode";
+import { CryptoPayment } from "@/components/CryptoPayment";
+import { PiCoinPayment } from "@/components/PiCoinPayment";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
-import { toast } from "sonner";
-import { Upload, Wallet, Building2, Coins, Check } from "lucide-react";
-import { Textarea } from "@/components/ui/textarea";
-import { useLanguage } from "@/contexts/LanguageContext";
-import { PaymentQRCode } from "@/components/PaymentQRCode";
-import { PiCoinPayment } from "@/components/PiCoinPayment";
-import { CryptoPayment } from "@/components/CryptoPayment";
+
+interface CreditPackage {
+  id: string;
+  name: string;
+  credits: number;
+  price_usd: number;
+  price_vnd: number;
+  bonus_percentage: number;
+  is_popular: boolean;
+  display_order: number;
+}
 
 interface PaymentSettings {
   payment_method: string;
@@ -24,77 +35,40 @@ interface PaymentSettings {
   instructions: string | null;
 }
 
-interface PendingTransaction {
-  id: string;
-  subscription_plan: string;
-  payment_method: string;
-  amount: number;
-  currency: string;
-  status: string;
-  created_at: string;
-  admin_note: string | null;
-}
-
-export default function Premium() {
-  const { user } = useAuth();
+const Premium = () => {
   const navigate = useNavigate();
-  const { tDynamic, language } = useLanguage();
-  const [loading, setLoading] = useState(false);
+  const { user } = useAuth();
+  const { credits } = useCredits();
+  const { t } = useLanguage();
+  const [packages, setPackages] = useState<CreditPackage[]>([]);
+  const [selectedPackage, setSelectedPackage] = useState<CreditPackage | null>(null);
   const [paymentSettings, setPaymentSettings] = useState<PaymentSettings[]>([]);
-  const [selectedPlan, setSelectedPlan] = useState<string>("premium");
-  const [transactionProof, setTransactionProof] = useState<File | null>(null);
-  const [pendingTransactions, setPendingTransactions] = useState<PendingTransaction[]>([]);
-
-  const plans = {
-    premium: { 
-      name: tDynamic('premium', 'plan_premium', 'name', 'Premium'), 
-      priceUSD: 5,
-      priceVND: 125000,
-      features: [
-        tDynamic('premium', 'feature_unlimited', 'text', 'Unlimited AI processing'),
-        tDynamic('premium', 'feature_no_ads', 'text', 'No ads'),
-        tDynamic('premium', 'feature_priority', 'text', 'Priority support')
-      ] 
-    },
-    pro: { 
-      name: tDynamic('premium', 'plan_pro', 'name', 'Pro'), 
-      priceUSD: 25,
-      priceVND: 625000,
-      features: [
-        tDynamic('premium', 'feature_all_premium', 'text', 'All Premium features'),
-        tDynamic('premium', 'feature_advanced_ai', 'text', 'Advanced AI models'),
-        tDynamic('premium', 'feature_team', 'text', 'Team collaboration'),
-        tDynamic('premium', 'feature_api', 'text', 'API access')
-      ] 
-    }
-  };
-
-  const formatPrice = (plan: typeof plans.premium | typeof plans.pro) => {
-    if (language === 'vi') {
-      return `${plan.priceVND.toLocaleString('vi-VN')}đ`;
-    }
-    return `$${plan.priceUSD}`;
-  };
-
-  const getPriceForTransaction = (plan: typeof plans.premium | typeof plans.pro) => {
-    return language === 'vi' ? plan.priceVND : plan.priceUSD;
-  };
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (!user) {
       navigate("/auth");
       return;
     }
+    fetchCreditPackages();
     fetchPaymentSettings();
-    fetchPendingTransactions();
-
-    // Check for completed transactions and auto-refresh
-    const checkInterval = setInterval(() => {
-      checkTransactionStatus();
-    }, 10000); // Check every 10 seconds
-
-    return () => clearInterval(checkInterval);
   }, [user, navigate]);
+
+  const fetchCreditPackages = async () => {
+    const { data, error } = await supabase
+      .from('credit_packages')
+      .select('*')
+      .eq('is_active', true)
+      .order('display_order');
+
+    if (error) {
+      console.error('Error fetching credit packages:', error);
+      toast.error('Không thể tải gói credit');
+    } else {
+      setPackages(data || []);
+    }
+  };
 
   const fetchPaymentSettings = async () => {
     const { data, error } = await supabase
@@ -110,358 +84,195 @@ export default function Premium() {
     setPaymentSettings(data || []);
   };
 
-  const fetchPendingTransactions = async () => {
-    if (!user) return;
-
-    const { data, error } = await supabase
-      .from("payment_transactions")
-      .select("*")
-      .eq("user_id", user.id)
-      .in("status", ["pending", "completed", "rejected"])
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      console.error("Error fetching transactions:", error);
-      return;
-    }
-
-    setPendingTransactions(data || []);
-  };
-
-  const checkTransactionStatus = async () => {
-    if (!user) return;
-
-    const { data, error } = await supabase
-      .from("payment_transactions")
-      .select("*")
-      .eq("user_id", user.id)
-      .eq("transaction_type", "subscription")
-      .eq("status", "completed")
-      .order("created_at", { ascending: false })
-      .limit(1);
-
-    if (error) {
-      console.error("Error checking transaction:", error);
-      return;
-    }
-
-    if (data && data.length > 0) {
-      const latestCompleted = data[0];
-      const completedRecently = new Date(latestCompleted.created_at) > new Date(Date.now() - 60000); // Within last 1 minute
-
-      if (completedRecently) {
-        toast.success(tDynamic('premium', 'subscription_upgraded', 'text', 'Your subscription has been upgraded successfully!'));
-        setTimeout(() => {
-          navigate("/");
-        }, 2000);
-      }
-    }
-  };
-
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setTransactionProof(e.target.files[0]);
+      setProofFile(e.target.files[0]);
     }
   };
 
-  const uploadProof = async (file: File): Promise<string | null> => {
-    const fileExt = file.name.split(".").pop();
-    const fileName = `${user!.id}_${Date.now()}.${fileExt}`;
-    const { error: uploadError } = await supabase.storage
-      .from("payment-proofs")
-      .upload(fileName, file);
-
-    if (uploadError) {
-      console.error("Error uploading proof:", uploadError);
-      toast.error(tDynamic('premium', 'error_upload_proof', 'text', 'Unable to upload proof'));
-      return null;
-    }
-
-    const { data: { publicUrl } } = supabase.storage
-      .from("payment-proofs")
-      .getPublicUrl(fileName);
-
-    return publicUrl;
-  };
-
-  const handleSubmitPayment = async (paymentMethod: string) => {
-    if (!user || !transactionProof) {
-      toast.error(tDynamic('premium', 'error_select_proof', 'text', 'Please select a payment proof image'));
+  const handleSubmitPayment = async () => {
+    if (!selectedPackage || !proofFile) {
+      toast.error("Vui lòng chọn gói và tải lên ảnh chứng minh");
       return;
     }
 
     setLoading(true);
     try {
-      const proofUrl = await uploadProof(transactionProof);
-      if (!proofUrl) {
-        setLoading(false);
-        return;
-      }
+      const fileExt = proofFile.name.split('.').pop();
+      const filePath = `${user?.id}/${Date.now()}.${fileExt}`;
 
-      const selectedPlanData = plans[selectedPlan as keyof typeof plans];
-      const { error } = await supabase
-        .from("payment_transactions")
+      const { error: uploadError } = await supabase.storage
+        .from('payment-proofs')
+        .upload(filePath, proofFile);
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('payment-proofs')
+        .getPublicUrl(filePath);
+
+      const { error: insertError } = await supabase
+        .from('payment_transactions')
         .insert({
-          user_id: user.id,
-          subscription_plan: selectedPlan,
-          payment_method: paymentMethod,
-          transaction_type: 'subscription',
-          amount: getPriceForTransaction(selectedPlanData),
-          currency: language === 'vi' ? 'VND' : 'USD',
-          transaction_proof: proofUrl,
-          expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() // 24 hours
+          user_id: user?.id,
+          subscription_plan: selectedPackage.name,
+          amount: selectedPackage.price_vnd,
+          currency: 'VND',
+          status: 'pending',
+          payment_method: 'bank_transfer',
+          transaction_type: 'credit_purchase',
+          transaction_proof: publicUrl,
         });
 
-      if (error) throw error;
+      if (insertError) throw insertError;
 
-      toast.success(tDynamic('premium', 'success_payment', 'text', 'Payment request submitted! We will confirm within 24 hours.'));
-      setTransactionProof(null);
-      fetchPendingTransactions();
-    } catch (error) {
-      console.error("Error submitting payment:", error);
-      toast.error(tDynamic('premium', 'error_general', 'text', 'An error occurred, please try again'));
+      toast.success("Đã gửi yêu cầu thanh toán. Chúng tôi sẽ xác nhận trong vòng 24h");
+      setProofFile(null);
+      setSelectedPackage(null);
+    } catch (error: any) {
+      console.error('Error submitting payment:', error);
+      toast.error("Có lỗi xảy ra: " + error.message);
     } finally {
       setLoading(false);
     }
   };
 
-  const getPaymentMethodIcon = (method: string) => {
-    switch (method) {
-      case "crypto": return <Wallet className="h-5 w-5" />;
-      case "pi_coin": return <Coins className="h-5 w-5" />;
-      case "bank_transfer": return <Building2 className="h-5 w-5" />;
-      default: return null;
-    }
-  };
-
-  const getPaymentMethodName = (method: string) => {
-    switch (method) {
-      case "crypto": return "Cryptocurrency";
-      case "pi_coin": return "Pi Coin";
-      case "bank_transfer": return "Bank Transfer";
-      default: return method;
-    }
-  };
-
-  const getStatusBadge = (status: string) => {
-    const badges = {
-      pending: "bg-yellow-500/10 text-yellow-500",
-      completed: "bg-green-500/10 text-green-500",
-      rejected: "bg-red-500/10 text-red-500",
-      expired: "bg-gray-500/10 text-gray-500"
-    };
-    return badges[status as keyof typeof badges] || badges.pending;
-  };
-
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-gradient-to-b from-background to-secondary/20">
       <Header />
-      <main className="container mx-auto px-4 py-8 max-w-6xl">
-        <h1 className="text-4xl font-bold mb-8 text-center">{tDynamic('premium', 'page_title', 'text', 'Upgrade to Premium')}</h1>
+      <div className="container mx-auto px-4 py-8">
+        <div className="text-center mb-12">
+          <div className="flex items-center justify-center gap-3 mb-4">
+            <Coins className="w-10 h-10 text-primary" />
+            <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-purple-600 bg-clip-text text-transparent">
+              Mua Credits
+            </h1>
+          </div>
+          <p className="text-muted-foreground text-lg mb-2">
+            🧋 Tiết kiệm 1 ly trà sữa có thể tạo 20 ảnh
+          </p>
+          <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+            <Zap className="w-4 h-4 text-yellow-500" />
+            <span>Số dư hiện tại: <strong className="text-primary">{credits.available_credits} credits</strong></span>
+          </div>
+        </div>
 
-        {/* Plan Selection */}
-        <div className="grid md:grid-cols-2 gap-6 mb-8">
-          {Object.entries(plans).map(([key, plan]) => (
-            <Card
-              key={key}
-              className={`p-6 cursor-pointer transition-all ${
-                selectedPlan === key ? "ring-2 ring-primary" : ""
-              }`}
-              onClick={() => setSelectedPlan(key)}
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+          {packages.map((pkg) => (
+            <Card 
+              key={pkg.id}
+              className={`relative transition-all hover:scale-105 ${
+                pkg.is_popular ? 'border-primary shadow-lg shadow-primary/20' : ''
+              } ${selectedPackage?.id === pkg.id ? 'ring-2 ring-primary' : ''}`}
             >
-              <div className="flex items-start justify-between mb-4">
-                <div>
-                  <h3 className="text-2xl font-bold">{plan.name}</h3>
-                  <p className="text-3xl font-bold text-primary mt-2">{formatPrice(plan)}<span className="text-sm text-muted-foreground">{tDynamic('premium', 'per_month', 'text', '/month')}</span></p>
+              {pkg.is_popular && (
+                <div className="absolute -top-4 left-1/2 -translate-x-1/2">
+                  <span className="bg-gradient-to-r from-primary to-purple-600 text-white px-4 py-1 rounded-full text-sm font-semibold">
+                    Phổ Biến Nhất
+                  </span>
                 </div>
-                {selectedPlan === key && (
-                  <div className="bg-primary text-primary-foreground rounded-full p-1">
-                    <Check className="h-5 w-5" />
+              )}
+              {pkg.bonus_percentage > 0 && (
+                <div className="absolute -top-3 -right-3">
+                  <div className="bg-yellow-500 text-white text-xs font-bold px-2 py-1 rounded-full">
+                    +{pkg.bonus_percentage}%
                   </div>
-                )}
-              </div>
-              <ul className="space-y-2">
-                {plan.features.map((feature, idx) => (
-                  <li key={idx} className="flex items-center gap-2">
-                    <Check className="h-4 w-4 text-primary" />
-                    <span className="text-sm">{feature}</span>
-                  </li>
-                ))}
-              </ul>
+                </div>
+              )}
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-2xl">
+                  <Coins className="w-6 h-6 text-primary" />
+                  {pkg.credits}
+                </CardTitle>
+                <CardDescription className="text-lg font-semibold">
+                  {pkg.price_vnd.toLocaleString('vi-VN')}đ
+                </CardDescription>
+                <p className="text-xs text-muted-foreground">
+                  ~${pkg.price_usd.toFixed(1)} • {(pkg.price_vnd / pkg.credits).toLocaleString('vi-VN')}đ/ảnh
+                </p>
+              </CardHeader>
+              <CardContent>
+                <Button 
+                  className="w-full" 
+                  variant={pkg.is_popular ? "default" : "outline"}
+                  onClick={() => setSelectedPackage(pkg)}
+                >
+                  Chọn Gói
+                </Button>
+              </CardContent>
             </Card>
           ))}
         </div>
 
-        {/* Payment Methods */}
-        <Card className="p-6 mb-8">
-          <h2 className="text-2xl font-bold mb-6">{tDynamic('premium', 'select_payment_method', 'text', 'Select payment method')}</h2>
-          
-          {/* Auto-verification notice */}
-          <div className="mb-6 p-4 bg-primary/10 border border-primary/20 rounded-lg">
-            <p className="text-sm">
-              <span className="font-semibold">✓</span> {tDynamic('premium', 'auto_verify_notice', 'text', 'Bank transfer payments are automatically verified. Your subscription will be activated immediately after confirmation.')}
-            </p>
-          </div>
-
-          <Tabs defaultValue={paymentSettings[0]?.payment_method || "crypto"}>
-            <TabsList className="grid w-full grid-cols-3 mb-6">
-              {paymentSettings.map((setting) => (
-                <TabsTrigger key={setting.payment_method} value={setting.payment_method}>
-                  <div className="flex items-center gap-2">
-                    {getPaymentMethodIcon(setting.payment_method)}
-                    <span className="hidden sm:inline">{getPaymentMethodName(setting.payment_method)}</span>
-                  </div>
-                </TabsTrigger>
-              ))}
-            </TabsList>
-
-            {paymentSettings.map((setting) => (
-              <TabsContent key={setting.payment_method} value={setting.payment_method}>
-                <div className="space-y-4">
-                  <div className="bg-muted p-4 rounded-lg">
-                    <p className="text-sm mb-4">{setting.instructions}</p>
-                    
-                    {/* QR Code for Bank Transfer and Momo */}
-                    {(setting.payment_method === 'bank_transfer' || setting.payment_method === 'momo') && selectedPlan && (
-                      <PaymentQRCode
-                        paymentMethod={setting.payment_method}
-                        amount={getPriceForTransaction(plans[selectedPlan as keyof typeof plans])}
-                        currency={language === 'vi' ? 'VND' : 'USD'}
-                        bankDetails={setting.bank_details}
-                        walletAddress={setting.wallet_address}
-                      />
-                    )}
-
-                    {/* Pi Coin Payment */}
-                    {setting.payment_method === 'pi_coin' && selectedPlan && (
-                      <PiCoinPayment
-                        amountUSD={plans[selectedPlan as keyof typeof plans].priceUSD}
-                        walletAddress={setting.wallet_address}
-                      />
-                    )}
-
-                    {/* Crypto Payment with Instant Gateway */}
-                    {setting.payment_method === 'crypto' && selectedPlan && (
-                      <CryptoPayment
-                        amountUSD={plans[selectedPlan as keyof typeof plans].priceUSD}
-                        walletAddress={setting.wallet_address}
-                        plan={selectedPlan}
-                      />
-                    )}
-
-                    {/* Other payment methods - show wallet address if available */}
-                    {setting.wallet_address && 
-                     setting.payment_method !== 'momo' && 
-                     setting.payment_method !== 'bank_transfer' && 
-                     setting.payment_method !== 'pi_coin' && 
-                     setting.payment_method !== 'crypto' && (
-                      <div className="space-y-2">
-                        <Label>{tDynamic('premium', 'wallet_address', 'text', 'Wallet Address / Username')}</Label>
-                        <div className="flex items-center gap-2">
-                          <Input value={setting.wallet_address} readOnly />
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              navigator.clipboard.writeText(setting.wallet_address!);
-                              toast.success(tDynamic('premium', 'copied', 'text', 'Copied!'));
-                            }}
-                          >
-                            Copy
-                          </Button>
-                        </div>
-                      </div>
-                    )}
-
-                    {setting.bank_details && setting.payment_method !== 'bank_transfer' && (
-                      <div className="space-y-2 mt-4">
-                        {setting.bank_details.bank_name && (
-                          <div>
-                            <Label className="text-xs">{tDynamic('premium', 'bank_name', 'text', 'Bank')}</Label>
-                            <p className="font-mono">{setting.bank_details.bank_name}</p>
-                          </div>
-                        )}
-                        {setting.bank_details.account_number && (
-                          <div>
-                            <Label className="text-xs">{tDynamic('premium', 'account_number', 'text', 'Account Number')}</Label>
-                            <p className="font-mono">{setting.bank_details.account_number}</p>
-                          </div>
-                        )}
-                        {setting.bank_details.account_name && (
-                          <div>
-                            <Label className="text-xs">{tDynamic('premium', 'account_name', 'text', 'Account Name')}</Label>
-                            <p className="font-mono">{setting.bank_details.account_name}</p>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="proof">{tDynamic('premium', 'upload_proof', 'text', 'Upload payment proof image')}</Label>
-                    <Input
-                      id="proof"
-                      type="file"
-                      accept="image/*"
-                      onChange={handleFileChange}
-                    />
-                  </div>
-
-                  <Button
-                    onClick={() => handleSubmitPayment(setting.payment_method)}
-                    disabled={loading || !transactionProof}
-                    className="w-full"
-                  >
-                    <Upload className="mr-2 h-4 w-4" />
-                    {loading ? tDynamic('premium', 'processing', 'text', 'Processing...') : tDynamic('premium', 'submit_payment', 'text', 'Submit payment request')}
-                  </Button>
-                </div>
-              </TabsContent>
-            ))}
-          </Tabs>
-        </Card>
-
-        {/* Transaction History */}
-        {pendingTransactions.length > 0 && (
+        {selectedPackage && (
           <Card className="p-6">
-            <h2 className="text-2xl font-bold mb-4">{tDynamic('premium', 'transaction_history', 'text', 'Transaction History')}</h2>
-            <div className="space-y-4">
-              {pendingTransactions.map((transaction) => (
-                <div key={transaction.id} className="flex items-center justify-between p-4 bg-muted rounded-lg">
-                  <div className="flex items-center gap-4">
-                    {getPaymentMethodIcon(transaction.payment_method)}
-                    <div>
-                      <p className="font-semibold">{plans[transaction.subscription_plan as keyof typeof plans]?.name || transaction.subscription_plan}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {new Date(transaction.created_at).toLocaleDateString(language === 'vi' ? "vi-VN" : "en-US")}
-                      </p>
-                      {transaction.admin_note && (
-                        <p className="text-sm text-muted-foreground mt-1">
-                          {tDynamic('premium', 'note', 'text', 'Note')}: {transaction.admin_note}
-                        </p>
-                      )}
+            <CardHeader>
+              <CardTitle>Thanh Toán - {selectedPackage.name} ({selectedPackage.credits} credits)</CardTitle>
+              <CardDescription>Chọn phương thức thanh toán phù hợp</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Tabs defaultValue={paymentSettings[0]?.payment_method || "bank_transfer"}>
+                <TabsList className="grid w-full grid-cols-3 mb-6">
+                  {paymentSettings.map((setting) => (
+                    <TabsTrigger key={setting.payment_method} value={setting.payment_method}>
+                      {setting.payment_method === 'bank_transfer' && 'Chuyển Khoản'}
+                      {setting.payment_method === 'crypto' && 'Crypto'}
+                      {setting.payment_method === 'picoin' && 'Pi Coin'}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+
+                {paymentSettings.find(p => p.payment_method === 'bank_transfer')?.is_enabled && (
+                  <TabsContent value="bank_transfer" className="space-y-4">
+                    <PaymentQRCode 
+                      amount={selectedPackage.price_vnd}
+                      paymentMethod="bank_transfer"
+                    />
+                    <div className="space-y-2">
+                      <Label htmlFor="proof">Tải lên ảnh chứng minh thanh toán</Label>
+                      <Input
+                        id="proof"
+                        type="file"
+                        accept="image/*"
+                        onChange={handleFileChange}
+                      />
                     </div>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-bold">
-                      {transaction.currency === 'VND' 
-                        ? `${transaction.amount.toLocaleString('vi-VN')}đ`
-                        : `$${transaction.amount}`
-                      }
-                    </p>
-                    <span className={`inline-block px-2 py-1 rounded text-xs font-semibold ${getStatusBadge(transaction.status)}`}>
-                      {transaction.status === "pending" && tDynamic('premium', 'status_pending', 'text', 'Pending')}
-                      {transaction.status === "completed" && tDynamic('premium', 'status_completed', 'text', 'Approved')}
-                      {transaction.status === "rejected" && tDynamic('premium', 'status_rejected', 'text', 'Rejected')}
-                      {transaction.status === "expired" && tDynamic('premium', 'status_expired', 'text', 'Expired')}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
+                    <Button
+                      onClick={handleSubmitPayment}
+                      disabled={loading || !proofFile}
+                      className="w-full"
+                    >
+                      <Upload className="mr-2 h-4 w-4" />
+                      {loading ? 'Đang xử lý...' : 'Gửi yêu cầu thanh toán'}
+                    </Button>
+                  </TabsContent>
+                )}
+
+                {paymentSettings.find(p => p.payment_method === 'crypto')?.is_enabled && (
+                  <TabsContent value="crypto">
+                    <CryptoPayment 
+                      amountUSD={selectedPackage.price_usd}
+                      walletAddress={paymentSettings.find(p => p.payment_method === 'crypto')?.wallet_address}
+                      plan={selectedPackage.name}
+                    />
+                  </TabsContent>
+                )}
+
+                {paymentSettings.find(p => p.payment_method === 'picoin')?.is_enabled && (
+                  <TabsContent value="picoin">
+                    <PiCoinPayment 
+                      amountUSD={selectedPackage.price_usd}
+                      walletAddress={paymentSettings.find(p => p.payment_method === 'picoin')?.wallet_address}
+                    />
+                  </TabsContent>
+                )}
+              </Tabs>
+            </CardContent>
           </Card>
         )}
-      </main>
+      </div>
     </div>
   );
-}
+};
+
+export default Premium;

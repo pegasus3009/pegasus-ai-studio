@@ -109,48 +109,26 @@ serve(async (req) => {
       );
     }
 
-    // Check user subscription and quota
-    const { data: subscription } = await supabase
-      .from('subscriptions')
-      .select('plan, status')
-      .eq('user_id', user.id)
-      .single();
+    // Create Supabase client with service role key for admin operations
+    const supabaseClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
 
-    const isPremium = subscription?.plan !== 'free' && subscription?.status === 'active';
-    
-    // Check daily quota for free users including extra quota
-    if (!isPremium) {
-      const { data: usageResult } = await supabase
-        .rpc('get_daily_usage', { _user_id: user.id });
-      
-      const currentUsage = usageResult || 0;
-      const dailyLimit = 5;
-      
-      // Check extra quota
-      const { data: dailyUsageData } = await supabase
-        .from('daily_usage')
-        .select('extra_quota')
-        .eq('user_id', user.id)
-        .eq('usage_date', new Date().toISOString().split('T')[0])
-        .single();
-      
-      const extraQuota = dailyUsageData?.extra_quota || 0;
-      const totalAvailable = dailyLimit + extraQuota;
-      
-      if (currentUsage >= totalAvailable) {
-        return new Response(
-          JSON.stringify({ 
-            error: `Đã hết quota hôm nay. Hãy mua thêm quota hoặc nâng cấp Premium!`,
-            remainingQuota: 0,
-            dailyLimit,
-            extraQuota: 0
-          }), 
-          {
-            status: 429,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          }
-        );
-      }
+    // Check credit balance
+    const { data: creditBalance } = await supabaseClient.rpc('get_user_credit_balance', {
+      _user_id: user.id
+    });
+
+    if (!creditBalance || creditBalance < 1) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'Insufficient credits. Please purchase more credits to continue.',
+          credits_required: 1,
+          current_balance: creditBalance || 0
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 402 }
+      );
     }
 
     // Generate or edit image based on operation
@@ -498,9 +476,7 @@ CRITICAL RULES:
       console.log('Gender detected:', gender);
       return new Response(
         JSON.stringify({ 
-          gender,
-          remainingQuota: isPremium ? null : null,
-          isPremium
+          gender
         }), 
         {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -515,9 +491,7 @@ CRITICAL RULES:
       console.log('Style prompt generated:', stylePrompt);
       return new Response(
         JSON.stringify({ 
-          prompt: stylePrompt,
-          remainingQuota: isPremium ? null : null,
-          isPremium
+          prompt: stylePrompt
         }), 
         {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -541,8 +515,8 @@ CRITICAL RULES:
       );
     }
 
-    // Save to database
-    const { error: dbError } = await supabase
+    // Create processed image record
+    const { data: imageRecord, error: dbError } = await supabaseClient
       .from('processed_images')
       .insert({
         user_id: user.id,
@@ -551,61 +525,35 @@ CRITICAL RULES:
         operation_type: operation,
         status: 'completed',
         metadata: { prompt, options }
-      });
+      })
+      .select()
+      .single();
 
     if (dbError) {
       console.error('Database error:', dbError);
     }
 
-    // Increment usage for free users and deduct from extra quota if needed
-    let remainingQuota = null;
-    let extraQuotaUsed = 0;
-    if (!isPremium) {
-      const dailyLimit = 5;
-      const { data: currentUsage } = await supabase
-        .rpc('get_daily_usage', { _user_id: user.id });
-      
-      // If over daily limit, deduct from extra quota first
-      if ((currentUsage || 0) >= dailyLimit) {
-        const { data: dailyUsageData } = await supabase
-          .from('daily_usage')
-          .select('extra_quota')
-          .eq('user_id', user.id)
-          .eq('usage_date', new Date().toISOString().split('T')[0])
-          .single();
-        
-        const extraQuota = dailyUsageData?.extra_quota || 0;
-        if (extraQuota > 0) {
-          await supabase
-            .from('daily_usage')
-            .update({ extra_quota: extraQuota - 1 })
-            .eq('user_id', user.id)
-            .eq('usage_date', new Date().toISOString().split('T')[0]);
-          extraQuotaUsed = 1;
-        }
-      }
-      
-      const { data: newUsage } = await supabase
-        .rpc('increment_daily_usage', { _user_id: user.id });
-      
-      const { data: dailyUsageData } = await supabase
-        .from('daily_usage')
-        .select('extra_quota')
-        .eq('user_id', user.id)
-        .eq('usage_date', new Date().toISOString().split('T')[0])
-        .single();
-      
-      const extraQuota = dailyUsageData?.extra_quota || 0;
-      const totalRemaining = Math.max(0, dailyLimit - (newUsage || 0)) + extraQuota;
-      remainingQuota = totalRemaining;
+    // Deduct 1 credit from user balance
+    const { data: deductSuccess } = await supabaseClient.rpc('deduct_credit', {
+      _user_id: user.id,
+      _amount: 1,
+      _reference_id: imageRecord?.id
+    });
+
+    if (!deductSuccess) {
+      console.error('Failed to deduct credit');
     }
 
-    console.log('Image processed successfully');
+    // Get updated credit balance
+    const { data: newBalance } = await supabaseClient.rpc('get_user_credit_balance', {
+      _user_id: user.id
+    });
+
+    console.log('Image processed successfully, new credit balance:', newBalance);
     return new Response(
       JSON.stringify({ 
         processedImageUrl,
-        remainingQuota: isPremium ? null : remainingQuota,
-        isPremium
+        creditsRemaining: newBalance || 0
       }), 
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

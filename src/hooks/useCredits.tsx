@@ -1,0 +1,97 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "./useAuth";
+
+interface CreditBalance {
+  total_credits: number;
+  used_credits: number;
+  available_credits: number;
+}
+
+export const useCredits = () => {
+  const { user } = useAuth();
+  const [credits, setCredits] = useState<CreditBalance>({
+    total_credits: 0,
+    used_credits: 0,
+    available_credits: 0
+  });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user) {
+      setCredits({ total_credits: 0, used_credits: 0, available_credits: 0 });
+      setLoading(false);
+      return;
+    }
+
+    fetchCredits();
+
+    // Set up realtime subscription for credit updates
+    const channel = supabase
+      .channel('credit-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'user_credits',
+          filter: `user_id=eq.${user.id}`
+        },
+        () => {
+          fetchCredits();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user]);
+
+  const fetchCredits = async () => {
+    if (!user) return;
+
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('user_credits')
+        .select('total_credits, used_credits')
+        .eq('user_id', user.id)
+        .single();
+
+      if (error) {
+        console.error('Error fetching credits:', error);
+        // If user doesn't have credit record yet, create one with welcome credits
+        if (error.code === 'PGRST116') {
+          await supabase.rpc('add_credits', {
+            _user_id: user.id,
+            _amount: 5,
+            _transaction_type: 'welcome',
+            _description: 'Welcome credits'
+          });
+          fetchCredits(); // Refetch after creating
+        }
+        setCredits({ total_credits: 0, used_credits: 0, available_credits: 0 });
+      } else if (data) {
+        setCredits({
+          total_credits: data.total_credits,
+          used_credits: data.used_credits,
+          available_credits: data.total_credits - data.used_credits
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching credits:', error);
+      setCredits({ total_credits: 0, used_credits: 0, available_credits: 0 });
+    }
+    setLoading(false);
+  };
+
+  const hasCredits = credits.available_credits > 0;
+
+  return {
+    credits,
+    loading,
+    hasCredits,
+    refetch: fetchCredits
+  };
+};

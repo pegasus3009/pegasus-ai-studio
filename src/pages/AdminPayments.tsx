@@ -141,35 +141,33 @@ export default function AdminPayments() {
       if (newStatus === "completed") {
         const transaction = transactions.find(t => t.id === transactionId);
         if (transaction) {
-          // Check transaction type
-          if (transaction.transaction_type === "quota_topup") {
-            // Handle quota top-up approval
-            const { data: quotaPackage } = await supabase
-              .from("quota_packages")
-              .select("quota_amount")
-              .eq("id", transaction.quota_package_id)
-              .single();
+          // Check transaction type - handle both subscription and credit purchases
+          if (transaction.transaction_type === "credit_purchase") {
+            // Call purchase-credits function to add credits
+            const { error: creditError } = await supabase.functions.invoke('purchase-credits', {
+              body: { transactionId: transactionId }
+            });
 
-            if (quotaPackage) {
-              await supabase.rpc("add_extra_quota", {
-                _user_id: transaction.user_id,
-                _amount: quotaPackage.quota_amount
-              });
+            if (creditError) {
+              console.error('Failed to add credits:', creditError);
+            } else {
+              console.log(`Credits added for transaction ${transactionId}`);
             }
           } else {
-            // Handle subscription approval
-            const endDate = new Date();
-            endDate.setMonth(endDate.getMonth() + 1);
+            // Handle old subscription logic
+            const planDuration = transaction.subscription_plan === 'premium' ? 30 : 90;
+            const currentPeriodEnd = new Date();
+            currentPeriodEnd.setDate(currentPeriodEnd.getDate() + planDuration);
 
             await supabase
-              .from("subscriptions")
-              .update({
+              .from('subscriptions')
+              .upsert({
+                user_id: transaction.user_id,
                 plan: transaction.subscription_plan,
-                status: "active",
+                status: 'active',
                 current_period_start: new Date().toISOString(),
-                current_period_end: endDate.toISOString()
-              })
-              .eq("user_id", transaction.user_id);
+                current_period_end: currentPeriodEnd.toISOString()
+              }, { onConflict: 'user_id' });
           }
         }
       }

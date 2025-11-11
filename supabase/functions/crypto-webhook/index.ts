@@ -75,7 +75,7 @@ Deno.serve(async (req) => {
 
     // Update transaction based on payment status
     if (payment_status === 'finished' || payment_status === 'confirmed') {
-      // Payment successful - upgrade subscription
+      // Payment successful
       const { error: updateError } = await supabaseClient
         .from('payment_transactions')
         .update({
@@ -95,26 +95,29 @@ Deno.serve(async (req) => {
         throw updateError;
       }
 
-      // Upgrade subscription
-      const endDate = new Date();
-      endDate.setMonth(endDate.getMonth() + 1);
+      // Check transaction type
+      if (transaction.transaction_type === 'credit_purchase') {
+        // Add credits via purchase-credits function
+        await supabaseClient.functions.invoke('purchase-credits', {
+          body: { transactionId: transaction.id }
+        });
+      } else {
+        // Legacy subscription upgrade
+        const endDate = new Date();
+        endDate.setMonth(endDate.getMonth() + 1);
 
-      const { error: subError } = await supabaseClient
-        .from('subscriptions')
-        .update({
-          plan: transaction.subscription_plan,
-          status: 'active',
-          current_period_start: new Date().toISOString(),
-          current_period_end: endDate.toISOString(),
-        })
-        .eq('user_id', transaction.user_id);
-
-      if (subError) {
-        console.error('Failed to upgrade subscription:', subError);
-        throw subError;
+        await supabaseClient
+          .from('subscriptions')
+          .update({
+            plan: transaction.subscription_plan,
+            status: 'active',
+            current_period_start: new Date().toISOString(),
+            current_period_end: endDate.toISOString(),
+          })
+          .eq('user_id', transaction.user_id);
       }
 
-      console.log(`Successfully upgraded user ${transaction.user_id} to ${transaction.subscription_plan}`);
+      console.log(`Successfully processed payment for user ${transaction.user_id}`);
 
     } else if (payment_status === 'failed' || payment_status === 'expired') {
       // Payment failed

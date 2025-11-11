@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Sparkles, Menu, User, LogOut, Crown, Zap, Users, Shield, Wand2, History, Copy, Image as ImageIcon } from "lucide-react";
+import { Sparkles, Menu, User, LogOut, Coins, Zap, Users, Shield, Wand2, History, Copy, Image as ImageIcon } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import { useSubscription } from "@/hooks/useSubscription";
+import { useCredits } from "@/hooks/useCredits";
 import { useDailyQuota } from "@/hooks/useDailyQuota";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Badge } from "@/components/ui/badge";
@@ -28,7 +28,7 @@ import {
 export const Header = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user, signOut } = useAuth();
-  const { isPremium } = useSubscription();
+  const { credits } = useCredits();
   const { usage, remaining, dailyLimit, extraQuota, loading: quotaLoading } = useDailyQuota();
   const { t, language } = useLanguage();
   const [isAdmin, setIsAdmin] = useState(false);
@@ -203,12 +203,6 @@ export const Header = () => {
               <History className="w-4 h-4" />
               {t('nav.history', 'History')}
             </Link>
-            {user && !isPremium && remaining === 0 && (
-              <Link to="/premium" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
-                <Crown className="w-4 h-4" />
-                {t('nav.premium', 'Premium')}
-              </Link>
-            )}
             {user && (
               <Link to="/referral" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
                 <Users className="w-4 h-4" />
@@ -234,27 +228,15 @@ export const Header = () => {
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <Link to={isPremium ? "/quota-dashboard" : "/topup"}>
+                    <Link to="/premium">
                       <Button variant="outline" size="sm" className="gap-2">
-                        <Zap className="h-4 w-4" />
-                        {quotaLoading ? (
-                          <Skeleton className="h-4 w-12" />
-                        ) : isPremium ? (
-                          "∞"
-                        ) : (
-                          `${remaining}/${dailyLimit}${extraQuota > 0 ? `+${extraQuota}` : ''}`
-                        )}
+                        <Coins className="h-4 w-4" />
+                        {credits.available_credits}
                       </Button>
                     </Link>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p>
-                      {isPremium 
-                        ? t('tooltip.unlimited_quota', 'Unlimited quota - View statistics')
-                        : extraQuota > 0
-                        ? t('tooltip.quota_remaining', `${remaining} images left today (${Math.max(0, dailyLimit - usage)} free + ${extraQuota} purchased)`)
-                        : t('tooltip.quota_free', `${remaining}/${dailyLimit} free images left today`)}
-                    </p>
+                    <p>{credits.available_credits} credits available - Click to top up</p>
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
@@ -276,25 +258,9 @@ export const Header = () => {
                     <span className="max-w-[100px] truncate">
                       {user.user_metadata?.full_name || user.email}
                     </span>
-                    {isPremium && (
-                      <Badge variant="default" className="ml-1 bg-gradient-primary text-xs">
-                        <Crown className="w-3 h-3" />
-                      </Badge>
-                    )}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
-                  {!isPremium && remaining === 0 && (
-                    <>
-                      <DropdownMenuItem asChild>
-                        <Link to="/premium" className="cursor-pointer text-primary font-medium">
-                          <Crown className="w-4 h-4 mr-2" />
-                          {t('menu.upgrade_premium', 'Upgrade to Premium')}
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                    </>
-                  )}
                   <DropdownMenuItem asChild>
                     <Link to="/referral" className="cursor-pointer">
                       <Users className="w-4 h-4 mr-2" />
@@ -354,12 +320,6 @@ export const Header = () => {
               <Link to="/history" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50">
                 {t('nav.history', 'History')}
               </Link>
-              {user && !isPremium && remaining === 0 && (
-                <Link to="/premium" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50">
-                  <Crown className="w-4 h-4" />
-                  {t('nav.premium', 'Premium')}
-                </Link>
-              )}
               {user && (
                 <Link to="/referral" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50">
                   <Users className="w-4 h-4" />
