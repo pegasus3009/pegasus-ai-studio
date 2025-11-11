@@ -262,7 +262,7 @@ const Premium = () => {
           <TabsContent value="crypto">
             <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
               {packages
-                .filter((pkg) => Number(pkg.price_usd) >= 5)
+                .filter((pkg) => Number(pkg.price_usd) >= 10)
                 .map((pkg) => (
                 <Card 
                   key={pkg.id}

@@ -107,6 +107,31 @@ Deno.serve(async (req) => {
       throw new Error('NOWPayments API key not configured');
     }
 
+    // Check NOWPayments minimum amount dynamically for the selected pay currency
+    const payCurrency = 'usdttrc20';
+    try {
+      const minRes = await fetch(`https://api.nowpayments.io/v1/min-amount?currency_from=usd&currency_to=${payCurrency}`, {
+        headers: {
+          'x-api-key': NOWPAYMENTS_API_KEY,
+        },
+      });
+      if (minRes.ok) {
+        const minData = await minRes.json();
+        const minAmount = Number(minData?.min_amount);
+        console.log('NOWPayments min amount (USD ->', payCurrency, '):', minAmount);
+        if (Number(amountUSD) < minAmount) {
+          return new Response(
+            JSON.stringify({ error: `Payment amount is below minimum. Minimum is $${minAmount} USD for crypto payments.` }),
+            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+      } else {
+        console.warn('Failed to fetch NOWPayments min amount. Proceeding without dynamic check.');
+      }
+    } catch (e) {
+      console.warn('Error checking NOWPayments min amount:', e);
+    }
+
     // Create transaction record first
     const { data: transaction, error: txError } = await supabaseClient
       .from('payment_transactions')

@@ -35,8 +35,8 @@ export const CryptoPayment = ({ amountUSD, walletAddress, plan }: CryptoPaymentP
   const [selectedCrypto, setSelectedCrypto] = useState<string>('USDT');
   const [loading, setLoading] = useState(false);
 
-  // NOWPayments minimum is $5 USD
-  const meetsMinimum = amountUSD >= 5;
+  // NOWPayments minimum varies; enforce $10 to avoid API rejections
+  const meetsMinimum = amountUSD >= 10;
 
   const handleCopyAddress = () => {
     if (walletAddress) {
@@ -141,7 +141,7 @@ export const CryptoPayment = ({ amountUSD, walletAddress, plan }: CryptoPaymentP
           {!meetsMinimum && (
             <Alert className="mb-4">
               <AlertDescription className="text-sm">
-                <strong>Minimum $5 USD required</strong> - Crypto payments require at least $5 USD. 
+                <strong>Minimum $10 USD required</strong> - Crypto payments require at least $10 USD.
                 Please choose a larger package or use another payment method.
               </AlertDescription>
             </Alert>
