@@ -324,6 +324,7 @@ export default function Premium() {
                       <PaymentQRCode
                         paymentMethod={setting.payment_method}
                         amount={getPriceForTransaction(plans[selectedPlan as keyof typeof plans])}
+                        currency={language === 'vi' ? 'VND' : 'USD'}
                         bankDetails={setting.bank_details}
                         walletAddress={setting.wallet_address}
                       />

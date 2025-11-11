@@ -314,6 +314,7 @@ export default function TopUp() {
                     <PaymentQRCode
                       paymentMethod={setting.payment_method}
                       amount={selectedPackage.price}
+                      currency="VND"
                       bankDetails={setting.bank_details}
                       walletAddress={setting.wallet_address || undefined}
                     />

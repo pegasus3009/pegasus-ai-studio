@@ -7,6 +7,7 @@ import { toast } from "sonner";
 interface PaymentQRCodeProps {
   paymentMethod: string;
   amount: number;
+  currency?: string;
   bankDetails?: {
     bank_name?: string;
     bank_bin?: string;
@@ -16,7 +17,11 @@ interface PaymentQRCodeProps {
   walletAddress?: string;
 }
 
-export const PaymentQRCode = ({ paymentMethod, amount, bankDetails, walletAddress }: PaymentQRCodeProps) => {
+export const PaymentQRCode = ({ paymentMethod, amount, currency = 'USD', bankDetails, walletAddress }: PaymentQRCodeProps) => {
+  // Convert to VND if needed
+  const amountInVND = currency === 'VND' ? amount : amount * 25000;
+  const formattedAmount = amountInVND.toLocaleString('vi-VN');
+  
   const generateQRContent = () => {
     if (paymentMethod === "bank_transfer" && bankDetails) {
       // VietQR format
@@ -24,13 +29,13 @@ export const PaymentQRCode = ({ paymentMethod, amount, bankDetails, walletAddres
       if (!bank_bin || !account_number || !account_name) return null;
       
       // Format: https://img.vietqr.io/image/{BANK_BIN}-{ACCOUNT_NO}-{TEMPLATE}.png?amount={AMOUNT}&addInfo={INFO}&accountName={NAME}
-      const description = `Topup ${amount}USD`;
-      return `https://img.vietqr.io/image/${bank_bin}-${account_number}-compact.png?amount=${amount * 25000}&addInfo=${encodeURIComponent(description)}&accountName=${encodeURIComponent(account_name)}`;
+      const description = `Topup ${formattedAmount} VND`;
+      return `https://img.vietqr.io/image/${bank_bin}-${account_number}-compact.png?amount=${amountInVND}&addInfo=${encodeURIComponent(description)}&accountName=${encodeURIComponent(account_name)}`;
     }
     
     if (paymentMethod === "momo" && walletAddress) {
       // Momo deeplink format
-      return `https://nhantien.momo.vn/${walletAddress}?amount=${amount * 25000}&note=${encodeURIComponent(`Topup ${amount}USD`)}`;
+      return `https://nhantien.momo.vn/${walletAddress}?amount=${amountInVND}&note=${encodeURIComponent(`Topup ${formattedAmount} VND`)}`;
     }
     
     return null;
@@ -73,10 +78,10 @@ export const PaymentQRCode = ({ paymentMethod, amount, bankDetails, walletAddres
 
         <div className="space-y-2">
           <p className="text-xs text-muted-foreground">
-            Số tiền: <span className="font-bold text-foreground">{(amount * 25000).toLocaleString('vi-VN')} VND</span>
+            Số tiền: <span className="font-bold text-foreground">{formattedAmount} VND</span>
           </p>
           <p className="text-xs text-muted-foreground">
-            Nội dung: <span className="font-mono text-foreground">Topup {amount}USD</span>
+            Nội dung: <span className="font-mono text-foreground">Topup {formattedAmount} VND</span>
           </p>
         </div>
 
