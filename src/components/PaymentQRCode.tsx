@@ -33,9 +33,9 @@ export const PaymentQRCode = ({ paymentMethod, amount, currency = 'USD', bankDet
       const { bank_bin, account_number, account_name } = bankDetails;
       if (!bank_bin || !account_number || !account_name) return null;
       
-      // Format: https://img.vietqr.io/image/{BANK_BIN}-{ACCOUNT_NO}-{TEMPLATE}.png?amount={AMOUNT}&addInfo={INFO}&accountName={NAME}
-      const description = `Topup ${formattedAmount} VND`;
-      return `https://img.vietqr.io/image/${bank_bin}-${account_number}-compact.png?amount=${amountInVND}&addInfo=${encodeURIComponent(description)}&accountName=${encodeURIComponent(account_name)}`;
+      // Format: https://api.vietqr.io/image/{BANK_BIN}-{ACCOUNT_NO}-{TEMPLATE}.jpg?accountName={NAME}&amount={AMOUNT}&addInfo={INFO}
+      const description = `topup ${formattedAmount} VND`;
+      return `https://api.vietqr.io/image/${bank_bin}-${account_number}-o2Su2jV.jpg?accountName=${encodeURIComponent(account_name)}&amount=${amountInVND}&addInfo=${encodeURIComponent(description)}`;
     }
     
     if (paymentMethod === "momo" && walletAddress) {
