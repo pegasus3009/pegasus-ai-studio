@@ -230,7 +230,7 @@ export default function AdminRevenue() {
                       <p className="font-semibold">{transaction.profiles?.full_name || "Unknown User"}</p>
                       <p className="text-sm text-muted-foreground">
                         {transaction.subscription_plan.toUpperCase()} - {transaction.currency === 'VND' 
-                          ? `${transaction.amount.toLocaleString('vi-VN')} VND`
+                          ? `${transaction.amount.toLocaleString('vi-VN')}đ`
                           : `$${transaction.amount}`
                         }
                       </p>

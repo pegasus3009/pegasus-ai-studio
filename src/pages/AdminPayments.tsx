@@ -234,7 +234,7 @@ export default function AdminPayments() {
                       </p>
                       <p className="text-sm text-muted-foreground">
                         {transaction.subscription_plan.toUpperCase()} - {transaction.currency === 'VND' 
-                          ? `${transaction.amount.toLocaleString('vi-VN')} VND`
+                          ? `${transaction.amount.toLocaleString('vi-VN')}đ`
                           : `$${transaction.amount}`
                         }
                       </p>
@@ -286,7 +286,7 @@ export default function AdminPayments() {
                     <Label>{tDynamic('admin_payments', 'amount', 'text', 'Amount')}</Label>
                     <p className="font-semibold">
                       {selectedTransaction.currency === 'VND' 
-                        ? `${selectedTransaction.amount.toLocaleString('vi-VN')} VND`
+                        ? `${selectedTransaction.amount.toLocaleString('vi-VN')}đ`
                         : `$${selectedTransaction.amount}`
                       }
                     </p>

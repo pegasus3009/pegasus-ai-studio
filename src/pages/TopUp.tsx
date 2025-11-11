@@ -415,7 +415,7 @@ export default function TopUp() {
                   <div className="text-right">
                     <p className="font-bold">
                       {transaction.currency === 'VND' 
-                        ? `${transaction.amount.toLocaleString('vi-VN')} VND`
+                        ? `${transaction.amount.toLocaleString('vi-VN')}đ`
                         : `$${transaction.amount}`
                       }
                     </p>

@@ -69,7 +69,7 @@ export default function Premium() {
 
   const formatPrice = (plan: typeof plans.premium | typeof plans.pro) => {
     if (language === 'vi') {
-      return `${plan.priceVND.toLocaleString('vi-VN')} VND`;
+      return `${plan.priceVND.toLocaleString('vi-VN')}đ`;
     }
     return `$${plan.priceUSD}`;
   };
@@ -420,7 +420,7 @@ export default function Premium() {
                   <div className="text-right">
                     <p className="font-bold">
                       {transaction.currency === 'VND' 
-                        ? `${transaction.amount.toLocaleString('vi-VN')} VND`
+                        ? `${transaction.amount.toLocaleString('vi-VN')}đ`
                         : `$${transaction.amount}`
                       }
                     </p>
