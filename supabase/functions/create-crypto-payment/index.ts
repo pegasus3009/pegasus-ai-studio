@@ -51,7 +51,8 @@ Deno.serve(async (req) => {
     );
 
     console.log('Attempting to get user from token...');
-    const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
+    const token = authHeader.replace(/^Bearer\s+/i, '');
+    const { data: { user }, error: userError } = await supabaseClient.auth.getUser(token);
     
     console.log('User lookup result:', { 
       userId: user?.id, 
