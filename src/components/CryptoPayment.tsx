@@ -44,13 +44,18 @@ export const CryptoPayment = ({ amountUSD, walletAddress, plan }: CryptoPaymentP
     try {
       setLoading(true);
       
-      // Check authentication first
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        toast.error(t('crypto.login_required', 'Vui lòng đăng nhập để tiếp tục'));
+      // Refresh session to ensure we have a valid token
+      const { data: { session }, error: sessionError } = await supabase.auth.refreshSession();
+      
+      if (sessionError || !session) {
+        console.error('Session error:', sessionError);
+        toast.error(t('crypto.session_expired', 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'));
+        // Redirect to auth page
+        window.location.href = '/auth';
         return;
       }
 
+      console.log('Session valid, creating payment...');
       toast.info(t('crypto.creating_payment', 'Đang tạo thanh toán...'));
 
       const { data, error } = await supabase.functions.invoke('create-crypto-payment', {
@@ -60,7 +65,10 @@ export const CryptoPayment = ({ amountUSD, walletAddress, plan }: CryptoPaymentP
         }
       });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Edge function error:', error);
+        throw error;
+      }
 
       if (data?.payment_url) {
         toast.success(t('crypto.redirecting', 'Chuyển đến trang thanh toán...'));

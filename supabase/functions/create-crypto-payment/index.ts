@@ -24,10 +24,15 @@ Deno.serve(async (req) => {
   try {
     const authHeader = req.headers.get('Authorization');
     console.log('Auth header present:', !!authHeader);
+    console.log('Auth header value:', authHeader ? authHeader.substring(0, 20) + '...' : 'none');
     
-    if (!authHeader) {
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      console.error('Invalid or missing Authorization header');
       return new Response(
-        JSON.stringify({ error: 'No authorization header' }),
+        JSON.stringify({ 
+          error: 'Unauthorized', 
+          details: 'Auth session missing!' 
+        }),
         { 
           status: 401,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' }
@@ -45,13 +50,22 @@ Deno.serve(async (req) => {
       }
     );
 
+    console.log('Attempting to get user from token...');
     const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
     
-    console.log('User lookup result:', { userId: user?.id, error: userError });
+    console.log('User lookup result:', { 
+      userId: user?.id, 
+      email: user?.email,
+      error: userError?.message 
+    });
     
     if (userError || !user) {
+      console.error('Failed to authenticate user:', userError);
       return new Response(
-        JSON.stringify({ error: 'Unauthorized', details: userError?.message }),
+        JSON.stringify({ 
+          error: 'Unauthorized', 
+          details: userError?.message || 'Auth session missing!' 
+        }),
         { 
           status: 401,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' }
