@@ -25,8 +25,8 @@ import AdminRevenue from "./pages/AdminRevenue";
 import AdminCredits from "./pages/AdminCredits";
 import AdminCreditCodes from "./pages/AdminCreditCodes";
 import AdminPaymentConfig from "./pages/AdminPaymentConfig";
-import TopUp from "./pages/TopUp";
-import QuotaDashboard from "./pages/QuotaDashboard";
+import AdminCreditsManagement from "./pages/AdminCreditsManagement";
+import CreditsDashboard from "./pages/CreditsDashboard";
 import Referral from "./pages/Referral";
 import NotFound from "./pages/NotFound";
 
@@ -49,14 +49,14 @@ const App = () => (
               <Route path="/restoration" element={<Restoration />} />
               <Route path="/history" element={<History />} />
               
-              {/* Admin routes with sidebar */}
               <Route path="/admin" element={<AdminLayout><Admin /></AdminLayout>} />
               <Route path="/admin/dashboard" element={<AdminLayout><AdminDashboard /></AdminLayout>} />
               <Route path="/admin/users" element={<AdminLayout><AdminUsers /></AdminLayout>} />
               <Route path="/admin/translations" element={<AdminLayout><AdminTranslations /></AdminLayout>} />
               <Route path="/admin/payments" element={<AdminLayout><AdminPayments /></AdminLayout>} />
               <Route path="/admin/revenue" element={<AdminLayout><AdminRevenue /></AdminLayout>} />
-              <Route path="/admin/credits" element={<AdminLayout><AdminCredits /></AdminLayout>} />
+              <Route path="/admin/credits" element={<AdminLayout><AdminCreditsManagement /></AdminLayout>} />
+              <Route path="/admin/credits-old" element={<AdminLayout><AdminCredits /></AdminLayout>} />
               <Route path="/admin/credit-codes" element={<AdminLayout><AdminCreditCodes /></AdminLayout>} />
               <Route path="/admin/payment-config" element={<AdminLayout><AdminPaymentConfig /></AdminLayout>} />
               <Route path="/admin/domain" element={<AdminLayout><AdminDomain /></AdminLayout>} />
@@ -66,8 +66,7 @@ const App = () => (
               <Route path="/profile" element={<Profile />} />
               <Route path="/premium" element={<Premium />} />
               <Route path="/pricing" element={<PricingComparison />} />
-              <Route path="/topup" element={<TopUp />} />
-              <Route path="/quota-dashboard" element={<QuotaDashboard />} />
+              <Route path="/credits-dashboard" element={<CreditsDashboard />} />
               <Route path="/referral" element={<Referral />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
