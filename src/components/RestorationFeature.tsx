@@ -355,15 +355,31 @@ export function RestorationFeature() {
             </Card>
           </div>
 
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3 justify-center">
             <Button
               onClick={handleRestore}
               disabled={isProcessing}
               size="lg"
-              className="flex-1 bg-gradient-primary"
+              className="bg-gradient-primary"
             >
               <Wand2 className="w-5 h-5 mr-2" />
-              {isProcessing ? "Processing..." : "Restore Photo"}
+              {isProcessing ? "Processing..." : restoredImage ? "Tạo lại" : "Restore Photo"}
+            </Button>
+            
+            <Button
+              variant="outline"
+              size="lg"
+              disabled={!restoredImage}
+              onClick={() => {
+                const link = document.createElement("a");
+                link.href = restoredImage!;
+                link.download = `pegasus-restored-${Date.now()}.png`;
+                link.click();
+                toast.success("Đã tải ảnh về!");
+              }}
+            >
+              <Download className="w-5 h-5 mr-2" />
+              Tải về
             </Button>
             
             <Button

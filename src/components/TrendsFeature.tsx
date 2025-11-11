@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
-import { Sparkles, TrendingUp, Upload, Wand2, ImageIcon } from "lucide-react";
+import { Sparkles, TrendingUp, Upload, Wand2, ImageIcon, Download } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -274,9 +274,22 @@ export function TrendsFeature() {
           </div>
           <div className="flex flex-wrap gap-3 justify-center">
             <Button 
+              onClick={() => {
+                const link = document.createElement("a");
+                link.href = processedImage;
+                link.download = `pegasus-style-${Date.now()}.png`;
+                link.click();
+                toast.success("Đã tải ảnh về!");
+              }}
+              className="bg-gradient-primary"
+            >
+              <Download className="w-4 h-4 mr-2" />
+              Tải về
+            </Button>
+            <Button 
               onClick={() => handleApplyStyle(selectedStyle || "Custom Style", lastUsedPrompt)}
               disabled={isProcessing}
-              className="bg-gradient-primary"
+              variant="outline"
             >
               <Sparkles className="w-4 h-4 mr-2" />
               Tạo lại
