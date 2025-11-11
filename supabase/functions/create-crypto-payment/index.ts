@@ -74,7 +74,31 @@ Deno.serve(async (req) => {
       );
     }
 
-    const { plan, amountUSD } = await req.json();
+    let requestBody;
+    try {
+      const contentType = req.headers.get('content-type');
+      console.log('Content-Type:', contentType);
+      
+      const bodyText = await req.text();
+      console.log('Raw body:', bodyText);
+      
+      requestBody = JSON.parse(bodyText);
+      console.log('Parsed body:', requestBody);
+    } catch (parseError) {
+      console.error('Failed to parse request body:', parseError);
+      return new Response(
+        JSON.stringify({ 
+          error: 'Invalid request body',
+          details: parseError instanceof Error ? parseError.message : 'Unknown error'
+        }),
+        { 
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      );
+    }
+
+    const { plan, amountUSD } = requestBody;
 
     const NOWPAYMENTS_API_KEY = Deno.env.get('NOWPAYMENTS_API_KEY');
     const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
