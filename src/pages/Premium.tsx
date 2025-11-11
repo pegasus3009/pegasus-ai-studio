@@ -126,44 +126,20 @@ const Premium = () => {
 
       if (insertError) throw insertError;
 
-      toast.success(t('premium.payment_submitted', 'Đã gửi yêu cầu thanh toán. Hệ thống sẽ tự động xác minh qua API ngân hàng.'));
+      toast.success(t('premium.payment_submitted', 'Đã gửi yêu cầu thanh toán. Admin sẽ xác minh trong 5-30 phút.'));
       
-      // Show loading toast for verification process
-      const verifyingToast = toast.loading(
-        t('premium.verifying_payment', 'Đang xác minh thanh toán...'), 
-        { duration: 3000 }
+      // Show pending notification
+      toast.info(
+        t('premium.payment_pending', 'Giao dịch đang chờ xác minh. Bạn có thể kiểm tra trạng thái tại trang Lịch sử thanh toán.'),
+        { duration: 5000 }
       );
       
-      // Auto-check transaction after 3 seconds
-      setTimeout(async () => {
-        try {
-          const { data: checkResult } = await supabase.functions.invoke('check-bank-transaction', {
-            body: { transaction_id: newTransaction.id }
-          });
-
-          console.log('Transaction check result:', checkResult);
-
-          if (checkResult?.verified) {
-            toast.success(t('premium.payment_verified', 'Thanh toán đã được xác nhận! Credits đã được cộng vào tài khoản.'), {
-              duration: 5000
-            });
-            // Clear selection and redirect after 2 seconds
-            setTimeout(() => {
-              setSelectedPackage(null);
-              navigate('/credits-dashboard');
-            }, 2000);
-          } else {
-            toast.info(t('premium.payment_pending', 'Đang chờ xác nhận thanh toán. Vui lòng kiểm tra lại sau.'));
-            setSelectedPackage(null);
-          }
-        } catch (checkError) {
-          console.error('Error checking transaction:', checkError);
-          toast.error(t('premium.verification_error', 'Không thể xác minh thanh toán. Vui lòng kiểm tra lịch sử giao dịch.'));
-          setSelectedPackage(null);
-        } finally {
-          setLoading(false);
-        }
-      }, 3000);
+      // Clear selection and redirect to payment history
+      setTimeout(() => {
+        setSelectedPackage(null);
+        setLoading(false);
+        navigate('/payment-history');
+      }, 2000);
 
     } catch (error: any) {
       console.error('Error submitting payment:', error);
@@ -263,12 +239,12 @@ const Premium = () => {
 
                 {paymentSettings.find(p => p.payment_method === 'bank_transfer')?.is_enabled && (
                   <TabsContent value="bank_transfer" className="space-y-4">
-                    <div className="bg-primary/10 border border-primary/20 rounded-lg p-4 mb-4">
-                      <p className="text-sm font-semibold text-primary">
-                        ✓ {t('premium.auto_verify', 'Tự động xác minh - Nhận credits ngay sau khi chuyển khoản')}
+                    <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-4 mb-4">
+                      <p className="text-sm font-semibold text-yellow-600 dark:text-yellow-400">
+                        ⏱️ {t('premium.manual_verify', 'Admin sẽ xác minh thanh toán thủ công')}
                       </p>
                       <p className="text-xs text-muted-foreground mt-2">
-                        {t('premium.manual_transfer_note', 'Hoặc chuyển thủ công (nếu không thể thanh toán tự động)')}
+                        {t('premium.verify_time', 'Thời gian xác minh: 5-30 phút. Credits sẽ được cộng sau khi xác minh.')}
                       </p>
                     </div>
                     <PaymentQRCode 
@@ -296,7 +272,7 @@ const Premium = () => {
                       )}
                     </Button>
                     <p className="text-xs text-center text-muted-foreground mt-2">
-                      {t('premium.auto_verify_note', '💡 Sau khi xác nhận, hệ thống sẽ tự động kiểm tra thanh toán trong vài giây')}
+                      {t('premium.pending_note', '💡 Giao dịch sẽ được admin xác minh trong 5-30 phút. Bạn có thể kiểm tra trạng thái tại trang Lịch sử thanh toán.')}
                     </p>
                   </TabsContent>
                 )}
