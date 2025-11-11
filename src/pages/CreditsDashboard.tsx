@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/Header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Coins, TrendingUp, Gift } from "lucide-react";
+import { Coins, TrendingUp, Gift, History } from "lucide-react";
 import { toast } from "sonner";
 
 export default function CreditsDashboard() {
@@ -115,6 +115,24 @@ export default function CreditsDashboard() {
             </CardContent>
           </Card>
         </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <History className="w-5 h-5" />
+              Lịch sử giao dịch
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Button 
+              onClick={() => navigate('/transaction-history')} 
+              variant="outline"
+              className="w-full"
+            >
+              Xem chi tiết
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

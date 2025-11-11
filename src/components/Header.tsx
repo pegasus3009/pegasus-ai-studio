@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Sparkles, Menu, User, LogOut, Coins, Zap, Users, Shield, Wand2, History, Copy, Image as ImageIcon } from "lucide-react";
+import { Sparkles, Menu, User, LogOut, Coins, Zap, Users, Shield, Wand2, History, Copy, Image as ImageIcon, Receipt } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useCredits } from "@/hooks/useCredits";
@@ -261,6 +261,13 @@ export const Header = () => {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuItem asChild>
+                    <Link to="/transaction-history" className="cursor-pointer">
+                      <Receipt className="w-4 h-4 mr-2" />
+                      Lịch sử giao dịch
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
                     <Link to="/referral" className="cursor-pointer">
                       <Users className="w-4 h-4 mr-2" />
