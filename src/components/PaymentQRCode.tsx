@@ -29,13 +29,8 @@ export const PaymentQRCode = ({ paymentMethod, amount, currency = 'USD', bankDet
   
   const generateQRContent = () => {
     if (paymentMethod === "bank_transfer" && bankDetails) {
-      // VietQR format
-      const { bank_bin, account_number, account_name } = bankDetails;
-      if (!bank_bin || !account_number || !account_name) return null;
-      
-      // Format: https://api.vietqr.io/image/{BANK_BIN}-{ACCOUNT_NO}-{TEMPLATE}.jpg?accountName={NAME}&amount={AMOUNT}&addInfo={INFO}
-      const description = `topup ${formattedAmount} VND`;
-      return `https://api.vietqr.io/image/${bank_bin}-${account_number}-o2Su2jV.jpg?accountName=${encodeURIComponent(account_name)}&amount=${amountInVND}&addInfo=${encodeURIComponent(description)}`;
+      // PayOS payment link format
+      return `https://pay.payos.vn/web/bf52c44e1220498baa3cb58b74a35ce9`;
     }
     
     if (paymentMethod === "momo" && walletAddress) {
