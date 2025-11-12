@@ -918,6 +918,21 @@ export default function Studio() {
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <TabsTrigger 
+                        value="studio" 
+                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-pink-500 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-purple-500/30 transition-all hover:scale-105 px-2 sm:px-3"
+                      >
+                        <Sparkles className="w-4 h-4 shrink-0" />
+                        <span className="text-xs sm:text-sm truncate">{t('editor.tab.studio')}</span>
+                      </TabsTrigger>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="max-w-xs">
+                      <p className="text-sm">Tạo ảnh chân dung đẹp từ ảnh khuôn mặt với AI Studio</p>
+                    </TooltipContent>
+                  </Tooltip>
+                  
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <TabsTrigger 
                         value="remix" 
                         className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-remix))] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[hsl(var(--feature-remix))]/30 transition-all hover:scale-105 px-2 sm:px-3"
                       >
@@ -982,6 +997,14 @@ export default function Studio() {
                   </TooltipContent>
                 </Tooltip>
               </div>
+
+              <TabsContent value="studio" className="animate-in slide-in-from-bottom-4 fade-in duration-300">
+                <StudioTab 
+                  t={t} 
+                  language={language}
+                  credits={credits}
+                />
+              </TabsContent>
 
               <TabsContent value="remix" className="animate-in slide-in-from-bottom-4 fade-in duration-300">
                 <div className="grid lg:grid-cols-[380px_1fr] gap-6">
