@@ -500,7 +500,7 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                                   >
                                     <span className="cursor-pointer">
                                       <Upload className="w-4 h-4 mr-2" />
-                                      Tải ảnh & áp dụng
+                                      Tải ảnh lên & áp dụng
                                     </span>
                                   </Button>
                                 </label>
@@ -787,40 +787,6 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                 />
               </TabsContent>
             </Tabs>
-
-            {/* Upload Section */}
-            <Card className="mb-8 p-8 text-center bg-gradient-card border-2 border-dashed border-primary/30 animate-slide-up">
-              <Upload className="w-12 h-12 mx-auto mb-4 text-primary" />
-              <h2 className="text-2xl font-bold mb-2">{t('trends.upload.title')}</h2>
-              <p className="text-muted-foreground mb-6">
-                {uploadedImage ? t('trends.upload.description_uploaded') : t('trends.upload.description_empty')}
-              </p>
-              <input
-                ref={fileInputRef}
-                id="trends-file-input"
-                type="file"
-                accept="image/*"
-                onChange={handleImageUpload}
-                className="sr-only"
-              />
-              <label htmlFor="trends-file-input">
-                <Button size="lg" className="bg-cta hover:bg-cta/90 pointer-events-none" asChild>
-                  <span className="cursor-pointer pointer-events-auto">
-                    <Upload className="w-5 h-5 mr-2" />
-                    {uploadedImage ? t('trends.upload.change') : t('trends.upload.button')}
-                  </span>
-                </Button>
-              </label>
-              {uploadedImage && !processedImage && (
-                <div className="mt-6">
-                  <img 
-                    src={uploadedImage} 
-                    alt="Uploaded preview" 
-                    className="max-h-48 mx-auto rounded-lg border-2 border-primary/20"
-                  />
-                </div>
-              )}
-            </Card>
 
         </div>
       </main>
