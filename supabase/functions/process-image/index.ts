@@ -54,6 +54,18 @@ serve(async (req) => {
       );
     }
 
+    // Additional validation for style copy operations
+    if ((operation === 'mimic-style' || operation === 'copy-style') && !referenceImage) {
+      console.error('Missing reference image for style copy operation');
+      return new Response(
+        JSON.stringify({ error: 'Thiếu ảnh tham chiếu cho thao tác sao chép phong cách. Vui lòng tải ảnh tham chiếu.' }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
     // Check API key
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) {
@@ -320,13 +332,82 @@ CRITICAL RULES:
       ];
     }
 
+    // Early handling for metadata suggestion (text-only operation)
+    if (operation === 'suggest-metadata') {
+      const targetLang = language === 'vi' ? 'Vietnamese' : 'English';
+      const metadataPrompt = `Based on this image style prompt, suggest metadata in ${targetLang}:
+\nPrompt: ${prompt}
+\nGenerate a JSON response with:
+- name: A catchy, creative style name (max 50 chars)
+- description: A brief description of the style (max 150 chars)
+- category: Choose ONE from: Portrait, Landscape, Abstract, Anime, Realistic, Artistic, Fantasy, Sci-Fi, Cyberpunk, Vintage, Modern, Other
+- tags: Array of 3-5 relevant tags
+\nReturn ONLY valid JSON, no extra text. Example format:
+{
+  "name": "Neon Cyberpunk Dreams",
+  "description": "A futuristic style with vibrant neon colors and cyberpunk aesthetics",
+  "category": "Cyberpunk",
+  "tags": ["neon", "futuristic", "urban", "night", "tech"]
+}`;
+
+      try {
+        const metadataResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model: 'google/gemini-2.5-flash',
+            messages: [{
+              role: 'user',
+              content: metadataPrompt
+            }]
+          })
+        });
+
+        if (!metadataResponse.ok) {
+          console.error('Metadata suggestion failed:', metadataResponse.status);
+          return new Response(
+            JSON.stringify({ error: 'Không thể tạo gợi ý. Vui lòng thử lại.' }), 
+            {
+              status: 500,
+              headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            }
+          );
+        }
+
+        const metadataData = await metadataResponse.json();
+        let metadataText = metadataData.choices?.[0]?.message?.content?.trim() || '';
+        metadataText = metadataText.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+        const metadata = JSON.parse(metadataText);
+
+        console.log('Metadata suggested (early path):', metadata);
+        return new Response(
+          JSON.stringify(metadata), 
+          {
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        );
+      } catch (metadataError) {
+        console.error('Metadata suggestion error (early path):', metadataError);
+        return new Response(
+          JSON.stringify({ error: 'Không thể tạo gợi ý metadata. Vui lòng thử lại.' }), 
+          {
+            status: 500,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        );
+      }
+    }
+
     // Add timeout for AI request (60 seconds)
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 60000);
 
     // Select model based on operation type
     const isImageGenerationOp = ['restore', 'trend', 'apply-style', 'enhance', 'mimic-style', 'copy-style'].includes(operation);
-    const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image' : 'google/gemini-2.5-flash';
+    const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 'google/gemini-2.5-flash';
 
     // Call AI with proper error handling
     let response;
