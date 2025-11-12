@@ -544,13 +544,69 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
               </TabsContent>
 
               <TabsContent value="custom" className="mt-6">
+                {/* Comparison Result in Custom Tab */}
+                {processedImage && uploadedImage && (
+                  <Card className="mb-6 p-6 bg-gradient-card">
+                    <h2 className="text-xl font-bold mb-4 text-center">Kết quả xử lý</h2>
+                    <div className="grid md:grid-cols-2 gap-6 mb-6">
+                      <div>
+                        <h3 className="text-lg font-semibold mb-3 text-center">Ảnh gốc</h3>
+                        <img 
+                          src={uploadedImage} 
+                          alt="Original" 
+                          className="w-full rounded-lg border-2 border-border"
+                        />
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-semibold mb-3 text-center">Ảnh đã xử lý</h3>
+                        <img 
+                          src={processedImage} 
+                          alt="Processed" 
+                          className="w-full rounded-lg border-2 border-primary/50"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-3 justify-center">
+                      <Button 
+                        onClick={() => {
+                          const link = document.createElement('a');
+                          link.href = processedImage;
+                          link.download = `custom-style-${Date.now()}.png`;
+                          link.click();
+                        }}
+                        className="bg-gradient-primary"
+                      >
+                        <Upload className="w-4 h-4 mr-2" />
+                        Tải về ảnh đã xử lý
+                      </Button>
+                      <Button 
+                        onClick={() => handleApplyCustomStyle()}
+                        disabled={isProcessing}
+                        variant="outline"
+                      >
+                        <Sparkles className="w-4 h-4 mr-2" />
+                        Tạo lại với prompt mới
+                      </Button>
+                      <Button 
+                        variant="outline"
+                        onClick={() => {
+                          setProcessedImage(null);
+                          setLastUsedPrompt("");
+                        }}
+                      >
+                        Đóng kết quả
+                      </Button>
+                    </div>
+                  </Card>
+                )}
+
                 <div className="grid lg:grid-cols-2 gap-6">
                   {/* Reference Image Analysis */}
                   <Card className="p-6">
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-2">
                         <ImageIcon className="w-5 h-5 text-primary" />
-                        <h3 className="text-lg font-bold">{t('trends.custom.reference_title')}</h3>
+                        <h3 className="text-lg font-bold">Ảnh tham chiếu phong cách</h3>
                       </div>
                       <div className="flex items-center gap-2">
                         <Switch 
@@ -559,7 +615,7 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                           onCheckedChange={setAutoAnalyze}
                         />
                         <Label htmlFor="auto-analyze" className="text-sm cursor-pointer">
-                          {t('trends.custom.auto_analyze_label')}
+                          Tự động phân tích
                         </Label>
                       </div>
                     </div>
