@@ -19,6 +19,7 @@ import { ProcessingProgress } from "@/components/ProcessingProgress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { CreativeStylesLibrary } from "@/components/CreativeStylesLibrary";
+import { ImageComparisonSlider } from "@/components/ImageComparisonSlider";
 
 interface TrendTemplate {
   id: string;
@@ -412,24 +413,14 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
             {/* Comparison Result Section */}
             {processedImage && uploadedImage && (
               <Card className="mb-8 p-8 bg-gradient-card animate-slide-up">
-                <h2 className="text-2xl font-bold mb-6 text-center">{t('trends.result.title')}</h2>
-                <div className="grid md:grid-cols-2 gap-6 mb-6">
-                  <div>
-                    <h3 className="text-lg font-semibold mb-3 text-center">{t('trends.result.original')}</h3>
-                    <img 
-                      src={uploadedImage} 
-                      alt="Original" 
-                      className="w-full rounded-lg border-2 border-border"
-                    />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-semibold mb-3 text-center">{t('trends.result.processed')}</h3>
-                    <img 
-                      src={processedImage} 
-                      alt="Processed" 
-                      className="w-full rounded-lg border-2 border-primary/50"
-                    />
-                  </div>
+                <h2 className="text-2xl font-bold mb-6 text-center">Kết quả - Kéo thanh để so sánh</h2>
+                <div className="mb-6">
+                  <ImageComparisonSlider
+                    beforeImage={uploadedImage}
+                    afterImage={processedImage}
+                    beforeLabel="Ảnh gốc"
+                    afterLabel="Đã xử lý"
+                  />
                 </div>
                 <div className="flex flex-wrap gap-3 justify-center">
                   <Button 
@@ -544,27 +535,17 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
               </TabsContent>
 
               <TabsContent value="custom" className="mt-6">
-                {/* Comparison Result in Custom Tab */}
+                {/* Comparison Result in Custom Tab with Slider */}
                 {processedImage && uploadedImage && (
                   <Card className="mb-6 p-6 bg-gradient-card">
-                    <h2 className="text-xl font-bold mb-4 text-center">Kết quả xử lý</h2>
-                    <div className="grid md:grid-cols-2 gap-6 mb-6">
-                      <div>
-                        <h3 className="text-lg font-semibold mb-3 text-center">Ảnh gốc</h3>
-                        <img 
-                          src={uploadedImage} 
-                          alt="Original" 
-                          className="w-full rounded-lg border-2 border-border"
-                        />
-                      </div>
-                      <div>
-                        <h3 className="text-lg font-semibold mb-3 text-center">Ảnh đã xử lý</h3>
-                        <img 
-                          src={processedImage} 
-                          alt="Processed" 
-                          className="w-full rounded-lg border-2 border-primary/50"
-                        />
-                      </div>
+                    <h2 className="text-xl font-bold mb-4 text-center">Kết quả xử lý - Kéo thanh để so sánh</h2>
+                    <div className="mb-6">
+                      <ImageComparisonSlider
+                        beforeImage={uploadedImage}
+                        afterImage={processedImage}
+                        beforeLabel="Ảnh gốc"
+                        afterLabel="Đã xử lý"
+                      />
                     </div>
                     <div className="flex flex-wrap gap-3 justify-center">
                       <Button 
