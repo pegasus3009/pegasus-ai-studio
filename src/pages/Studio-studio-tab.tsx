@@ -446,40 +446,22 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
             </div>
           </Card>
 
-          {/* Action Buttons */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Button
-              onClick={() => handleCreateImages(1)}
-              disabled={!generatedPrompt || isCreatingImages}
-              size="lg"
-              className="w-full btn-glow-cyan btn-hover-lift"
-            >
-              {isCreatingImages ? (
-                <>{t('studio.creating')}</>
-              ) : (
-                <>
-                  <Sparkles className="w-4 h-4 mr-2" />
-                  {t('studio.create1Image')}
-                </>
-              )}
-            </Button>
-            <Button
-              onClick={() => handleCreateImages(3)}
-              disabled={!generatedPrompt || isCreatingImages}
-              size="lg"
-              className="w-full btn-glow-red btn-hover-lift"
-              variant="destructive"
-            >
-              {isCreatingImages ? (
-                <>{t('studio.creating')}</>
-              ) : (
-                <>
-                  <Sparkles className="w-4 h-4 mr-2" />
-                  {t('studio.create3Images')}
-                </>
-              )}
-            </Button>
-          </div>
+          {/* Action Button */}
+          <Button
+            onClick={() => handleCreateImages(1)}
+            disabled={!generatedPrompt || isCreatingImages}
+            size="lg"
+            className="w-full btn-glow-cyan btn-hover-lift"
+          >
+            {isCreatingImages ? (
+              <>{t('studio.creating')}</>
+            ) : (
+              <>
+                <Sparkles className="w-4 h-4 mr-2" />
+                {t('studio.create1Image')}
+              </>
+            )}
+          </Button>
         </>
       )}
 
