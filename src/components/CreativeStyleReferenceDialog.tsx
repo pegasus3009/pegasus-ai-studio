@@ -456,39 +456,53 @@ export function CreativeStyleReferenceDialog({
                   </div>
 
                   <div className="grid md:grid-cols-2 gap-4">
-                    {/* Template/Mẫu */}
+                    {/* Before - User's Original Photo */}
                     <div className="space-y-2">
                       <label className="text-sm font-medium flex items-center gap-2">
-                        <span className="bg-secondary text-secondary-foreground rounded px-2 py-0.5 text-xs font-bold">MẪU</span>
-                        Ảnh gốc (Template)
+                        <span className="bg-secondary text-secondary-foreground rounded px-2 py-0.5 text-xs font-bold">TRƯỚC</span>
+                        Ảnh gốc của bạn
                       </label>
                       <div className="relative border-2 rounded-lg overflow-hidden bg-muted/30">
                         <img
-                          src={styleImageUrl}
-                          alt="Template"
+                          src={referenceImage!}
+                          alt="Before"
                           className="w-full h-80 object-contain"
                         />
                       </div>
                     </div>
 
-                    {/* Result/Sản phẩm */}
+                    {/* After - AI Processed Result */}
                     <div className="space-y-2">
                       <label className="text-sm font-medium flex items-center gap-2">
-                        <span className="bg-primary text-primary-foreground rounded px-2 py-0.5 text-xs font-bold">SẢN PHẨM</span>
+                        <span className="bg-primary text-primary-foreground rounded px-2 py-0.5 text-xs font-bold">SAU</span>
                         Kết quả sau xử lý
                       </label>
                       <div className="relative border-2 border-primary rounded-lg overflow-hidden bg-muted/30">
                         <img
                           src={processedImage}
-                          alt="Result"
+                          alt="After"
                           className="w-full h-80 object-contain"
                         />
                         <div className="absolute top-2 right-2">
                           <Badge variant="default" className="shadow-lg">
-                            Mới tạo
+                            AI đã xử lý
                           </Badge>
                         </div>
                       </div>
+                    </div>
+                  </div>
+
+                  {/* Show template reference below */}
+                  <div className="border-t pt-4">
+                    <label className="text-xs font-medium text-muted-foreground mb-2 block">
+                      Tham khảo: Ảnh mẫu phong cách "{styleName}"
+                    </label>
+                    <div className="relative border rounded-lg overflow-hidden bg-muted/30">
+                      <img
+                        src={styleImageUrl}
+                        alt="Style Template Reference"
+                        className="w-full h-40 object-contain opacity-60"
+                      />
                     </div>
                   </div>
 
