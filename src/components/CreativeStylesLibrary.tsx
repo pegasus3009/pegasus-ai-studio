@@ -198,11 +198,11 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
               onMouseEnter={() => setHoveredStyle(style.id)}
               onMouseLeave={() => setHoveredStyle(null)}
             >
-              <div className="relative">
+              <div className="relative bg-muted/30">
                 <img 
                   src={style.image_url} 
                   alt={style.name}
-                  className="w-full h-48 object-cover"
+                  className="w-full h-48 object-contain"
                 />
                 {style.is_featured && (
                   <Badge 

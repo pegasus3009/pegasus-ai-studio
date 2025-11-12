@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Upload, Loader2, ArrowRight, Download, X, AlertCircle, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
@@ -238,12 +239,12 @@ export function CreativeStyleReferenceDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {step === 'upload' && "Bước 1: Upload ảnh tham chiếu"}
-            {step === 'processing' && "Bước 2: Đang xử lý..."}
-            {step === 'result' && "Bước 3: Kết quả"}
+            {step === 'upload' && "Áp dụng phong cách sáng tạo"}
+            {step === 'processing' && "Đang xử lý..."}
+            {step === 'result' && "Kết quả"}
           </DialogTitle>
           <DialogDescription>
             <span className="font-medium">Phong cách: </span>{styleName}
@@ -256,47 +257,85 @@ export function CreativeStyleReferenceDialog({
             <>
               <div className="bg-muted/50 rounded-lg p-4">
                 <p className="text-sm text-muted-foreground">
-                  Upload ảnh của bạn để áp dụng phong cách này
+                  Upload ảnh của bạn để áp dụng phong cách và bố cục từ mẫu này
                 </p>
               </div>
 
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Ảnh của bạn</label>
-                <div className="border-2 border-dashed rounded-lg p-8 text-center hover:border-primary transition-colors">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleReferenceImageSelect}
-                    className="hidden"
-                    id="reference-image-upload"
-                    disabled={isProcessing}
-                  />
-                  <label
-                    htmlFor="reference-image-upload"
-                    className="cursor-pointer flex flex-col items-center gap-2"
-                  >
-                    <Upload className="w-8 h-8 text-muted-foreground" />
-                    <span className="text-sm text-muted-foreground">
-                      {referenceFile ? referenceFile.name : "Nhấn để chọn ảnh"}
-                    </span>
+              <div className="grid md:grid-cols-2 gap-4">
+                {/* Template Image */}
+                <div className="space-y-2">
+                  <label className="text-sm font-medium flex items-center gap-2">
+                    <span className="bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold">1</span>
+                    Ảnh mẫu (Template)
                   </label>
+                  <div className="relative border-2 border-primary/20 rounded-lg overflow-hidden bg-muted/30">
+                    <img
+                      src={styleImageUrl}
+                      alt={styleName}
+                      className="w-full h-64 object-contain"
+                    />
+                    <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-background/90 to-transparent p-2">
+                      <p className="text-xs text-center font-medium">Phong cách sẽ được áp dụng từ mẫu này</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* User Upload */}
+                <div className="space-y-2">
+                  <label className="text-sm font-medium flex items-center gap-2">
+                    <span className="bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold">2</span>
+                    Ảnh của bạn (Tham chiếu)
+                  </label>
+                  {!referenceImage ? (
+                    <div className="border-2 border-dashed rounded-lg p-8 h-64 flex items-center justify-center hover:border-primary transition-colors">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleReferenceImageSelect}
+                        className="hidden"
+                        id="reference-image-upload"
+                        disabled={isProcessing}
+                      />
+                      <label
+                        htmlFor="reference-image-upload"
+                        className="cursor-pointer flex flex-col items-center gap-2 text-center"
+                      >
+                        <Upload className="w-12 h-12 text-muted-foreground" />
+                        <span className="text-sm text-muted-foreground font-medium">
+                          Nhấn để chọn ảnh của bạn
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          Ảnh này sẽ được áp dụng phong cách từ mẫu
+                        </span>
+                      </label>
+                    </div>
+                  ) : (
+                    <div className="relative border-2 border-primary rounded-lg overflow-hidden">
+                      <img
+                        src={referenceImage}
+                        alt="Your photo"
+                        className="w-full h-64 object-contain bg-muted/30"
+                      />
+                      <Button
+                        size="icon"
+                        variant="destructive"
+                        className="absolute top-2 right-2"
+                        onClick={() => {
+                          setReferenceImage(null);
+                          setReferenceFile(null);
+                        }}
+                      >
+                        <X className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  )}
                 </div>
               </div>
-
-              {referenceImage && (
-                <div className="relative border rounded-lg overflow-hidden">
-                  <img
-                    src={referenceImage}
-                    alt="Your photo"
-                    className="w-full h-auto max-h-96 object-contain"
-                  />
-                </div>
-              )}
 
               <Alert>
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription>
-                  Ảnh của bạn sẽ được áp dụng phong cách và bố cục từ mẫu "{styleName}"
+                  AI sẽ phân tích phong cách, màu sắc, ánh sáng và bố cục từ <strong>Ảnh mẫu</strong> và áp dụng lên <strong>Ảnh của bạn</strong>
                 </AlertDescription>
               </Alert>
 
@@ -313,7 +352,7 @@ export function CreativeStyleReferenceDialog({
                   disabled={!referenceImage}
                   className="flex-1"
                 >
-                  Tiếp tục
+                  Áp dụng phong cách
                   <ArrowRight className="w-4 h-4 ml-2" />
                 </Button>
               </div>
@@ -376,12 +415,47 @@ export function CreativeStyleReferenceDialog({
                 </>
               ) : processedImage ? (
                 <>
-                  <div className="relative border rounded-lg overflow-hidden">
-                    <img
-                      src={processedImage}
-                      alt="Processed result"
-                      className="w-full h-auto max-h-[500px] object-contain"
-                    />
+                  <div className="bg-muted/50 rounded-lg p-3 text-center">
+                    <p className="text-sm font-medium text-primary">
+                      ✓ Đã áp dụng phong cách thành công!
+                    </p>
+                  </div>
+
+                  <div className="grid md:grid-cols-2 gap-4">
+                    {/* Template/Mẫu */}
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium flex items-center gap-2">
+                        <span className="bg-secondary text-secondary-foreground rounded px-2 py-0.5 text-xs font-bold">MẪU</span>
+                        Ảnh gốc (Template)
+                      </label>
+                      <div className="relative border-2 rounded-lg overflow-hidden bg-muted/30">
+                        <img
+                          src={styleImageUrl}
+                          alt="Template"
+                          className="w-full h-80 object-contain"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Result/Sản phẩm */}
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium flex items-center gap-2">
+                        <span className="bg-primary text-primary-foreground rounded px-2 py-0.5 text-xs font-bold">SẢN PHẨM</span>
+                        Kết quả sau xử lý
+                      </label>
+                      <div className="relative border-2 border-primary rounded-lg overflow-hidden bg-muted/30">
+                        <img
+                          src={processedImage}
+                          alt="Result"
+                          className="w-full h-80 object-contain"
+                        />
+                        <div className="absolute top-2 right-2">
+                          <Badge variant="default" className="shadow-lg">
+                            Mới tạo
+                          </Badge>
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
                   <Alert>
