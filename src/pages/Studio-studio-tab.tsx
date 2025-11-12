@@ -451,7 +451,7 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
             onClick={() => handleCreateImages(1)}
             disabled={!generatedPrompt || isCreatingImages}
             size="lg"
-            className="w-full btn-glow-cyan btn-hover-lift"
+            className="w-full bg-cta text-cta-foreground hover:bg-cta/90 shadow-glow font-semibold text-base py-6"
           >
             {isCreatingImages ? (
               <>{t('studio.creating')}</>
