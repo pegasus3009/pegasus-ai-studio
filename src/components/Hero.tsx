@@ -50,18 +50,18 @@ export const Hero = () => {
 
           {/* Feature Cards - 4 Blocks */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 pt-12 max-w-6xl mx-auto">
-            <Link to="/studio?tab=remix" className="group">
-              <div className="flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-[hsl(var(--feature-remix))]/30 hover:border-[hsl(var(--feature-remix))] hover:shadow-xl transition-all bg-gradient-to-br from-[hsl(var(--feature-remix))]/10 to-[hsl(var(--feature-remix))]/5 hover:from-[hsl(var(--feature-remix))]/20 hover:to-[hsl(var(--feature-remix))]/10 hover:scale-105 animate-fade-in">
-                <div className="p-4 rounded-xl bg-[hsl(var(--feature-remix))]/20 group-hover:bg-[hsl(var(--feature-remix))]/30 transition-colors group-hover:scale-110">
-                  <Copy className="w-8 h-8 text-[hsl(var(--feature-remix))]" />
+            <Link to="/studio" className="group">
+              <div className="flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-primary/30 hover:border-primary hover:shadow-xl transition-all bg-gradient-to-br from-primary/10 to-primary/5 hover:from-primary/20 hover:to-primary/10 hover:scale-105 animate-fade-in">
+                <div className="p-4 rounded-xl bg-primary/20 group-hover:bg-primary/30 transition-colors group-hover:scale-110">
+                  <Sparkles className="w-8 h-8 text-primary" />
                 </div>
-                <h3 className="font-semibold text-lg text-foreground">{t('home.features.remix.title')}</h3>
+                <h3 className="font-semibold text-lg text-foreground">{t('home.features.studio.title', 'AI Studio')}</h3>
                 <p className="text-sm text-muted-foreground text-center line-clamp-2">
-                  {t('home.features.remix.description')}
+                  {t('home.features.studio.description', 'Tạo ảnh chân dung đẹp từ ảnh khuôn mặt')}
                 </p>
                 <Button 
                   size="sm" 
-                  className="mt-2 bg-[hsl(var(--feature-remix))] hover:bg-[hsl(var(--feature-remix))]/90 text-white shadow-lg hover:shadow-[0_0_24px_hsl(var(--feature-remix)/0.5)]"
+                  className="mt-2 bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg hover:shadow-[0_0_24px_hsl(var(--primary)/0.5)]"
                 >
                   {t('home.features.get_started')}
                   <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
