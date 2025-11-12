@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Sparkles, Menu, User, LogOut, Coins, Zap, Users, Shield, Wand2, History, Copy, Image as ImageIcon, Receipt } from "lucide-react";
+import { Sparkles, Menu, User, LogOut, Coins, Zap, Users, Shield, Wand2, History, Copy, Image as ImageIcon, Receipt, TrendingUp } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useDailyQuota } from "@/hooks/useDailyQuota";
@@ -42,6 +42,7 @@ export const Header = () => {
         { icon: Copy, name: t('features.remix_style', 'Style Remix'), desc: t('features.remix_style_desc', 'Apply unique artistic styles'), link: '/studio?tab=remix', color: 'feature-remix' },
         { icon: Wand2, name: t('features.restore_photo', 'Photo Restoration'), desc: t('features.restore_photo_desc', 'Restore and colorize old photos'), link: '/studio?tab=restoration', color: 'feature-restoration' },
         { icon: Sparkles, name: t('features.trend_photo', 'Trend Photos'), desc: t('features.trend_photo_desc', 'Trending photo styles'), link: '/studio?tab=trends', color: 'feature-trends' },
+        { icon: TrendingUp, name: t('features.explore_trends', 'Explore Trends'), desc: t('features.explore_trends_desc', 'Discover and apply trending styles'), link: '/trends', color: 'feature-explore' },
         { icon: ImageIcon, name: t('features.id_photo', 'ID Photos'), desc: t('features.id_photo_desc', 'Create professional ID photos'), link: '/studio?tab=id-photo', color: 'feature-id-photo' }
       ]
     }
