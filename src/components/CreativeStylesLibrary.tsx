@@ -7,6 +7,7 @@ import { Loader2, Star, TrendingUp, Clock, Users } from "lucide-react";
 import { toast } from "sonner";
 import { CreateCreativeStyleDialog } from "./CreateCreativeStyleDialog";
 import { CreativeStyleReferenceDialog } from "./CreativeStyleReferenceDialog";
+import { useLanguage } from "@/contexts/LanguageContext";
 import {
   Select,
   SelectContent,
@@ -38,6 +39,7 @@ interface CreativeStylesLibraryProps {
 }
 
 export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryProps) {
+  const { t } = useLanguage();
   const [styles, setStyles] = useState<CreativeStyle[]>([]);
   const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState<'featured' | 'usage' | 'latest' | 'hot'>('featured');
@@ -130,14 +132,14 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center flex-wrap gap-2">
-        <h3 className="text-lg font-semibold">Thư viện phong cách sáng tạo</h3>
+        <h3 className="text-lg font-semibold">{t('creative_library.title', 'Creative Style Library')}</h3>
         <div className="flex gap-2 flex-wrap">
           <Select value={selectedCategory} onValueChange={setSelectedCategory}>
             <SelectTrigger className="w-[150px]">
               <SelectValue placeholder="Danh mục" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Tất cả</SelectItem>
+              <SelectItem value="all">{t('creative_library.all', 'All')}</SelectItem>
               {categories.filter(c => c !== 'all').map(cat => (
                 <SelectItem key={cat} value={cat as string}>{cat}</SelectItem>
               ))}
@@ -151,25 +153,25 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
               <SelectItem value="featured">
                 <div className="flex items-center gap-2">
                   <Star className="w-4 h-4" />
-                  Nổi bật
+                  {t('creative_library.featured', 'Featured')}
                 </div>
               </SelectItem>
               <SelectItem value="hot">
                 <div className="flex items-center gap-2">
                   <TrendingUp className="w-4 h-4" />
-                  Hot
+                  {t('creative_library.hot', 'Hot')}
                 </div>
               </SelectItem>
               <SelectItem value="usage">
                 <div className="flex items-center gap-2">
                   <Users className="w-4 h-4" />
-                  Nhiều lượt dùng
+                  {t('creative_library.most_used', 'Most Used')}
                 </div>
               </SelectItem>
               <SelectItem value="latest">
                 <div className="flex items-center gap-2">
                   <Clock className="w-4 h-4" />
-                  Mới nhất
+                  {t('creative_library.latest', 'Latest')}
                 </div>
               </SelectItem>
             </SelectContent>
@@ -220,7 +222,7 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
                     className="absolute top-2 right-2 gap-1"
                   >
                     <Star className="w-3 h-3 fill-current" />
-                    Nổi bật
+                    {t('creative_library.featured', 'Featured')}
                   </Badge>
                 )}
                 {style.category && (
@@ -274,8 +276,8 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
                   </div>
                 )}
                 <div className="flex justify-between items-center text-xs text-muted-foreground">
-                  <span>Bởi: {style.profiles?.full_name || "Anonymous"}</span>
-                  <span>{style.usage_count} lượt dùng</span>
+                  <span>{t('creative_library.by', 'By')}: {style.profiles?.full_name || "Anonymous"}</span>
+                  <span>{style.usage_count} {t('creative_library.uses', 'uses')}</span>
                 </div>
               </CardContent>
             </Card>
