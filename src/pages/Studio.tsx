@@ -412,7 +412,7 @@ export default function Studio() {
     }
   };
 
-  const handleApplyTrendStyle = async (trendTitle: string, trendPrompt: string, imageOverride?: string) => {
+  const handleApplyTrendStyle = async (trendTitle: string, trendPrompt: string, imageOverride?: string, templateImageUrl?: string) => {
     const imageToUse = imageOverride || trendsUploadedImage;
     
     if (!imageToUse) {
@@ -429,6 +429,13 @@ export default function Studio() {
       setTrendsProgress(10);
       const compressedImage = await compressImage(imageToUse, 2, 2048);
       setTrendsProgress(20);
+      
+      // If we have a template image, compress it too
+      let compressedTemplate;
+      if (templateImageUrl) {
+        compressedTemplate = await compressImage(templateImageUrl, 2, 2048);
+      }
+      
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
         toast.error("Vui lòng đăng nhập để áp dụng phong cách");
@@ -438,14 +445,21 @@ export default function Studio() {
 
       setTrendsProgress(30);
       
+      const requestBody: any = { 
+        imageUrl: compressedImage,
+        operation: 'trend',
+        prompt: trendPrompt,
+        trendId: trendTitle,
+        language: language
+      };
+      
+      // Add template as reference image for creative styles
+      if (compressedTemplate) {
+        requestBody.referenceImage = compressedTemplate;
+      }
+      
       const { data, error } = await supabase.functions.invoke('process-image', {
-        body: { 
-          imageUrl: compressedImage,
-          operation: 'trend',
-          prompt: trendPrompt,
-          trendId: trendTitle,
-          language: language
-        },
+        body: requestBody,
         headers: {
           Authorization: `Bearer ${session.access_token}`
         }
@@ -635,15 +649,15 @@ export default function Studio() {
     }
   };
   
-  const handleCreativeStyleSelect = (prompt: string, styleId: string, referenceImage: string) => {
-    // Set both the reference image and the prompt, then auto-apply
+  const handleCreativeStyleSelect = (prompt: string, styleId: string, referenceImage: string, templateImageUrl: string) => {
+    // Set reference image and prompt
     setTrendsUploadedImage(referenceImage);
     setTrendsCustomPrompt(prompt);
     toast.success("Đã tải ảnh và chọn phong cách!");
     
     // Auto-apply the style after a brief delay to ensure state is updated
     setTimeout(() => {
-      handleApplyTrendStyle(`Creative Style`, prompt, referenceImage);
+      handleApplyTrendStyle(`Creative Style`, prompt, referenceImage, templateImageUrl);
     }, 100);
   };
 

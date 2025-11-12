@@ -310,12 +310,26 @@ CRITICAL RULES:
       
       aiPrompt = stylePrompt;
     } else if (operation === 'trend') {
-      // Trend styles from Trends page
+      // Trend styles from Trends page or creative styles library
       aiPrompt = prompt || 'Apply a trendy style transformation to this image';
-      content = [
-        { type: 'text', text: aiPrompt },
-        { type: 'image_url', image_url: { url: imageUrl } }
-      ];
+      
+      // If reference image is provided, it means this is a creative style with a template
+      // In this case: imageUrl = user's photo, referenceImage = template/example photo
+      if (referenceImage) {
+        // Creative style: use user's photo as base and template as reference
+        aiPrompt = `${prompt}\n\nIMPORTANT: The FIRST image is the user's photo that should be transformed. The SECOND image is the template/example showing the desired style and composition. Apply the visual style, composition, and artistic elements from the template to the user's photo.`;
+        content = [
+          { type: 'text', text: aiPrompt },
+          { type: 'image_url', image_url: { url: imageUrl } },
+          { type: 'image_url', image_url: { url: referenceImage } }
+        ];
+      } else {
+        // Regular trend: just transform the image with the prompt
+        content = [
+          { type: 'text', text: aiPrompt },
+          { type: 'image_url', image_url: { url: imageUrl } }
+        ];
+      }
     } else if (operation === 'detect-gender') {
       // Gender detection for ID photos
       aiPrompt = 'Analyze this image and determine the gender of the person. Respond with only one word: either "male" or "female".';
