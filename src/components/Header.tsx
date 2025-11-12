@@ -41,7 +41,6 @@ export const Header = () => {
       features: [
         { icon: Copy, name: t('features.remix_style', 'Style Remix'), desc: t('features.remix_style_desc', 'Apply unique artistic styles'), link: '/studio?tab=remix', color: 'feature-remix' },
         { icon: Wand2, name: t('features.restore_photo', 'Photo Restoration'), desc: t('features.restore_photo_desc', 'Restore and colorize old photos'), link: '/studio?tab=restoration', color: 'feature-restoration' },
-        { icon: Sparkles, name: t('features.trend_photo', 'Trend Photos'), desc: t('features.trend_photo_desc', 'Trending photo styles'), link: '/studio?tab=trends', color: 'feature-trends' },
         { icon: TrendingUp, name: t('features.explore_trends', 'Explore Trends'), desc: t('features.explore_trends_desc', 'Discover and apply trending styles'), link: '/trends', color: 'feature-explore' },
         { icon: ImageIcon, name: t('features.id_photo', 'ID Photos'), desc: t('features.id_photo_desc', 'Create professional ID photos'), link: '/studio?tab=id-photo', color: 'feature-id-photo' }
       ]
@@ -139,11 +138,11 @@ export const Header = () => {
               {/* Mega Menu */}
               {hoveredMenu === 'studio' && (
                 <div 
-                  className="absolute top-full left-0 mt-2 w-[480px] z-50 animate-fade-in"
+                  className="absolute top-full left-0 mt-2 w-[480px] z-[100] animate-fade-in"
                   onMouseEnter={() => setHoveredMenu('studio')}
                   onMouseLeave={() => setHoveredMenu(null)}
                 >
-                  <Card className="p-6 shadow-2xl border-2 border-[hsl(var(--feature-enhance))]/20">
+                  <Card className="p-6 shadow-2xl border-2 border-[hsl(var(--feature-enhance))]/20 bg-background">
                     <div className="flex gap-4 mb-4">
                       <div className="p-3 rounded-xl bg-[hsl(var(--feature-enhance))]/10">
                         <Wand2 className="w-8 h-8 text-[hsl(var(--feature-enhance))]" />
