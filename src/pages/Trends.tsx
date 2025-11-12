@@ -489,24 +489,63 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                             </div>
                             <p className="text-sm text-muted-foreground mb-4 line-clamp-2">{trend.description}</p>
                             
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button 
-                                  size="sm" 
-                                  className="w-full bg-gradient-primary hover:opacity-90"
-                                  onClick={() => handleApplyStyle(trend.title, trend.base_prompt)}
-                                  disabled={isProcessing || !uploadedImage}
-                                >
-                                  <Sparkles className="w-4 h-4 mr-2" />
-                                  {t('trends.apply_button')}
-                                </Button>
-                              </TooltipTrigger>
-                              {(!uploadedImage || isProcessing) && (
-                                <TooltipContent>
-                                  <p>{!uploadedImage ? t('trends.tooltip.upload_first') : t('trends.custom.processing')}</p>
-                                </TooltipContent>
-                              )}
-                            </Tooltip>
+                            {!uploadedImage ? (
+                              <div className="space-y-2">
+                                <label htmlFor={`upload-${trend.id}`}>
+                                  <Button 
+                                    size="sm" 
+                                    className="w-full bg-gradient-primary hover:opacity-90"
+                                    variant="default"
+                                    asChild
+                                  >
+                                    <span className="cursor-pointer">
+                                      <Upload className="w-4 h-4 mr-2" />
+                                      Tải ảnh & áp dụng
+                                    </span>
+                                  </Button>
+                                </label>
+                                <input
+                                  id={`upload-${trend.id}`}
+                                  type="file"
+                                  accept="image/*"
+                                  className="sr-only"
+                                  onChange={(e) => {
+                                    const file = e.target.files?.[0];
+                                    if (file) {
+                                      const reader = new FileReader();
+                                      reader.onload = (event) => {
+                                        const imageData = event.target?.result as string;
+                                        setUploadedImage(imageData);
+                                        toast.success("Ảnh đã tải lên! Áp dụng phong cách...");
+                                        setTimeout(() => {
+                                          handleApplyStyle(trend.title, trend.base_prompt);
+                                        }, 500);
+                                      };
+                                      reader.readAsDataURL(file);
+                                    }
+                                  }}
+                                />
+                              </div>
+                            ) : (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button 
+                                    size="sm" 
+                                    className="w-full bg-gradient-primary hover:opacity-90"
+                                    onClick={() => handleApplyStyle(trend.title, trend.base_prompt)}
+                                    disabled={isProcessing}
+                                  >
+                                    <Sparkles className="w-4 h-4 mr-2" />
+                                    {t('trends.apply_button')}
+                                  </Button>
+                                </TooltipTrigger>
+                                {isProcessing && (
+                                  <TooltipContent>
+                                    <p>{t('trends.custom.processing')}</p>
+                                  </TooltipContent>
+                                )}
+                              </Tooltip>
+                            )}
                           </>
                         )}
                       </Card>
@@ -785,6 +824,40 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
 
         </div>
       </main>
+
+      {/* Floating Upload Button */}
+      <div className="fixed bottom-8 right-8 z-50 animate-fade-in">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <label htmlFor="floating-upload">
+              <Button
+                size="lg"
+                className="h-16 w-16 rounded-full shadow-2xl bg-gradient-primary hover:opacity-90 hover:scale-110 transition-all duration-300"
+                asChild
+              >
+                <span className="cursor-pointer">
+                  {uploadedImage ? (
+                    <ImageIcon className="w-6 h-6" />
+                  ) : (
+                    <Upload className="w-6 h-6" />
+                  )}
+                </span>
+              </Button>
+            </label>
+          </TooltipTrigger>
+          <TooltipContent side="left">
+            <p>{uploadedImage ? 'Đổi ảnh khác' : 'Tải ảnh lên'}</p>
+          </TooltipContent>
+        </Tooltip>
+        <input
+          id="floating-upload"
+          type="file"
+          accept="image/*"
+          className="sr-only"
+          onChange={handleImageUpload}
+        />
+      </div>
+
       <Dialog open={quotaDialogOpen} onOpenChange={setQuotaDialogOpen}>
         <DialogContent>
           <DialogHeader>
