@@ -495,12 +495,12 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                                 <label htmlFor={`upload-${trend.id}`}>
                                   <Button 
                                     size="sm" 
-                                    className="w-full bg-gradient-primary hover:opacity-90"
+                                    className="w-full bg-gradient-primary hover:opacity-90 gap-2"
                                     variant="default"
                                     asChild
                                   >
-                                    <span className="cursor-pointer">
-                                      <Upload className="w-4 h-4 mr-2" />
+                                    <span className="cursor-pointer flex items-center justify-center">
+                                      <Upload className="w-4 h-4" />
                                       Tải ảnh lên & áp dụng
                                     </span>
                                   </Button>
@@ -524,17 +524,20 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                                     }
                                   }}
                                 />
+                                <p className="text-xs text-center text-muted-foreground">
+                                  Hoặc dùng nút tải ảnh góc dưới phải
+                                </p>
                               </div>
                             ) : (
                               <Tooltip>
                                 <TooltipTrigger asChild>
                                   <Button 
                                     size="sm" 
-                                    className="w-full bg-gradient-primary hover:opacity-90"
+                                    className="w-full bg-gradient-primary hover:opacity-90 gap-2"
                                     onClick={() => handleApplyStyle(trend.title, trend.base_prompt)}
                                     disabled={isProcessing}
                                   >
-                                    <Sparkles className="w-4 h-4 mr-2" />
+                                    <Sparkles className="w-4 h-4" />
                                     {t('trends.apply_button')}
                                   </Button>
                                 </TooltipTrigger>
