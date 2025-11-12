@@ -116,7 +116,7 @@ export function CreativeStyleReferenceDialog({
           imageUrl: compressedReference,          // User's photo (base)
           referenceImage: compressedTemplate,     // Template/example (style)
           operation: 'mimic-style',
-          prompt: stylePrompt,
+          prompt: extraPrompt?.trim() ? `${stylePrompt}\n\nGhi chú bổ sung: ${extraPrompt.trim()}` : stylePrompt,
           language: 'vi',
           options: { intensity: styleIntensity }
         },

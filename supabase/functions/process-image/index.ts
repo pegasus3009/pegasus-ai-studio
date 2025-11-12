@@ -324,15 +324,13 @@ Transform the person/subject in IMAGE 2 to adopt the visual style, outfit, pose,
       }
 
       // Add intensity control
-      const intensity = options?.intensity || 100;
-      if (intensity < 100) {
-        stylePrompt += `\n\n⚖️ INTENSITY LEVEL: ${intensity}%
+      const intensityRaw = typeof options?.intensity === 'number' ? options.intensity : 100;
+      const intensity = Math.max(0, Math.min(100, intensityRaw));
+      stylePrompt += `\n\n⚖️ INTENSITY LEVEL: ${intensity}%
 At ${intensity}% intensity:
-- Blend ${intensity}% of IMAGE 1's style characteristics
-- Preserve ${100 - intensity}% of IMAGE 2's original appearance
-- Lower intensity = keep more of original photo's look
-- Higher intensity = adopt more of template's dramatic transformation`;
-      }
+- Apply ~${intensity}% of IMAGE 1's style characteristics
+- Preserve ~${100 - intensity}% of IMAGE 2's original appearance
+- 0% = minimal change, 100% = full style adoption (still keep identity of IMAGE 2 person)`;
 
       // Handle blend multiple styles
       if (options?.blendStyles && Array.isArray(options.blendStyles) && options.blendStyles.length > 1) {
@@ -824,7 +822,7 @@ Return ONLY valid JSON, no extra text. Example format:
     }
     
     // For image processing operations
-    const processedImageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+    let processedImageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
 
     if (!processedImageUrl) {
       console.error('No image in AI response:', JSON.stringify(data));
@@ -837,6 +835,55 @@ Return ONLY valid JSON, no extra text. Example format:
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         }
       );
+    }
+
+    // Guard: avoid identical output to inputs for style transfer
+    if ((operation === 'mimic-style' || operation === 'copy-style') && (processedImageUrl === imageUrl || processedImageUrl === referenceImage)) {
+      console.warn('AI returned identical image to input. Retrying with reinforced prompt and boosted intensity.');
+      try {
+        const boostRaw = typeof options?.intensity === 'number' ? options.intensity : 100;
+        const boosted = Math.max(90, Math.min(100, boostRaw));
+        const retryPrompt = `FORCED TRANSFORMATION MODE
+Result MUST NOT be identical or near-identical to either input image.
+Make visible changes to outfit, background, pose, lighting, and color grade.
+Keep the identity of the person from USER photo.
+
+Intensity: ${boosted}% (full style adoption if needed).`;
+
+        const retryContent = [
+          { type: 'text', text: retryPrompt },
+          // Swap order on retry to reduce bias
+          { type: 'image_url', image_url: { url: imageUrl } },
+          { type: 'image_url', image_url: { url: referenceImage } }
+        ];
+
+        const retryResp = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model: 'google/gemini-2.5-flash-image',
+            messages: [{ role: 'user', content: retryContent }],
+            modalities: ['image', 'text']
+          })
+        });
+
+        if (retryResp.ok) {
+          const retryData = await retryResp.json();
+          const retryUrl = retryData.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+          if (retryUrl && retryUrl !== imageUrl && retryUrl !== referenceImage) {
+            processedImageUrl = retryUrl;
+          } else {
+            console.warn('Retry also produced identical image.');
+          }
+        } else {
+          console.error('Retry request failed:', await retryResp.text());
+        }
+      } catch (retryErr) {
+        console.error('Retry error:', retryErr);
+      }
     }
 
     // Create processed image record
