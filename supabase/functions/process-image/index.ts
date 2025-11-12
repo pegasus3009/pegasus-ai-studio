@@ -324,6 +324,10 @@ CRITICAL RULES:
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 60000);
 
+    // Select model based on operation type
+    const isImageGenerationOp = ['restore', 'trend', 'apply-style', 'enhance', 'mimic-style', 'copy-style'].includes(operation);
+    const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 'google/gemini-2.5-flash';
+
     // Call AI with proper error handling
     let response;
     try {
@@ -334,9 +338,9 @@ CRITICAL RULES:
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          model: 'google/gemini-2.5-flash-image-preview',
+          model: aiModel,
           messages: [{ role: 'user', content }],
-          modalities: ['image', 'text']
+          ...(isImageGenerationOp && { modalities: ['image', 'text'] })
         }),
         signal: controller.signal
       });
