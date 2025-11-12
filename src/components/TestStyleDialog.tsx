@@ -60,21 +60,59 @@ export function TestStyleDialog({ open, onOpenChange, stylePrompt, styleName }: 
         .getPublicUrl(fileName);
 
       // Process with style
-      const { data, error } = await supabase.functions.invoke('process-image', {
+      const { data, error: invokeError } = await supabase.functions.invoke('process-image', {
         body: {
           imageUrl: publicUrl,
           operation: 'apply-style',
-          customPrompt: stylePrompt,
+          prompt: stylePrompt,
+          language: 'vi'
         }
       });
 
-      if (error) throw error;
+      if (invokeError) {
+        console.error('Edge function error:', invokeError);
+        throw new Error(`Lỗi xử lý: ${invokeError.message || 'Không thể kết nối đến server'}`);
+      }
 
-      setResultImage(data.processedUrl);
-      toast.success('Chạy thử thành công!');
+      if (!data) {
+        throw new Error('Không nhận được phản hồi từ server. Vui lòng thử lại.');
+      }
+
+      console.log('Process result:', data);
+
+      if (data.error) {
+        throw new Error(`Lỗi AI: ${data.error}`);
+      }
+
+      if (data.processedImageUrl) {
+        setResultImage(data.processedImageUrl);
+        toast.success('Chạy thử thành công!');
+      } else {
+        throw new Error('AI không trả về ảnh. Vui lòng kiểm tra lại prompt hoặc thử ảnh khác.');
+      }
     } catch (error: any) {
-      console.error('Test error:', error);
-      toast.error(error.message || 'Lỗi khi chạy thử');
+      console.error('Test error details:', {
+        error,
+        message: error.message,
+        stack: error.stack
+      });
+      
+      // Determine user-friendly error message
+      let userMessage = error.message || 'Lỗi khi chạy thử';
+      
+      // Check for specific error types
+      if (error.message?.includes('insufficient_quota')) {
+        userMessage = "Bạn đã hết quota. Vui lòng nạp thêm credits để tiếp tục.";
+      } else if (error.message?.includes('timeout')) {
+        userMessage = "Xử lý ảnh quá lâu. Vui lòng thử lại với ảnh nhỏ hơn.";
+      } else if (error.message?.includes('upload')) {
+        userMessage = "Không thể upload ảnh. Vui lòng kiểm tra kết nối và thử lại.";
+      }
+      
+      toast.error(userMessage, {
+        duration: 5000,
+        description: "Nếu vấn đề tiếp tục, vui lòng liên hệ hỗ trợ."
+      });
     } finally {
       setIsProcessing(false);
     }

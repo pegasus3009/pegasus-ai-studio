@@ -124,15 +124,20 @@ export function CreativeStyleReferenceDialog({
       setProgress(70);
 
       if (invokeError) {
-        throw new Error(invokeError.message || 'Xử lý ảnh thất bại');
+        console.error('Edge function error:', invokeError);
+        const errorMsg = invokeError.message || 'Xử lý ảnh thất bại';
+        throw new Error(`Lỗi xử lý: ${errorMsg}`);
       }
 
       if (!data) {
-        throw new Error('Không nhận được phản hồi từ server');
+        throw new Error('Không nhận được phản hồi từ server. Vui lòng thử lại.');
       }
 
+      console.log('Edge function response:', data);
+
       if (data.error) {
-        throw new Error(data.error);
+        // Display specific error from edge function
+        throw new Error(`Lỗi AI: ${data.error}`);
       }
 
       setProgress(100);
@@ -142,13 +147,33 @@ export function CreativeStyleReferenceDialog({
         setStep("result");
         toast.success("Đã áp dụng phong cách thành công!");
       } else {
-        throw new Error("Không nhận được ảnh đã xử lý");
+        throw new Error("AI không trả về ảnh. Có thể do ảnh không phù hợp hoặc prompt không đủ chi tiết. Vui lòng thử ảnh khác.");
       }
     } catch (err: any) {
-      console.error('Processing error:', err);
-      setError(err.message || "Có lỗi xảy ra khi xử lý ảnh");
-      toast.error(err.message || "Không thể xử lý ảnh. Vui lòng thử lại.");
-      setStep("upload");
+      console.error('Processing error details:', {
+        error: err,
+        message: err.message,
+        stack: err.stack
+      });
+      
+      // Determine user-friendly error message
+      let userMessage = err.message || "Có lỗi xảy ra khi xử lý ảnh";
+      
+      // Check for specific error types
+      if (err.message?.includes('insufficient_quota')) {
+        userMessage = "Bạn đã hết quota. Vui lòng nạp thêm credits.";
+      } else if (err.message?.includes('timeout')) {
+        userMessage = "Xử lý ảnh quá lâu. Vui lòng thử lại với ảnh nhỏ hơn.";
+      } else if (err.message?.includes('Phong cách này chưa có prompt')) {
+        userMessage = "Phong cách này chưa được cấu hình đầy đủ. Vui lòng thử phong cách khác hoặc liên hệ admin.";
+      }
+      
+      setError(userMessage);
+      toast.error(userMessage, {
+        duration: 5000,
+        description: "Nếu vấn đề tiếp tục, vui lòng liên hệ hỗ trợ."
+      });
+      setStep("result"); // Show error in result step instead of going back to upload
     } finally {
       setIsProcessing(false);
     }
@@ -318,10 +343,37 @@ export function CreativeStyleReferenceDialog({
           {step === 'result' && (
             <>
               {error ? (
-                <Alert variant="destructive">
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>{error}</AlertDescription>
-                </Alert>
+                <>
+                  <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription>
+                      <div className="space-y-2">
+                        <p className="font-semibold">Không thể xử lý ảnh</p>
+                        <p>{error}</p>
+                      </div>
+                    </AlertDescription>
+                  </Alert>
+                  
+                  <div className="flex gap-2 pt-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setError(null);
+                        setStep("upload");
+                      }}
+                      className="flex-1"
+                    >
+                      Thử lại
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      onClick={handleClose}
+                      className="flex-1"
+                    >
+                      Đóng
+                    </Button>
+                  </div>
+                </>
               ) : processedImage ? (
                 <>
                   <div className="relative border rounded-lg overflow-hidden">
