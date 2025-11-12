@@ -65,6 +65,11 @@ export function CreativeStyleReferenceDialog({
     setError(null);
 
     try {
+      // Validate prompt
+      if (!stylePrompt || stylePrompt.trim() === '') {
+        throw new Error("Phong cách này chưa có prompt. Vui lòng liên hệ admin.");
+      }
+
       // Record usage first
       const { data: { user: currentUser } } = await supabase.auth.getUser();
       if (currentUser) {
@@ -92,6 +97,14 @@ export function CreativeStyleReferenceDialog({
       }
 
       setProgress(40);
+
+      console.log('Sending to edge function:', {
+        operation: 'mimic-style',
+        hasPrompt: !!stylePrompt,
+        promptLength: stylePrompt?.length,
+        hasReference: !!compressedReference,
+        hasTemplate: !!compressedTemplate
+      });
 
       // Call edge function using mimic-style for better style transfer
       const { data, error: invokeError } = await supabase.functions.invoke('process-image', {
