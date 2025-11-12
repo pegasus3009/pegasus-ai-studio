@@ -40,7 +40,7 @@ serve(async (req) => {
     });
 
     // Validate required fields - imageUrl is optional for text-only operations
-    const textOnlyOperations = ['suggest-metadata'];
+    const textOnlyOperations = ['suggest-metadata', 'generate-studio-suggestion', 'generate-studio-prompt'];
     const requiresImage = !textOnlyOperations.includes(operation);
     
     if (!operation || (requiresImage && !imageUrl)) {
