@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Sparkles, Menu, User, LogOut, Coins, Zap, Users, Shield, Wand2, History, Copy, Image as ImageIcon, Receipt, TrendingUp } from "lucide-react";
+import { Sparkles, Menu, User, LogOut, Coins, Zap, Users, Shield, Wand2, History, Copy, Image as ImageIcon, Receipt, TrendingUp, Palette } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useDailyQuota } from "@/hooks/useDailyQuota";
@@ -11,6 +11,7 @@ import { CreditsDropdown } from "@/components/CreditsDropdown";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
+import { NotificationBell } from "@/components/NotificationBell";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -227,7 +228,12 @@ export const Header = () => {
                 </Button>
               </Link>
             )}
-            {user && <CreditsDropdown />}
+            {user && (
+              <>
+                <NotificationBell />
+                <CreditsDropdown />
+              </>
+            )}
             <LanguageSelector />
             {user ? (
               <DropdownMenu>
@@ -248,6 +254,13 @@ export const Header = () => {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuItem asChild>
+                    <Link to="/my-styles" className="cursor-pointer">
+                      <Palette className="w-4 h-4 mr-2" />
+                      Phong cách của tôi
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
                     <Link to="/transaction-history" className="cursor-pointer">
                       <Receipt className="w-4 h-4 mr-2" />

@@ -45,18 +45,18 @@ export function TestStyleDialog({ open, onOpenChange, stylePrompt, styleName }: 
 
     setIsProcessing(true);
     try {
-      // Upload test image
+      // Upload test image to style-images bucket
       const fileExt = testImage.name.split('.').pop();
-      const fileName = `${user.id}/${Date.now()}.${fileExt}`;
+      const fileName = `${user.id}/test-${Date.now()}.${fileExt}`;
       
       const { error: uploadError } = await supabase.storage
-        .from('processed-images')
+        .from('style-images')
         .upload(fileName, testImage);
 
       if (uploadError) throw uploadError;
 
       const { data: { publicUrl } } = supabase.storage
-        .from('processed-images')
+        .from('style-images')
         .getPublicUrl(fileName);
 
       // Process with style

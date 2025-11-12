@@ -34,6 +34,7 @@ import Referral from "./pages/Referral";
 import TransactionHistory from "./pages/TransactionHistory";
 import PaymentHistory from "./pages/PaymentHistory";
 import NotFound from "./pages/NotFound";
+import MyStyles from "./pages/MyStyles";
 
 import AdminPayOSTransactions from "./pages/AdminPayOSTransactions";
 import AdminCreativeStyles from "./pages/AdminCreativeStyles";
@@ -86,6 +87,7 @@ const App = () => (
               <Route path="/transaction-history" element={<TransactionHistory />} />
               <Route path="/payment-history" element={<PaymentHistory />} />
               <Route path="/payment-status" element={<PaymentStatus />} />
+              <Route path="/my-styles" element={<MyStyles />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>
