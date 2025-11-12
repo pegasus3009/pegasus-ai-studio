@@ -396,7 +396,7 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
                   />
                 </div>
                 <div className="md:col-span-2">
-                  <label className="text-sm font-medium mb-2 block flex items-center gap-2">
+                  <label className="text-sm font-bold mb-2 block flex items-center gap-2">
                     <Sparkles className="w-4 h-4" />
                     {t('studio.additionalObjects')}
                   </label>
