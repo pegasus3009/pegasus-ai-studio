@@ -4,11 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Sparkles, Upload, Loader2, Wand2, X, Plus } from "lucide-react";
+import { Sparkles, Upload, Loader2, Wand2, X, Plus, Maximize2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Badge } from "@/components/ui/badge";
+import { ImageCropDialog } from "@/components/ImageCropDialog";
 
 interface CreateCreativeStyleDialogProps {
   onStyleCreated: () => void;
@@ -45,6 +46,9 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
   const [aiSuggested, setAiSuggested] = useState(false);
+  const [cropDialogOpen, setCropDialogOpen] = useState(false);
+  const [imageToEdit, setImageToEdit] = useState<string | null>(null);
+  const [expandedImage, setExpandedImage] = useState<string | null>(null);
   const { language } = useLanguage();
 
   const handleAddTag = () => {
@@ -348,25 +352,53 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
               </Button>
             </label>
             {imagePreview && (
-              <div className="relative border rounded-lg overflow-hidden">
-                <img src={imagePreview} alt="Preview" className="w-full h-48 object-cover" />
-                {(!aiSuggested || isEditMode) && (
+              <div className="relative border rounded-lg overflow-hidden group">
+                <img 
+                  src={imagePreview} 
+                  alt="Preview" 
+                  className="w-full h-auto max-h-96 object-contain cursor-pointer" 
+                  onClick={() => setExpandedImage(imagePreview)}
+                />
+                <div className="absolute top-2 right-2 flex gap-2">
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="absolute top-2 right-2 bg-background/80"
-                    onClick={() => {
-                      setImageFile(null);
-                      setImagePreview(null);
-                      setPrompt("");
-                      setTestResult(null);
-                      setAiSuggested(false);
-                      setIsEditMode(false);
-                    }}
+                    className="bg-background/80 hover:bg-background"
+                    onClick={() => setExpandedImage(imagePreview)}
                   >
-                    <X className="w-4 h-4" />
+                    <Maximize2 className="w-4 h-4" />
                   </Button>
-                )}
+                  {(!aiSuggested || isEditMode) && (
+                    <>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="bg-background/80 hover:bg-background"
+                        onClick={() => {
+                          setImageToEdit(imagePreview);
+                          setCropDialogOpen(true);
+                        }}
+                      >
+                        Crop
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="bg-background/80 hover:bg-background"
+                        onClick={() => {
+                          setImageFile(null);
+                          setImagePreview(null);
+                          setPrompt("");
+                          setTestResult(null);
+                          setAiSuggested(false);
+                          setIsEditMode(false);
+                        }}
+                      >
+                        <X className="w-4 h-4" />
+                      </Button>
+                    </>
+                  )}
+                </div>
               </div>
             )}
             {isAnalyzing && (
@@ -453,8 +485,21 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
               {testResult && (
                 <div className="space-y-2">
                   <Label>Kết quả test</Label>
-                  <div className="border rounded-lg overflow-hidden">
-                    <img src={testResult} alt="Test result" className="w-full h-64 object-cover" />
+                  <div className="relative border rounded-lg overflow-hidden group">
+                    <img 
+                      src={testResult} 
+                      alt="Test result" 
+                      className="w-full h-auto max-h-96 object-contain cursor-pointer" 
+                      onClick={() => setExpandedImage(testResult)}
+                    />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="absolute top-2 right-2 bg-background/80 hover:bg-background"
+                      onClick={() => setExpandedImage(testResult)}
+                    >
+                      <Maximize2 className="w-4 h-4" />
+                    </Button>
                   </div>
                 </div>
               )}
@@ -544,8 +589,21 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
               {testResult && (
                 <div className="space-y-2">
                   <Label>Kết quả test</Label>
-                  <div className="border rounded-lg overflow-hidden">
-                    <img src={testResult} alt="Test result" className="w-full h-64 object-cover" />
+                  <div className="relative border rounded-lg overflow-hidden group">
+                    <img 
+                      src={testResult} 
+                      alt="Test result" 
+                      className="w-full h-auto max-h-96 object-contain cursor-pointer" 
+                      onClick={() => setExpandedImage(testResult)}
+                    />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="absolute top-2 right-2 bg-background/80 hover:bg-background"
+                      onClick={() => setExpandedImage(testResult)}
+                    >
+                      <Maximize2 className="w-4 h-4" />
+                    </Button>
                   </div>
                 </div>
               )}
@@ -620,29 +678,82 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
                 )}
               </div>
 
-              {isEditMode && (
-                <div className="flex gap-2">
+              {/* Action Buttons - Always show after test result and AI suggestions */}
+              {testResult && prompt && (
+                <div className="flex gap-2 pt-4 border-t">
                   <Button 
-                    onClick={() => setIsEditMode(false)} 
+                    onClick={handleRegenerateSuggestions} 
                     variant="outline"
+                    disabled={isAnalyzing}
                     className="flex-1"
                   >
-                    Hủy
-                  </Button>
-                  <Button 
-                    onClick={handleSubmit} 
-                    disabled={isSubmitting || !name.trim() || !prompt.trim() || !imageFile}
-                    className="flex-1"
-                  >
-                    {isSubmitting ? (
+                    {isAnalyzing ? (
                       <>
                         <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        Đang gửi...
+                        Đang tạo lại...
                       </>
                     ) : (
-                      "Gửi phong cách"
+                      <>
+                        <Wand2 className="w-4 h-4 mr-2" />
+                        Sửa lại mẫu
+                      </>
                     )}
                   </Button>
+                  {isEditMode ? (
+                    <>
+                      <Button 
+                        onClick={() => setIsEditMode(false)} 
+                        variant="outline"
+                        className="flex-1"
+                      >
+                        Hủy
+                      </Button>
+                      <Button 
+                        onClick={handleSubmit} 
+                        disabled={isSubmitting || !name.trim() || !prompt.trim() || !imageFile}
+                        className="flex-1 bg-gradient-primary"
+                      >
+                        {isSubmitting ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Đang gửi...
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="w-4 h-4 mr-2" />
+                            Gửi vào Thư viện
+                          </>
+                        )}
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button 
+                        onClick={() => setIsEditMode(true)} 
+                        variant="outline"
+                        className="flex-1"
+                      >
+                        Sửa thủ công
+                      </Button>
+                      <Button 
+                        onClick={handleSubmit} 
+                        disabled={isSubmitting || !name.trim() || !prompt.trim() || !imageFile}
+                        className="flex-1 bg-gradient-primary"
+                      >
+                        {isSubmitting ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Đang gửi...
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="w-4 h-4 mr-2" />
+                            Gửi vào Thư viện
+                          </>
+                        )}
+                      </Button>
+                    </>
+                  )}
                 </div>
               )}
             </>
@@ -655,6 +766,42 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
           )}
         </div>
       </DialogContent>
+
+      {/* Image Crop Dialog */}
+      {imageToEdit && (
+        <ImageCropDialog
+          open={cropDialogOpen}
+          imageUrl={imageToEdit}
+          onClose={() => {
+            setCropDialogOpen(false);
+            setImageToEdit(null);
+          }}
+          onConfirm={(croppedUrl) => {
+            setImagePreview(croppedUrl);
+            // Convert base64 to file
+            fetch(croppedUrl)
+              .then(res => res.blob())
+              .then(blob => {
+                const file = new File([blob], imageFile?.name || "cropped.jpg", { type: "image/jpeg" });
+                setImageFile(file);
+              });
+            setCropDialogOpen(false);
+            setImageToEdit(null);
+            toast.success("Đã cắt ảnh thành công!");
+          }}
+        />
+      )}
+
+      {/* Expanded Image Dialog */}
+      <Dialog open={!!expandedImage} onOpenChange={() => setExpandedImage(null)}>
+        <DialogContent className="max-w-[90vw] max-h-[90vh] p-2">
+          <img 
+            src={expandedImage || ""} 
+            alt="Expanded view" 
+            className="w-full h-full object-contain" 
+          />
+        </DialogContent>
+      </Dialog>
     </Dialog>
   );
 }
