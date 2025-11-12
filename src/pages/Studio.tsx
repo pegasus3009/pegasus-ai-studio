@@ -59,12 +59,8 @@ export default function Studio() {
     const saved = sessionStorage.getItem('studio_enhance_options');
     return saved ? JSON.parse(saved) : {
       preserveFace: false,
-      replaceFace: false,
       addPerson: false
     };
-  });
-  const [faceImage, setFaceImage] = useState<string | null>(() => {
-    return sessionStorage.getItem('studio_face') || null;
   });
   const [personImage, setPersonImage] = useState<string | null>(() => {
     return sessionStorage.getItem('studio_person') || null;
@@ -138,18 +134,6 @@ export default function Studio() {
   useEffect(() => {
     sessionStorage.setItem('studio_enhance_options', JSON.stringify(enhanceOptions));
   }, [enhanceOptions]);
-
-  useEffect(() => {
-    if (faceImage) {
-      try {
-        sessionStorage.setItem('studio_face', faceImage);
-      } catch (e) {
-        console.warn('Could not save image to storage (quota exceeded)');
-      }
-    } else {
-      sessionStorage.removeItem('studio_face');
-    }
-  }, [faceImage]);
 
   useEffect(() => {
     if (personImage) {
@@ -236,7 +220,6 @@ export default function Studio() {
   }>>([]);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const faceInputRef = useRef<HTMLInputElement>(null);
   const personInputRef = useRef<HTMLInputElement>(null);
   const baseImageRef = useRef<HTMLInputElement>(null);
   const referenceImageRef = useRef<HTMLInputElement>(null);
@@ -438,18 +421,6 @@ export default function Studio() {
     }
   };
 
-  const handleFaceImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setFaceImage(event.target?.result as string);
-        toast.success("Ảnh khuôn mặt đã được tải lên!");
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
   const handlePersonImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -612,10 +583,6 @@ export default function Studio() {
     if (!selectedImage) return;
 
     // Validate options
-    if (enhanceOptions.replaceFace && !faceImage) {
-      toast.error("Vui lòng tải lên ảnh khuôn mặt để thay thế!");
-      return;
-    }
     if (enhanceOptions.addPerson && !personImage && !personPrompt) {
       toast.error("Vui lòng tải lên ảnh nhân vật hoặc nhập mô tả để thêm!");
       return;
@@ -629,7 +596,6 @@ export default function Studio() {
       // Compress image before sending to AI
       setProgress(10);
       const compressedImage = await compressImage(selectedImage, 2, 2048);
-      const compressedFaceImage = faceImage ? await compressImage(faceImage, 1, 1024) : null;
       const compressedPersonImage = personImage ? await compressImage(personImage, 1, 1024) : null;
       setProgress(20);
 
@@ -648,7 +614,6 @@ export default function Studio() {
           prompt: customPrompt,
           options: {
             ...enhanceOptions,
-            faceImage: enhanceOptions.replaceFace ? compressedFaceImage : null,
             personImage: enhanceOptions.addPerson ? compressedPersonImage : null,
             personPrompt: enhanceOptions.addPerson ? personPrompt : null
           }
@@ -1063,6 +1028,35 @@ export default function Studio() {
                   className="min-h-[150px]"
                   disabled={isProcessing}
                 />
+                <div className="flex flex-wrap gap-2 pt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCustomPrompt(prev => prev + (prev ? ', ' : '') + '🖼️ đổi bối cảnh nền')}
+                    disabled={isProcessing}
+                  >
+                    🖼️ Đổi bối cảnh nền
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCustomPrompt(prev => prev + (prev ? ', ' : '') + '✨ thêm đạo cụ')}
+                    disabled={isProcessing}
+                  >
+                    ✨ Thêm đạo cụ
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCustomPrompt(prev => prev + (prev ? ', ' : '') + '💡 tăng sáng')}
+                    disabled={isProcessing}
+                  >
+                    💡 Tăng sáng
+                  </Button>
+                </div>
               </div>
 
               <div className="space-y-3 pt-3 border-t border-border">
@@ -1087,76 +1081,6 @@ export default function Studio() {
                       </p>
                     </div>
                   </div>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center space-x-2">
-                    <Checkbox 
-                      id="replace-face" 
-                      checked={enhanceOptions.replaceFace}
-                      onCheckedChange={(checked) => 
-                        setEnhanceOptions(prev => ({ ...prev, replaceFace: checked as boolean }))
-                      }
-                      disabled={isProcessing}
-                    />
-                    <div className="flex-1">
-                      <Label htmlFor="replace-face" className="text-sm font-medium cursor-pointer">
-                        {t('editor.remix.replace_face', 'Replace Face')}
-                      </Label>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        {t('editor.remix.replace_face_desc', 'Replace the face of the reference image character with the original image character, keep or slightly modify the background')}
-                      </p>
-                    </div>
-                  </div>
-                  {enhanceOptions.replaceFace && (
-                    <>
-                      <input
-                        ref={faceInputRef}
-                        id="face-input"
-                        type="file"
-                        accept="image/*"
-                        onChange={handleFaceImageUpload}
-                        className="sr-only"
-                      />
-                      <label htmlFor="face-input" className="w-full block">
-                        <Button variant="outline" size="sm" className="w-full pointer-events-none" asChild>
-                          <span className="cursor-pointer pointer-events-auto">
-                            <Upload className="w-3 h-3 mr-2" />
-                            {faceImage ? t('editor.remix.face_uploaded') : t('editor.remix.upload_face')}
-                          </span>
-                        </Button>
-                      </label>
-                      {faceImage && (
-                        <div className="relative mt-2 p-2 border border-border rounded-lg bg-muted/50">
-                          <div className="flex items-center gap-2">
-                            <img 
-                              src={faceImage} 
-                              alt="Face preview" 
-                              className="w-16 h-16 object-cover rounded border border-border"
-                            />
-                            <div className="flex-1">
-                              <p className="text-xs font-medium">Ảnh tham chiếu khuôn mặt</p>
-                              <p className="text-xs text-muted-foreground">Đã tải lên</p>
-                            </div>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-8 w-8 p-0"
-                              onClick={() => {
-                                setFaceImage(null);
-                                if (faceInputRef.current) {
-                                  faceInputRef.current.value = '';
-                                }
-                                toast.success("Đã xóa ảnh tham chiếu");
-                              }}
-                            >
-                              <X className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        </div>
-                      )}
-                    </>
-                  )}
                 </div>
 
                 <div className="space-y-2">
