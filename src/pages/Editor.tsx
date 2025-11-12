@@ -1053,6 +1053,35 @@ export default function Editor() {
                           </span>
                         </Button>
                       </label>
+                      {faceImage && (
+                        <div className="relative mt-2 p-2 border border-border rounded-lg bg-muted/50">
+                          <div className="flex items-center gap-2">
+                            <img 
+                              src={faceImage} 
+                              alt="Face preview" 
+                              className="w-16 h-16 object-cover rounded border border-border"
+                            />
+                            <div className="flex-1">
+                              <p className="text-xs font-medium">Ảnh tham chiếu khuôn mặt</p>
+                              <p className="text-xs text-muted-foreground">Đã tải lên</p>
+                            </div>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 w-8 p-0"
+                              onClick={() => {
+                                setFaceImage(null);
+                                if (faceInputRef.current) {
+                                  faceInputRef.current.value = '';
+                                }
+                                toast.success("Đã xóa ảnh tham chiếu");
+                              }}
+                            >
+                              <X className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      )}
                     </>
                   )}
                 </div>
@@ -1094,6 +1123,35 @@ export default function Editor() {
                           </span>
                         </Button>
                       </label>
+                      {personImage && (
+                        <div className="relative mt-2 p-2 border border-border rounded-lg bg-muted/50">
+                          <div className="flex items-center gap-2">
+                            <img 
+                              src={personImage} 
+                              alt="Person preview" 
+                              className="w-16 h-16 object-cover rounded border border-border"
+                            />
+                            <div className="flex-1">
+                              <p className="text-xs font-medium">Ảnh tham chiếu nhân vật</p>
+                              <p className="text-xs text-muted-foreground">Đã tải lên</p>
+                            </div>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 w-8 p-0"
+                              onClick={() => {
+                                setPersonImage(null);
+                                if (personInputRef.current) {
+                                  personInputRef.current.value = '';
+                                }
+                                toast.success("Đã xóa ảnh tham chiếu");
+                              }}
+                            >
+                              <X className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      )}
                       <Textarea
                         placeholder={t('editor.remix.person_prompt')}
                         value={personPrompt}
