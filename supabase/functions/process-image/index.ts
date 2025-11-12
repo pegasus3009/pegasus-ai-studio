@@ -522,8 +522,8 @@ FORMAT: Write as a detailed, flowing prompt that an AI can follow to recreate th
     const timeoutId = setTimeout(() => controller.abort(), 60000);
 
     // Select model based on operation type
-    const isImageGenerationOp = ['restore', 'trend', 'apply-style', 'enhance', 'mimic-style', 'copy-style'].includes(operation);
-    const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image' : 'google/gemini-2.5-flash';
+const isImageGenerationOp = ['restore', 'trend', 'apply-style', 'enhance', 'mimic-style', 'copy-style'].includes(operation);
+const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 'google/gemini-2.5-flash';
 
     // Call AI with proper error handling
     let response;
@@ -837,8 +837,43 @@ Return ONLY valid JSON, no extra text. Example format:
       );
     }
 
-    // Guard: avoid identical output to inputs for style transfer
-    if ((operation === 'mimic-style' || operation === 'copy-style') && (processedImageUrl === imageUrl || processedImageUrl === referenceImage)) {
+    // Guard: avoid identical output to inputs for style transfer (string or hash match)
+    let identicalToInput = false;
+    try {
+      const getB64 = (s: string | undefined) => {
+        const m = s?.match(/^data:image\/[a-zA-Z]+;base64,(.+)$/);
+        return m ? m[1] : null;
+      };
+      const toBytes = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const hashHex = async (bytes: Uint8Array) => {
+        const h = await crypto.subtle.digest('SHA-256', bytes.buffer as ArrayBuffer);
+        return Array.from(new Uint8Array(h)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      };
+      const pB64 = getB64(processedImageUrl);
+      const iB64 = getB64(imageUrl);
+      const rB64 = getB64(referenceImage);
+
+      const [pHash, iHash, rHash] = await Promise.all([
+        pB64 ? hashHex(toBytes(pB64)) : Promise.resolve(null),
+        iB64 ? hashHex(toBytes(iB64)) : Promise.resolve(null),
+        rB64 ? hashHex(toBytes(rB64)) : Promise.resolve(null),
+      ]);
+
+      if (
+        (pHash && iHash && pHash === iHash) ||
+        (pHash && rHash && pHash === rHash)
+      ) {
+        identicalToInput = true;
+        console.warn('Detected identical output to one of the inputs via SHA-256 hash. Forcing retry.');
+      }
+    } catch (hashErr) {
+      console.error('Hash comparison error:', hashErr);
+    }
+
+    if (
+      (operation === 'mimic-style' || operation === 'copy-style') &&
+      (processedImageUrl === imageUrl || processedImageUrl === referenceImage || identicalToInput)
+    ) {
       console.warn('AI returned identical image to input. Retrying with reinforced prompt and boosted intensity.');
       try {
         const boostRaw = typeof options?.intensity === 'number' ? options.intensity : 100;
@@ -864,7 +899,7 @@ Intensity: ${boosted}% (full style adoption if needed).`;
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            model: 'google/gemini-2.5-flash-image',
+            model: 'google/gemini-2.5-flash-image-preview',
             messages: [{ role: 'user', content: retryContent }],
             modalities: ['image', 'text']
           })
