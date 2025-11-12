@@ -324,8 +324,16 @@ CRITICAL RULES:
         { type: 'image_url', image_url: { url: imageUrl } }
       ];
     } else if (operation === 'analyze-style') {
-      // Analyze image and generate style prompt
-      aiPrompt = 'Analyze this image in detail and create a comprehensive AI prompt that describes its visual style, mood, colors, lighting, composition, and artistic elements. The prompt should be suitable for recreating a similar style on other images. Be specific and detailed.';
+      // Analyze image and generate concise style prompt
+      const targetLang = language === 'vi' ? 'Vietnamese' : 'English';
+      aiPrompt = `Analyze this image and create a concise AI style prompt in ${targetLang} (max 300 words). Focus on:
+1. Visual style (artistic technique, medium, rendering style)
+2. Color palette (dominant colors, temperature, saturation)
+3. Lighting (direction, mood, contrast)
+4. Composition (layout, perspective, focal points)
+5. Mood/atmosphere
+
+Format as a single paragraph prompt that can recreate this style on other images. Be specific but concise.`;
       content = [
         { type: 'text', text: aiPrompt },
         { type: 'image_url', image_url: { url: imageUrl } }
@@ -577,6 +585,13 @@ CRITICAL RULES:
       // Extract text response for style analysis
       let stylePrompt = data.choices?.[0]?.message?.content?.trim() || '';
       
+      // Truncate if too long (safety measure)
+      const maxPromptLength = 2000; // Characters
+      if (stylePrompt.length > maxPromptLength) {
+        console.warn(`Style prompt too long (${stylePrompt.length} chars), truncating to ${maxPromptLength}`);
+        stylePrompt = stylePrompt.substring(0, maxPromptLength) + '...';
+      }
+      
       // Translate prompt if language is not English
       if (language && language !== 'en' && stylePrompt) {
         try {
@@ -591,7 +606,7 @@ CRITICAL RULES:
               model: 'google/gemini-2.5-flash',
               messages: [{
                 role: 'user',
-                content: `Translate the following AI image style prompt to ${targetLangName}. Keep technical terms and artistic language natural. Only return the translated prompt without any explanation:\n\n${stylePrompt}`
+                content: `Translate the following AI image style prompt to ${targetLangName}. Keep it concise and natural. Only return the translated prompt:\n\n${stylePrompt}`
               }]
             })
           });
@@ -612,7 +627,7 @@ CRITICAL RULES:
         }
       }
       
-      console.log('Style prompt generated:', stylePrompt);
+      console.log('Style prompt generated:', stylePrompt.substring(0, 200) + (stylePrompt.length > 200 ? '...' : ''));
       return new Response(
         JSON.stringify({ 
           prompt: stylePrompt
