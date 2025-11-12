@@ -26,6 +26,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { CreativeStylesLibrary } from "@/components/CreativeStylesLibrary";
 import { ImageComparisonSlider } from "@/components/ImageComparisonSlider";
 
+// Studio component with integrated trends functionality
 interface TrendTemplate {
   id: string;
   title: string;
