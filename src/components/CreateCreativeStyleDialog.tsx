@@ -126,6 +126,43 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
     }
   };
 
+  const handleRegenerateSuggestions = async () => {
+    if (!imagePreview || !prompt) {
+      toast.error("Cần có ảnh và prompt để tạo lại gợi ý!");
+      return;
+    }
+
+    setIsAnalyzing(true);
+    try {
+      // Get AI suggestions for metadata
+      const { data: suggestData, error: suggestError } = await supabase.functions.invoke('process-image', {
+        body: {
+          operation: 'suggest-metadata',
+          prompt: prompt,
+          language
+        }
+      });
+
+      if (suggestError) throw suggestError;
+      if (suggestData?.name) {
+        setName(suggestData.name);
+        setDescription(suggestData.description || "");
+        setCategory(suggestData.category || "");
+        setTags(suggestData.tags || []);
+        setAiSuggested(true);
+        setIsEditMode(false);
+        toast.success("Đã tạo lại gợi ý thông tin phong cách!");
+      } else {
+        throw new Error("Không nhận được gợi ý từ AI");
+      }
+    } catch (error: any) {
+      console.error('Error regenerating suggestions:', error);
+      toast.error(error.message || "Không thể tạo lại gợi ý. Vui lòng thử lại.");
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
   const handleAnalyze = async () => {
     if (!imageFile || !imagePreview) {
       toast.error("Vui lòng chọn ảnh mẫu!");
@@ -425,16 +462,34 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
               {/* Action Buttons */}
               <div className="flex gap-2">
                 <Button 
+                  onClick={handleRegenerateSuggestions} 
+                  variant="outline"
+                  disabled={isAnalyzing}
+                  className="flex-1"
+                >
+                  {isAnalyzing ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Đang tạo lại...
+                    </>
+                  ) : (
+                    <>
+                      <Wand2 className="w-4 h-4 mr-2" />
+                      Sửa lại mẫu
+                    </>
+                  )}
+                </Button>
+                <Button 
                   onClick={() => setIsEditMode(true)} 
                   variant="outline"
                   className="flex-1"
                 >
-                  Sửa lại
+                  Sửa thủ công
                 </Button>
                 <Button 
                   onClick={handleSubmit} 
                   disabled={isSubmitting}
-                  className="flex-1"
+                  className="flex-1 bg-gradient-primary"
                 >
                   {isSubmitting ? (
                     <>
@@ -442,7 +497,10 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
                       Đang gửi...
                     </>
                   ) : (
-                    "Gửi phong cách"
+                    <>
+                      <Sparkles className="w-4 h-4 mr-2" />
+                      Gửi vào Thư viện
+                    </>
                   )}
                 </Button>
               </div>
