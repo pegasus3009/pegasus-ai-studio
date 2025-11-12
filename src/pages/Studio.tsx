@@ -22,8 +22,19 @@ import { AddCustomStyleDialog } from "@/components/AddCustomStyleDialog";
 import { ProcessingProgress } from "@/components/ProcessingProgress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { RestorationFeature } from "@/components/RestorationFeature";
-import { TrendsFeature } from "@/components/TrendsFeature";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { CreativeStylesLibrary } from "@/components/CreativeStylesLibrary";
+import { ImageComparisonSlider } from "@/components/ImageComparisonSlider";
+
+interface TrendTemplate {
+  id: string;
+  title: string;
+  description: string;
+  tag: string;
+  base_prompt: string;
+  preview_image_url: string | null;
+  custom_prompts: string[];
+}
 
 export default function Studio() {
   const { user } = useAuth();
@@ -205,12 +216,33 @@ export default function Studio() {
     timestamp: number;
   }>>([]);
   
+  // Trends states
+  const [trendsUploadedImage, setTrendsUploadedImage] = useState<string | null>(() => {
+    return sessionStorage.getItem('trends_uploaded') || null;
+  });
+  const [trendsProcessing, setTrendsProcessing] = useState(false);
+  const [trendsSelectedStyle, setTrendsSelectedStyle] = useState<string | null>(null);
+  const [trendsProgress, setTrendsProgress] = useState(0);
+  const [trends, setTrends] = useState<TrendTemplate[]>([]);
+  const [loadingTrends, setLoadingTrends] = useState(true);
+  const [trendsReferenceImage, setTrendsReferenceImage] = useState<string | null>(null);
+  const [trendsAnalyzedPrompt, setTrendsAnalyzedPrompt] = useState("");
+  const [trendsIsAnalyzing, setTrendsIsAnalyzing] = useState(false);
+  const [trendsCustomPrompt, setTrendsCustomPrompt] = useState("");
+  const [trendsAutoAnalyze, setTrendsAutoAnalyze] = useState(() => {
+    return localStorage.getItem('trends_auto_analyze') !== 'false';
+  });
+  const [trendsProcessedImage, setTrendsProcessedImage] = useState<string | null>(null);
+  const [trendsLastUsedPrompt, setTrendsLastUsedPrompt] = useState<string>("");
+  const [trendsQuotaDialogOpen, setTrendsQuotaDialogOpen] = useState(false);
+  
   const fileInputRef = useRef<HTMLInputElement>(null);
   const faceInputRef = useRef<HTMLInputElement>(null);
   const personInputRef = useRef<HTMLInputElement>(null);
   const baseImageRef = useRef<HTMLInputElement>(null);
   const referenceImageRef = useRef<HTMLInputElement>(null);
   const idPhotoInputRef = useRef<HTMLInputElement>(null);
+  const trendsFileInputRef = useRef<HTMLInputElement>(null);
 
   // Style presets library
   const stylePresets = [
@@ -270,8 +302,22 @@ export default function Studio() {
       navigate("/auth");
     } else {
       loadCustomStyles();
+      fetchTrends();
     }
   }, [user, navigate]);
+  
+  // Trends useEffects
+  useEffect(() => {
+    localStorage.setItem('trends_auto_analyze', String(trendsAutoAnalyze));
+  }, [trendsAutoAnalyze]);
+
+  useEffect(() => {
+    if (trendsUploadedImage) {
+      sessionStorage.setItem('trends_uploaded', trendsUploadedImage);
+    } else {
+      sessionStorage.removeItem('trends_uploaded');
+    }
+  }, [trendsUploadedImage]);
 
   const loadCustomStyles = async () => {
     try {
@@ -321,6 +367,274 @@ export default function Studio() {
       console.error('Error deleting custom style:', error);
       toast.error(error.message || "Không thể xóa. Vui lòng thử lại.");
     }
+  };
+  
+  // Trends functions
+  const fetchTrends = async () => {
+    const { data, error } = await supabase
+      .from("trend_templates")
+      .select("id, title, description, tag, base_prompt, preview_image_url, custom_prompts")
+      .eq("is_active", true)
+      .order("display_order", { ascending: true });
+
+    if (error) {
+      console.error("Error fetching trends:", error);
+    } else {
+      const formattedData = (data || []).map(trend => ({
+        ...trend,
+        custom_prompts: Array.isArray(trend.custom_prompts) ? trend.custom_prompts as string[] : []
+      }));
+      setTrends(formattedData);
+    }
+    setLoadingTrends(false);
+  };
+
+  const handleTrendsImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
+      if (!validTypes.includes(file.type)) {
+        toast.error("Định dạng không hỗ trợ! Vui lòng chọn file JPG, PNG, WEBP hoặc GIF.");
+        return;
+      }
+      const maxSize = 10 * 1024 * 1024;
+      if (file.size > maxSize) {
+        toast.error("Kích thước file quá lớn! Vui lòng chọn ảnh nhỏ hơn 10MB.");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        setTrendsUploadedImage(event.target?.result as string);
+        toast.success("Ảnh đã được tải lên thành công! Chọn phong cách để áp dụng.");
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleApplyTrendStyle = async (trendTitle: string, trendPrompt: string) => {
+    if (!trendsUploadedImage) {
+      toast.error("Vui lòng tải ảnh lên trước!");
+      return;
+    }
+
+    setTrendsProcessing(true);
+    setTrendsSelectedStyle(trendTitle);
+    setTrendsProgress(0);
+    toast.info(`Đang áp dụng ${trendTitle}...`);
+
+    try {
+      setTrendsProgress(10);
+      const compressedImage = await compressImage(trendsUploadedImage, 2, 2048);
+      setTrendsProgress(20);
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.error("Vui lòng đăng nhập để áp dụng phong cách");
+        navigate("/auth");
+        return;
+      }
+
+      setTrendsProgress(30);
+      
+      const { data, error } = await supabase.functions.invoke('process-image', {
+        body: { 
+          imageUrl: compressedImage,
+          operation: 'trend',
+          prompt: trendPrompt,
+          trendId: trendTitle,
+          language: language
+        },
+        headers: {
+          Authorization: `Bearer ${session.access_token}`
+        }
+      });
+
+      setTrendsProgress(60);
+
+      if (error) {
+        throw new Error(error.message || 'Xử lý ảnh thất bại');
+      }
+
+      if (!data) {
+        throw new Error('Không nhận được phản hồi từ server');
+      }
+
+      if (data.error) {
+        throw new Error(data.error);
+      }
+
+      setTrendsProgress(90);
+
+      if (data.processedImageUrl) {
+        setTrendsProgress(100);
+        setTrendsProcessedImage(data.processedImageUrl);
+        setTrendsLastUsedPrompt(trendPrompt);
+        
+        if (data.remainingQuota !== null && data.remainingQuota !== undefined) {
+          toast.success(`Áp dụng phong cách thành công! Còn lại ${data.remainingQuota}/5 ảnh hôm nay.`);
+        } else if (data.isPremium) {
+          toast.success("Áp dụng phong cách thành công! (Premium - Không giới hạn)");
+        } else {
+          toast.success("Áp dụng phong cách thành công!");
+        }
+      } else {
+        throw new Error("Không nhận được ảnh đã xử lý");
+      }
+    } catch (error: any) {
+      console.error('Style application error:', error);
+      
+      const errorMsg = error?.message || String(error);
+      const lower = errorMsg.toLowerCase();
+      
+      if (lower.includes('quota') || lower.includes('hết quota')) {
+        setTrendsQuotaDialogOpen(true);
+      } else if (lower.includes('giới hạn') && lower.includes('ảnh/ngày')) {
+        toast.error(errorMsg);
+      } else {
+        toast.error(errorMsg || "Không thể áp dụng phong cách. Vui lòng thử lại.");
+      }
+    } finally {
+      setTrendsProcessing(false);
+      setTrendsSelectedStyle(null);
+      setTimeout(() => setTrendsProgress(0), 1000);
+    }
+  };
+
+  const handleApplyCustomTrendStyle = async () => {
+    const imageToProcess = trendsUploadedImage || trendsReferenceImage;
+    
+    if (!imageToProcess) {
+      toast.error("Vui lòng tải ảnh lên (phần trên hoặc ảnh tham chiếu)!");
+      return;
+    }
+
+    if (!trendsCustomPrompt.trim()) {
+      toast.error("Vui lòng nhập hoặc phân tích prompt!");
+      return;
+    }
+
+    if (!trendsUploadedImage && trendsReferenceImage) {
+      setTrendsUploadedImage(trendsReferenceImage);
+    }
+
+    await handleApplyTrendStyle("Custom Style", trendsCustomPrompt);
+  };
+
+  const handleTrendsReferenceImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        const imageData = event.target?.result as string;
+        setTrendsReferenceImage(imageData);
+        
+        if (!trendsAutoAnalyze) {
+          toast.success("Ảnh tham chiếu đã được tải lên!");
+          return;
+        }
+        
+        toast.success("Ảnh tham chiếu đã được tải lên! Đang phân tích...");
+        setTrendsIsAnalyzing(true);
+        try {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (!session) {
+            toast.error("Vui lòng đăng nhập");
+            setTrendsIsAnalyzing(false);
+            return;
+          }
+
+          const { data, error } = await supabase.functions.invoke('process-image', {
+            body: { 
+              imageUrl: imageData, 
+              operation: 'analyze-style',
+              language: language
+            },
+            headers: {
+              Authorization: `Bearer ${session.access_token}`
+            }
+          });
+
+          if (error || data?.error) {
+            const errorMsg = data?.error || error?.message || 'Phân tích thất bại';
+            if (errorMsg.toLowerCase().includes('quota') || errorMsg.toLowerCase().includes('hết quota')) {
+              setTrendsQuotaDialogOpen(true);
+              return;
+            }
+            throw new Error(errorMsg);
+          }
+
+          if (data?.prompt) {
+            const characterNote = "\n\n⚠️ GHI CHÚ QUAN TRỌNG: Giữ nguyên nhân vật, khuôn mặt, tư thế và bố cục từ ảnh gốc. CHỈ áp dụng phong cách nghệ thuật, màu sắc, texture và kỹ thuật từ ảnh tham chiếu này vào ảnh gốc.";
+            const enhancedPrompt = data.prompt + characterNote;
+            setTrendsAnalyzedPrompt(enhancedPrompt);
+            setTrendsCustomPrompt(enhancedPrompt);
+            toast.success("Đã phân tích ảnh thành công! Lưu ý: Sẽ giữ nguyên nhân vật từ ảnh gốc.");
+          }
+        } catch (error: any) {
+          console.error('Analysis error:', error);
+          const errorMsg = error?.message || "Không thể phân tích ảnh";
+          toast.error(`${errorMsg}. Vui lòng nhập prompt thủ công.`);
+        } finally {
+          setTrendsIsAnalyzing(false);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleAnalyzeTrendsImage = async () => {
+    if (!trendsReferenceImage) {
+      toast.error("Vui lòng tải ảnh tham chiếu lên!");
+      return;
+    }
+
+    setTrendsIsAnalyzing(true);
+    toast.info("Đang phân tích ảnh...");
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.error("Vui lòng đăng nhập");
+        return;
+      }
+
+      const { data, error } = await supabase.functions.invoke('process-image', {
+        body: { 
+          imageUrl: trendsReferenceImage, 
+          operation: 'analyze-style',
+          language: language
+        },
+        headers: {
+          Authorization: `Bearer ${session.access_token}`
+        }
+      });
+
+      if (error || data?.error) {
+        throw new Error(data?.error || error?.message || 'Phân tích thất bại');
+      }
+
+      if (data?.prompt) {
+        const characterNote = "\n\n⚠️ GHI CHÚ QUAN TRỌNG: Giữ nguyên nhân vật, khuôn mặt, tư thế và bố cục từ ảnh gốc. CHỈ áp dụng phong cách nghệ thuật, màu sắc, texture và kỹ thuật từ ảnh tham chiếu này vào ảnh gốc.";
+        const enhancedPrompt = data.prompt + characterNote;
+        setTrendsAnalyzedPrompt(enhancedPrompt);
+        setTrendsCustomPrompt(enhancedPrompt);
+        toast.success("Đã phân tích ảnh thành công! Lưu ý: Sẽ giữ nguyên nhân vật từ ảnh gốc.");
+      }
+    } catch (error: any) {
+      console.error('Analysis error:', error);
+      const msg = error?.message || "Không thể phân tích ảnh";
+      if (msg.toLowerCase().includes('quota') || msg.toLowerCase().includes('hết quota')) {
+        setTrendsQuotaDialogOpen(true);
+      } else {
+        toast.error(msg);
+      }
+    } finally {
+      setTrendsIsAnalyzing(false);
+    }
+  };
+  
+  const handleCreativeStyleSelect = (prompt: string, styleId: string) => {
+    setTrendsCustomPrompt(prompt);
+    toast.success("Đã chọn phong cách! Hãy tải ảnh lên và áp dụng.");
   };
 
 
@@ -1609,7 +1923,397 @@ export default function Studio() {
                 <h2 className="text-2xl font-bold">{t('editor.trends.title', 'Ảnh theo trend')}</h2>
                 <p className="text-sm text-muted-foreground">{t('editor.trends.description', 'Áp dụng các phong cách ảnh hot nhất hiện nay')}</p>
               </div>
-              <TrendsFeature />
+              
+              <input
+                ref={trendsFileInputRef}
+                id="trends-file-input"
+                type="file"
+                accept="image/*"
+                onChange={handleTrendsImageUpload}
+                className="sr-only"
+              />
+              
+              {!trendsUploadedImage || trendsProcessedImage ? (
+                <Card className="mb-8 p-8 text-center bg-gradient-card border-2 border-dashed border-primary/30 animate-slide-up">
+                  <Upload className="w-12 h-12 mx-auto mb-4 text-primary" />
+                  <h2 className="text-2xl font-bold mb-2">{t('trends.upload.title', 'Tải ảnh lên')}</h2>
+                  <p className="text-muted-foreground mb-6">
+                    {trendsUploadedImage ? t('trends.upload.uploaded', '✓ Ảnh đã tải lên! Chọn phong cách bên dưới để áp dụng.') : t('trends.upload.description', 'Tải ảnh của bạn lên và chọn phong cách yêu thích')}
+                  </p>
+                  <label htmlFor="trends-file-input">
+                    <Button size="lg" className="bg-cta hover:bg-cta/90 pointer-events-none" asChild>
+                      <span className="cursor-pointer pointer-events-auto">
+                        <Upload className="w-5 h-5 mr-2" />
+                        {trendsUploadedImage ? t('trends.upload.change', 'Đổi ảnh') : t('trends.upload.button', 'Tải ảnh lên')}
+                      </span>
+                    </Button>
+                  </label>
+                  {trendsUploadedImage && !trendsProcessedImage && (
+                    <div className="mt-6">
+                      <img 
+                        src={trendsUploadedImage} 
+                        alt="Uploaded preview" 
+                        className="max-h-48 mx-auto rounded-lg border-2 border-primary/20"
+                      />
+                    </div>
+                  )}
+                </Card>
+              ) : null}
+
+              {trendsProcessedImage && trendsUploadedImage && (
+                <Card className="mb-8 p-8 bg-gradient-card animate-fade-in">
+                  <h2 className="text-2xl font-bold mb-6 text-center">Kết quả - Kéo thanh để so sánh</h2>
+                  <div className="mb-6">
+                    <ImageComparisonSlider
+                      beforeImage={trendsUploadedImage}
+                      afterImage={trendsProcessedImage}
+                      beforeLabel="Ảnh gốc"
+                      afterLabel="Đã xử lý"
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-3 justify-center">
+                    <Button 
+                      onClick={() => {
+                        const link = document.createElement("a");
+                        link.href = trendsProcessedImage;
+                        link.download = `pegasus-style-${Date.now()}.png`;
+                        link.click();
+                        toast.success("Đã tải ảnh về!");
+                      }}
+                      className="bg-gradient-primary"
+                    >
+                      <Download className="w-4 h-4 mr-2" />
+                      Tải về
+                    </Button>
+                    <Button 
+                      onClick={() => handleApplyTrendStyle(trendsSelectedStyle || "Custom Style", trendsLastUsedPrompt)}
+                      disabled={trendsProcessing}
+                      variant="outline"
+                    >
+                      <Sparkles className="w-4 h-4 mr-2" />
+                      Tạo lại
+                    </Button>
+                    <Button 
+                      variant="outline"
+                      onClick={() => {
+                        setTrendsProcessedImage(null);
+                        setTrendsLastUsedPrompt("");
+                      }}
+                    >
+                      Chọn phong cách khác
+                    </Button>
+                  </div>
+                </Card>
+              )}
+
+              {!trendsProcessedImage && (
+                <Tabs defaultValue="presets" className="mt-6">
+                  <TabsList className="grid w-full max-w-3xl mx-auto grid-cols-3">
+                    <TabsTrigger value="presets">
+                      <Sparkles className="w-4 h-4 mr-2" />
+                      Có sẵn
+                    </TabsTrigger>
+                    <TabsTrigger value="custom">
+                      <Wand2 className="w-4 h-4 mr-2" />
+                      Tùy chỉnh
+                    </TabsTrigger>
+                    <TabsTrigger value="creative">
+                      <TrendingUp className="w-4 h-4 mr-2" />
+                      Sáng tạo
+                    </TabsTrigger>
+                  </TabsList>
+
+                  <TabsContent value="presets" className="mt-6">
+                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {loadingTrends ? (
+                        Array(6).fill(0).map((_, i) => (
+                          <Card key={i} className="p-6 animate-pulse">
+                            <div className="h-24 bg-muted rounded mb-4" />
+                            <div className="h-4 bg-muted rounded mb-2" />
+                            <div className="h-3 bg-muted rounded" />
+                          </Card>
+                        ))
+                      ) : (
+                        trends.map((trend, index) => (
+                          <Card
+                            key={trend.id}
+                            className="group border-border hover:border-primary/50 transition-all duration-300 hover:shadow-lg animate-slide-up p-6"
+                            style={{ animationDelay: `${index * 100}ms` }}
+                          >
+                            {trendsProcessing && trendsSelectedStyle === trend.title ? (
+                              <ProcessingProgress isProcessing={true} onProgressUpdate={setTrendsProgress} />
+                            ) : (
+                              <>
+                                {trend.preview_image_url && (
+                                  <div className="mb-4 overflow-hidden rounded-lg">
+                                    <img 
+                                      src={trend.preview_image_url} 
+                                      alt={trend.title}
+                                      className="w-full h-40 object-cover transition-transform duration-300 group-hover:scale-105"
+                                    />
+                                  </div>
+                                )}
+                                <div className="flex items-start justify-between mb-3">
+                                  <div>
+                                    <Badge className="mb-2 bg-primary/90 text-primary-foreground">
+                                      {trend.tag}
+                                    </Badge>
+                                    <h3 className="font-bold text-lg mb-2">{trend.title}</h3>
+                                  </div>
+                                </div>
+                                <p className="text-sm text-muted-foreground mb-4 line-clamp-2">{trend.description}</p>
+                                
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button 
+                                      size="sm" 
+                                      className="w-full bg-gradient-primary hover:opacity-90"
+                                      onClick={() => handleApplyTrendStyle(trend.title, trend.base_prompt)}
+                                      disabled={trendsProcessing || !trendsUploadedImage}
+                                    >
+                                      <Sparkles className="w-4 h-4 mr-2" />
+                                      {t('trends.apply_button')}
+                                    </Button>
+                                  </TooltipTrigger>
+                                  {(!trendsUploadedImage || trendsProcessing) && (
+                                    <TooltipContent>
+                                      <p>{!trendsUploadedImage ? t('trends.tooltip.upload_first') : t('trends.custom.processing')}</p>
+                                    </TooltipContent>
+                                  )}
+                                </Tooltip>
+                              </>
+                            )}
+                          </Card>
+                        ))
+                      )}
+                    </div>
+                  </TabsContent>
+
+                  <TabsContent value="custom" className="mt-6">
+                    {trendsProcessedImage && trendsUploadedImage && (
+                      <Card className="mb-6 p-6 bg-gradient-card">
+                        <h2 className="text-xl font-bold mb-4 text-center">Kết quả xử lý - Kéo thanh để so sánh</h2>
+                        <div className="mb-6">
+                          <ImageComparisonSlider
+                            beforeImage={trendsUploadedImage}
+                            afterImage={trendsProcessedImage}
+                            beforeLabel="Ảnh gốc"
+                            afterLabel="Đã xử lý"
+                          />
+                        </div>
+                        <div className="flex flex-wrap gap-3 justify-center">
+                          <Button 
+                            onClick={() => {
+                              const link = document.createElement('a');
+                              link.href = trendsProcessedImage;
+                              link.download = `custom-style-${Date.now()}.png`;
+                              link.click();
+                            }}
+                            className="bg-gradient-primary"
+                          >
+                            <Upload className="w-4 h-4 mr-2" />
+                            Tải về ảnh đã xử lý
+                          </Button>
+                          <Button 
+                            onClick={() => handleApplyCustomTrendStyle()}
+                            disabled={trendsProcessing}
+                            variant="outline"
+                          >
+                            <Sparkles className="w-4 h-4 mr-2" />
+                            Tạo lại với prompt mới
+                          </Button>
+                          <Button 
+                            variant="outline"
+                            onClick={() => {
+                              setTrendsProcessedImage(null);
+                              setTrendsLastUsedPrompt("");
+                            }}
+                          >
+                            Đóng kết quả
+                          </Button>
+                        </div>
+                      </Card>
+                    )}
+
+                    <div className="grid lg:grid-cols-2 gap-6">
+                      <Card className="p-6">
+                        <div className="flex items-center justify-between mb-4">
+                          <div className="flex items-center gap-2">
+                            <ImageIcon2 className="w-5 h-5 text-primary" />
+                            <h3 className="text-lg font-bold">Ảnh tham chiếu phong cách</h3>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Switch 
+                              id="auto-analyze-trends" 
+                              checked={trendsAutoAnalyze}
+                              onCheckedChange={setTrendsAutoAnalyze}
+                            />
+                            <Label htmlFor="auto-analyze-trends" className="text-sm cursor-pointer">
+                              Tự động phân tích
+                            </Label>
+                          </div>
+                        </div>
+                        <p className="text-sm text-muted-foreground mb-4">
+                          {trendsAutoAnalyze 
+                            ? "Tự động phân tích và tạo prompt AI khi tải ảnh lên"
+                            : "Tải ảnh lên, sau đó nhấn nút để phân tích thủ công"}
+                        </p>
+                        
+                        <input
+                          id="trends-reference-input"
+                          type="file"
+                          accept="image/*"
+                          onChange={handleTrendsReferenceImageUpload}
+                          className="sr-only"
+                          disabled={trendsIsAnalyzing}
+                        />
+                        <label htmlFor="trends-reference-input">
+                          <Button 
+                            variant="outline" 
+                            className="w-full mb-4 pointer-events-none" 
+                            disabled={trendsIsAnalyzing}
+                            asChild
+                          >
+                            <span className="cursor-pointer pointer-events-auto">
+                              <Upload className="w-4 h-4 mr-2" />
+                              {trendsIsAnalyzing ? "Đang phân tích..." : (trendsReferenceImage ? "Đổi ảnh tham chiếu" : "Tải ảnh tham chiếu")}
+                            </span>
+                          </Button>
+                        </label>
+
+                        {trendsIsAnalyzing && (
+                          <div className="mb-4 p-4 bg-primary/10 border border-primary/30 rounded-lg animate-pulse">
+                            <div className="flex items-center gap-3">
+                              <Wand2 className="w-5 h-5 text-primary animate-spin" />
+                              <div>
+                                <p className="font-medium text-sm">Đang phân tích phong cách ảnh...</p>
+                                <p className="text-xs text-muted-foreground">AI đang tạo prompt chi tiết</p>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {trendsReferenceImage && !trendsIsAnalyzing && (
+                          <div className="mb-4 space-y-3">
+                            <img 
+                              src={trendsReferenceImage} 
+                              alt="Reference" 
+                              className="w-full rounded-lg border-2 border-border"
+                            />
+                            {trendsAnalyzedPrompt && (
+                              <div className="p-3 bg-green-500/10 border border-green-500/30 rounded-lg">
+                                <div className="flex items-center gap-2 mb-1">
+                                  <Badge variant="outline" className="bg-green-500/20 text-green-700 border-green-500/30">
+                                    ✓ Đã phân tích
+                                  </Badge>
+                                </div>
+                                <p className="text-xs text-muted-foreground">
+                                  Prompt AI đã được tạo tự động từ ảnh này
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {!trendsAutoAnalyze && trendsReferenceImage && !trendsIsAnalyzing && (
+                          <Button 
+                            onClick={handleAnalyzeTrendsImage} 
+                            disabled={!trendsReferenceImage || trendsIsAnalyzing}
+                            className="w-full bg-gradient-primary"
+                          >
+                            <Wand2 className="w-4 h-4 mr-2" />
+                            {trendsIsAnalyzing ? "Đang phân tích..." : "Phân tích phong cách"}
+                          </Button>
+                        )}
+
+                        {trendsReferenceImage && trendsAnalyzedPrompt && !trendsIsAnalyzing && (
+                          <Button 
+                            onClick={handleAnalyzeTrendsImage}
+                            variant="outline"
+                            className="w-full mt-2"
+                            disabled={trendsIsAnalyzing}
+                          >
+                            <Wand2 className="w-4 h-4 mr-2" />
+                            Phân tích lại
+                          </Button>
+                        )}
+                      </Card>
+
+                      <Card className="p-6">
+                        <div className="flex items-center justify-between mb-4">
+                          <h3 className="text-lg font-bold flex items-center gap-2">
+                            <Wand2 className="w-5 h-5 text-primary" />
+                            Prompt AI
+                          </h3>
+                          {trendsAnalyzedPrompt && (
+                            <Badge className="bg-primary/20 text-primary border-primary/30">
+                              AI Generated
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="text-sm text-muted-foreground mb-4">
+                          Prompt sẽ được tạo tự động khi phân tích ảnh, hoặc bạn có thể tự nhập/chỉnh sửa
+                        </p>
+
+                        <Textarea
+                          value={trendsCustomPrompt}
+                          onChange={(e) => setTrendsCustomPrompt(e.target.value)}
+                          placeholder="Prompt sẽ tự động xuất hiện sau khi phân tích ảnh tham chiếu, hoặc bạn có thể nhập thủ công..."
+                          rows={10}
+                          className="mb-4 font-mono text-sm"
+                          disabled={trendsIsAnalyzing}
+                        />
+
+                        {trendsCustomPrompt && (
+                          <div className="mb-4 p-3 bg-accent/10 border border-accent/30 rounded-lg">
+                            <p className="text-xs font-medium mb-1">Độ dài prompt: {trendsCustomPrompt.length} ký tự</p>
+                            <p className="text-xs text-muted-foreground">
+                              Prompt chi tiết hơn sẽ cho kết quả tốt hơn
+                            </p>
+                          </div>
+                        )}
+
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button 
+                              onClick={handleApplyCustomTrendStyle}
+                              disabled={(!trendsUploadedImage && !trendsReferenceImage) || !trendsCustomPrompt.trim() || trendsProcessing || trendsIsAnalyzing}
+                              className="w-full bg-gradient-primary"
+                            >
+                              <Sparkles className="w-4 h-4 mr-2" />
+                              Áp dụng phong cách
+                            </Button>
+                          </TooltipTrigger>
+                          {(!trendsUploadedImage && !trendsReferenceImage || !trendsCustomPrompt.trim() || trendsProcessing) && (
+                            <TooltipContent>
+                              <p>
+                                {!trendsUploadedImage && !trendsReferenceImage ? "Vui lòng tải ảnh lên" : 
+                                !trendsCustomPrompt.trim() ? "Vui lòng nhập prompt" : 
+                                "Đang xử lý..."}
+                              </p>
+                            </TooltipContent>
+                          )}
+                        </Tooltip>
+                      </Card>
+                    </div>
+                  </TabsContent>
+
+                  <TabsContent value="creative" className="mt-6">
+                    <CreativeStylesLibrary onStyleSelect={handleCreativeStyleSelect} />
+                  </TabsContent>
+                </Tabs>
+              )}
+
+              <Dialog open={trendsQuotaDialogOpen} onOpenChange={setTrendsQuotaDialogOpen}>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Thông báo</DialogTitle>
+                    <DialogDescription>
+                      Đã hết quota hôm nay. Hãy mua thêm quota hoặc nâng cấp Premium!
+                    </DialogDescription>
+                  </DialogHeader>
+                </DialogContent>
+              </Dialog>
             </div>
           </TabsContent>
 
