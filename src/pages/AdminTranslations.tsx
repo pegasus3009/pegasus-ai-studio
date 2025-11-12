@@ -113,20 +113,21 @@ const AdminTranslations = () => {
       return;
     }
 
-    const { error: viError } = await supabase
+    // Upsert both languages at once to avoid conflicts when key already exists
+    const { error: upsertError } = await supabase
       .from('translations')
-      .insert({ translation_key: newKey, language: 'vi', translation_value: newViValue });
+      .upsert([
+        { translation_key: newKey, language: 'vi', translation_value: newViValue, category: 'ui' },
+        { translation_key: newKey, language: 'en', translation_value: newEnValue, category: 'ui' },
+      ], { onConflict: 'translation_key,language' });
 
-    const { error: enError } = await supabase
-      .from('translations')
-      .insert({ translation_key: newKey, language: 'en', translation_value: newEnValue });
-
-    if (viError || enError) {
-      toast.error("Không thể thêm translation");
+    if (upsertError) {
+      console.error('Add translation error:', upsertError);
+      toast.error("Không thể thêm/cập nhật translation");
       return;
     }
 
-    toast.success("Đã thêm translation");
+    toast.success("Đã lưu translation");
     setNewKey("");
     setNewViValue("");
     setNewEnValue("");
