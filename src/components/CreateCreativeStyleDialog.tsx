@@ -1,19 +1,20 @@
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Sparkles, Upload, Loader2, Wand2, X, Plus, Maximize2 } from "lucide-react";
+import { Sparkles, Upload, Loader2, X, Maximize2, Check, ChevronRight, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Badge } from "@/components/ui/badge";
 import { ImageCropDialog } from "@/components/ImageCropDialog";
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction } from "@/components/ui/alert-dialog";
 
 interface CreateCreativeStyleDialogProps {
   onStyleCreated: () => void;
 }
+
+type WizardStep = 1 | 2 | 3 | 4;
 
 const CATEGORIES = [
   "Portrait",
@@ -32,36 +33,22 @@ const CATEGORIES = [
 
 export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyleDialogProps) {
   const [open, setOpen] = useState(false);
+  const [currentStep, setCurrentStep] = useState<WizardStep>(1);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [prompt, setPrompt] = useState("");
   const [category, setCategory] = useState("");
   const [tags, setTags] = useState<string[]>([]);
-  const [newTag, setNewTag] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [testResult, setTestResult] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [isTesting, setIsTesting] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isEditMode, setIsEditMode] = useState(false);
-  const [aiSuggested, setAiSuggested] = useState(false);
   const [cropDialogOpen, setCropDialogOpen] = useState(false);
   const [imageToEdit, setImageToEdit] = useState<string | null>(null);
   const [expandedImage, setExpandedImage] = useState<string | null>(null);
+  const [showSuccessDialog, setShowSuccessDialog] = useState(false);
   const { language } = useLanguage();
 
-  const handleAddTag = () => {
-    const trimmedTag = newTag.trim();
-    if (trimmedTag && !tags.includes(trimmedTag)) {
-      setTags([...tags, trimmedTag]);
-      setNewTag("");
-    }
-  };
-
-  const handleRemoveTag = (tagToRemove: string) => {
-    setTags(tags.filter(tag => tag !== tagToRemove));
-  };
 
   const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -112,9 +99,8 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
               setDescription(suggestData.description || "");
               setCategory(suggestData.category || "");
               setTags(suggestData.tags || []);
-              setAiSuggested(true);
-              setIsEditMode(false);
-              toast.success("AI đã gợi ý thông tin phong cách!");
+              setCurrentStep(2); // Move to step 2
+              toast.success("AI đã phân tích và gợi ý thông tin phong cách!");
             }
           } else {
             throw new Error("Không nhận được prompt từ phân tích");
@@ -138,43 +124,7 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
 
     setIsAnalyzing(true);
     try {
-      // Get AI suggestions for metadata
-      const { data: suggestData, error: suggestError } = await supabase.functions.invoke('process-image', {
-        body: {
-          operation: 'suggest-metadata',
-          prompt: prompt,
-          language
-        }
-      });
-
-      if (suggestError) throw suggestError;
-      if (suggestData?.name) {
-        setName(suggestData.name);
-        setDescription(suggestData.description || "");
-        setCategory(suggestData.category || "");
-        setTags(suggestData.tags || []);
-        setAiSuggested(true);
-        setIsEditMode(false);
-        toast.success("Đã tạo lại gợi ý thông tin phong cách!");
-      } else {
-        throw new Error("Không nhận được gợi ý từ AI");
-      }
-    } catch (error: any) {
-      console.error('Error regenerating suggestions:', error);
-      toast.error(error.message || "Không thể tạo lại gợi ý. Vui lòng thử lại.");
-    } finally {
-      setIsAnalyzing(false);
-    }
-  };
-
-  const handleAnalyze = async () => {
-    if (!imageFile || !imagePreview) {
-      toast.error("Vui lòng chọn ảnh mẫu!");
-      return;
-    }
-
-    setIsAnalyzing(true);
-    try {
+      // Reanalyze the image
       const { data, error } = await supabase.functions.invoke('process-image', {
         body: {
           imageUrl: imagePreview,
@@ -186,55 +136,33 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
       if (error) throw error;
       if (data?.prompt) {
         setPrompt(data.prompt);
-        toast.success("Đã phân tích phong cách thành công!");
-      } else {
-        throw new Error("Không nhận được prompt từ phân tích");
+        
+        // Get new AI suggestions for metadata
+        const { data: suggestData, error: suggestError } = await supabase.functions.invoke('process-image', {
+          body: {
+            operation: 'suggest-metadata',
+            prompt: data.prompt,
+            language
+          }
+        });
+
+        if (suggestError) throw suggestError;
+        if (suggestData?.name) {
+          setName(suggestData.name);
+          setDescription(suggestData.description || "");
+          setCategory(suggestData.category || "");
+          setTags(suggestData.tags || []);
+          toast.success("Đã tạo lại gợi ý thông tin phong cách!");
+        }
       }
     } catch (error: any) {
-      console.error('Error analyzing style:', error);
-      toast.error(error.message || "Không thể phân tích phong cách. Vui lòng thử lại.");
+      console.error('Error regenerating suggestions:', error);
+      toast.error(error.message || "Không thể tạo lại gợi ý. Vui lòng thử lại.");
     } finally {
       setIsAnalyzing(false);
     }
   };
 
-  const handleTest = async () => {
-    if (!prompt.trim()) {
-      toast.error("Vui lòng phân tích hoặc nhập prompt trước!");
-      return;
-    }
-
-    // For testing, we need a sample image - using the uploaded image itself
-    if (!imagePreview) {
-      toast.error("Cần ảnh mẫu để test!");
-      return;
-    }
-
-    setIsTesting(true);
-    try {
-      const { data, error } = await supabase.functions.invoke('process-image', {
-        body: {
-          imageUrl: imagePreview,
-          operation: 'trend',
-          prompt: prompt,
-          language
-        }
-      });
-
-      if (error) throw error;
-      if (data?.processedImageUrl) {
-        setTestResult(data.processedImageUrl);
-        toast.success("Test thành công!");
-      } else {
-        throw new Error("Không nhận được kết quả test");
-      }
-    } catch (error: any) {
-      console.error('Error testing style:', error);
-      toast.error(error.message || "Không thể test phong cách. Vui lòng thử lại.");
-    } finally {
-      setIsTesting(false);
-    }
-  };
 
   const handleSubmit = async () => {
     if (!name.trim()) {
@@ -258,8 +186,8 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
         return;
       }
 
-      // Upload image to storage
-      const fileName = `creative-styles/${user.id}/${Date.now()}-${imageFile.name}`;
+      // Upload image to storage with correct path format for RLS
+      const fileName = `${user.id}/${Date.now()}-${imageFile.name}`;
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from('style-images')
         .upload(fileName, imageFile);
@@ -289,9 +217,9 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
 
       if (dbError) throw dbError;
 
-      toast.success("Đã gửi phong cách! Chờ admin phê duyệt.");
-      setOpen(false);
-      resetForm();
+      // Show success dialog
+      setCurrentStep(4);
+      setShowSuccessDialog(true);
       onStyleCreated();
     } catch (error: any) {
       console.error('Error creating creative style:', error);
@@ -302,6 +230,7 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
   };
 
   const resetForm = () => {
+    setCurrentStep(1);
     setName("");
     setDescription("");
     setPrompt("");
@@ -309,205 +238,282 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
     setTags([]);
     setImageFile(null);
     setImagePreview(null);
-    setTestResult(null);
-    setAiSuggested(false);
-    setIsEditMode(false);
+  };
+
+  const handleCroppedImage = (croppedImageUrl: string) => {
+    setImagePreview(croppedImageUrl);
+    // Convert back to File
+    fetch(croppedImageUrl)
+      .then(res => res.blob())
+      .then(blob => {
+        const file = new File([blob], imageFile?.name || 'cropped.jpg', { type: 'image/jpeg' });
+        setImageFile(file);
+      });
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button className="gap-2">
-          <Sparkles className="w-4 h-4" />
-          Tạo phong cách mới
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Tạo phong cách sáng tạo</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4 py-4">
-          {/* Image Upload */}
-          <div className="space-y-2">
-            <Label>Ảnh mẫu phong cách *</Label>
-            <input
-              id="creative-style-image"
-              type="file"
-              accept="image/*"
-              onChange={handleImageSelect}
-              className="sr-only"
-              disabled={aiSuggested && !isEditMode}
-            />
-            <label htmlFor="creative-style-image">
-              <Button 
-                variant="outline" 
-                className="w-full" 
-                asChild
-                disabled={aiSuggested && !isEditMode}
-              >
-                <span className="cursor-pointer">
-                  <Upload className="w-4 h-4 mr-2" />
-                  {imageFile ? "✓ Đã chọn ảnh" : "Chọn ảnh mẫu"}
-                </span>
-              </Button>
-            </label>
-            {imagePreview && (
-              <div className="relative border rounded-lg overflow-hidden group">
-                <img 
-                  src={imagePreview} 
-                  alt="Preview" 
-                  className="w-full h-auto max-h-96 object-contain cursor-pointer" 
-                  onClick={() => setExpandedImage(imagePreview)}
-                />
-                <div className="absolute top-2 right-2 flex gap-2">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="bg-background/80 hover:bg-background"
-                    onClick={() => setExpandedImage(imagePreview)}
-                  >
-                    <Maximize2 className="w-4 h-4" />
-                  </Button>
-                  {(!aiSuggested || isEditMode) && (
-                    <>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="bg-background/80 hover:bg-background"
-                        onClick={() => {
-                          setImageToEdit(imagePreview);
-                          setCropDialogOpen(true);
-                        }}
-                      >
-                        Crop
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="bg-background/80 hover:bg-background"
-                        onClick={() => {
-                          setImageFile(null);
-                          setImagePreview(null);
-                          setPrompt("");
-                          setTestResult(null);
-                          setAiSuggested(false);
-                          setIsEditMode(false);
-                        }}
-                      >
-                        <X className="w-4 h-4" />
-                      </Button>
-                    </>
+    <>
+      <Dialog open={open} onOpenChange={(isOpen) => {
+        setOpen(isOpen);
+        if (!isOpen) resetForm();
+      }}>
+        <DialogTrigger asChild>
+          <Button className="gap-2">
+            <Sparkles className="w-4 h-4" />
+            Tạo phong cách mới
+          </Button>
+        </DialogTrigger>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              Tạo phong cách sáng tạo
+              <span className="text-sm font-normal text-muted-foreground">
+                - Bước {currentStep}/3
+              </span>
+            </DialogTitle>
+          </DialogHeader>
+
+          {/* Step Indicators */}
+          <div className="flex items-center justify-between mb-4">
+            {[1, 2, 3].map((step) => (
+              <div key={step} className="flex items-center flex-1">
+                <div className={`flex items-center justify-center w-8 h-8 rounded-full ${
+                  step <= currentStep ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
+                }`}>
+                  {step < currentStep ? <Check className="w-4 h-4" /> : step}
+                </div>
+                {step < 3 && (
+                  <div className={`flex-1 h-1 mx-2 ${
+                    step < currentStep ? 'bg-primary' : 'bg-muted'
+                  }`} />
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-4 py-4">
+            {/* STEP 1: Upload & Analyze Image */}
+            {currentStep === 1 && (
+              <div className="space-y-4">
+                <div className="text-center space-y-2">
+                  <h3 className="text-lg font-semibold">Upload và phân tích ảnh</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Chọn ảnh mẫu để AI phân tích và gợi ý thông tin phong cách
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <input
+                    id="creative-style-image"
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageSelect}
+                    className="sr-only"
+                    disabled={isAnalyzing}
+                  />
+                  <label htmlFor="creative-style-image">
+                    <Button 
+                      variant="outline" 
+                      className="w-full h-32"
+                      asChild
+                      disabled={isAnalyzing}
+                    >
+                      <span className="cursor-pointer flex flex-col items-center gap-2">
+                        <Upload className="w-8 h-8" />
+                        <span>{imageFile ? "✓ Đã chọn ảnh" : "Chọn ảnh mẫu"}</span>
+                      </span>
+                    </Button>
+                  </label>
+
+                  {imagePreview && (
+                    <div className="relative border rounded-lg overflow-hidden group">
+                      <img 
+                        src={imagePreview} 
+                        alt="Preview" 
+                        className="w-full h-auto max-h-96 object-contain cursor-pointer" 
+                        onClick={() => setExpandedImage(imagePreview)}
+                      />
+                      <div className="absolute top-2 right-2 flex gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="bg-background/80 hover:bg-background"
+                          onClick={() => setExpandedImage(imagePreview)}
+                        >
+                          <Maximize2 className="w-4 h-4" />
+                        </Button>
+                        {!isAnalyzing && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="bg-background/80 hover:bg-background"
+                            onClick={() => {
+                              setImageToEdit(imagePreview);
+                              setCropDialogOpen(true);
+                            }}
+                          >
+                            Crop
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {isAnalyzing && (
+                    <div className="bg-primary/10 border border-primary/20 rounded-lg p-4 text-center space-y-2">
+                      <Loader2 className="w-8 h-8 mx-auto animate-spin text-primary" />
+                      <p className="text-sm font-medium">Đang phân tích phong cách...</p>
+                      <p className="text-xs text-muted-foreground">
+                        AI đang phân tích ảnh và tạo gợi ý (20-40 giây)
+                      </p>
+                    </div>
                   )}
                 </div>
               </div>
             )}
-            {isAnalyzing && (
-              <div className="bg-muted/50 rounded-lg p-3 text-sm text-muted-foreground text-center">
-                <Loader2 className="w-4 h-4 inline-block mr-2 animate-spin" />
-                Đang phân tích phong cách và gợi ý thông tin... (Ước tính: 20-40 giây)
+
+            {/* STEP 2: AI Suggestions */}
+            {currentStep === 2 && (
+              <div className="space-y-4">
+                <div className="text-center space-y-2">
+                  <h3 className="text-lg font-semibold">Thông tin phong cách</h3>
+                  <p className="text-sm text-muted-foreground">
+                    AI đã gợi ý thông tin dựa trên ảnh của bạn
+                  </p>
+                </div>
+
+                {/* Image Preview */}
+                {imagePreview && (
+                  <div className="relative border rounded-lg overflow-hidden">
+                    <img 
+                      src={imagePreview} 
+                      alt="Style preview" 
+                      className="w-full h-auto max-h-48 object-contain cursor-pointer" 
+                      onClick={() => setExpandedImage(imagePreview)}
+                    />
+                  </div>
+                )}
+
+                {/* Name */}
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2">
+                    Tên phong cách
+                    <Badge variant="secondary" className="text-xs">AI gợi ý</Badge>
+                  </Label>
+                  <div className="rounded-md border border-input bg-muted/30 px-3 py-2 text-sm font-medium">
+                    {name}
+                  </div>
+                </div>
+
+                {/* Description */}
+                {description && (
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">
+                      Mô tả ngắn
+                      <Badge variant="secondary" className="text-xs">AI gợi ý</Badge>
+                    </Label>
+                    <div className="rounded-md border border-input bg-muted/30 px-3 py-2 text-sm">
+                      {description}
+                    </div>
+                  </div>
+                )}
+
+                {/* Category */}
+                {category && (
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">
+                      Danh mục
+                      <Badge variant="secondary" className="text-xs">AI gợi ý</Badge>
+                    </Label>
+                    <div className="flex gap-2">
+                      <Badge variant="default" className="text-sm">
+                        {category}
+                      </Badge>
+                    </div>
+                  </div>
+                )}
+
+                {/* Tags */}
+                {tags.length > 0 && (
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">
+                      Tags
+                      <Badge variant="secondary" className="text-xs">AI gợi ý</Badge>
+                    </Label>
+                    <div className="flex flex-wrap gap-2">
+                      {tags.map(tag => (
+                        <Badge key={tag} variant="outline">
+                          {tag}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Prompt */}
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2">
+                    Prompt phong cách
+                    <Badge variant="secondary" className="text-xs">AI phân tích</Badge>
+                  </Label>
+                  <div className="rounded-md border border-input bg-muted/30 px-3 py-2 text-xs font-mono max-h-32 overflow-y-auto">
+                    {prompt}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* STEP 3: Action Buttons */}
+            {currentStep === 3 && (
+              <div className="space-y-4">
+                <div className="text-center space-y-2">
+                  <Check className="w-16 h-16 mx-auto text-primary" />
+                  <h3 className="text-lg font-semibold">Sẵn sàng gửi phong cách</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Bạn có thể tạo lại gợi ý hoặc gửi phong cách vào thư viện
+                  </p>
+                </div>
+
+                {imagePreview && (
+                  <div className="relative border rounded-lg overflow-hidden">
+                    <img 
+                      src={imagePreview} 
+                      alt="Final preview" 
+                      className="w-full h-auto max-h-48 object-contain" 
+                    />
+                  </div>
+                )}
+
+                <div className="bg-muted/50 rounded-lg p-4 space-y-2">
+                  <p className="text-sm font-medium">{name}</p>
+                  {description && <p className="text-xs text-muted-foreground">{description}</p>}
+                  <div className="flex gap-2 flex-wrap">
+                    {category && <Badge variant="secondary">{category}</Badge>}
+                    {tags.slice(0, 3).map(tag => (
+                      <Badge key={tag} variant="outline" className="text-xs">{tag}</Badge>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
           </div>
 
-          {/* AI Suggestions Display (Read-only mode) */}
-          {aiSuggested && !isEditMode && (
-            <>
-              {/* Name */}
-              <div className="space-y-2">
-                <Label>Tên phong cách (AI gợi ý)</Label>
-                <div className="rounded-md border border-input bg-muted/30 px-3 py-2 text-sm">
-                  {name}
-                </div>
-              </div>
-
-              {/* Description */}
-              {description && (
-                <div className="space-y-2">
-                  <Label>Mô tả ngắn (AI gợi ý)</Label>
-                  <div className="rounded-md border border-input bg-muted/30 px-3 py-2 text-sm">
-                    {description}
-                  </div>
-                </div>
-              )}
-
-              {/* Category */}
-              {category && (
-                <div className="space-y-2">
-                  <Label>Danh mục (AI gợi ý)</Label>
-                  <div className="flex gap-2">
-                    <Badge variant="secondary" className="text-sm">
-                      {category}
-                    </Badge>
-                  </div>
-                </div>
-              )}
-
-              {/* Tags */}
-              {tags.length > 0 && (
-                <div className="space-y-2">
-                  <Label>Tags (AI gợi ý)</Label>
-                  <div className="flex flex-wrap gap-2">
-                    {tags.map(tag => (
-                      <Badge key={tag} variant="outline">
-                        {tag}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Prompt */}
-              <div className="space-y-2">
-                <Label>Prompt phong cách (AI phân tích)</Label>
-                <div className="rounded-md border border-input bg-muted/30 px-3 py-2 text-sm font-mono max-h-32 overflow-y-auto">
-                  {prompt}
-                </div>
-              </div>
-
-              {/* Test Button */}
+          {/* Footer Actions */}
+          <div className="flex gap-2 pt-4 border-t">
+            {currentStep === 1 && (
               <Button 
-                onClick={handleTest} 
-                disabled={isTesting}
-                className="w-full"
+                onClick={() => setOpen(false)}
                 variant="outline"
+                className="w-full"
               >
-                {isTesting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Đang test...
-                  </>
-                ) : (
-                  "Chạy thử"
-                )}
+                Hủy
               </Button>
+            )}
 
-              {/* Test Result */}
-              {testResult && (
-                <div className="space-y-2">
-                  <Label>Kết quả test</Label>
-                  <div className="relative border rounded-lg overflow-hidden group">
-                    <img 
-                      src={testResult} 
-                      alt="Test result" 
-                      className="w-full h-auto max-h-96 object-contain cursor-pointer" 
-                      onClick={() => setExpandedImage(testResult)}
-                    />
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="absolute top-2 right-2 bg-background/80 hover:bg-background"
-                      onClick={() => setExpandedImage(testResult)}
-                    >
-                      <Maximize2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-              )}
-
-              {/* Action Buttons */}
-              <div className="flex gap-2">
+            {currentStep === 2 && (
+              <>
                 <Button 
-                  onClick={handleRegenerateSuggestions} 
+                  onClick={handleRegenerateSuggestions}
                   variant="outline"
                   disabled={isAnalyzing}
                   className="flex-1"
@@ -515,26 +521,38 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
                   {isAnalyzing ? (
                     <>
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Đang tạo lại...
+                      Đang tạo...
                     </>
                   ) : (
                     <>
-                      <Wand2 className="w-4 h-4 mr-2" />
+                      <RefreshCw className="w-4 h-4 mr-2" />
                       Sửa lại mẫu
                     </>
                   )}
                 </Button>
                 <Button 
-                  onClick={() => setIsEditMode(true)} 
+                  onClick={() => setCurrentStep(3)}
+                  className="flex-1"
+                >
+                  Tiếp tục
+                  <ChevronRight className="w-4 h-4 ml-2" />
+                </Button>
+              </>
+            )}
+
+            {currentStep === 3 && (
+              <>
+                <Button 
+                  onClick={() => setCurrentStep(2)}
                   variant="outline"
                   className="flex-1"
                 >
-                  Sửa thủ công
+                  Quay lại
                 </Button>
                 <Button 
-                  onClick={handleSubmit} 
+                  onClick={handleSubmit}
                   disabled={isSubmitting}
-                  className="flex-1 bg-gradient-primary"
+                  className="flex-1 bg-gradient-to-r from-primary to-primary/80"
                 >
                   {isSubmitting ? (
                     <>
@@ -548,224 +566,41 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
                     </>
                   )}
                 </Button>
-              </div>
-            </>
-          )}
+              </>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
 
-          {/* Edit Mode or Initial State */}
-          {(!aiSuggested || isEditMode) && !isAnalyzing && (
-            <>
-              {/* Prompt */}
-              <div className="space-y-2">
-                <Label htmlFor="prompt">Prompt phong cách *</Label>
-                <Textarea
-                  id="prompt"
-                  placeholder="Prompt sẽ được tự động tạo sau khi phân tích..."
-                  value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
-                  rows={4}
-                  className="font-mono text-sm"
-                />
-              </div>
-
-              {/* Test Button */}
-              <Button 
-                onClick={handleTest} 
-                disabled={!prompt.trim() || isTesting}
-                className="w-full"
-                variant="outline"
-              >
-                {isTesting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Đang test...
-                  </>
-                ) : (
-                  "Chạy thử"
-                )}
-              </Button>
-
-              {/* Test Result */}
-              {testResult && (
-                <div className="space-y-2">
-                  <Label>Kết quả test</Label>
-                  <div className="relative border rounded-lg overflow-hidden group">
-                    <img 
-                      src={testResult} 
-                      alt="Test result" 
-                      className="w-full h-auto max-h-96 object-contain cursor-pointer" 
-                      onClick={() => setExpandedImage(testResult)}
-                    />
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="absolute top-2 right-2 bg-background/80 hover:bg-background"
-                      onClick={() => setExpandedImage(testResult)}
-                    >
-                      <Maximize2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-              )}
-
-              {/* Name */}
-              <div className="space-y-2">
-                <Label htmlFor="style-name">Tên phong cách *</Label>
-                <Input
-                  id="style-name"
-                  placeholder="VD: Phong cách Anime Cyberpunk"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  maxLength={100}
-                />
-              </div>
-
-              {/* Description */}
-              <div className="space-y-2">
-                <Label htmlFor="style-description">Mô tả ngắn</Label>
-                <Textarea
-                  id="style-description"
-                  placeholder="Mô tả chi tiết về phong cách của bạn..."
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  rows={3}
-                  maxLength={500}
-                />
-              </div>
-
-              {/* Category - Tag Selection */}
-              <div className="space-y-2">
-                <Label>Danh mục</Label>
-                <div className="flex flex-wrap gap-2">
-                  {CATEGORIES.map(cat => (
-                    <Badge 
-                      key={cat} 
-                      variant={category === cat ? "default" : "outline"}
-                      className="cursor-pointer"
-                      onClick={() => setCategory(category === cat ? "" : cat)}
-                    >
-                      {cat}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-
-              {/* Tags */}
-              <div className="space-y-2">
-                <Label>Tags (tùy chọn)</Label>
-                <div className="flex gap-2">
-                  <Input
-                    placeholder="Nhập tag..."
-                    value={newTag}
-                    onChange={(e) => setNewTag(e.target.value)}
-                    onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddTag())}
-                  />
-                  <Button type="button" onClick={handleAddTag} variant="secondary" size="sm">
-                    <Plus className="w-4 h-4" />
-                  </Button>
-                </div>
-                {tags.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {tags.map(tag => (
-                      <Badge key={tag} variant="secondary" className="gap-1">
-                        {tag}
-                        <button onClick={() => handleRemoveTag(tag)} className="ml-1">
-                          <X className="w-3 h-3" />
-                        </button>
-                      </Badge>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Action Buttons - Always show after test result and AI suggestions */}
-              {testResult && prompt && (
-                <div className="flex gap-2 pt-4 border-t">
-                  <Button 
-                    onClick={handleRegenerateSuggestions} 
-                    variant="outline"
-                    disabled={isAnalyzing}
-                    className="flex-1"
-                  >
-                    {isAnalyzing ? (
-                      <>
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        Đang tạo lại...
-                      </>
-                    ) : (
-                      <>
-                        <Wand2 className="w-4 h-4 mr-2" />
-                        Sửa lại mẫu
-                      </>
-                    )}
-                  </Button>
-                  {isEditMode ? (
-                    <>
-                      <Button 
-                        onClick={() => setIsEditMode(false)} 
-                        variant="outline"
-                        className="flex-1"
-                      >
-                        Hủy
-                      </Button>
-                      <Button 
-                        onClick={handleSubmit} 
-                        disabled={isSubmitting || !name.trim() || !prompt.trim() || !imageFile}
-                        className="flex-1 bg-gradient-primary"
-                      >
-                        {isSubmitting ? (
-                          <>
-                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                            Đang gửi...
-                          </>
-                        ) : (
-                          <>
-                            <Sparkles className="w-4 h-4 mr-2" />
-                            Gửi vào Thư viện
-                          </>
-                        )}
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      <Button 
-                        onClick={() => setIsEditMode(true)} 
-                        variant="outline"
-                        className="flex-1"
-                      >
-                        Sửa thủ công
-                      </Button>
-                      <Button 
-                        onClick={handleSubmit} 
-                        disabled={isSubmitting || !name.trim() || !prompt.trim() || !imageFile}
-                        className="flex-1 bg-gradient-primary"
-                      >
-                        {isSubmitting ? (
-                          <>
-                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                            Đang gửi...
-                          </>
-                        ) : (
-                          <>
-                            <Sparkles className="w-4 h-4 mr-2" />
-                            Gửi vào Thư viện
-                          </>
-                        )}
-                      </Button>
-                    </>
-                  )}
-                </div>
-              )}
-            </>
-          )}
-
-          {!aiSuggested && !isAnalyzing && (
-            <p className="text-xs text-muted-foreground text-center">
-              Phong cách của bạn sẽ được admin xem xét và phê duyệt trước khi hiển thị công khai.
-            </p>
-          )}
-        </div>
-      </DialogContent>
+      {/* Success Dialog */}
+      <AlertDialog open={showSuccessDialog} onOpenChange={setShowSuccessDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <div className="mx-auto mb-4">
+              <Check className="w-16 h-16 text-primary" />
+            </div>
+            <AlertDialogTitle className="text-center">
+              Gửi phong cách thành công!
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-center space-y-2">
+              <p>Quản trị viên sẽ xem xét Mẫu sáng tạo này.</p>
+              <p className="font-medium">Phê duyệt tối đa trong 24 giờ.</p>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction 
+              onClick={() => {
+                setShowSuccessDialog(false);
+                setOpen(false);
+                resetForm();
+              }}
+              className="w-full"
+            >
+              Đóng
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Image Crop Dialog */}
       {imageToEdit && (
@@ -776,32 +611,22 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
             setCropDialogOpen(false);
             setImageToEdit(null);
           }}
-          onConfirm={(croppedUrl) => {
-            setImagePreview(croppedUrl);
-            // Convert base64 to file
-            fetch(croppedUrl)
-              .then(res => res.blob())
-              .then(blob => {
-                const file = new File([blob], imageFile?.name || "cropped.jpg", { type: "image/jpeg" });
-                setImageFile(file);
-              });
-            setCropDialogOpen(false);
-            setImageToEdit(null);
-            toast.success("Đã cắt ảnh thành công!");
-          }}
+          onConfirm={handleCroppedImage}
         />
       )}
 
       {/* Expanded Image Dialog */}
-      <Dialog open={!!expandedImage} onOpenChange={() => setExpandedImage(null)}>
-        <DialogContent className="max-w-[90vw] max-h-[90vh] p-2">
-          <img 
-            src={expandedImage || ""} 
-            alt="Expanded view" 
-            className="w-full h-full object-contain" 
-          />
-        </DialogContent>
-      </Dialog>
-    </Dialog>
+      {expandedImage && (
+        <Dialog open={!!expandedImage} onOpenChange={() => setExpandedImage(null)}>
+          <DialogContent className="max-w-[90vw] max-h-[90vh] p-2">
+            <img 
+              src={expandedImage || ""} 
+              alt="Expanded view" 
+              className="w-full h-full object-contain" 
+            />
+          </DialogContent>
+        </Dialog>
+      )}
+    </>
   );
 }
