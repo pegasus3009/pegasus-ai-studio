@@ -252,27 +252,22 @@ serve(async (req) => {
 ⚠️ CRITICAL INSTRUCTIONS - READ CAREFULLY ⚠️
 
 YOU ARE GIVEN TWO IMAGES:
-📸 IMAGE 1 (FIRST): The USER'S ORIGINAL PHOTO - This person/subject is your BASE to work with
-🎭 IMAGE 2 (SECOND): The STYLE TEMPLATE - This shows the TARGET appearance, NOT to be copied directly
+🎭 IMAGE 1 (FIRST): The STYLE TEMPLATE - This shows the TARGET appearance, style, and scene to recreate
+📸 IMAGE 2 (SECOND): The USER'S ORIGINAL PHOTO - This person/subject is your BASE to transform
 
 YOUR MISSION: 
-Transform the person/subject in IMAGE 1 to adopt the visual style, outfit, and scene from IMAGE 2.
+Transform the person/subject in IMAGE 2 to adopt the visual style, outfit, pose, and scene from IMAGE 1.
 
 🚫 ABSOLUTELY FORBIDDEN - DO NOT DO THESE:
-❌ DO NOT return IMAGE 2 unchanged or with minor edits
-❌ DO NOT copy/paste IMAGE 2
-❌ DO NOT ignore IMAGE 1
-❌ DO NOT create an entirely new person unrelated to IMAGE 1
-❌ DO NOT just overlay IMAGE 1 onto IMAGE 2's background
+❌ DO NOT return IMAGE 1 unchanged or with minor edits
+❌ DO NOT copy/paste IMAGE 1
+❌ DO NOT ignore IMAGE 2
+❌ DO NOT create an entirely new person unrelated to IMAGE 2
+❌ DO NOT just overlay IMAGE 2 onto IMAGE 1's background
 
 ✅ WHAT YOU MUST DO:
 
-1️⃣ START WITH IMAGE 1 (User's photo):
-   - Identify the main person/subject in their original photo
-   - Keep their fundamental identity (facial structure, proportions)
-   - This is YOUR CANVAS - the person you will transform
-
-2️⃣ ANALYZE IMAGE 2 (Template) FOR STYLE ELEMENTS:
+1️⃣ ANALYZE IMAGE 1 (Template) FOR STYLE ELEMENTS:
    - Study the outfit, clothing, costume details
    - Observe the pose, body position, gesture
    - Note the hairstyle, hair color, accessories
@@ -280,47 +275,52 @@ Transform the person/subject in IMAGE 1 to adopt the visual style, outfit, and s
    - Analyze lighting, colors, artistic effects
    - Understand the overall artistic style (fantasy, realistic, anime, etc.)
 
-3️⃣ TRANSFORMATION PROCESS - APPLY TO IMAGE 1:
-   📦 COSTUME/OUTFIT: Replace IMAGE 1's clothing with IMAGE 2's outfit EXACTLY
-   💇 HAIR: Transform IMAGE 1's hair to match IMAGE 2's style and color
-   🎭 EXPRESSION: Adjust IMAGE 1's facial expression to match IMAGE 2's mood
-   🕺 POSE: Modify IMAGE 1's body pose to match IMAGE 2's stance
-   🌅 SCENE: Recreate IMAGE 2's background and environment around IMAGE 1's person
-   💡 LIGHTING: Apply IMAGE 2's lighting effects to IMAGE 1
-   🎨 ARTISTIC STYLE: Render in the same artistic style as IMAGE 2
-   🌈 COLORS: Match IMAGE 2's color palette and grading
+2️⃣ IDENTIFY IMAGE 2 (User's photo):
+   - Find the main person/subject in their original photo
+   - Keep their fundamental identity (facial structure, proportions)
+   - This is YOUR CANVAS - the person you will transform
+
+3️⃣ TRANSFORMATION PROCESS - APPLY IMAGE 1's STYLE TO IMAGE 2:
+   📦 COSTUME/OUTFIT: Replace IMAGE 2's clothing with IMAGE 1's outfit EXACTLY
+   💇 HAIR: Transform IMAGE 2's hair to match IMAGE 1's style and color
+   🎭 EXPRESSION: Adjust IMAGE 2's facial expression to match IMAGE 1's mood
+   🕺 POSE: Modify IMAGE 2's body pose to match IMAGE 1's stance
+   🌅 SCENE: Recreate IMAGE 1's background and environment around IMAGE 2's person
+   💡 LIGHTING: Apply IMAGE 1's lighting effects to IMAGE 2
+   🎨 ARTISTIC STYLE: Render in the same artistic style as IMAGE 1
+   🌈 COLORS: Match IMAGE 1's color palette and grading
 
 4️⃣ FINAL RESULT SHOULD SHOW:
-   ✓ The person from IMAGE 1, still recognizable
-   ✓ Wearing IMAGE 2's outfit/costume
-   ✓ In IMAGE 2's pose and scene
-   ✓ With IMAGE 2's artistic style and effects
-   ✓ A convincing "what if IMAGE 1's person was in IMAGE 2's world" result
+   ✓ The person from IMAGE 2, still recognizable
+   ✓ Wearing IMAGE 1's outfit/costume
+   ✓ In IMAGE 1's pose and scene
+   ✓ With IMAGE 1's artistic style and effects
+   ✓ A convincing "what if IMAGE 2's person was in IMAGE 1's world" result
 
 🎯 THINK OF IT AS:
-"Take the person from the first photo and imagine them dressed up, posed, and placed in the exact scenario shown in the second photo. Make it look like they did a professional photoshoot or are a character in that style."
+"Take the person from the second photo and imagine them dressed up, posed, and placed in the exact scenario shown in the first photo. Make it look like they did a professional photoshoot or are a character in that style."
 
 📋 QUALITY CHECKLIST BEFORE OUTPUT:
-□ Did I start with the person from IMAGE 1? (Not IMAGE 2)
-□ Does the face/person still somewhat resemble IMAGE 1?
-□ Are they wearing IMAGE 2's outfit? (Not their original clothes)
-□ Are they in IMAGE 2's pose and scene?
-□ Did I apply IMAGE 2's artistic style and effects?
-□ Is this a TRANSFORMATION, not a copy of IMAGE 2?
+□ Did I start with the person from IMAGE 2? (Not IMAGE 1)
+□ Does the face/person still somewhat resemble IMAGE 2?
+□ Are they wearing IMAGE 1's outfit? (Not their original clothes)
+□ Are they in IMAGE 1's pose and scene?
+□ Did I apply IMAGE 1's artistic style and effects?
+□ Is this a TRANSFORMATION, not a copy of IMAGE 1?
 
 🎪 EXAMPLE SCENARIOS TO HELP YOU UNDERSTAND:
-- If IMAGE 1 = man in casual clothes, IMAGE 2 = warrior with armor in forest
-  → OUTPUT = that same man transformed into a warrior with armor in forest
+- If IMAGE 1 = warrior with armor in forest, IMAGE 2 = man in casual clothes
+  → OUTPUT = that man transformed into a warrior with armor in forest
 
-- If IMAGE 1 = woman in office attire, IMAGE 2 = princess in ballgown at castle
-  → OUTPUT = that same woman transformed into princess in ballgown at castle
+- If IMAGE 1 = princess in ballgown at castle, IMAGE 2 = woman in office attire
+  → OUTPUT = that woman transformed into princess in ballgown at castle
 
-- If IMAGE 1 = child at home, IMAGE 2 = astronaut in space
-  → OUTPUT = that same child transformed into astronaut in space`;
+- If IMAGE 1 = astronaut in space, IMAGE 2 = child at home
+  → OUTPUT = that child transformed into astronaut in space`;
       
       // Add custom prompt if provided
       if (prompt) {
-        stylePrompt += `\n\n📝 ADDITIONAL STYLE CONTEXT:\n${prompt}\nUse this to better understand the template's style characteristics.`;
+        stylePrompt += `\n\n📝 ADDITIONAL STYLE CONTEXT:\n${prompt}\nUse this to better understand IMAGE 1 template's style characteristics.`;
       }
 
       // Add intensity control
@@ -328,8 +328,8 @@ Transform the person/subject in IMAGE 1 to adopt the visual style, outfit, and s
       if (intensity < 100) {
         stylePrompt += `\n\n⚖️ INTENSITY LEVEL: ${intensity}%
 At ${intensity}% intensity:
-- Blend ${intensity}% of IMAGE 2's style characteristics
-- Preserve ${100 - intensity}% of IMAGE 1's original appearance
+- Blend ${intensity}% of IMAGE 1's style characteristics
+- Preserve ${100 - intensity}% of IMAGE 2's original appearance
 - Lower intensity = keep more of original photo's look
 - Higher intensity = adopt more of template's dramatic transformation`;
       }
@@ -341,14 +341,14 @@ At ${intensity}% intensity:
       }
       
       stylePrompt += `\n\n🎬 FINAL REMINDER: 
-Your output MUST be the person from IMAGE 1 (first photo) transformed to match the style/appearance/scene of IMAGE 2 (template).
-It should NOT be IMAGE 2 returned unchanged!
-Think: "Person from photo 1 + Style from photo 2 = Transformed result"`;
+Your output MUST be the person from IMAGE 2 (user's photo) transformed to match the style/appearance/scene of IMAGE 1 (template).
+It should NOT be IMAGE 1 returned unchanged!
+Think: "Style from template (photo 1) + Person from user photo (photo 2) = Transformed result"`;
       
       content = [
         { type: 'text', text: stylePrompt },
-        { type: 'image_url', image_url: { url: imageUrl } },
-        { type: 'image_url', image_url: { url: referenceImage } }
+        { type: 'image_url', image_url: { url: referenceImage } },  // IMAGE 1: Template
+        { type: 'image_url', image_url: { url: imageUrl } }          // IMAGE 2: User's photo
       ];
       
       aiPrompt = stylePrompt;
