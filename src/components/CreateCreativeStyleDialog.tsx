@@ -58,7 +58,7 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
     try {
       const { data, error } = await supabase.functions.invoke('process-image', {
         body: {
-          image: imagePreview,
+          imageUrl: imagePreview,
           operation: 'analyze-style',
           language
         }
@@ -95,16 +95,16 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
     try {
       const { data, error } = await supabase.functions.invoke('process-image', {
         body: {
-          image: imagePreview,
-          operation: 'trends',
-          customPrompt: prompt,
+          imageUrl: imagePreview,
+          operation: 'trend',
+          prompt: prompt,
           language
         }
       });
 
       if (error) throw error;
-      if (data?.processedImage) {
-        setTestResult(data.processedImage);
+      if (data?.processedImageUrl) {
+        setTestResult(data.processedImageUrl);
         toast.success("Test thành công!");
       } else {
         throw new Error("Không nhận được kết quả test");
