@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface Notification {
   id: string;
@@ -25,6 +26,7 @@ interface Notification {
 
 export function NotificationBell() {
   const { user } = useAuth();
+  const { t, tDynamic } = useLanguage();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -50,13 +52,19 @@ export function NotificationBell() {
             setUnreadCount(prev => prev + 1);
             
             // Show toast for new notification
+            const title = tDynamic('notification', newNotification.id, 'title', newNotification.title);
             if (newNotification.type === 'success') {
-              toast.success(newNotification.title);
+              toast.success(title);
             } else if (newNotification.type === 'warning') {
-              toast.warning(newNotification.title);
+              toast.warning(title);
             } else {
-              toast.info(newNotification.title);
+              toast.info(title);
             }
+            
+            // Auto-translate notification in background
+            supabase.functions.invoke('translate-notification', {
+              body: { notificationId: newNotification.id }
+            }).catch(console.error);
           }
         )
         .subscribe();
@@ -122,10 +130,10 @@ export function NotificationBell() {
       
       setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
       setUnreadCount(0);
-      toast.success("Đã đánh dấu tất cả là đã đọc");
+      toast.success(t('notifications.mark_all_read', 'Đã đánh dấu tất cả là đã đọc'));
     } catch (error: any) {
       console.error('Error marking all as read:', error);
-      toast.error("Không thể cập nhật");
+      toast.error(t('notifications.update_error', 'Không thể cập nhật'));
     }
   };
 
@@ -157,7 +165,7 @@ export function NotificationBell() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80">
         <div className="flex items-center justify-between px-2 py-2">
-          <h3 className="font-semibold">Thông báo</h3>
+          <h3 className="font-semibold">{t('notifications.title', 'Thông báo')}</h3>
           {unreadCount > 0 && (
             <Button 
               variant="ghost" 
@@ -165,7 +173,7 @@ export function NotificationBell() {
               onClick={markAllAsRead}
               className="text-xs"
             >
-              Đánh dấu đã đọc
+              {t('notifications.mark_read', 'Đánh dấu đã đọc')}
             </Button>
           )}
         </div>
@@ -173,11 +181,11 @@ export function NotificationBell() {
         <ScrollArea className="h-[400px]">
           {loading ? (
             <div className="py-8 text-center text-sm text-muted-foreground">
-              Đang tải...
+              {t('notifications.loading', 'Đang tải...')}
             </div>
           ) : notifications.length === 0 ? (
             <div className="py-8 text-center text-sm text-muted-foreground">
-              Không có thông báo nào
+              {t('notifications.empty', 'Không có thông báo nào')}
             </div>
           ) : (
             notifications.map((notification) => (
@@ -191,10 +199,10 @@ export function NotificationBell() {
                 <div className="flex items-start gap-2 w-full">
                   <div className="flex-1">
                     <p className={`font-medium text-sm ${getNotificationColor(notification.type)}`}>
-                      {notification.title}
+                      {tDynamic('notification', notification.id, 'title', notification.title)}
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">
-                      {notification.message}
+                      {tDynamic('notification', notification.id, 'message', notification.message)}
                     </p>
                     <p className="text-xs text-muted-foreground mt-2">
                       {new Date(notification.created_at).toLocaleString('vi-VN')}

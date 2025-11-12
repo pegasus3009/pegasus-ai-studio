@@ -10,6 +10,7 @@ import { compressImage } from "@/lib/imageUtils";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Textarea } from "@/components/ui/textarea";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface CreativeStyleReferenceDialogProps {
   open: boolean;
@@ -29,6 +30,7 @@ export function CreativeStyleReferenceDialog({
   styleId
 }: CreativeStyleReferenceDialogProps) {
   const { user } = useAuth();
+  const { t, tDynamic } = useLanguage();
   const [step, setStep] = useState<'upload' | 'processing' | 'result'>("upload");
   const [referenceImage, setReferenceImage] = useState<string | null>(null);
   const [referenceFile, setReferenceFile] = useState<File | null>(null);
@@ -242,12 +244,12 @@ export function CreativeStyleReferenceDialog({
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {step === 'upload' && "Áp dụng phong cách sáng tạo"}
-            {step === 'processing' && "Đang xử lý..."}
-            {step === 'result' && "Kết quả"}
+            {step === 'upload' && t('creative_dialog.apply_style', 'Áp dụng phong cách sáng tạo')}
+            {step === 'processing' && t('creative_dialog.processing', 'Đang xử lý...')}
+            {step === 'result' && t('creative_dialog.result', 'Kết quả')}
           </DialogTitle>
           <DialogDescription>
-            <span className="font-medium">Phong cách: </span>{styleName}
+            <span className="font-medium">{t('creative_dialog.style', 'Phong cách')}: </span>{tDynamic('creative_style', styleId, 'name', styleName)}
           </DialogDescription>
         </DialogHeader>
 
@@ -257,12 +259,12 @@ export function CreativeStyleReferenceDialog({
             <>
               <div className="bg-muted/50 rounded-lg p-4">
                 <p className="text-sm text-muted-foreground">
-                  Upload ảnh của bạn để áp dụng phong cách "<strong>{styleName}</strong>"
+                  {t('creative_dialog.upload_prompt', 'Upload ảnh của bạn để áp dụng phong cách')} "<strong>{tDynamic('creative_style', styleId, 'name', styleName)}</strong>"
                 </p>
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium">Ảnh của bạn</label>
+                <label className="text-sm font-medium">{t('creative_dialog.your_image', 'Ảnh của bạn')}</label>
                 {!referenceImage ? (
                   <div className="border-2 border-dashed rounded-lg p-12 flex items-center justify-center hover:border-primary transition-colors">
                     <input
@@ -280,10 +282,10 @@ export function CreativeStyleReferenceDialog({
                       <Upload className="w-16 h-16 text-muted-foreground" />
                       <div>
                         <p className="text-sm text-muted-foreground font-medium mb-1">
-                          Nhấn để chọn ảnh của bạn
+                          {t('creative_dialog.click_select', 'Nhấn để chọn ảnh của bạn')}
                         </p>
                         <p className="text-xs text-orange-600 dark:text-orange-400 font-medium">
-                          ⚠️ Lưu ý: Ảnh phải rõ nét để có kết quả tốt nhất
+                          {t('creative_dialog.image_quality_note', '⚠️ Lưu ý: Ảnh phải rõ nét để có kết quả tốt nhất')}
                         </p>
                       </div>
                     </label>
@@ -313,7 +315,7 @@ export function CreativeStyleReferenceDialog({
               <Alert>
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription>
-                  AI sẽ áp dụng phong cách "<strong>{styleName}</strong>" lên ảnh của bạn. Hãy chọn ảnh rõ nét và có ánh sáng tốt để có kết quả đẹp nhất.
+                  {t('creative_dialog.ai_description', 'AI sẽ áp dụng phong cách')} "<strong>{tDynamic('creative_style', styleId, 'name', styleName)}</strong>" {t('creative_dialog.quality_tip', 'lên ảnh của bạn. Hãy chọn ảnh rõ nét và có ánh sáng tốt để có kết quả đẹp nhất.')}
                 </AlertDescription>
               </Alert>
 
@@ -322,7 +324,7 @@ export function CreativeStyleReferenceDialog({
                   <div className="space-y-3 p-4 bg-muted/50 rounded-lg border">
                     <div className="flex items-center justify-between">
                       <label className="text-sm font-medium">
-                        Cường độ phong cách
+                        {t('creative_dialog.style_intensity', 'Cường độ phong cách')}
                       </label>
                       <Badge variant="secondary" className="text-sm font-bold">
                         {styleIntensity}%
@@ -343,14 +345,14 @@ export function CreativeStyleReferenceDialog({
                       <span>100% (Mạnh)</span>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      {styleIntensity < 55 && "Blend nhẹ: Giữ phần lớn đặc điểm ảnh gốc, chỉ thêm chút phong cách"}
-                      {styleIntensity >= 55 && styleIntensity < 80 && "Blend cân bằng: Kết hợp hài hòa giữa ảnh gốc và phong cách mẫu"}
-                      {styleIntensity >= 80 && "Blend mạnh: Áp dụng phong cách mẫu mạnh mẽ, ưu tiên phong cách hơn ảnh gốc"}
+                      {styleIntensity < 55 && t('creative_dialog.intensity_light_v2', 'Blend nhẹ: Giữ phần lớn đặc điểm ảnh gốc, chỉ thêm chút phong cách')}
+                      {styleIntensity >= 55 && styleIntensity < 80 && t('creative_dialog.intensity_balanced', 'Blend cân bằng: Kết hợp hài hòa giữa ảnh gốc và phong cách mẫu')}
+                      {styleIntensity >= 80 && t('creative_dialog.intensity_strong_v2', 'Blend mạnh: Áp dụng phong cách mẫu mạnh mẽ, ưu tiên phong cách hơn ảnh gốc')}
                     </p>
                   </div>
 
                   <div className="space-y-2 p-4 bg-muted/30 rounded-lg border">
-                    <label className="text-sm font-medium">Ghi chú prompt thêm (tùy chọn)</label>
+                    <label className="text-sm font-medium">{t('creative_dialog.extra_prompt', 'Ghi chú prompt thêm (tùy chọn)')}</label>
                     <div className="flex flex-wrap gap-2 mb-2">
                       <Button
                         type="button"
@@ -359,7 +361,7 @@ export function CreativeStyleReferenceDialog({
                         onClick={() => setExtraPrompt(prev => prev ? `${prev}, đổi nền` : 'đổi nền')}
                         className="h-7 text-xs"
                       >
-                        🖼️ Đổi nền
+                        🖼️ {t('creative_dialog.change_bg', 'Đổi nền')}
                       </Button>
                       <Button
                         type="button"
@@ -368,7 +370,7 @@ export function CreativeStyleReferenceDialog({
                         onClick={() => setExtraPrompt(prev => prev ? `${prev}, thêm đạo cụ` : 'thêm đạo cụ')}
                         className="h-7 text-xs"
                       >
-                        ✨ Thêm đạo cụ
+                        ✨ {t('creative_dialog.add_props', 'Thêm đạo cụ')}
                       </Button>
                       <Button
                         type="button"
@@ -377,16 +379,16 @@ export function CreativeStyleReferenceDialog({
                         onClick={() => setExtraPrompt(prev => prev ? `${prev}, tăng ánh sáng` : 'tăng ánh sáng')}
                         className="h-7 text-xs"
                       >
-                        💡 Tăng sáng
+                        💡 {t('creative_dialog.increase_brightness', 'Tăng sáng')}
                       </Button>
                     </div>
                     <Textarea
                       value={extraPrompt}
                       onChange={(e) => setExtraPrompt(e.target.value)}
-                      placeholder="VD: thêm con mèo vào bối cảnh, thay đổi nền thành bãi biển, làm tóc sáng hơn..."
+                      placeholder={t('creative_dialog.prompt_placeholder', 'VD: thêm con mèo vào bối cảnh, thay đổi nền thành bãi biển, làm tóc sáng hơn...')}
                       className="min-h-24"
                     />
-                    <p className="text-xs text-muted-foreground">Ghi chú sẽ được gửi kèm prompt của phong cách để AI xử lý.</p>
+                    <p className="text-xs text-muted-foreground">{t('creative_dialog.prompt_note', 'Ghi chú sẽ được gửi kèm prompt của phong cách để AI xử lý.')}</p>
                   </div>
                 </>
               )}
@@ -397,14 +399,14 @@ export function CreativeStyleReferenceDialog({
                   onClick={handleClose}
                   className="flex-1"
                 >
-                  Hủy
+                  {t('creative_dialog.cancel', 'Hủy')}
                 </Button>
                 <Button
                   onClick={handleContinue}
                   disabled={!referenceImage}
                   className="flex-1"
                 >
-                  Áp dụng phong cách
+                  {t('creative_dialog.apply_button', 'Áp dụng phong cách')}
                   <ArrowRight className="w-4 h-4 ml-2" />
                 </Button>
               </div>
