@@ -946,39 +946,75 @@ export default function Studio() {
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
               <div className="flex flex-col sm:flex-row gap-2 mb-6">
                 <TabsList className="grid grid-cols-3 flex-1 p-1 h-auto gap-2 bg-muted/50">
-                  <TabsTrigger 
-                    value="remix" 
-                    className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-remix))] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[hsl(var(--feature-remix))]/30 transition-all hover:scale-105 px-2 sm:px-3"
-                  >
-                    <Copy className="w-4 h-4 shrink-0" />
-                    <span className="text-xs sm:text-sm truncate">{t('editor.tab.remix')}</span>
-                  </TabsTrigger>
-                  <TabsTrigger 
-                    value="restoration" 
-                    className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-restoration))] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[hsl(var(--feature-restoration))]/30 transition-all hover:scale-105 px-2 sm:px-3"
-                  >
-                    <HistoryIcon className="w-4 h-4 shrink-0" />
-                    <span className="text-xs sm:text-sm truncate">{t('editor.tab.restoration')}</span>
-                  </TabsTrigger>
-                  <TabsTrigger 
-                    value="id-photo" 
-                    className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-id-photo))] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[hsl(var(--feature-id-photo))]/30 transition-all hover:scale-105 px-2 sm:px-3"
-                  >
-                    <ImageIcon2 className="w-4 h-4 shrink-0" />
-                    <span className="text-xs sm:text-sm truncate">{t('editor.tab.id_photo')}</span>
-                  </TabsTrigger>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <TabsTrigger 
+                        value="remix" 
+                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-remix))] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[hsl(var(--feature-remix))]/30 transition-all hover:scale-105 px-2 sm:px-3"
+                      >
+                        <Copy className="w-4 h-4 shrink-0" />
+                        <span className="text-xs sm:text-sm truncate">{t('editor.tab.remix')}</span>
+                      </TabsTrigger>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="max-w-xs">
+                      <p className="text-sm">Sao chép phong cách từ ảnh tham khảo và áp dụng vào ảnh của bạn</p>
+                    </TooltipContent>
+                  </Tooltip>
+                  
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <TabsTrigger 
+                        value="restoration" 
+                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-restoration))] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[hsl(var(--feature-restoration))]/30 transition-all hover:scale-105 px-2 sm:px-3"
+                      >
+                        <HistoryIcon className="w-4 h-4 shrink-0" />
+                        <span className="text-xs sm:text-sm truncate">{t('editor.tab.restoration')}</span>
+                      </TabsTrigger>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="max-w-xs">
+                      <p className="text-sm">Phục hồi và làm mới ảnh cũ, hư hỏng, mờ với công nghệ AI</p>
+                    </TooltipContent>
+                  </Tooltip>
+                  
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <TabsTrigger 
+                        value="id-photo" 
+                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-id-photo))] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[hsl(var(--feature-id-photo))]/30 transition-all hover:scale-105 px-2 sm:px-3"
+                      >
+                        <ImageIcon2 className="w-4 h-4 shrink-0" />
+                        <span className="text-xs sm:text-sm truncate">{t('editor.tab.id_photo')}</span>
+                      </TabsTrigger>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="max-w-xs">
+                      <p className="text-sm">Tạo ảnh thẻ chuyên nghiệp với nền, trang phục và kích thước tùy chỉnh</p>
+                    </TooltipContent>
+                  </Tooltip>
                 </TabsList>
                 
-                <Button
-                  onClick={() => navigate('/trends')}
-                  className="flex items-center justify-center gap-2 bg-gradient-to-r from-[hsl(var(--feature-trends))] to-[hsl(var(--feature-trends))]/80 hover:opacity-90 text-white shadow-lg shadow-[hsl(var(--feature-trends))]/30 transition-all hover:scale-105 h-10 px-4 sm:min-w-[140px]"
-                >
-                  <TrendingUp className="w-4 h-4 shrink-0" />
-                  <span className="text-sm font-medium">{t('editor.tab.trends')}</span>
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      onClick={() => navigate('/trends')}
+                      className="relative flex items-center justify-center gap-2 bg-gradient-to-r from-[hsl(var(--feature-trends))] to-[hsl(var(--feature-trends))]/80 hover:opacity-90 text-white shadow-lg shadow-[hsl(var(--feature-trends))]/30 transition-all hover:scale-105 h-10 px-4 sm:min-w-[140px] overflow-hidden"
+                    >
+                      <TrendingUp className="w-4 h-4 shrink-0" />
+                      <span className="text-sm font-medium">{t('editor.tab.trends')}</span>
+                      <Badge 
+                        variant="destructive" 
+                        className="absolute -top-1 -right-1 px-1.5 py-0.5 text-[10px] font-bold animate-pulse shadow-lg"
+                      >
+                        HOT
+                      </Badge>
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="max-w-xs">
+                    <p className="text-sm">🔥 Khám phá thư viện xu hướng và phong cách sáng tạo HOT nhất!</p>
+                  </TooltipContent>
+                </Tooltip>
               </div>
 
-              <TabsContent value="remix" className="animate-fade-in">
+              <TabsContent value="remix" className="animate-in slide-in-from-bottom-4 fade-in duration-300">
                 <div className="grid lg:grid-cols-[380px_1fr] gap-6">
                   <Card className="p-6 h-fit space-y-4">
                     <h2 className="font-semibold mb-4">{t('editor.remix.tools_title')}</h2>
@@ -1630,7 +1666,7 @@ export default function Studio() {
             </div>
           </TabsContent>
 
-          <TabsContent value="restoration" className="animate-fade-in">
+          <TabsContent value="restoration" className="animate-in slide-in-from-bottom-4 fade-in duration-300">
             <div className="space-y-6">
               <div>
                 <h2 className="text-2xl font-bold">{t('editor.restoration.title', 'Phục hồi ảnh cũ')}</h2>
@@ -1640,7 +1676,7 @@ export default function Studio() {
             </div>
           </TabsContent>
 
-          <TabsContent value="id-photo" className="animate-fade-in">
+          <TabsContent value="id-photo" className="animate-in slide-in-from-bottom-4 fade-in duration-300">
             <div className="grid lg:grid-cols-[380px_1fr] gap-6">
               <Card className="p-6 h-fit space-y-4">
                 <h2 className="font-semibold mb-2">{t('id_photo.title')}</h2>
