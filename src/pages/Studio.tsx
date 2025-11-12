@@ -649,16 +649,8 @@ export default function Studio() {
     }
   };
   
-  const handleCreativeStyleSelect = (prompt: string, styleId: string, referenceImage: string, templateImageUrl: string) => {
-    // Set reference image and prompt
-    setTrendsUploadedImage(referenceImage);
-    setTrendsCustomPrompt(prompt);
-    toast.success("Đã tải ảnh và chọn phong cách!");
-    
-    // Auto-apply the style after a brief delay to ensure state is updated
-    setTimeout(() => {
-      handleApplyTrendStyle(`Creative Style`, prompt, referenceImage, templateImageUrl);
-    }, 100);
+  const handleCreativeStyleSelect = () => {
+    // No longer needed - dialog handles everything internally
   };
 
 

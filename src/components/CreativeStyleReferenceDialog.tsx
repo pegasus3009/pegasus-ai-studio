@@ -1,16 +1,21 @@
 import { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Upload, Loader2, ArrowRight } from "lucide-react";
+import { Upload, Loader2, ArrowRight, Download, X, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import { compressImage } from "@/lib/imageUtils";
+import { Progress } from "@/components/ui/progress";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface CreativeStyleReferenceDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   styleName: string;
   stylePrompt: string;
-  onProcessStart: (referenceImage: string, prompt: string) => void;
+  styleImageUrl: string;
+  styleId: string;
 }
 
 export function CreativeStyleReferenceDialog({
@@ -18,12 +23,17 @@ export function CreativeStyleReferenceDialog({
   onOpenChange,
   styleName,
   stylePrompt,
-  onProcessStart
+  styleImageUrl,
+  styleId
 }: CreativeStyleReferenceDialogProps) {
   const { user } = useAuth();
+  const [step, setStep] = useState<'upload' | 'processing' | 'result'>("upload");
   const [referenceImage, setReferenceImage] = useState<string | null>(null);
   const [referenceFile, setReferenceFile] = useState<File | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [processedImage, setProcessedImage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const handleReferenceImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -48,113 +58,286 @@ export function CreativeStyleReferenceDialog({
     reader.readAsDataURL(file);
   };
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     if (!referenceImage) {
       toast.error("Vui lòng upload ảnh tham chiếu");
       return;
     }
 
+    setStep("processing");
     setIsProcessing(true);
-    onProcessStart(referenceImage, stylePrompt);
+    setProgress(0);
+    setError(null);
+
+    try {
+      // Record usage first
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      if (currentUser) {
+        await supabase
+          .from('creative_style_usage')
+          .insert({
+            style_id: styleId,
+            user_id: currentUser.id
+          });
+      }
+
+      setProgress(10);
+      
+      // Compress images
+      const compressedReference = await compressImage(referenceImage, 2, 2048);
+      setProgress(20);
+      
+      const compressedTemplate = await compressImage(styleImageUrl, 2, 2048);
+      setProgress(30);
+
+      // Get session
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        throw new Error("Vui lòng đăng nhập để sử dụng chức năng này");
+      }
+
+      setProgress(40);
+
+      // Call edge function
+      const { data, error: invokeError } = await supabase.functions.invoke('process-image', {
+        body: {
+          imageUrl: compressedReference,
+          referenceImage: compressedTemplate,
+          operation: 'trend',
+          prompt: stylePrompt,
+          language: 'vi'
+        },
+        headers: {
+          Authorization: `Bearer ${session.access_token}`
+        }
+      });
+
+      setProgress(70);
+
+      if (invokeError) {
+        throw new Error(invokeError.message || 'Xử lý ảnh thất bại');
+      }
+
+      if (!data) {
+        throw new Error('Không nhận được phản hồi từ server');
+      }
+
+      if (data.error) {
+        throw new Error(data.error);
+      }
+
+      setProgress(100);
+
+      if (data.processedImageUrl) {
+        setProcessedImage(data.processedImageUrl);
+        setStep("result");
+        toast.success("Đã áp dụng phong cách thành công!");
+      } else {
+        throw new Error("Không nhận được ảnh đã xử lý");
+      }
+    } catch (err: any) {
+      console.error('Processing error:', err);
+      setError(err.message || "Có lỗi xảy ra khi xử lý ảnh");
+      toast.error(err.message || "Không thể xử lý ảnh. Vui lòng thử lại.");
+      setStep("upload");
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handleDownload = async () => {
+    if (!processedImage) return;
     
-    // Close dialog after a short delay to show processing started
-    setTimeout(() => {
-      handleClose();
-    }, 1500);
+    try {
+      const response = await fetch(processedImage);
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `creative-style-${Date.now()}.png`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      toast.success("Đã tải ảnh về!");
+    } catch (error) {
+      console.error('Download error:', error);
+      toast.error("Không thể tải ảnh. Vui lòng thử lại.");
+    }
   };
 
   const handleClose = () => {
-    if (isProcessing) return; // Prevent closing while processing
+    if (isProcessing) {
+      toast.error("Đang xử lý ảnh, vui lòng đợi...");
+      return;
+    }
+    
+    // Warn if closing with result
+    if (processedImage && step === 'result') {
+      const confirmed = confirm("Bạn chưa tải ảnh về. Đóng cửa sổ sẽ mất ảnh đã tạo. Bạn có chắc muốn đóng?");
+      if (!confirmed) return;
+    }
+    
+    // Reset all states
+    setStep("upload");
     setReferenceImage(null);
     setReferenceFile(null);
     setIsProcessing(false);
+    setProgress(0);
+    setProcessedImage(null);
+    setError(null);
     onOpenChange(false);
   };
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Upload ảnh tham chiếu</DialogTitle>
+          <DialogTitle>
+            {step === 'upload' && "Bước 1: Upload ảnh tham chiếu"}
+            {step === 'processing' && "Bước 2: Đang xử lý..."}
+            {step === 'result' && "Bước 3: Kết quả"}
+          </DialogTitle>
+          <DialogDescription>
+            <span className="font-medium">Phong cách: </span>{styleName}
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="bg-muted/50 rounded-lg p-4">
-            <p className="text-sm">
-              <span className="font-medium">Phong cách: </span>
-              {styleName}
-            </p>
-            <p className="text-xs text-muted-foreground mt-2">
-              Upload ảnh của bạn để thay thế nhân vật trong mẫu phong cách này
-            </p>
-          </div>
+          {/* Step 1: Upload */}
+          {step === 'upload' && (
+            <>
+              <div className="bg-muted/50 rounded-lg p-4">
+                <p className="text-sm text-muted-foreground">
+                  Upload ảnh của bạn để áp dụng phong cách này
+                </p>
+              </div>
 
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Ảnh tham chiếu của bạn</label>
-            <div className="border-2 border-dashed rounded-lg p-8 text-center hover:border-primary transition-colors">
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleReferenceImageSelect}
-                className="hidden"
-                id="reference-image-upload"
-              />
-              <label
-                htmlFor="reference-image-upload"
-                className="cursor-pointer flex flex-col items-center gap-2"
-              >
-                <Upload className="w-8 h-8 text-muted-foreground" />
-                <span className="text-sm text-muted-foreground">
-                  {referenceFile ? referenceFile.name : "Nhấn để chọn ảnh"}
-                </span>
-              </label>
-            </div>
-          </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Ảnh của bạn</label>
+                <div className="border-2 border-dashed rounded-lg p-8 text-center hover:border-primary transition-colors">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleReferenceImageSelect}
+                    className="hidden"
+                    id="reference-image-upload"
+                    disabled={isProcessing}
+                  />
+                  <label
+                    htmlFor="reference-image-upload"
+                    className="cursor-pointer flex flex-col items-center gap-2"
+                  >
+                    <Upload className="w-8 h-8 text-muted-foreground" />
+                    <span className="text-sm text-muted-foreground">
+                      {referenceFile ? referenceFile.name : "Nhấn để chọn ảnh"}
+                    </span>
+                  </label>
+                </div>
+              </div>
 
-          {referenceImage && (
-            <div className="relative border rounded-lg overflow-hidden">
-              <img
-                src={referenceImage}
-                alt="Reference"
-                className="w-full h-auto max-h-96 object-contain"
-              />
-            </div>
-          )}
+              {referenceImage && (
+                <div className="relative border rounded-lg overflow-hidden">
+                  <img
+                    src={referenceImage}
+                    alt="Your photo"
+                    className="w-full h-auto max-h-96 object-contain"
+                  />
+                </div>
+              )}
 
-          <div className="bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-lg p-3">
-            <p className="text-xs text-blue-800 dark:text-blue-200">
-              <strong>Lưu ý:</strong> Ảnh tham chiếu của bạn sẽ được sử dụng để thay thế nhân vật trong mẫu phong cách, 
-              giữ nguyên bối cảnh và phong cách nghệ thuật từ mẫu gốc.
-            </p>
-          </div>
+              <Alert>
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>
+                  Ảnh của bạn sẽ được áp dụng phong cách và bố cục từ mẫu "{styleName}"
+                </AlertDescription>
+              </Alert>
 
-          <div className="flex gap-2 pt-2">
-            <Button
-              variant="outline"
-              onClick={handleClose}
-              className="flex-1"
-              disabled={isProcessing}
-            >
-              Hủy
-            </Button>
-            <Button
-              onClick={handleContinue}
-              disabled={!referenceImage || isProcessing}
-              className="flex-1"
-            >
-              {isProcessing ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Đang xử lý...
-                </>
-              ) : (
-                <>
+              <div className="flex gap-2 pt-2">
+                <Button
+                  variant="outline"
+                  onClick={handleClose}
+                  className="flex-1"
+                >
+                  Hủy
+                </Button>
+                <Button
+                  onClick={handleContinue}
+                  disabled={!referenceImage}
+                  className="flex-1"
+                >
                   Tiếp tục
                   <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
+              </div>
+            </>
+          )}
+
+          {/* Step 2: Processing */}
+          {step === 'processing' && (
+            <>
+              <div className="space-y-4">
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="w-16 h-16 animate-spin text-primary" />
+                </div>
+                
+                <Progress value={progress} className="w-full" />
+                
+                <p className="text-center text-sm text-muted-foreground">
+                  Đang áp dụng phong cách "{styleName}"...
+                  <br />
+                  <span className="text-xs">Vui lòng đợi, quá trình này có thể mất 20-30 giây</span>
+                </p>
+              </div>
+            </>
+          )}
+
+          {/* Step 3: Result */}
+          {step === 'result' && (
+            <>
+              {error ? (
+                <Alert variant="destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              ) : processedImage ? (
+                <>
+                  <div className="relative border rounded-lg overflow-hidden">
+                    <img
+                      src={processedImage}
+                      alt="Processed result"
+                      className="w-full h-auto max-h-[500px] object-contain"
+                    />
+                  </div>
+
+                  <Alert>
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription className="text-orange-600 dark:text-orange-400">
+                      <strong>Lưu ý:</strong> Hãy tải ảnh về trước khi đóng cửa sổ. Đóng cửa sổ sẽ mất ảnh đã tạo!
+                    </AlertDescription>
+                  </Alert>
+
+                  <div className="flex gap-2 pt-2">
+                    <Button
+                      variant="outline"
+                      onClick={handleClose}
+                      className="flex-1"
+                    >
+                      <X className="w-4 h-4 mr-2" />
+                      Đóng
+                    </Button>
+                    <Button
+                      onClick={handleDownload}
+                      className="flex-1"
+                    >
+                      <Download className="w-4 h-4 mr-2" />
+                      Tải về
+                    </Button>
+                  </div>
                 </>
-              )}
-            </Button>
-          </div>
+              ) : null}
+            </>
+          )}
         </div>
       </DialogContent>
     </Dialog>

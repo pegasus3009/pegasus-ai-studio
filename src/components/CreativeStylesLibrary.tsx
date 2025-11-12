@@ -34,7 +34,7 @@ interface CreativeStyle {
 }
 
 interface CreativeStylesLibraryProps {
-  onStyleSelect: (prompt: string, styleId: string, referenceImage: string, templateImageUrl: string) => void;
+  onStyleSelect?: (prompt: string, styleId: string, referenceImage: string, templateImageUrl: string) => void;
 }
 
 export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryProps) {
@@ -115,41 +115,12 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
         return;
       }
 
-      // Open reference image dialog instead of directly selecting
+      // Open reference image dialog
       setSelectedStyle(style);
       setReferenceDialogOpen(true);
     } catch (error: any) {
       console.error('Error:', error);
       toast.error("Có lỗi xảy ra");
-    }
-  };
-
-  const handleProcessStart = async (referenceImage: string, prompt: string) => {
-    if (!selectedStyle) return;
-
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      // Record usage
-      const { error } = await supabase
-        .from('creative_style_usage')
-        .insert({
-          style_id: selectedStyle.id,
-          user_id: user.id
-        });
-
-      if (error) throw error;
-
-      // Pass template image URL, reference image, prompt, and style ID to parent
-      onStyleSelect(prompt, selectedStyle.id, referenceImage, selectedStyle.image_url);
-      toast.success(`Đã chọn phong cách: ${selectedStyle.name}`);
-    } catch (error: any) {
-      console.error('Error recording usage:', error);
-      // Still allow the style to be used even if recording fails
-      if (selectedStyle) {
-        onStyleSelect(selectedStyle.prompt, selectedStyle.id, referenceImage, selectedStyle.image_url);
-      }
     }
   };
 
@@ -308,7 +279,8 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
           onOpenChange={setReferenceDialogOpen}
           styleName={selectedStyle.name}
           stylePrompt={selectedStyle.prompt}
-          onProcessStart={handleProcessStart}
+          styleImageUrl={selectedStyle.image_url}
+          styleId={selectedStyle.id}
         />
       )}
     </div>
