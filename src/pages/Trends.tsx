@@ -395,7 +395,7 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                 >
                   <div className="absolute inset-0 bg-[hsl(var(--feature-trends))]/10 rounded-md opacity-0 group-hover:opacity-100 transition-opacity" />
                   <TrendingUp className="w-5 h-5 mr-2 relative z-10" />
-                  <span className="relative z-10">Sáng tạo</span>
+                  <span className="relative z-10">{t('trends.tabs.creative', 'Creative')}</span>
                   <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-1 bg-[hsl(var(--feature-trends))] rounded-full group-data-[state=active]:w-3/4 transition-all duration-300" />
                 </TabsTrigger>
               </TabsList>
@@ -492,7 +492,7 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                                   >
                                     <span className="cursor-pointer flex items-center justify-center">
                                       <Upload className="w-4 h-4" />
-                                      Tải ảnh lên & áp dụng
+                                      {t('trends.upload_apply', 'Upload & Apply')}
                                     </span>
                                   </Button>
                                 </label>
@@ -516,7 +516,7 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                                   }}
                                 />
                                 <p className="text-xs text-center text-muted-foreground">
-                                  Hoặc dùng nút tải ảnh góc dưới phải
+                                  {t('trends.upload_hint', 'Or use the upload button in the bottom right')}
                                 </p>
                               </div>
                             ) : (
