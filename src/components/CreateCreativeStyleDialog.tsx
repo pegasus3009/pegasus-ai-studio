@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useAuth } from "@/hooks/useAuth";
+import { saveBilingualTranslations } from "@/lib/translationUtils";
 import { Badge } from "@/components/ui/badge";
 import { ImageCropDialog } from "@/components/ImageCropDialog";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction } from "@/components/ui/alert-dialog";
@@ -231,7 +232,7 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
       const finalPrompt = `${prompt.trim()}\n\n⚠️ GHI CHÚ QUAN TRỌNG: Giữ nguyên bối cảnh cơ bản, thay nhân vật trong mẫu bằng nhân vật trong ảnh tham chiếu với tư thế và bố cục từ ảnh gốc hài hòa, phù hợp.`;
 
       // Save to database
-      const { error: dbError } = await supabase
+      const { data: styleData, error: dbError } = await supabase
         .from('creative_styles')
         .insert({
           user_id: user.id,
@@ -241,9 +242,25 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
           image_url: publicUrl,
           category: category || null,
           tags: tags
-        });
+        })
+        .select('id')
+        .single();
 
       if (dbError) throw dbError;
+
+      // Auto-translate and save bilingual versions
+      if (styleData?.id) {
+        try {
+          await saveBilingualTranslations('creative_style', styleData.id, {
+            name: name.trim(),
+            description: description.trim()
+          });
+          console.log('✓ Bilingual translations saved for creative style');
+        } catch (error) {
+          console.error('Translation error:', error);
+          // Don't fail the whole operation if translation fails
+        }
+      }
 
       // Show success dialog
       setCurrentStep(4);

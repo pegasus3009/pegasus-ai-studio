@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { Plus, Edit, Trash2, TrendingUp } from "lucide-react";
+import { saveBilingualTranslations } from "@/lib/translationUtils";
 import {
   Dialog,
   DialogContent,
@@ -145,6 +146,8 @@ export default function AdminTrends() {
       display_order: formData.display_order
     };
 
+    let trendId: string;
+
     if (editingTrend) {
       const { error } = await supabase
         .from("trend_templates")
@@ -155,17 +158,33 @@ export default function AdminTrends() {
         toast.error("Không thể cập nhật trend");
         return;
       }
+      trendId = editingTrend.id;
       toast.success("Đã cập nhật trend");
     } else {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("trend_templates")
-        .insert(trendData);
+        .insert(trendData)
+        .select('id')
+        .single();
 
       if (error) {
         toast.error("Không thể tạo trend");
         return;
       }
+      trendId = data.id;
       toast.success("Đã tạo trend mới");
+    }
+
+    // Auto-translate and save bilingual versions
+    try {
+      await saveBilingualTranslations('trend_template', trendId, {
+        title: formData.title,
+        description: formData.description
+      });
+      toast.success("✓ Đã tạo phiên bản song ngữ", { duration: 2000 });
+    } catch (error) {
+      console.error('Translation error:', error);
+      toast.error("Lưu trend thành công nhưng không thể tạo bản dịch tự động");
     }
 
     setDialogOpen(false);

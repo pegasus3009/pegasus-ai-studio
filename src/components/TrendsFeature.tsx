@@ -339,7 +339,7 @@ export function TrendsFeature() {
                   )}
                   <div className="p-4">
                     <div className="flex items-center gap-2 mb-2">
-                      <h3 className="font-semibold">{trend.title}</h3>
+                      <h3 className="font-semibold">{tDynamic('trend_template', trend.id, 'title', trend.title)}</h3>
                       {trend.tag && (
                         <Badge variant="secondary" className="text-xs">
                           {trend.tag}
