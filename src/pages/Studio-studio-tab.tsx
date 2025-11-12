@@ -4,6 +4,8 @@ import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { Upload, Wand2, Sparkles, Download, X, Globe, MapPin, Camera, Shirt, Smile, Paintbrush, AlertCircle, Heart } from "lucide-react";
 import { toast } from "sonner";
 import { compressImage } from "@/lib/imageUtils";
@@ -20,6 +22,7 @@ interface StudioTabProps {
 export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
   const [studioFaceImage, setStudioFaceImage] = useState<string | null>(null);
   const [quickPrompt, setQuickPrompt] = useState<string>('');
+  const [useDetailedDescription, setUseDetailedDescription] = useState(false);
   
   // Detailed Description fields
   const [theme, setTheme] = useState<string>('');
@@ -301,205 +304,193 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
         </Card>
       </div>
 
-      {/* Section 2: Quick Prompt */}
-      <Card className="p-6">
-        <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-          <Sparkles className="w-5 h-5" />
-          {t('studio.quickPromptSection')}
-        </h3>
-        <div className="space-y-4">
-          <div>
-            <Textarea
-              value={quickPrompt}
-              onChange={(e) => setQuickPrompt(e.target.value)}
-              placeholder={t('studio.quickPromptPlaceholder')}
-              rows={3}
-              className="form-input-glow"
-            />
-          </div>
-          
-          <Button 
-            onClick={handleGenerateSuggestion} 
-            disabled={!quickPrompt.trim() || isGeneratingPrompt}
-            className="w-full btn-glow-yellow blinking-attention"
-            variant="outline"
-          >
-            {isGeneratingPrompt ? (
-              <>{t('studio.generating')}</>
-            ) : (
-              <>
-                <Sparkles className="w-4 h-4 mr-2" />
-                {t('studio.aiSuggest')}
-              </>
+      {/* Section 2 & 3: Only show after image upload */}
+      {studioFaceImage && (
+        <>
+          {/* Section 2: Detailed Description Toggle */}
+          <Card className="p-6 bg-gradient-to-br from-accent/5 to-primary/5">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold flex items-center gap-2">
+                <Paintbrush className="w-5 h-5" />
+                {t('studio.detailedDescription')}
+              </h3>
+              <div className="flex items-center gap-2">
+                <Switch 
+                  id="detailed-toggle" 
+                  checked={useDetailedDescription}
+                  onCheckedChange={setUseDetailedDescription}
+                />
+                <Label htmlFor="detailed-toggle" className="text-sm cursor-pointer">
+                  {useDetailedDescription ? t('studio.manualInput') : t('studio.letAiDecide')}
+                </Label>
+              </div>
+            </div>
+            
+            {useDetailedDescription && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4 animate-in slide-in-from-top-2 fade-in">
+                <div>
+                  <label className="text-sm font-medium mb-2 block flex items-center gap-2">
+                    <Globe className="w-4 h-4" />
+                    {t('studio.theme')}
+                  </label>
+                  <Input
+                    value={theme}
+                    onChange={(e) => setTheme(e.target.value)}
+                    placeholder={t('studio.themePlaceholder')}
+                    className="form-input-glow"
+                  />
+                </div>
+                <div>
+                  <label className="text-sm font-medium mb-2 block flex items-center gap-2">
+                    <Heart className="w-4 h-4" />
+                    {t('studio.context')}
+                  </label>
+                  <Input
+                    value={context}
+                    onChange={(e) => setContext(e.target.value)}
+                    placeholder={t('studio.contextPlaceholder')}
+                    className="form-input-glow"
+                  />
+                </div>
+                <div>
+                  <label className="text-sm font-medium mb-2 block flex items-center gap-2">
+                    <MapPin className="w-4 h-4" />
+                    {t('studio.location')}
+                  </label>
+                  <Input
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                    placeholder={t('studio.locationPlaceholder')}
+                    className="form-input-glow"
+                  />
+                </div>
+                <div>
+                  <label className="text-sm font-medium mb-2 block flex items-center gap-2">
+                    <Camera className="w-4 h-4" />
+                    {t('studio.action')}
+                  </label>
+                  <Input
+                    value={action}
+                    onChange={(e) => setAction(e.target.value)}
+                    placeholder={t('studio.actionPlaceholder')}
+                    className="form-input-glow"
+                  />
+                </div>
+                <div>
+                  <label className="text-sm font-medium mb-2 block flex items-center gap-2">
+                    <Shirt className="w-4 h-4" />
+                    {t('studio.outfit')}
+                  </label>
+                  <Input
+                    value={outfit}
+                    onChange={(e) => setOutfit(e.target.value)}
+                    placeholder={t('studio.outfitPlaceholder')}
+                    className="form-input-glow"
+                  />
+                </div>
+                <div>
+                  <label className="text-sm font-medium mb-2 block flex items-center gap-2">
+                    <Smile className="w-4 h-4" />
+                    {t('studio.emotion')}
+                  </label>
+                  <Input
+                    value={emotion}
+                    onChange={(e) => setEmotion(e.target.value)}
+                    placeholder={t('studio.emotionPlaceholder')}
+                    className="form-input-glow"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="text-sm font-medium mb-2 block flex items-center gap-2">
+                    <Paintbrush className="w-4 h-4" />
+                    {t('studio.styleAesthetic')}
+                  </label>
+                  <Input
+                    value={style}
+                    onChange={(e) => setStyle(e.target.value)}
+                    placeholder={t('studio.stylePlaceholder')}
+                    className="form-input-glow"
+                  />
+                </div>
+              </div>
             )}
-          </Button>
-        </div>
-      </Card>
-
-      {/* Section 3: Detailed Description */}
-      <Card className="p-6 bg-gradient-to-br from-accent/5 to-primary/5">
-        <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-          <Paintbrush className="w-5 h-5" />
-          {t('studio.detailedDescription')}
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-          <div>
-            <label className="text-sm font-medium mb-2 block flex items-center gap-2">
-              <Globe className="w-4 h-4" />
-              {t('studio.theme')}
-            </label>
-            <Input
-              value={theme}
-              onChange={(e) => setTheme(e.target.value)}
-              placeholder={t('studio.themePlaceholder')}
-              className="form-input-glow"
-            />
-          </div>
-          <div>
-            <label className="text-sm font-medium mb-2 block flex items-center gap-2">
-              <Heart className="w-4 h-4" />
-              {t('studio.context')}
-            </label>
-            <Input
-              value={context}
-              onChange={(e) => setContext(e.target.value)}
-              placeholder={t('studio.contextPlaceholder')}
-              className="form-input-glow"
-            />
-          </div>
-          <div>
-            <label className="text-sm font-medium mb-2 block flex items-center gap-2">
-              <MapPin className="w-4 h-4" />
-              {t('studio.location')}
-            </label>
-            <Input
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              placeholder={t('studio.locationPlaceholder')}
-              className="form-input-glow"
-            />
-          </div>
-          <div>
-            <label className="text-sm font-medium mb-2 block flex items-center gap-2">
-              <Camera className="w-4 h-4" />
-              {t('studio.action')}
-            </label>
-            <Input
-              value={action}
-              onChange={(e) => setAction(e.target.value)}
-              placeholder={t('studio.actionPlaceholder')}
-              className="form-input-glow"
-            />
-          </div>
-          <div>
-            <label className="text-sm font-medium mb-2 block flex items-center gap-2">
-              <Shirt className="w-4 h-4" />
-              {t('studio.outfit')}
-            </label>
-            <Input
-              value={outfit}
-              onChange={(e) => setOutfit(e.target.value)}
-              placeholder={t('studio.outfitPlaceholder')}
-              className="form-input-glow"
-            />
-          </div>
-          <div>
-            <label className="text-sm font-medium mb-2 block flex items-center gap-2">
-              <Smile className="w-4 h-4" />
-              {t('studio.emotion')}
-            </label>
-            <Input
-              value={emotion}
-              onChange={(e) => setEmotion(e.target.value)}
-              placeholder={t('studio.emotionPlaceholder')}
-              className="form-input-glow"
-            />
-          </div>
-          <div className="md:col-span-2">
-            <label className="text-sm font-medium mb-2 block flex items-center gap-2">
-              <Paintbrush className="w-4 h-4" />
-              {t('studio.styleAesthetic')}
-            </label>
-            <Input
-              value={style}
-              onChange={(e) => setStyle(e.target.value)}
-              placeholder={t('studio.stylePlaceholder')}
-              className="form-input-glow"
-            />
-          </div>
-        </div>
-        <p className="text-sm text-muted-foreground italic">
-          * {t('studio.optionalNote')}
-        </p>
-      </Card>
-
-      {/* Section 4: Generate Final Prompt */}
-      <Card className="p-6">
-        <h3 className="text-lg font-semibold mb-4">{t('studio.finalPromptSection')}</h3>
-        <div className="space-y-4">
-          <Button 
-            onClick={handleGeneratePrompt} 
-            disabled={!studioFaceImage || isGeneratingPrompt}
-            className="w-full btn-glow-purple btn-hover-lift"
-            size="lg"
-          >
-            {isGeneratingPrompt ? (
-              <>{t('studio.generating')}</>
-            ) : (
-              <>
-                <Wand2 className="w-4 h-4 mr-2" />
-                {t('studio.generatePrompt')}
-              </>
+            
+            {!useDetailedDescription && (
+              <p className="text-sm text-muted-foreground italic">
+                {t('studio.aiWillDecide')}
+              </p>
             )}
-          </Button>
-          
-          <div>
-            <label className="text-sm font-medium mb-2 block">{t('studio.generatedPrompt')}</label>
-            <Textarea
-              value={generatedPrompt}
-              onChange={(e) => setGeneratedPrompt(e.target.value)}
-              placeholder={t('studio.generatedPromptPlaceholder')}
-              rows={8}
-              className="form-input-glow"
-            />
-          </div>
-        </div>
-      </Card>
+          </Card>
 
-      {/* Action Buttons */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Button
-          onClick={() => handleCreateImages(1)}
-          disabled={!generatedPrompt || isCreatingImages}
-          size="lg"
-          className="w-full btn-glow-cyan btn-hover-lift"
-        >
-          {isCreatingImages ? (
-            <>{t('studio.creating')}</>
-          ) : (
-            <>
-              <Sparkles className="w-4 h-4 mr-2" />
-              {t('studio.create1Image')}
-            </>
-          )}
-        </Button>
-        <Button
-          onClick={() => handleCreateImages(3)}
-          disabled={!generatedPrompt || isCreatingImages}
-          size="lg"
-          className="w-full btn-glow-red btn-hover-lift"
-          variant="destructive"
-        >
-          {isCreatingImages ? (
-            <>{t('studio.creating')}</>
-          ) : (
-            <>
-              <Sparkles className="w-4 h-4 mr-2" />
-              {t('studio.create3Images')}
-            </>
-          )}
-        </Button>
-      </div>
+          {/* Section 3: Generate Final Prompt */}
+          <Card className="p-6">
+            <h3 className="text-lg font-semibold mb-4">{t('studio.finalPromptSection')}</h3>
+            <div className="space-y-4">
+              <Button 
+                onClick={handleGeneratePrompt} 
+                disabled={!studioFaceImage || isGeneratingPrompt}
+                className="w-full btn-glow-purple btn-hover-lift"
+                size="lg"
+              >
+                {isGeneratingPrompt ? (
+                  <>{t('studio.generating')}</>
+                ) : (
+                  <>
+                    <Wand2 className="w-4 h-4 mr-2" />
+                    {t('studio.generatePrompt')}
+                  </>
+                )}
+              </Button>
+              
+              <div>
+                <label className="text-sm font-medium mb-2 block">{t('studio.generatedPrompt')}</label>
+                <Textarea
+                  value={generatedPrompt}
+                  onChange={(e) => setGeneratedPrompt(e.target.value)}
+                  placeholder={t('studio.generatedPromptPlaceholder')}
+                  rows={8}
+                  className="form-input-glow"
+                />
+              </div>
+            </div>
+          </Card>
+
+          {/* Action Buttons */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Button
+              onClick={() => handleCreateImages(1)}
+              disabled={!generatedPrompt || isCreatingImages}
+              size="lg"
+              className="w-full btn-glow-cyan btn-hover-lift"
+            >
+              {isCreatingImages ? (
+                <>{t('studio.creating')}</>
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4 mr-2" />
+                  {t('studio.create1Image')}
+                </>
+              )}
+            </Button>
+            <Button
+              onClick={() => handleCreateImages(3)}
+              disabled={!generatedPrompt || isCreatingImages}
+              size="lg"
+              className="w-full btn-glow-red btn-hover-lift"
+              variant="destructive"
+            >
+              {isCreatingImages ? (
+                <>{t('studio.creating')}</>
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4 mr-2" />
+                  {t('studio.create3Images')}
+                </>
+              )}
+            </Button>
+          </div>
+        </>
+      )}
 
       {/* Results */}
       {results.length > 0 && (
