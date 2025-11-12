@@ -198,12 +198,22 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
               onMouseEnter={() => setHoveredStyle(style.id)}
               onMouseLeave={() => setHoveredStyle(null)}
             >
-              <div className="relative bg-muted/30">
+              <div className="relative bg-muted/30 group/image">
                 <img 
                   src={style.image_url} 
                   alt={style.name}
-                  className="w-full h-48 object-contain"
+                  className="w-full h-48 object-contain transition-all group-hover:scale-105"
                 />
+                {/* Full Image Preview on Hover */}
+                <div className="absolute inset-0 opacity-0 group-hover/image:opacity-100 transition-opacity pointer-events-none">
+                  <div className="absolute inset-0 bg-background/98 backdrop-blur-sm flex items-center justify-center p-4">
+                    <img 
+                      src={style.image_url} 
+                      alt={style.name}
+                      className="max-w-full max-h-full object-contain rounded-lg shadow-2xl"
+                    />
+                  </div>
+                </div>
                 {style.is_featured && (
                   <Badge 
                     variant="default" 

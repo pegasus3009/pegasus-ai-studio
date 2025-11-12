@@ -119,7 +119,11 @@ export default function Studio() {
   // Persist state to sessionStorage
   useEffect(() => {
     if (selectedImage) {
-      sessionStorage.setItem('studio_selected', selectedImage);
+      try {
+        sessionStorage.setItem('studio_selected', selectedImage);
+      } catch (e) {
+        console.warn('Could not save image to storage (quota exceeded)');
+      }
     } else {
       sessionStorage.removeItem('studio_selected');
     }
@@ -127,7 +131,11 @@ export default function Studio() {
 
   useEffect(() => {
     if (processedImage) {
-      sessionStorage.setItem('studio_processed', processedImage);
+      try {
+        sessionStorage.setItem('studio_processed', processedImage);
+      } catch (e) {
+        console.warn('Could not save image to storage (quota exceeded)');
+      }
     } else {
       sessionStorage.removeItem('studio_processed');
     }
@@ -143,7 +151,11 @@ export default function Studio() {
 
   useEffect(() => {
     if (faceImage) {
-      sessionStorage.setItem('studio_face', faceImage);
+      try {
+        sessionStorage.setItem('studio_face', faceImage);
+      } catch (e) {
+        console.warn('Could not save image to storage (quota exceeded)');
+      }
     } else {
       sessionStorage.removeItem('studio_face');
     }
@@ -151,7 +163,11 @@ export default function Studio() {
 
   useEffect(() => {
     if (personImage) {
-      sessionStorage.setItem('studio_person', personImage);
+      try {
+        sessionStorage.setItem('studio_person', personImage);
+      } catch (e) {
+        console.warn('Could not save image to storage (quota exceeded)');
+      }
     } else {
       sessionStorage.removeItem('studio_person');
     }
@@ -163,7 +179,11 @@ export default function Studio() {
 
   useEffect(() => {
     if (baseImage) {
-      sessionStorage.setItem('studio_base', baseImage);
+      try {
+        sessionStorage.setItem('studio_base', baseImage);
+      } catch (e) {
+        console.warn('Could not save image to storage (quota exceeded)');
+      }
     } else {
       sessionStorage.removeItem('studio_base');
     }
@@ -171,7 +191,11 @@ export default function Studio() {
 
   useEffect(() => {
     if (referenceImage) {
-      sessionStorage.setItem('studio_reference', referenceImage);
+      try {
+        sessionStorage.setItem('studio_reference', referenceImage);
+      } catch (e) {
+        console.warn('Could not save image to storage (quota exceeded)');
+      }
     } else {
       sessionStorage.removeItem('studio_reference');
     }
@@ -179,7 +203,11 @@ export default function Studio() {
 
   useEffect(() => {
     if (mimicResult) {
-      sessionStorage.setItem('studio_mimic_result', mimicResult);
+      try {
+        sessionStorage.setItem('studio_mimic_result', mimicResult);
+      } catch (e) {
+        console.warn('Could not save image to storage (quota exceeded)');
+      }
     } else {
       sessionStorage.removeItem('studio_mimic_result');
     }
@@ -314,7 +342,11 @@ export default function Studio() {
 
   useEffect(() => {
     if (trendsUploadedImage) {
-      sessionStorage.setItem('trends_uploaded', trendsUploadedImage);
+      try {
+        sessionStorage.setItem('trends_uploaded', trendsUploadedImage);
+      } catch (e) {
+        console.warn('Could not save image to storage (quota exceeded)');
+      }
     } else {
       sessionStorage.removeItem('trends_uploaded');
     }
