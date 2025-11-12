@@ -36,7 +36,7 @@ export function CreativeStyleReferenceDialog({
   const [progress, setProgress] = useState(0);
   const [processedImage, setProcessedImage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [styleIntensity, setStyleIntensity] = useState(100);
+  const [styleIntensity, setStyleIntensity] = useState(70);
   const [extraPrompt, setExtraPrompt] = useState("");
 
   const handleReferenceImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -112,6 +112,7 @@ export function CreativeStyleReferenceDialog({
           imageUrl: compressedReference,          // User's photo
           operation: 'apply-style',
           prompt: extraPrompt?.trim() ? `${stylePrompt}\n\nGhi chú bổ sung: ${extraPrompt.trim()}` : stylePrompt,
+          styleIntensity: styleIntensity,
           language: 'vi'
         },
         headers: {
@@ -231,7 +232,7 @@ export function CreativeStyleReferenceDialog({
     setProgress(0);
     setProcessedImage(null);
     setError(null);
-    setStyleIntensity(100);
+    setStyleIntensity(70);
     setExtraPrompt("");
     onOpenChange(false);
   };
@@ -329,7 +330,7 @@ export function CreativeStyleReferenceDialog({
                     </div>
                     <input
                       type="range"
-                      min="0"
+                      min="30"
                       max="100"
                       step="5"
                       value={styleIntensity}
@@ -337,19 +338,48 @@ export function CreativeStyleReferenceDialog({
                       className="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer accent-primary"
                     />
                     <div className="flex justify-between text-xs text-muted-foreground">
-                      <span>0% (Nhẹ - giữ nguyên ảnh gốc)</span>
-                      <span>50% (Cân bằng)</span>
-                      <span>100% (Mạnh - theo mẫu)</span>
+                      <span>30% (Nhẹ)</span>
+                      <span>65% (Cân bằng)</span>
+                      <span>100% (Mạnh)</span>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      {styleIntensity <= 30 && "Blend nhẹ: Giữ phần lớn đặc điểm ảnh gốc, chỉ thêm chút phong cách"}
-                      {styleIntensity > 30 && styleIntensity < 70 && "Blend cân bằng: Kết hợp hài hòa giữa ảnh gốc và phong cách mẫu"}
-                      {styleIntensity >= 70 && "Blend mạnh: Áp dụng phong cách mẫu mạnh mẽ, ưu tiên phong cách hơn ảnh gốc"}
+                      {styleIntensity < 55 && "Blend nhẹ: Giữ phần lớn đặc điểm ảnh gốc, chỉ thêm chút phong cách"}
+                      {styleIntensity >= 55 && styleIntensity < 80 && "Blend cân bằng: Kết hợp hài hòa giữa ảnh gốc và phong cách mẫu"}
+                      {styleIntensity >= 80 && "Blend mạnh: Áp dụng phong cách mẫu mạnh mẽ, ưu tiên phong cách hơn ảnh gốc"}
                     </p>
                   </div>
 
                   <div className="space-y-2 p-4 bg-muted/30 rounded-lg border">
                     <label className="text-sm font-medium">Ghi chú prompt thêm (tùy chọn)</label>
+                    <div className="flex flex-wrap gap-2 mb-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setExtraPrompt(prev => prev ? `${prev}, đổi nền` : 'đổi nền')}
+                        className="h-7 text-xs"
+                      >
+                        🖼️ Đổi nền
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setExtraPrompt(prev => prev ? `${prev}, thêm đạo cụ` : 'thêm đạo cụ')}
+                        className="h-7 text-xs"
+                      >
+                        ✨ Thêm đạo cụ
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setExtraPrompt(prev => prev ? `${prev}, tăng ánh sáng` : 'tăng ánh sáng')}
+                        className="h-7 text-xs"
+                      >
+                        💡 Tăng sáng
+                      </Button>
+                    </div>
                     <Textarea
                       value={extraPrompt}
                       onChange={(e) => setExtraPrompt(e.target.value)}
@@ -469,31 +499,46 @@ export function CreativeStyleReferenceDialog({
                     </AlertDescription>
                   </Alert>
 
-                  <div className="flex gap-2 pt-2">
-                    <Button
-                      variant="outline"
-                      onClick={handleClose}
-                      className="flex-1"
-                    >
-                      <X className="w-4 h-4 mr-2" />
-                      Đóng
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      onClick={handleRegenerate}
-                      disabled={isProcessing}
-                      className="flex-1"
-                    >
-                      <RotateCcw className="w-4 h-4 mr-2" />
-                      Tạo lại
-                    </Button>
-                    <Button
-                      onClick={handleDownload}
-                      className="flex-1"
-                    >
-                      <Download className="w-4 h-4 mr-2" />
-                      Tải về
-                    </Button>
+                  <div className="flex flex-col gap-2 pt-2">
+                    <div className="flex gap-2">
+                      <Button
+                        variant="secondary"
+                        onClick={handleRegenerate}
+                        disabled={isProcessing}
+                        className="flex-1"
+                      >
+                        <RotateCcw className="w-4 h-4 mr-2" />
+                        Tạo lại
+                      </Button>
+                      <Button
+                        onClick={handleDownload}
+                        className="flex-1"
+                      >
+                        <Download className="w-4 h-4 mr-2" />
+                        Tải về
+                      </Button>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="secondary"
+                        onClick={() => {
+                          setStep("upload");
+                          setProcessedImage(null);
+                          setError(null);
+                        }}
+                        className="flex-1"
+                      >
+                        🎨 Remix (điều chỉnh lại)
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={handleClose}
+                        className="flex-1"
+                      >
+                        <X className="w-4 h-4 mr-2" />
+                        Đóng
+                      </Button>
+                    </div>
                   </div>
                 </>
               ) : null}

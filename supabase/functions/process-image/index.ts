@@ -28,13 +28,13 @@ serve(async (req) => {
       );
     }
 
-    const { imageUrl, operation, prompt, options, referenceImage, language } = requestBody;
+    const { imageUrl, operation, prompt, options, referenceImage, language, styleIntensity } = requestBody;
     console.log('Processing image:', { 
       operation, 
       hasPrompt: !!prompt, 
       options, 
       hasReference: !!referenceImage, 
-      intensity: options?.intensity, 
+      intensity: options?.intensity || styleIntensity, 
       blendStyles: options?.blendStyles,
       language: language || 'en'
     });
@@ -189,7 +189,22 @@ serve(async (req) => {
         { type: 'image_url', image_url: { url: imageUrl } }
       ];
     } else if (operation === 'apply-style') {
-      aiPrompt = `Transform this image with the following style: ${prompt}. Maintain the subject but apply the artistic style creatively.`;
+      // Get intensity from either styleIntensity or options.intensity
+      const intensityRaw = typeof styleIntensity === 'number' ? styleIntensity : (typeof options?.intensity === 'number' ? options.intensity : 70);
+      const intensity = Math.max(30, Math.min(100, intensityRaw));
+      
+      aiPrompt = `Transform this image with the following style: ${prompt}. 
+
+⚖️ STYLE INTENSITY: ${intensity}%
+- At ${intensity}% intensity:
+  - Apply ~${intensity}% of the style characteristics described
+  - Preserve ~${100 - intensity}% of the original image's appearance
+  - 30% = minimal change (light blend, keep most original features)
+  - 70% = balanced (harmonious blend of original and style)
+  - 100% = full style adoption (strong style application)
+
+Maintain the subject but apply the artistic style creatively according to the intensity level.`;
+      
       content = [
         { type: 'text', text: aiPrompt },
         { type: 'image_url', image_url: { url: imageUrl } }
