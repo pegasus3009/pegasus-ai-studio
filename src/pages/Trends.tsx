@@ -126,8 +126,9 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
     }
   };
 
-  const handleApplyStyle = async (trendTitle: string, trendPrompt: string) => {
-    if (!uploadedImage) {
+  const handleApplyStyle = async (trendTitle: string, trendPrompt: string, imageData?: string) => {
+    const imageToUse = imageData || uploadedImage;
+    if (!imageToUse) {
       toast.error("Vui lòng tải ảnh lên trước!");
       return;
     }
@@ -140,7 +141,7 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
     try {
       // Compress image before sending to AI
       setProgress(10);
-      const compressedImage = await compressImage(uploadedImage, 2, 2048);
+      const compressedImage = await compressImage(imageToUse, 2, 2048);
       setProgress(20);
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
@@ -517,9 +518,7 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                                         const imageData = event.target?.result as string;
                                         setUploadedImage(imageData);
                                         toast.success("Ảnh đã tải lên! Áp dụng phong cách...");
-                                        setTimeout(() => {
-                                          handleApplyStyle(trend.title, trend.base_prompt);
-                                        }, 500);
+                                        handleApplyStyle(trend.title, trend.base_prompt, imageData);
                                       };
                                       reader.readAsDataURL(file);
                                     }
