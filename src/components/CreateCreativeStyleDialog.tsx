@@ -43,6 +43,8 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [aiSuggested, setAiSuggested] = useState(false);
   const { language } = useLanguage();
 
   const handleAddTag = () => {
@@ -90,7 +92,27 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
           if (error) throw error;
           if (data?.prompt) {
             setPrompt(data.prompt);
-            toast.success("Đã phân tích phong cách thành công!");
+            
+            // Get AI suggestions for metadata
+            const { data: suggestData, error: suggestError } = await supabase.functions.invoke('process-image', {
+              body: {
+                imageUrl: preview,
+                operation: 'suggest-metadata',
+                prompt: data.prompt,
+                language
+              }
+            });
+
+            if (suggestError) throw suggestError;
+            if (suggestData?.name) {
+              setName(suggestData.name);
+              setDescription(suggestData.description || "");
+              setCategory(suggestData.category || "");
+              setTags(suggestData.tags || []);
+              setAiSuggested(true);
+              setIsEditMode(false);
+              toast.success("AI đã gợi ý thông tin phong cách!");
+            }
           } else {
             throw new Error("Không nhận được prompt từ phân tích");
           }
@@ -248,6 +270,8 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
     setImageFile(null);
     setImagePreview(null);
     setTestResult(null);
+    setAiSuggested(false);
+    setIsEditMode(false);
   };
 
   return (
@@ -272,9 +296,15 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
               accept="image/*"
               onChange={handleImageSelect}
               className="sr-only"
+              disabled={aiSuggested && !isEditMode}
             />
             <label htmlFor="creative-style-image">
-              <Button variant="outline" className="w-full" asChild>
+              <Button 
+                variant="outline" 
+                className="w-full" 
+                asChild
+                disabled={aiSuggested && !isEditMode}
+              >
                 <span className="cursor-pointer">
                   <Upload className="w-4 h-4 mr-2" />
                   {imageFile ? "✓ Đã chọn ảnh" : "Chọn ảnh mẫu"}
@@ -284,171 +314,288 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
             {imagePreview && (
               <div className="relative border rounded-lg overflow-hidden">
                 <img src={imagePreview} alt="Preview" className="w-full h-48 object-cover" />
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="absolute top-2 right-2 bg-background/80"
-                  onClick={() => {
-                    setImageFile(null);
-                    setImagePreview(null);
-                    setPrompt("");
-                    setTestResult(null);
-                  }}
-                >
-                  <X className="w-4 h-4" />
-                </Button>
+                {(!aiSuggested || isEditMode) && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="absolute top-2 right-2 bg-background/80"
+                    onClick={() => {
+                      setImageFile(null);
+                      setImagePreview(null);
+                      setPrompt("");
+                      setTestResult(null);
+                      setAiSuggested(false);
+                      setIsEditMode(false);
+                    }}
+                  >
+                    <X className="w-4 h-4" />
+                  </Button>
+                )}
               </div>
             )}
             {isAnalyzing && (
               <div className="bg-muted/50 rounded-lg p-3 text-sm text-muted-foreground text-center">
                 <Loader2 className="w-4 h-4 inline-block mr-2 animate-spin" />
-                Đang phân tích phong cách... (Ước tính: 15-30 giây)
+                Đang phân tích phong cách và gợi ý thông tin... (Ước tính: 20-40 giây)
               </div>
             )}
-            <Button 
-              onClick={handleAnalyze} 
-              disabled={!imageFile || isAnalyzing}
-              className="w-full"
-              variant="secondary"
-            >
-              {isAnalyzing ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Đang phân tích...
-                </>
-              ) : (
-                <>
-                  <Wand2 className="w-4 h-4 mr-2" />
-                  Phân tích lại
-                </>
-              )}
-            </Button>
           </div>
 
-          {/* Prompt */}
-          <div className="space-y-2">
-            <Label htmlFor="prompt">Prompt phong cách *</Label>
-            <Textarea
-              id="prompt"
-              placeholder="Prompt sẽ được tự động tạo sau khi phân tích, hoặc bạn có thể tự nhập..."
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              rows={4}
-              className="font-mono text-sm"
-            />
-            <Button 
-              onClick={handleTest} 
-              disabled={!prompt.trim() || isTesting}
-              className="w-full"
-              variant="outline"
-            >
-              {isTesting ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Đang test...
-                </>
-              ) : (
-                "Chạy thử"
-              )}
-            </Button>
-          </div>
-
-          {/* Test Result */}
-          {testResult && (
-            <div className="space-y-2">
-              <Label>Kết quả test</Label>
-              <div className="border rounded-lg overflow-hidden">
-                <img src={testResult} alt="Test result" className="w-full h-64 object-cover" />
+          {/* AI Suggestions Display (Read-only mode) */}
+          {aiSuggested && !isEditMode && (
+            <>
+              {/* Name */}
+              <div className="space-y-2">
+                <Label>Tên phong cách (AI gợi ý)</Label>
+                <div className="rounded-md border border-input bg-muted/30 px-3 py-2 text-sm">
+                  {name}
+                </div>
               </div>
-            </div>
+
+              {/* Description */}
+              {description && (
+                <div className="space-y-2">
+                  <Label>Mô tả ngắn (AI gợi ý)</Label>
+                  <div className="rounded-md border border-input bg-muted/30 px-3 py-2 text-sm">
+                    {description}
+                  </div>
+                </div>
+              )}
+
+              {/* Category */}
+              {category && (
+                <div className="space-y-2">
+                  <Label>Danh mục (AI gợi ý)</Label>
+                  <div className="flex gap-2">
+                    <Badge variant="secondary" className="text-sm">
+                      {category}
+                    </Badge>
+                  </div>
+                </div>
+              )}
+
+              {/* Tags */}
+              {tags.length > 0 && (
+                <div className="space-y-2">
+                  <Label>Tags (AI gợi ý)</Label>
+                  <div className="flex flex-wrap gap-2">
+                    {tags.map(tag => (
+                      <Badge key={tag} variant="outline">
+                        {tag}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Prompt */}
+              <div className="space-y-2">
+                <Label>Prompt phong cách (AI phân tích)</Label>
+                <div className="rounded-md border border-input bg-muted/30 px-3 py-2 text-sm font-mono max-h-32 overflow-y-auto">
+                  {prompt}
+                </div>
+              </div>
+
+              {/* Test Button */}
+              <Button 
+                onClick={handleTest} 
+                disabled={isTesting}
+                className="w-full"
+                variant="outline"
+              >
+                {isTesting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Đang test...
+                  </>
+                ) : (
+                  "Chạy thử"
+                )}
+              </Button>
+
+              {/* Test Result */}
+              {testResult && (
+                <div className="space-y-2">
+                  <Label>Kết quả test</Label>
+                  <div className="border rounded-lg overflow-hidden">
+                    <img src={testResult} alt="Test result" className="w-full h-64 object-cover" />
+                  </div>
+                </div>
+              )}
+
+              {/* Action Buttons */}
+              <div className="flex gap-2">
+                <Button 
+                  onClick={() => setIsEditMode(true)} 
+                  variant="outline"
+                  className="flex-1"
+                >
+                  Sửa lại
+                </Button>
+                <Button 
+                  onClick={handleSubmit} 
+                  disabled={isSubmitting}
+                  className="flex-1"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Đang gửi...
+                    </>
+                  ) : (
+                    "Gửi phong cách"
+                  )}
+                </Button>
+              </div>
+            </>
           )}
 
-          {/* Name */}
-          <div className="space-y-2">
-            <Label htmlFor="style-name">Tên phong cách *</Label>
-            <Input
-              id="style-name"
-              placeholder="VD: Phong cách Anime Cyberpunk"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={100}
-            />
-          </div>
-
-          {/* Description */}
-          <div className="space-y-2">
-            <Label htmlFor="style-description">Mô tả ngắn</Label>
-            <Textarea
-              id="style-description"
-              placeholder="Mô tả chi tiết về phong cách của bạn..."
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              rows={3}
-              maxLength={500}
-            />
-          </div>
-
-          {/* Category */}
-          <div className="space-y-2">
-            <Label htmlFor="category">Danh mục</Label>
-            <select
-              id="category"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <option value="">-- Chọn danh mục --</option>
-              {CATEGORIES.map(cat => (
-                <option key={cat} value={cat}>{cat}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Tags */}
-          <div className="space-y-2">
-            <Label>Tags (tùy chọn)</Label>
-            <div className="flex gap-2">
-              <Input
-                placeholder="Nhập tag..."
-                value={newTag}
-                onChange={(e) => setNewTag(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddTag())}
-              />
-              <Button type="button" onClick={handleAddTag} variant="secondary" size="sm">
-                <Plus className="w-4 h-4" />
-              </Button>
-            </div>
-            {tags.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {tags.map(tag => (
-                  <Badge key={tag} variant="secondary" className="gap-1">
-                    {tag}
-                    <button onClick={() => handleRemoveTag(tag)} className="ml-1">
-                      <X className="w-3 h-3" />
-                    </button>
-                  </Badge>
-                ))}
+          {/* Edit Mode or Initial State */}
+          {(!aiSuggested || isEditMode) && !isAnalyzing && (
+            <>
+              {/* Prompt */}
+              <div className="space-y-2">
+                <Label htmlFor="prompt">Prompt phong cách *</Label>
+                <Textarea
+                  id="prompt"
+                  placeholder="Prompt sẽ được tự động tạo sau khi phân tích..."
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  rows={4}
+                  className="font-mono text-sm"
+                />
               </div>
-            )}
-          </div>
 
-          <Button 
-            onClick={handleSubmit} 
-            disabled={isSubmitting || !name.trim() || !prompt.trim() || !imageFile}
-            className="w-full"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                Đang gửi...
-              </>
-            ) : (
-              "Gửi phong cách"
-            )}
-          </Button>
-          <p className="text-xs text-muted-foreground text-center">
-            Phong cách của bạn sẽ được admin xem xét và phê duyệt trước khi hiển thị công khai.
-          </p>
+              {/* Test Button */}
+              <Button 
+                onClick={handleTest} 
+                disabled={!prompt.trim() || isTesting}
+                className="w-full"
+                variant="outline"
+              >
+                {isTesting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Đang test...
+                  </>
+                ) : (
+                  "Chạy thử"
+                )}
+              </Button>
+
+              {/* Test Result */}
+              {testResult && (
+                <div className="space-y-2">
+                  <Label>Kết quả test</Label>
+                  <div className="border rounded-lg overflow-hidden">
+                    <img src={testResult} alt="Test result" className="w-full h-64 object-cover" />
+                  </div>
+                </div>
+              )}
+
+              {/* Name */}
+              <div className="space-y-2">
+                <Label htmlFor="style-name">Tên phong cách *</Label>
+                <Input
+                  id="style-name"
+                  placeholder="VD: Phong cách Anime Cyberpunk"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  maxLength={100}
+                />
+              </div>
+
+              {/* Description */}
+              <div className="space-y-2">
+                <Label htmlFor="style-description">Mô tả ngắn</Label>
+                <Textarea
+                  id="style-description"
+                  placeholder="Mô tả chi tiết về phong cách của bạn..."
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  rows={3}
+                  maxLength={500}
+                />
+              </div>
+
+              {/* Category - Tag Selection */}
+              <div className="space-y-2">
+                <Label>Danh mục</Label>
+                <div className="flex flex-wrap gap-2">
+                  {CATEGORIES.map(cat => (
+                    <Badge 
+                      key={cat} 
+                      variant={category === cat ? "default" : "outline"}
+                      className="cursor-pointer"
+                      onClick={() => setCategory(category === cat ? "" : cat)}
+                    >
+                      {cat}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+
+              {/* Tags */}
+              <div className="space-y-2">
+                <Label>Tags (tùy chọn)</Label>
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="Nhập tag..."
+                    value={newTag}
+                    onChange={(e) => setNewTag(e.target.value)}
+                    onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddTag())}
+                  />
+                  <Button type="button" onClick={handleAddTag} variant="secondary" size="sm">
+                    <Plus className="w-4 h-4" />
+                  </Button>
+                </div>
+                {tags.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {tags.map(tag => (
+                      <Badge key={tag} variant="secondary" className="gap-1">
+                        {tag}
+                        <button onClick={() => handleRemoveTag(tag)} className="ml-1">
+                          <X className="w-3 h-3" />
+                        </button>
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {isEditMode && (
+                <div className="flex gap-2">
+                  <Button 
+                    onClick={() => setIsEditMode(false)} 
+                    variant="outline"
+                    className="flex-1"
+                  >
+                    Hủy
+                  </Button>
+                  <Button 
+                    onClick={handleSubmit} 
+                    disabled={isSubmitting || !name.trim() || !prompt.trim() || !imageFile}
+                    className="flex-1"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Đang gửi...
+                      </>
+                    ) : (
+                      "Gửi phong cách"
+                    )}
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
+
+          {!aiSuggested && !isAnalyzing && (
+            <p className="text-xs text-muted-foreground text-center">
+              Phong cách của bạn sẽ được admin xem xét và phê duyệt trước khi hiển thị công khai.
+            </p>
+          )}
         </div>
       </DialogContent>
     </Dialog>
