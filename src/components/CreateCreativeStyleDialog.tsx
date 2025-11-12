@@ -6,6 +6,7 @@ import { Sparkles, Upload, Loader2, X, Maximize2, Check, ChevronRight, RefreshCw
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useAuth } from "@/hooks/useAuth";
 import { Badge } from "@/components/ui/badge";
 import { ImageCropDialog } from "@/components/ImageCropDialog";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction } from "@/components/ui/alert-dialog";
@@ -35,6 +36,8 @@ const CATEGORIES = [
 ];
 
 export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyleDialogProps) {
+  const { user } = useAuth();
+  const { language } = useLanguage();
   const [open, setOpen] = useState(false);
   const [currentStep, setCurrentStep] = useState<WizardStep>(1);
   const [name, setName] = useState("");
@@ -50,7 +53,6 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
   const [imageToEdit, setImageToEdit] = useState<string | null>(null);
   const [expandedImage, setExpandedImage] = useState<string | null>(null);
   const [showSuccessDialog, setShowSuccessDialog] = useState(false);
-  const { language } = useLanguage();
 
 
   const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -66,6 +68,29 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
         toast.error("Kích thước file quá lớn! Vui lòng chọn ảnh nhỏ hơn 5MB.");
         return;
       }
+      
+      // Check pending styles limit before allowing upload
+      if (user) {
+        try {
+          const { data, error } = await supabase
+            .from('creative_styles')
+            .select('id')
+            .eq('user_id', user.id)
+            .eq('is_approved', false);
+
+          if (error) throw error;
+          
+          if (data && data.length >= 5) {
+            toast.error("Bạn đã có 5 mẫu đang chờ duyệt. Vui lòng đợi admin xét duyệt trước khi tạo mẫu mới.");
+            return;
+          }
+        } catch (error: any) {
+          console.error('Error checking pending styles:', error);
+          toast.error("Không thể kiểm tra số lượng mẫu pending");
+          return;
+        }
+      }
+      
       setImageFile(file);
       const reader = new FileReader();
       reader.onload = async (event) => {

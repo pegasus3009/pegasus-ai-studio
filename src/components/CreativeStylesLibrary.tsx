@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, Star, TrendingUp, Clock, Users } from "lucide-react";
 import { toast } from "sonner";
 import { CreateCreativeStyleDialog } from "./CreateCreativeStyleDialog";
+import { CreativeStyleReferenceDialog } from "./CreativeStyleReferenceDialog";
 import {
   Select,
   SelectContent,
@@ -42,6 +43,8 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
   const [sortBy, setSortBy] = useState<'featured' | 'usage' | 'latest' | 'hot'>('featured');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [hoveredStyle, setHoveredStyle] = useState<string | null>(null);
+  const [referenceDialogOpen, setReferenceDialogOpen] = useState(false);
+  const [selectedStyle, setSelectedStyle] = useState<CreativeStyle | null>(null);
 
   useEffect(() => {
     fetchStyles();
@@ -112,22 +115,41 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
         return;
       }
 
+      // Open reference image dialog instead of directly selecting
+      setSelectedStyle(style);
+      setReferenceDialogOpen(true);
+    } catch (error: any) {
+      console.error('Error:', error);
+      toast.error("Có lỗi xảy ra");
+    }
+  };
+
+  const handleProcessStart = async (referenceImage: string, prompt: string) => {
+    if (!selectedStyle) return;
+
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
       // Record usage
       const { error } = await supabase
         .from('creative_style_usage')
         .insert({
-          style_id: style.id,
+          style_id: selectedStyle.id,
           user_id: user.id
         });
 
       if (error) throw error;
 
-      onStyleSelect(style.prompt, style.id);
-      toast.success(`Đã chọn phong cách: ${style.name}`);
+      // Pass both reference image and prompt to parent
+      onStyleSelect(prompt, selectedStyle.id);
+      toast.success(`Đã chọn phong cách: ${selectedStyle.name}`);
     } catch (error: any) {
       console.error('Error recording usage:', error);
       // Still allow the style to be used even if recording fails
-      onStyleSelect(style.prompt, style.id);
+      if (selectedStyle) {
+        onStyleSelect(selectedStyle.prompt, selectedStyle.id);
+      }
     }
   };
 
@@ -278,6 +300,16 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
             </Card>
           ))}
         </div>
+      )}
+
+      {selectedStyle && (
+        <CreativeStyleReferenceDialog
+          open={referenceDialogOpen}
+          onOpenChange={setReferenceDialogOpen}
+          styleName={selectedStyle.name}
+          stylePrompt={selectedStyle.prompt}
+          onProcessStart={handleProcessStart}
+        />
       )}
     </div>
   );
