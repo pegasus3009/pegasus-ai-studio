@@ -46,6 +46,7 @@ export function AdminSidebar() {
     { titleKey: "admin.revenue", url: "/admin/revenue", icon: TrendingUp },
     { titleKey: "admin.trends", url: "/admin/trends", icon: TrendingUp },
     { titleKey: "admin.creative_styles", url: "/admin/creative-styles", icon: Sparkles },
+    { titleKey: "admin.style_analytics", url: "/admin/style-analytics", icon: TrendingUp },
     { titleKey: "admin.language", url: "/admin/translations", icon: Globe },
     { titleKey: "admin.domain", url: "/admin/domain", icon: Globe },
     { titleKey: "admin.settings", url: "/admin", icon: Settings },

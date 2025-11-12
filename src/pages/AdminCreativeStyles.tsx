@@ -17,6 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { EditCreativeStyleDialog } from "@/components/EditCreativeStyleDialog";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface CreativeStyle {
   id: string;
@@ -45,6 +46,8 @@ export default function AdminCreativeStyles() {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [editingStyle, setEditingStyle] = useState<CreativeStyle | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkActionLoading, setBulkActionLoading] = useState(false);
 
   useEffect(() => {
     if (!adminLoading && !isAdmin) {
@@ -171,6 +174,101 @@ export default function AdminCreativeStyles() {
     }
   };
 
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedIds(new Set(styles.map(s => s.id)));
+    } else {
+      setSelectedIds(new Set());
+    }
+  };
+
+  const handleSelectOne = (id: string, checked: boolean) => {
+    const newSelected = new Set(selectedIds);
+    if (checked) {
+      newSelected.add(id);
+    } else {
+      newSelected.delete(id);
+    }
+    setSelectedIds(newSelected);
+  };
+
+  const handleBulkApprove = async () => {
+    if (selectedIds.size === 0) {
+      toast.error("Vui lòng chọn ít nhất 1 phong cách");
+      return;
+    }
+
+    setBulkActionLoading(true);
+    try {
+      const { error } = await supabase
+        .from('creative_styles')
+        .update({ is_approved: true })
+        .in('id', Array.from(selectedIds));
+
+      if (error) throw error;
+      toast.success(`Đã phê duyệt ${selectedIds.size} phong cách`);
+      setSelectedIds(new Set());
+      fetchStyles();
+    } catch (error: any) {
+      console.error('Error bulk approving:', error);
+      toast.error("Không thể phê duyệt hàng loạt");
+    } finally {
+      setBulkActionLoading(false);
+    }
+  };
+
+  const handleBulkReject = async () => {
+    if (selectedIds.size === 0) {
+      toast.error("Vui lòng chọn ít nhất 1 phong cách");
+      return;
+    }
+
+    setBulkActionLoading(true);
+    try {
+      const { error } = await supabase
+        .from('creative_styles')
+        .update({ is_approved: false })
+        .in('id', Array.from(selectedIds));
+
+      if (error) throw error;
+      toast.success(`Đã từ chối ${selectedIds.size} phong cách`);
+      setSelectedIds(new Set());
+      fetchStyles();
+    } catch (error: any) {
+      console.error('Error bulk rejecting:', error);
+      toast.error("Không thể từ chối hàng loạt");
+    } finally {
+      setBulkActionLoading(false);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.size === 0) {
+      toast.error("Vui lòng chọn ít nhất 1 phong cách");
+      return;
+    }
+
+    if (!confirm(`Bạn có chắc muốn xóa ${selectedIds.size} phong cách đã chọn?`)) return;
+
+    setBulkActionLoading(true);
+    try {
+      const { error } = await supabase
+        .from('creative_styles')
+        .delete()
+        .in('id', Array.from(selectedIds));
+
+      if (error) throw error;
+      toast.success(`Đã xóa ${selectedIds.size} phong cách`);
+      setSelectedIds(new Set());
+      fetchStyles();
+    } catch (error: any) {
+      console.error('Error bulk deleting:', error);
+      toast.error("Không thể xóa hàng loạt");
+    } finally {
+      setBulkActionLoading(false);
+    }
+  };
+
   if (adminLoading || loading) {
     return (
       <AdminLayout>
@@ -191,9 +289,57 @@ export default function AdminCreativeStyles() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {/* Bulk Actions */}
+          {selectedIds.size > 0 && (
+            <div className="mb-4 flex items-center gap-2 p-4 bg-muted rounded-lg">
+              <span className="text-sm font-medium">
+                Đã chọn {selectedIds.size} phong cách
+              </span>
+              <div className="flex gap-2 ml-auto">
+                <Button
+                  size="sm"
+                  variant="default"
+                  onClick={handleBulkApprove}
+                  disabled={bulkActionLoading}
+                >
+                  {bulkActionLoading ? (
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  ) : (
+                    <Check className="w-4 h-4 mr-2" />
+                  )}
+                  Phê duyệt
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleBulkReject}
+                  disabled={bulkActionLoading}
+                >
+                  <X className="w-4 h-4 mr-2" />
+                  Từ chối
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={handleBulkDelete}
+                  disabled={bulkActionLoading}
+                >
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Xóa
+                </Button>
+              </div>
+            </div>
+          )}
+
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-12">
+                  <Checkbox
+                    checked={selectedIds.size === styles.length && styles.length > 0}
+                    onCheckedChange={handleSelectAll}
+                  />
+                </TableHead>
                 <TableHead>Ảnh</TableHead>
                 <TableHead>Tên</TableHead>
                 <TableHead>Người tạo</TableHead>
@@ -205,13 +351,19 @@ export default function AdminCreativeStyles() {
             <TableBody>
               {styles.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center text-muted-foreground">
+                  <TableCell colSpan={7} className="text-center text-muted-foreground">
                     Chưa có phong cách nào
                   </TableCell>
                 </TableRow>
               ) : (
                 styles.map((style) => (
                   <TableRow key={style.id}>
+                    <TableCell>
+                      <Checkbox
+                        checked={selectedIds.has(style.id)}
+                        onCheckedChange={(checked) => handleSelectOne(style.id, checked as boolean)}
+                      />
+                    </TableCell>
                     <TableCell>
                       <img 
                         src={style.image_url} 
