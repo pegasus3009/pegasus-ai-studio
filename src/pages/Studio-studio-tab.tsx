@@ -31,6 +31,7 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
   const [outfit, setOutfit] = useState<string>('');
   const [emotion, setEmotion] = useState<string>('');
   const [style, setStyle] = useState<string>('');
+  const [additionalObjects, setAdditionalObjects] = useState<string>('');
   
   const [generatedPrompt, setGeneratedPrompt] = useState<string>('');
   const [results, setResults] = useState<string[]>([]);
@@ -79,7 +80,8 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
         action,
         outfit,
         emotion,
-        style
+        style,
+        additionalObjects
       };
 
       const { data, error } = await supabase.functions.invoke('process-image', {
@@ -128,7 +130,8 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
         action,
         outfit,
         emotion,
-        style
+        style,
+        additionalObjects
       };
 
       const { data, error } = await supabase.functions.invoke('process-image', {
@@ -380,19 +383,34 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
                   className="form-input-glow"
                 />
               </div>
-              <div className="md:col-span-2">
-                <label className="text-sm font-medium mb-2 block flex items-center gap-2">
-                  <Paintbrush className="w-4 h-4" />
-                  {t('studio.styleAesthetic')}
-                </label>
-                <Input
-                  value={style}
-                  onChange={(e) => setStyle(e.target.value)}
-                  placeholder={t('studio.stylePlaceholder')}
-                  className="form-input-glow"
-                />
+                <div className="md:col-span-2">
+                  <label className="text-sm font-medium mb-2 block flex items-center gap-2">
+                    <Paintbrush className="w-4 h-4" />
+                    {t('studio.styleAesthetic')}
+                  </label>
+                  <Input
+                    value={style}
+                    onChange={(e) => setStyle(e.target.value)}
+                    placeholder={t('studio.stylePlaceholder')}
+                    className="form-input-glow"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="text-sm font-medium mb-2 block flex items-center gap-2">
+                    <Sparkles className="w-4 h-4" />
+                    {t('studio.additionalObjects')}
+                  </label>
+                  <Input
+                    value={additionalObjects}
+                    onChange={(e) => setAdditionalObjects(e.target.value)}
+                    placeholder={t('studio.additionalObjectsPlaceholder')}
+                    className="form-input-glow"
+                  />
+                  <p className="text-xs text-muted-foreground mt-1 italic">
+                    {t('studio.additionalObjectsHint')}
+                  </p>
+                </div>
               </div>
-            </div>
           </Card>
 
           {/* Section 3: Generate Final Prompt */}

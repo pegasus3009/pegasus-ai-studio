@@ -154,7 +154,7 @@ serve(async (req) => {
     if (operation === 'generate-studio-suggestion') {
       // Quick AI suggestion from basic prompt
       const targetLang = language === 'vi' ? 'Vietnamese' : 'English';
-      const { gender, framing, backgroundFocus, hairstyle, body, quickPrompt, theme, context, location, action, outfit, emotion, style } = requestBody.metadata || {};
+      const { gender, framing, backgroundFocus, hairstyle, body, quickPrompt, theme, context, location, action, outfit, emotion, style, additionalObjects } = requestBody.metadata || {};
       
       aiPrompt = `You are a professional photography prompt generator. Based on this user input, create a detailed, vivid prompt in ${targetLang} (150-250 words) for generating a beautiful portrait image.
 
@@ -171,6 +171,7 @@ ${action ? `Action: ${action}` : ''}
 ${outfit ? `Outfit: ${outfit}` : ''}
 ${emotion ? `Emotion: ${emotion}` : ''}
 ${style ? `Style: ${style}` : ''}
+${additionalObjects ? `Additional Objects: ${additionalObjects} - IMPORTANT: These objects/people/pets should be naturally integrated and harmoniously blended with the main subject, appearing as if they naturally belong in the scene. Position them appropriately based on context.` : ''}
 
 Generate a compelling, detailed AI image generation prompt that describes:
 - Specific composition and camera angle
@@ -179,6 +180,7 @@ Generate a compelling, detailed AI image generation prompt that describes:
 - Pose and expression
 - Colors and mood
 - Artistic style and quality markers
+${additionalObjects ? '- Natural integration and harmonious positioning of additional objects/people/pets with the main subject' : ''}
 
 Make it creative, professional, and suitable for AI image generation. Write in ${targetLang}.`;
 
@@ -217,7 +219,7 @@ Make it creative, professional, and suitable for AI image generation. Write in $
     if (operation === 'generate-studio-prompt') {
       // AI analyzes face image + metadata to create detailed prompt
       const targetLang = language === 'vi' ? 'Vietnamese' : 'English';
-      const { gender, framing, backgroundFocus, hairstyle, body, quickPrompt, theme, context, location, action, outfit, emotion, style } = requestBody.metadata || {};
+      const { gender, framing, backgroundFocus, hairstyle, body, quickPrompt, theme, context, location, action, outfit, emotion, style, additionalObjects } = requestBody.metadata || {};
       
       aiPrompt = `You are an expert AI portrait prompt generator. Analyze this face image and the user's preferences to create a comprehensive, vivid prompt in ${targetLang} (200-400 words) for generating a beautiful, professional portrait.
 
@@ -237,6 +239,16 @@ ${action ? `- Action: ${action}` : ''}
 ${outfit ? `- Outfit: ${outfit}` : ''}
 ${emotion ? `- Emotion: ${emotion}` : ''}
 ${style ? `- Artistic Style: ${style}` : ''}
+${additionalObjects ? `- Additional Objects/People/Pets: ${additionalObjects}
+
+CRITICAL INSTRUCTION FOR ADDITIONAL OBJECTS:
+The additional objects/people/pets must be naturally integrated into the scene in a harmonious, realistic way:
+- Position them appropriately based on the context (beside, behind, in front, interacting with the main subject)
+- Ensure proper scale, perspective, and spatial relationships
+- Match lighting, shadows, and color tones to create visual coherence
+- Make interactions feel natural and believable
+- Blend seamlessly so it looks like they were always part of the original scene
+- Consider depth of field and focus to maintain photographic realism` : ''}
 
 Based on the face in the image and user preferences, generate a detailed, rich prompt that includes:
 1. Subject description (keeping their face identity)
@@ -247,6 +259,7 @@ Based on the face in the image and user preferences, generate a detailed, rich p
 6. Camera angle and composition
 7. Color palette and mood
 8. Artistic style and quality markers
+${additionalObjects ? '9. Natural, harmonious integration of additional objects/people/pets with proper positioning, scale, lighting, and interactions' : ''}
 
 Be specific, creative, and professional. Write in ${targetLang}. The result should be a complete AI image generation prompt.`;
 
