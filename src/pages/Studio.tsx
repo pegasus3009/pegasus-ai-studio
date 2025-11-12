@@ -412,8 +412,10 @@ export default function Studio() {
     }
   };
 
-  const handleApplyTrendStyle = async (trendTitle: string, trendPrompt: string) => {
-    if (!trendsUploadedImage) {
+  const handleApplyTrendStyle = async (trendTitle: string, trendPrompt: string, imageOverride?: string) => {
+    const imageToUse = imageOverride || trendsUploadedImage;
+    
+    if (!imageToUse) {
       toast.error("Vui lòng tải ảnh lên trước!");
       return;
     }
@@ -425,7 +427,7 @@ export default function Studio() {
 
     try {
       setTrendsProgress(10);
-      const compressedImage = await compressImage(trendsUploadedImage, 2, 2048);
+      const compressedImage = await compressImage(imageToUse, 2, 2048);
       setTrendsProgress(20);
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
@@ -517,7 +519,7 @@ export default function Studio() {
       setTrendsUploadedImage(trendsReferenceImage);
     }
 
-    await handleApplyTrendStyle("Custom Style", trendsCustomPrompt);
+    await handleApplyTrendStyle("Custom Style", trendsCustomPrompt, imageToProcess);
   };
 
   const handleTrendsReferenceImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
