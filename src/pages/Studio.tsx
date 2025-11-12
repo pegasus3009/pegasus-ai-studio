@@ -944,36 +944,39 @@ export default function Studio() {
             </div>
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-4 mb-6 p-1 h-auto gap-2 bg-muted/50">
-                <TabsTrigger 
-                  value="remix" 
-                  className="flex items-center gap-2 data-[state=active]:bg-[hsl(var(--feature-remix))] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[hsl(var(--feature-remix))]/30 transition-all hover:scale-105"
-                >
-                  <Copy className="w-4 h-4" />
-                  <span className="hidden sm:inline">{t('editor.tab.remix')}</span>
-                </TabsTrigger>
-                <TabsTrigger 
-                  value="restoration" 
-                  className="flex items-center gap-2 data-[state=active]:bg-[hsl(var(--feature-restoration))] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[hsl(var(--feature-restoration))]/30 transition-all hover:scale-105"
-                >
-                  <HistoryIcon className="w-4 h-4" />
-                  <span className="hidden sm:inline">{t('editor.tab.restoration')}</span>
-                </TabsTrigger>
+              <div className="flex flex-col sm:flex-row gap-2 mb-6">
+                <TabsList className="grid grid-cols-3 flex-1 p-1 h-auto gap-2 bg-muted/50">
+                  <TabsTrigger 
+                    value="remix" 
+                    className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-remix))] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[hsl(var(--feature-remix))]/30 transition-all hover:scale-105 px-2 sm:px-3"
+                  >
+                    <Copy className="w-4 h-4 shrink-0" />
+                    <span className="text-xs sm:text-sm truncate">{t('editor.tab.remix')}</span>
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="restoration" 
+                    className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-restoration))] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[hsl(var(--feature-restoration))]/30 transition-all hover:scale-105 px-2 sm:px-3"
+                  >
+                    <HistoryIcon className="w-4 h-4 shrink-0" />
+                    <span className="text-xs sm:text-sm truncate">{t('editor.tab.restoration')}</span>
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="id-photo" 
+                    className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-id-photo))] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[hsl(var(--feature-id-photo))]/30 transition-all hover:scale-105 px-2 sm:px-3"
+                  >
+                    <ImageIcon2 className="w-4 h-4 shrink-0" />
+                    <span className="text-xs sm:text-sm truncate">{t('editor.tab.id_photo')}</span>
+                  </TabsTrigger>
+                </TabsList>
+                
                 <Button
                   onClick={() => navigate('/trends')}
-                  className="flex items-center justify-center gap-2 bg-transparent hover:bg-muted text-foreground data-[state=active]:bg-[hsl(var(--feature-trends))] data-[state=active]:text-white transition-all hover:scale-105 h-10 px-3 rounded-md"
+                  className="flex items-center justify-center gap-2 bg-gradient-to-r from-[hsl(var(--feature-trends))] to-[hsl(var(--feature-trends))]/80 hover:opacity-90 text-white shadow-lg shadow-[hsl(var(--feature-trends))]/30 transition-all hover:scale-105 h-10 px-4 sm:min-w-[140px]"
                 >
-                  <TrendingUp className="w-4 h-4" />
-                  <span className="hidden sm:inline">{t('editor.tab.trends')}</span>
+                  <TrendingUp className="w-4 h-4 shrink-0" />
+                  <span className="text-sm font-medium">{t('editor.tab.trends')}</span>
                 </Button>
-                <TabsTrigger 
-                  value="id-photo" 
-                  className="flex items-center gap-2 data-[state=active]:bg-[hsl(var(--feature-id-photo))] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[hsl(var(--feature-id-photo))]/30 transition-all hover:scale-105"
-                >
-                  <ImageIcon2 className="w-4 h-4" />
-                  <span className="hidden sm:inline">{t('editor.tab.id_photo')}</span>
-                </TabsTrigger>
-              </TabsList>
+              </div>
 
               <TabsContent value="remix" className="animate-fade-in">
                 <div className="grid lg:grid-cols-[380px_1fr] gap-6">
