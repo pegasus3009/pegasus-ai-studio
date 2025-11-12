@@ -1287,13 +1287,13 @@ export default function Studio() {
                   <HistoryIcon className="w-4 h-4" />
                   <span className="hidden sm:inline">{t('editor.tab.restoration')}</span>
                 </TabsTrigger>
-                <TabsTrigger 
-                  value="trends" 
-                  className="flex items-center gap-2 data-[state=active]:bg-[hsl(var(--feature-trends))] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[hsl(var(--feature-trends))]/30 transition-all hover:scale-105"
+                <Button
+                  onClick={() => navigate('/trends')}
+                  className="flex items-center justify-center gap-2 bg-transparent hover:bg-muted text-foreground data-[state=active]:bg-[hsl(var(--feature-trends))] data-[state=active]:text-white transition-all hover:scale-105 h-10 px-3 rounded-md"
                 >
                   <TrendingUp className="w-4 h-4" />
                   <span className="hidden sm:inline">{t('editor.tab.trends')}</span>
-                </TabsTrigger>
+                </Button>
                 <TabsTrigger 
                   value="id-photo" 
                   className="flex items-center gap-2 data-[state=active]:bg-[hsl(var(--feature-id-photo))] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[hsl(var(--feature-id-photo))]/30 transition-all hover:scale-105"
