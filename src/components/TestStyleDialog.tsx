@@ -59,12 +59,12 @@ export function TestStyleDialog({ open, onOpenChange, stylePrompt, styleName }: 
         .from('style-images')
         .getPublicUrl(fileName);
 
-      // Process with style
+      // Process with style - use customPrompt field for apply-style operation
       const { data, error: invokeError } = await supabase.functions.invoke('process-image', {
         body: {
           imageUrl: publicUrl,
           operation: 'apply-style',
-          prompt: stylePrompt,
+          customPrompt: stylePrompt,
           language: 'vi'
         }
       });

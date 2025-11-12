@@ -383,7 +383,9 @@ export default function AdminCreativeStyles() {
                       <img 
                         src={style.image_url} 
                         alt={style.name}
-                        className="w-16 h-16 object-cover rounded"
+                        className="w-32 h-32 object-cover rounded cursor-pointer hover:scale-105 transition-transform"
+                        onClick={() => window.open(style.image_url, '_blank')}
+                        title="Nhấn để xem ảnh gốc"
                       />
                     </TableCell>
                     <TableCell>
