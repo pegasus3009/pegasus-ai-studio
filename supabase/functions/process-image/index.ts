@@ -39,9 +39,12 @@ serve(async (req) => {
       language: language || 'en'
     });
 
-    // Validate required fields
-    if (!imageUrl || !operation) {
-      console.error('Missing required fields:', { hasImageUrl: !!imageUrl, hasOperation: !!operation });
+    // Validate required fields - imageUrl is optional for text-only operations
+    const textOnlyOperations = ['suggest-metadata'];
+    const requiresImage = !textOnlyOperations.includes(operation);
+    
+    if (!operation || (requiresImage && !imageUrl)) {
+      console.error('Missing required fields:', { hasImageUrl: !!imageUrl, hasOperation: !!operation, requiresImage });
       return new Response(
         JSON.stringify({ error: 'Thiếu thông tin bắt buộc. Vui lòng thử lại.' }), 
         {
