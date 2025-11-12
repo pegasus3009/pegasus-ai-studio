@@ -35,6 +35,7 @@ export function CreativeStyleReferenceDialog({
   const [progress, setProgress] = useState(0);
   const [processedImage, setProcessedImage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [styleIntensity, setStyleIntensity] = useState(100);
 
   const handleReferenceImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -115,7 +116,7 @@ export function CreativeStyleReferenceDialog({
           operation: 'mimic-style',
           prompt: stylePrompt,
           language: 'vi',
-          options: { intensity: 100 }
+          options: { intensity: styleIntensity }
         },
         headers: {
           Authorization: `Bearer ${session.access_token}`
@@ -234,6 +235,7 @@ export function CreativeStyleReferenceDialog({
     setProgress(0);
     setProcessedImage(null);
     setError(null);
+    setStyleIntensity(100);
     onOpenChange(false);
   };
 
@@ -338,6 +340,38 @@ export function CreativeStyleReferenceDialog({
                   AI sẽ phân tích phong cách, màu sắc, ánh sáng và bố cục từ <strong>Ảnh mẫu</strong> và áp dụng lên <strong>Ảnh của bạn</strong>
                 </AlertDescription>
               </Alert>
+
+              {referenceImage && (
+                <div className="space-y-3 p-4 bg-muted/50 rounded-lg border">
+                  <div className="flex items-center justify-between">
+                    <label className="text-sm font-medium">
+                      Cường độ phong cách
+                    </label>
+                    <Badge variant="secondary" className="text-sm font-bold">
+                      {styleIntensity}%
+                    </Badge>
+                  </div>
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="5"
+                    value={styleIntensity}
+                    onChange={(e) => setStyleIntensity(Number(e.target.value))}
+                    className="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer accent-primary"
+                  />
+                  <div className="flex justify-between text-xs text-muted-foreground">
+                    <span>0% (Nhẹ - giữ nguyên ảnh gốc)</span>
+                    <span>50% (Cân bằng)</span>
+                    <span>100% (Mạnh - theo mẫu)</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {styleIntensity <= 30 && "Blend nhẹ: Giữ phần lớn đặc điểm ảnh gốc, chỉ thêm chút phong cách"}
+                    {styleIntensity > 30 && styleIntensity < 70 && "Blend cân bằng: Kết hợp hài hòa giữa ảnh gốc và phong cách mẫu"}
+                    {styleIntensity >= 70 && "Blend mạnh: Áp dụng phong cách mẫu mạnh mẽ, ưu tiên phong cách hơn ảnh gốc"}
+                  </p>
+                </div>
+              )}
 
               <div className="flex gap-2 pt-2">
                 <Button
