@@ -39,7 +39,7 @@ interface CreativeStylesLibraryProps {
 }
 
 export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryProps) {
-  const { t } = useLanguage();
+  const { t, tDynamic } = useLanguage();
   const [styles, setStyles] = useState<CreativeStyle[]>([]);
   const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState<'featured' | 'usage' | 'latest' | 'hot'>('featured');
@@ -255,10 +255,10 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
                 )}
               </div>
               <CardContent className="p-4 space-y-2">
-                <h4 className="font-semibold line-clamp-1">{style.name}</h4>
+                <h4 className="font-semibold line-clamp-1">{tDynamic('creative_style', style.id, 'name', style.name)}</h4>
                 {style.description && (
                   <p className="text-xs text-muted-foreground line-clamp-2">
-                    {style.description}
+                    {tDynamic('creative_style', style.id, 'description', style.description)}
                   </p>
                 )}
                 {style.tags && style.tags.length > 0 && (
