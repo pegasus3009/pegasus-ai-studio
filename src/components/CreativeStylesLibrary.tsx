@@ -24,6 +24,9 @@ interface CreativeStyle {
   is_featured: boolean;
   usage_count: number;
   created_at: string;
+  category: string | null;
+  tags: string[];
+  example_images: Array<{ before: string; after: string }>;
   profiles?: {
     full_name: string | null;
   } | null;
@@ -37,10 +40,12 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
   const [styles, setStyles] = useState<CreativeStyle[]>([]);
   const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState<'featured' | 'usage' | 'latest' | 'hot'>('featured');
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [hoveredStyle, setHoveredStyle] = useState<string | null>(null);
 
   useEffect(() => {
     fetchStyles();
-  }, [sortBy]);
+  }, [sortBy, selectedCategory]);
 
   const fetchStyles = async () => {
     setLoading(true);
@@ -49,6 +54,11 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
         .from('creative_styles')
         .select('*')
         .eq('is_approved', true);
+
+      // Apply category filter
+      if (selectedCategory !== 'all') {
+        query = query.eq('category', selectedCategory);
+      }
 
       // Apply sorting
       if (sortBy === 'featured') {
@@ -79,11 +89,12 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
         const profilesMap = new Map(profilesData?.map(p => [p.id, p]) || []);
         const stylesWithProfiles = data.map(style => ({
           ...style,
+          example_images: (style.example_images || []) as Array<{ before: string; after: string }>,
           profiles: profilesMap.get(style.user_id) || null
         }));
-        setStyles(stylesWithProfiles);
+        setStyles(stylesWithProfiles as any);
       } else {
-        setStyles(data || []);
+        setStyles((data || []) as any);
       }
     } catch (error: any) {
       console.error('Error fetching styles:', error);
@@ -120,11 +131,25 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
     }
   };
 
+  // Get unique categories from styles
+  const categories = ['all', ...new Set(styles.map(s => s.category).filter(Boolean))];
+
   return (
     <div className="space-y-4">
-      <div className="flex justify-between items-center">
+      <div className="flex justify-between items-center flex-wrap gap-2">
         <h3 className="text-lg font-semibold">Thư viện phong cách sáng tạo</h3>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
+          <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+            <SelectTrigger className="w-[150px]">
+              <SelectValue placeholder="Danh mục" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Tất cả</SelectItem>
+              {categories.filter(c => c !== 'all').map(cat => (
+                <SelectItem key={cat} value={cat as string}>{cat}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <Select value={sortBy} onValueChange={(value: any) => setSortBy(value)}>
             <SelectTrigger className="w-[180px]">
               <SelectValue />
@@ -175,8 +200,10 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
           {styles.map((style) => (
             <Card 
               key={style.id} 
-              className="overflow-hidden hover:shadow-lg transition-shadow cursor-pointer"
+              className="overflow-hidden hover:shadow-lg transition-all cursor-pointer group"
               onClick={() => handleStyleClick(style)}
+              onMouseEnter={() => setHoveredStyle(style.id)}
+              onMouseLeave={() => setHoveredStyle(null)}
             >
               <div className="relative">
                 <img 
@@ -193,6 +220,34 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
                     Nổi bật
                   </Badge>
                 )}
+                {style.category && (
+                  <Badge 
+                    variant="secondary" 
+                    className="absolute top-2 left-2"
+                  >
+                    {style.category}
+                  </Badge>
+                )}
+                
+                {/* Hover Preview Gallery */}
+                {hoveredStyle === style.id && style.example_images && style.example_images.length > 0 && (
+                  <div className="absolute inset-0 bg-background/95 p-2 animate-in fade-in duration-200">
+                    <div className="h-full overflow-y-auto space-y-2">
+                      {style.example_images.map((pair, idx) => (
+                        <div key={idx} className="grid grid-cols-2 gap-1">
+                          <div className="text-center">
+                            <img src={pair.before} alt="Before" className="w-full h-20 object-cover rounded" />
+                            <span className="text-xs text-muted-foreground">Before</span>
+                          </div>
+                          <div className="text-center">
+                            <img src={pair.after} alt="After" className="w-full h-20 object-cover rounded" />
+                            <span className="text-xs text-muted-foreground">After</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
               <CardContent className="p-4 space-y-2">
                 <h4 className="font-semibold line-clamp-1">{style.name}</h4>
@@ -200,6 +255,20 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
                   <p className="text-xs text-muted-foreground line-clamp-2">
                     {style.description}
                   </p>
+                )}
+                {style.tags && style.tags.length > 0 && (
+                  <div className="flex flex-wrap gap-1">
+                    {style.tags.slice(0, 3).map(tag => (
+                      <Badge key={tag} variant="outline" className="text-xs">
+                        {tag}
+                      </Badge>
+                    ))}
+                    {style.tags.length > 3 && (
+                      <Badge variant="outline" className="text-xs">
+                        +{style.tags.length - 3}
+                      </Badge>
+                    )}
+                  </div>
                 )}
                 <div className="flex justify-between items-center text-xs text-muted-foreground">
                   <span>Bởi: {style.profiles?.full_name || "Anonymous"}</span>

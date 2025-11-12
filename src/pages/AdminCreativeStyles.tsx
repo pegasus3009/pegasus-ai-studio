@@ -5,7 +5,7 @@ import { AdminLayout } from "@/components/AdminLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Check, X, Star, Trash2 } from "lucide-react";
+import { Loader2, Check, X, Star, Trash2, Edit } from "lucide-react";
 import { toast } from "sonner";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
 import {
@@ -16,6 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { EditCreativeStyleDialog } from "@/components/EditCreativeStyleDialog";
 
 interface CreativeStyle {
   id: string;
@@ -28,6 +29,9 @@ interface CreativeStyle {
   is_featured: boolean;
   usage_count: number;
   created_at: string;
+  category: string | null;
+  tags: string[];
+  example_images: any[];
   profiles?: {
     full_name: string | null;
   } | null;
@@ -39,6 +43,8 @@ export default function AdminCreativeStyles() {
   const [styles, setStyles] = useState<CreativeStyle[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [editingStyle, setEditingStyle] = useState<CreativeStyle | null>(null);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
 
   useEffect(() => {
     if (!adminLoading && !isAdmin) {
@@ -72,11 +78,12 @@ export default function AdminCreativeStyles() {
         const profilesMap = new Map(profilesData?.map(p => [p.id, p]) || []);
         const stylesWithProfiles = data.map(style => ({
           ...style,
+          example_images: (style.example_images || []) as any[],
           profiles: profilesMap.get(style.user_id) || null
         }));
-        setStyles(stylesWithProfiles);
+        setStyles(stylesWithProfiles as any);
       } else {
-        setStyles(data || []);
+        setStyles((data || []) as any);
       }
     } catch (error: any) {
       console.error('Error fetching styles:', error);
@@ -243,6 +250,17 @@ export default function AdminCreativeStyles() {
                     </TableCell>
                     <TableCell>
                       <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setEditingStyle(style);
+                            setEditDialogOpen(true);
+                          }}
+                          disabled={actionLoading === style.id}
+                        >
+                          <Edit className="w-4 h-4" />
+                        </Button>
                         {!style.is_approved ? (
                           <Button
                             size="sm"
@@ -291,6 +309,15 @@ export default function AdminCreativeStyles() {
           </Table>
         </CardContent>
       </Card>
+
+      {editingStyle && (
+        <EditCreativeStyleDialog
+          style={editingStyle}
+          open={editDialogOpen}
+          onOpenChange={setEditDialogOpen}
+          onStyleUpdated={fetchStyles}
+        />
+      )}
     </AdminLayout>
   );
 }

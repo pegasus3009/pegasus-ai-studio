@@ -45,40 +45,49 @@ export type Database = {
       }
       creative_styles: {
         Row: {
+          category: string | null
           created_at: string
           description: string | null
+          example_images: Json | null
           id: string
           image_url: string
           is_approved: boolean
           is_featured: boolean
           name: string
           prompt: string
+          tags: string[] | null
           updated_at: string
           usage_count: number
           user_id: string
         }
         Insert: {
+          category?: string | null
           created_at?: string
           description?: string | null
+          example_images?: Json | null
           id?: string
           image_url: string
           is_approved?: boolean
           is_featured?: boolean
           name: string
           prompt: string
+          tags?: string[] | null
           updated_at?: string
           usage_count?: number
           user_id: string
         }
         Update: {
+          category?: string | null
           created_at?: string
           description?: string | null
+          example_images?: Json | null
           id?: string
           image_url?: string
           is_approved?: boolean
           is_featured?: boolean
           name?: string
           prompt?: string
+          tags?: string[] | null
           updated_at?: string
           usage_count?: number
           user_id?: string
