@@ -456,31 +456,31 @@ export function CreativeStyleReferenceDialog({
                   </div>
 
                   <div className="grid md:grid-cols-2 gap-4">
-                    {/* Before - User's Original Photo */}
+                    {/* Template/Mẫu */}
                     <div className="space-y-2">
                       <label className="text-sm font-medium flex items-center gap-2">
-                        <span className="bg-secondary text-secondary-foreground rounded px-2 py-0.5 text-xs font-bold">TRƯỚC</span>
-                        Ảnh gốc của bạn
+                        <span className="bg-secondary text-secondary-foreground rounded px-2 py-0.5 text-xs font-bold">MẪU</span>
+                        Ảnh gốc (Template)
                       </label>
                       <div className="relative border-2 rounded-lg overflow-hidden bg-muted/30">
                         <img
-                          src={referenceImage!}
-                          alt="Before"
+                          src={styleImageUrl}
+                          alt="Template"
                           className="w-full h-80 object-contain"
                         />
                       </div>
                     </div>
 
-                    {/* After - AI Processed Result */}
+                    {/* Result/Sản phẩm */}
                     <div className="space-y-2">
                       <label className="text-sm font-medium flex items-center gap-2">
-                        <span className="bg-primary text-primary-foreground rounded px-2 py-0.5 text-xs font-bold">SAU</span>
+                        <span className="bg-primary text-primary-foreground rounded px-2 py-0.5 text-xs font-bold">SẢN PHẨM</span>
                         Kết quả sau xử lý
                       </label>
                       <div className="relative border-2 border-primary rounded-lg overflow-hidden bg-muted/30">
                         <img
                           src={processedImage}
-                          alt="After"
+                          alt="Result"
                           className="w-full h-80 object-contain"
                         />
                         <div className="absolute top-2 right-2">
@@ -489,20 +489,6 @@ export function CreativeStyleReferenceDialog({
                           </Badge>
                         </div>
                       </div>
-                    </div>
-                  </div>
-
-                  {/* Show template reference below */}
-                  <div className="border-t pt-4">
-                    <label className="text-xs font-medium text-muted-foreground mb-2 block">
-                      Tham khảo: Ảnh mẫu phong cách "{styleName}"
-                    </label>
-                    <div className="relative border rounded-lg overflow-hidden bg-muted/30">
-                      <img
-                        src={styleImageUrl}
-                        alt="Style Template Reference"
-                        className="w-full h-40 object-contain opacity-60"
-                      />
                     </div>
                   </div>
 

@@ -246,61 +246,68 @@ serve(async (req) => {
       
       aiPrompt = enhancePrompt;
     } else if (operation === 'mimic-style' || operation === 'copy-style') {
-      // Enhanced Style Transfer with detailed analysis
-      let stylePrompt = `You are an expert in artistic style transfer. Follow these steps carefully:
+      // Enhanced Style Transfer - Transform subject appearance to match template character
+      let stylePrompt = `You are an expert in character transformation and style transfer. Your task is to TRANSFORM the person/subject in the FIRST image to look like the character in the SECOND image (template).
 
-STEP 1 - ANALYZE REFERENCE IMAGE (Second Image):
-Carefully examine and identify these specific characteristics:
-- Color scheme: dominant colors, color temperature (warm/cool), saturation levels, color harmony
-- Lighting: direction, intensity, shadows, highlights, ambient light, contrast levels
-- Texture: surface details, grain, smoothness, roughness, material qualities
-- Artistic technique: painting style, brush strokes, digital effects, filters, artistic medium
-- Mood & atmosphere: emotional tone, energy level, dramatic vs subtle
-- Composition style: framing, focal points, depth of field, perspective
-- Post-processing: filters, color grading, vintage effects, modern digital treatments
+CRITICAL UNDERSTANDING:
+- FIRST image = User's photo with their person/subject
+- SECOND image = Template showing the TARGET character appearance and scene
+- Goal: TRANSFORM the person in first image INTO the character style from second image
 
-STEP 2 - PRESERVE BASE IMAGE (First Image):
-Keep these elements EXACTLY as they are:
-- Main subject and all objects
-- Overall composition and layout
-- Physical structure and shapes
-- Spatial relationships between elements
-- Fundamental content and meaning
+TRANSFORMATION REQUIREMENTS:
 
-STEP 3 - APPLY STYLE TRANSFORMATION:
-Transform the FIRST image by applying the exact visual style from the SECOND (reference) image:
-- Replace the color palette with the reference's colors while keeping objects recognizable
-- Match the lighting quality, direction, and atmosphere
-- Apply the same texture and surface treatment
-- Recreate the artistic technique and brushwork/effects
-- Replicate the mood and emotional tone
-- Use the same post-processing effects and color grading
+1. CHARACTER APPEARANCE TRANSFORMATION (Primary Focus):
+   - Transform the person's clothing, outfit, and costume to match the template character EXACTLY
+   - Change hair style, hair color, and hair details to match template
+   - Modify facial features, expression, and makeup to match template character style
+   - Transform body posture and pose to match template character
+   - The person should BECOME the template character, not be overlaid on it
+
+2. SCENE & BACKGROUND ADAPTATION:
+   - Adapt the background and environment to match template's scene style
+   - Copy lighting effects, atmosphere, and mood from template
+   - Include similar props, effects, or environmental elements from template
+   - Maintain spatial composition similar to template
+
+3. ARTISTIC STYLE APPLICATION:
+   - Apply the same artistic rendering style (realistic, anime, fantasy, etc.) from template
+   - Match color grading, saturation, and overall color palette
+   - Copy post-processing effects like glow, dramatic lighting, particles
+   - Replicate texture and surface rendering quality
+
+4. WHAT TO PRESERVE:
+   - Keep the person's basic body position if compatible with template pose
+   - Preserve recognizable facial structure (adjusted to template style)
+   - Maintain similar framing and composition approach
 
 CRITICAL RULES:
-- The FIRST image is the base content to transform
-- The SECOND image is the style reference to copy from
-- DO NOT change the subject or content of the first image
-- DO change the visual appearance to match the style of the second image
-- Result should look like: "first image's content painted/photographed in second image's style"`;
+- DO NOT simply paste/overlay the person onto template background
+- DO NOT keep original clothing - MUST transform to template outfit
+- DO TRANSFORM the person to look like the template character
+- The result should show the person AS IF they are the template character
+- Identity can be preserved in facial features but MUST match template's artistic style
+
+TRANSFORMATION INTENSITY:
+- Apply FULL transformation - the person should fully embody the template character's appearance`;
       
       // Add custom prompt if provided
       if (prompt) {
-        stylePrompt += `\n\nADDITIONAL USER INSTRUCTIONS: ${prompt}`;
+        stylePrompt += `\n\nSTYLE DESCRIPTION FROM TEMPLATE: ${prompt}`;
       }
 
       // Add intensity control
       const intensity = options?.intensity || 100;
       if (intensity < 100) {
-        stylePrompt += `\n\nSTYLE INTENSITY: Apply style at ${intensity}% strength. Blend ${intensity}% of reference style with ${100 - intensity}% of original appearance for a subtle transformation.`;
+        stylePrompt += `\n\nTRANSFORMATION INTENSITY: Apply at ${intensity}% strength. At lower intensity, keep some original appearance elements while gradually adopting template character style. At ${intensity}%, blend ${intensity}% template character appearance with ${100 - intensity}% original person's features.`;
       }
 
       // Handle blend multiple styles
       if (options?.blendStyles && Array.isArray(options.blendStyles) && options.blendStyles.length > 1) {
         const stylesDesc = options.blendStyles.map((s: any) => `${s.name} (${s.weight}%)`).join(', ');
-        stylePrompt += `\n\nMULTIPLE STYLE BLENDING: Harmoniously combine these styles: ${stylesDesc}. Weight each style's characteristics according to the percentages.`;
+        stylePrompt += `\n\nMULTIPLE STYLE BLENDING: Harmoniously combine these character styles: ${stylesDesc}. Weight each style's characteristics according to the percentages.`;
       }
       
-      stylePrompt += `\n\nProduce a seamless, natural-looking result that perfectly captures the reference style while maintaining the base content.`;
+      stylePrompt += `\n\nFINAL OUTPUT: Create a convincing transformation where the person from the first image has been reimagined as the character from the template, maintaining facial recognition but fully adopting the template's outfit, style, scene, and artistic rendering.`;
       
       content = [
         { type: 'text', text: stylePrompt },
