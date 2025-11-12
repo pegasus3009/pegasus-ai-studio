@@ -17,8 +17,9 @@ export function TestStyleDialog({ open, onOpenChange, stylePrompt, styleName }: 
   const { user } = useAuth();
   const [testImage, setTestImage] = useState<File | null>(null);
   const [testImagePreview, setTestImagePreview] = useState<string>("");
-  const [resultImage, setResultImage] = useState<string>("");
+  const [resultImages, setResultImages] = useState<string[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [imageCount, setImageCount] = useState<1 | 3>(1);
 
   const handleTestImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -44,6 +45,8 @@ export function TestStyleDialog({ open, onOpenChange, stylePrompt, styleName }: 
     }
 
     setIsProcessing(true);
+    setResultImages([]);
+    
     try {
       // Upload test image to style-images bucket
       const fileExt = testImage.name.split('.').pop();
@@ -59,37 +62,40 @@ export function TestStyleDialog({ open, onOpenChange, stylePrompt, styleName }: 
         .from('style-images')
         .getPublicUrl(fileName);
 
-      // Process with style - pass prompt (edge function expects `prompt`)
-      const { data, error: invokeError } = await supabase.functions.invoke('process-image', {
-        body: {
-          imageUrl: publicUrl,
-          operation: 'apply-style',
-          prompt: stylePrompt,
-          language: 'vi'
+      // Process multiple images if requested
+      const processPromises = Array.from({ length: imageCount }, async (_, index) => {
+        const { data, error: invokeError } = await supabase.functions.invoke('process-image', {
+          body: {
+            imageUrl: publicUrl,
+            operation: 'apply-style',
+            prompt: stylePrompt,
+            language: 'vi'
+          }
+        });
+
+        if (invokeError) {
+          console.error(`Edge function error (image ${index + 1}):`, invokeError);
+          throw new Error(`Lỗi xử lý ảnh ${index + 1}: ${invokeError.message || 'Không thể kết nối đến server'}`);
         }
+
+        if (!data) {
+          throw new Error(`Không nhận được phản hồi từ server cho ảnh ${index + 1}. Vui lòng thử lại.`);
+        }
+
+        if (data.error) {
+          throw new Error(`Lỗi AI (ảnh ${index + 1}): ${data.error}`);
+        }
+
+        if (!data.processedImageUrl) {
+          throw new Error(`AI không trả về ảnh ${index + 1}. Vui lòng kiểm tra lại prompt hoặc thử ảnh khác.`);
+        }
+
+        return data.processedImageUrl;
       });
 
-      if (invokeError) {
-        console.error('Edge function error:', invokeError);
-        throw new Error(`Lỗi xử lý: ${invokeError.message || 'Không thể kết nối đến server'}`);
-      }
-
-      if (!data) {
-        throw new Error('Không nhận được phản hồi từ server. Vui lòng thử lại.');
-      }
-
-      console.log('Process result:', data);
-
-      if (data.error) {
-        throw new Error(`Lỗi AI: ${data.error}`);
-      }
-
-      if (data.processedImageUrl) {
-        setResultImage(data.processedImageUrl);
-        toast.success('Chạy thử thành công!');
-      } else {
-        throw new Error('AI không trả về ảnh. Vui lòng kiểm tra lại prompt hoặc thử ảnh khác.');
-      }
+      const results = await Promise.all(processPromises);
+      setResultImages(results);
+      toast.success(`Chạy thử thành công! Đã tạo ${imageCount} ảnh.`);
     } catch (error: any) {
       console.error('Test error details:', {
         error,
@@ -121,8 +127,9 @@ export function TestStyleDialog({ open, onOpenChange, stylePrompt, styleName }: 
   const handleClose = () => {
     setTestImage(null);
     setTestImagePreview("");
-    setResultImage("");
+    setResultImages([]);
     setIsProcessing(false);
+    setImageCount(1);
     onOpenChange(false);
   };
 
@@ -157,43 +164,91 @@ export function TestStyleDialog({ open, onOpenChange, stylePrompt, styleName }: 
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            {testImagePreview && (
-              <div>
-                <label className="text-sm font-medium mb-2 block">Ảnh gốc</label>
-                <div className="relative">
-                  <img
-                    src={testImagePreview}
-                    alt="Test"
-                    className="w-full h-64 object-contain border rounded-lg"
-                  />
-                  <Button
-                    size="icon"
-                    variant="destructive"
-                    className="absolute top-2 right-2"
-                    onClick={() => {
-                      setTestImage(null);
-                      setTestImagePreview("");
-                      setResultImage("");
-                    }}
-                  >
-                    <X className="w-4 h-4" />
-                  </Button>
-                </div>
+          {testImagePreview && (
+            <div>
+              <label className="text-sm font-medium mb-2 block">Số lượng ảnh muốn tạo</label>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant={imageCount === 1 ? "default" : "outline"}
+                  onClick={() => setImageCount(1)}
+                  disabled={isProcessing}
+                  className="flex-1"
+                >
+                  Tạo 1 ảnh
+                </Button>
+                <Button
+                  type="button"
+                  variant={imageCount === 3 ? "default" : "outline"}
+                  onClick={() => setImageCount(3)}
+                  disabled={isProcessing}
+                  className="flex-1"
+                >
+                  Tạo 3 ảnh
+                </Button>
               </div>
-            )}
+            </div>
+          )}
 
-            {resultImage && (
-              <div>
-                <label className="text-sm font-medium mb-2 block">Kết quả</label>
+          {testImagePreview && (
+            <div>
+              <label className="text-sm font-medium mb-2 block">Ảnh gốc</label>
+              <div className="relative">
                 <img
-                  src={resultImage}
-                  alt="Result"
+                  src={testImagePreview}
+                  alt="Test"
                   className="w-full h-64 object-contain border rounded-lg"
                 />
+                <Button
+                  size="icon"
+                  variant="destructive"
+                  className="absolute top-2 right-2"
+                  onClick={() => {
+                    setTestImage(null);
+                    setTestImagePreview("");
+                    setResultImages([]);
+                  }}
+                >
+                  <X className="w-4 h-4" />
+                </Button>
               </div>
-            )}
-          </div>
+            </div>
+          )}
+
+          {resultImages.length > 0 && (
+            <div>
+              <label className="text-sm font-medium mb-2 block">
+                Kết quả ({resultImages.length} ảnh)
+              </label>
+              <div className={`grid gap-4 ${resultImages.length === 1 ? 'grid-cols-1' : 'grid-cols-3'}`}>
+                {resultImages.map((img, index) => (
+                  <div key={index} className="relative group">
+                    <img
+                      src={img}
+                      alt={`Result ${index + 1}`}
+                      className="w-full h-64 object-contain border rounded-lg"
+                    />
+                    <div className="absolute top-2 left-2 bg-background/80 px-2 py-1 rounded text-xs font-medium">
+                      Ảnh {index + 1}
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="absolute bottom-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                      onClick={() => {
+                        const link = document.createElement('a');
+                        link.href = img;
+                        link.download = `result-${index + 1}.png`;
+                        link.click();
+                      }}
+                    >
+                      Tải xuống
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <DialogFooter>

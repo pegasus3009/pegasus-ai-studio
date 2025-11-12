@@ -338,16 +338,69 @@ CRITICAL RULES:
         { type: 'image_url', image_url: { url: imageUrl } }
       ];
     } else if (operation === 'analyze-style') {
-      // Analyze image and generate concise style prompt
+      // Analyze image and generate comprehensive detailed style prompt
       const targetLang = language === 'vi' ? 'Vietnamese' : 'English';
-      aiPrompt = `Analyze this image and create a concise AI style prompt in ${targetLang} (max 300 words). Focus on:
-1. Visual style (artistic technique, medium, rendering style)
-2. Color palette (dominant colors, temperature, saturation)
-3. Lighting (direction, mood, contrast)
-4. Composition (layout, perspective, focal points)
-5. Mood/atmosphere
+      aiPrompt = `You are an expert art analyst. Analyze this image in extreme detail and create a comprehensive AI style prompt in ${targetLang} (400-600 words) that can accurately recreate this exact style on other images.
 
-Format as a single paragraph prompt that can recreate this style on other images. Be specific but concise.`;
+DETAILED ANALYSIS REQUIREMENTS:
+
+1. ARTISTIC STYLE & TECHNIQUE (be very specific):
+   - Exact artistic medium (oil painting, watercolor, digital art, photography, 3D render, mixed media, etc.)
+   - Specific techniques used (brush strokes, blending, textures, filters, effects)
+   - Art movement or style influence (impressionism, realism, anime, cartoon, abstract, etc.)
+   - Level of detail and finish (rough sketch, highly detailed, minimalist, etc.)
+
+2. COLOR ANALYSIS (precise details):
+   - Primary, secondary, and accent colors with their specific shades
+   - Color temperature (warm/cool) and overall palette mood
+   - Saturation levels (vibrant, muted, desaturated, oversaturated)
+   - Color harmony technique (complementary, analogous, monochromatic, triadic)
+   - Specific color effects (gradients, color bleeds, chromatic aberration, etc.)
+
+3. LIGHTING & ATMOSPHERE (comprehensive):
+   - Light source direction, intensity, and quality (soft/hard, diffused/direct)
+   - Shadow characteristics (deep, soft, colored, dramatic)
+   - Highlight treatment and glow effects
+   - Ambient lighting and overall brightness
+   - Time of day feeling and environmental lighting
+   - Specific lighting techniques (rim light, backlighting, studio lighting, natural light)
+
+4. TEXTURE & SURFACE QUALITY (detailed):
+   - Surface textures (smooth, rough, grainy, glossy, matte)
+   - Material qualities (metallic, fabric, skin, wood, plastic, etc.)
+   - Grain, noise, or film texture present
+   - Digital effects or filters applied
+   - Level of sharpness vs softness
+
+5. COMPOSITION & STRUCTURE (specific):
+   - Layout and framing approach
+   - Perspective and depth technique
+   - Focal points and visual hierarchy
+   - Use of negative space
+   - Symmetry or asymmetry
+   - Cropping style and aspect ratio feeling
+
+6. MOOD, EMOTION & ATMOSPHERE (nuanced):
+   - Overall emotional tone and feeling
+   - Energy level (calm, dynamic, intense, peaceful)
+   - Atmospheric effects (fog, haze, clarity, dreamlike)
+   - Story or narrative elements
+   - Cultural or thematic influences
+
+7. POST-PROCESSING & EFFECTS (precise):
+   - Specific filters or effects applied
+   - Color grading technique
+   - Contrast and exposure adjustments
+   - Vintage effects, modern digital treatments
+   - Any stylization or artistic enhancements
+   - Depth of field or blur effects
+
+8. UNIQUE CHARACTERISTICS (what makes it distinctive):
+   - Signature elements that define this style
+   - Unusual or creative choices
+   - Technical innovations or artistic flourishes
+
+FORMAT: Write as a detailed, flowing prompt that an AI can follow to recreate this exact style. Be extremely specific with colors (not just "blue" but "deep navy blue with cyan highlights"), techniques (not just "painted" but "thick impasto oil painting with visible palette knife strokes"), and all visual elements. Include technical terms and precise descriptions. The goal is someone reading this prompt should be able to recreate this exact visual style without seeing the original image.`;
       content = [
         { type: 'text', text: aiPrompt },
         { type: 'image_url', image_url: { url: imageUrl } }
