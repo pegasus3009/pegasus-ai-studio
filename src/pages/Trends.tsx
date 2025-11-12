@@ -452,18 +452,33 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
 
             {/* Tabs for Preset and Custom Styles */}
             <Tabs defaultValue="presets" className="mb-8">
-              <TabsList className="grid w-full max-w-3xl mx-auto grid-cols-3">
-                <TabsTrigger value="presets">
-                  <Sparkles className="w-4 h-4 mr-2" />
-                  {t('trends.tabs.preset')}
+              <TabsList className="grid w-full max-w-4xl mx-auto grid-cols-3 h-auto p-2 bg-gradient-to-r from-muted/50 via-muted to-muted/50 backdrop-blur-sm border-2 border-border/50 shadow-xl">
+                <TabsTrigger 
+                  value="presets"
+                  className="relative h-14 text-base font-semibold data-[state=active]:bg-gradient-to-br data-[state=active]:from-primary data-[state=active]:to-primary/80 data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg hover:shadow-md transition-all duration-300 data-[state=active]:scale-105 group"
+                >
+                  <div className="absolute inset-0 bg-primary/10 rounded-md opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <Sparkles className="w-5 h-5 mr-2 relative z-10" />
+                  <span className="relative z-10">{t('trends.tabs.preset')}</span>
+                  <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-1 bg-primary rounded-full group-data-[state=active]:w-3/4 transition-all duration-300" />
                 </TabsTrigger>
-                <TabsTrigger value="custom">
-                  <Wand2 className="w-4 h-4 mr-2" />
-                  {t('trends.tabs.custom')}
+                <TabsTrigger 
+                  value="custom"
+                  className="relative h-14 text-base font-semibold data-[state=active]:bg-gradient-to-br data-[state=active]:from-accent data-[state=active]:to-accent/80 data-[state=active]:text-accent-foreground data-[state=active]:shadow-lg hover:shadow-md transition-all duration-300 data-[state=active]:scale-105 group"
+                >
+                  <div className="absolute inset-0 bg-accent/10 rounded-md opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <Wand2 className="w-5 h-5 mr-2 relative z-10" />
+                  <span className="relative z-10">{t('trends.tabs.custom')}</span>
+                  <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-1 bg-accent rounded-full group-data-[state=active]:w-3/4 transition-all duration-300" />
                 </TabsTrigger>
-                <TabsTrigger value="creative">
-                  <TrendingUp className="w-4 h-4 mr-2" />
-                  Sáng tạo
+                <TabsTrigger 
+                  value="creative"
+                  className="relative h-14 text-base font-semibold data-[state=active]:bg-gradient-to-br data-[state=active]:from-[hsl(var(--feature-trends))] data-[state=active]:to-[hsl(var(--feature-trends))]/80 data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg hover:shadow-md transition-all duration-300 data-[state=active]:scale-105 group"
+                >
+                  <div className="absolute inset-0 bg-[hsl(var(--feature-trends))]/10 rounded-md opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <TrendingUp className="w-5 h-5 mr-2 relative z-10" />
+                  <span className="relative z-10">Sáng tạo</span>
+                  <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-1 bg-[hsl(var(--feature-trends))] rounded-full group-data-[state=active]:w-3/4 transition-all duration-300" />
                 </TabsTrigger>
               </TabsList>
 
