@@ -88,7 +88,7 @@ export const Hero = () => {
               </div>
             </Link>
 
-            <Link to="/studio?tab=trends" className="group">
+            <Link to="/trends" className="group">
               <div className="flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-[hsl(var(--feature-trends))]/30 hover:border-[hsl(var(--feature-trends))] hover:shadow-xl transition-all bg-gradient-to-br from-[hsl(var(--feature-trends))]/10 to-[hsl(var(--feature-trends))]/5 hover:from-[hsl(var(--feature-trends))]/20 hover:to-[hsl(var(--feature-trends))]/10 hover:scale-105 animate-fade-in">
                 <div className="p-4 rounded-xl bg-[hsl(var(--feature-trends))]/20 group-hover:bg-[hsl(var(--feature-trends))]/30 transition-colors group-hover:scale-110">
                   <Sparkles className="w-8 h-8 text-[hsl(var(--feature-trends))]" />

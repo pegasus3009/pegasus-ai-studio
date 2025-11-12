@@ -87,11 +87,8 @@ export function CreativeStyleReferenceDialog({
 
       setProgress(10);
       
-      // Compress images
+      // Compress user image
       const compressedReference = await compressImage(referenceImage as string, 2, 2048);
-      setProgress(20);
-      
-      const compressedTemplate = await compressImage(styleImageUrl, 2, 2048);
       setProgress(30);
 
       // Get session
@@ -103,11 +100,10 @@ export function CreativeStyleReferenceDialog({
       setProgress(40);
 
       console.log('Sending to edge function:', {
-        operation: 'mimic-style',
+        operation: 'apply-style',
         hasPrompt: !!stylePrompt,
         promptLength: stylePrompt?.length,
-        hasReference: !!compressedReference,
-        hasTemplate: !!compressedTemplate
+        hasReference: !!compressedReference
       });
 
       // Call edge function using apply-style (same as admin test)
@@ -260,85 +256,63 @@ export function CreativeStyleReferenceDialog({
             <>
               <div className="bg-muted/50 rounded-lg p-4">
                 <p className="text-sm text-muted-foreground">
-                  Upload ảnh của bạn để áp dụng phong cách và bố cục từ mẫu này
+                  Upload ảnh của bạn để áp dụng phong cách "<strong>{styleName}</strong>"
                 </p>
               </div>
 
-              <div className="grid md:grid-cols-2 gap-4">
-                {/* Template Image */}
-                <div className="space-y-2">
-                  <label className="text-sm font-medium flex items-center gap-2">
-                    <span className="bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold">1</span>
-                    Ảnh mẫu (Template)
-                  </label>
-                  <div className="relative border-2 border-primary/20 rounded-lg overflow-hidden bg-muted/30">
-                    <img
-                      src={styleImageUrl}
-                      alt={styleName}
-                      className="w-full h-64 object-contain"
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Ảnh của bạn</label>
+                {!referenceImage ? (
+                  <div className="border-2 border-dashed rounded-lg p-12 flex items-center justify-center hover:border-primary transition-colors">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleReferenceImageSelect}
+                      className="hidden"
+                      id="reference-image-upload"
+                      disabled={isProcessing}
                     />
-                    <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-background/90 to-transparent p-2">
-                      <p className="text-xs text-center font-medium">Phong cách sẽ được áp dụng từ mẫu này</p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* User Upload */}
-                <div className="space-y-2">
-                  <label className="text-sm font-medium flex items-center gap-2">
-                    <span className="bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold">2</span>
-                    Ảnh của bạn (Tham chiếu)
-                  </label>
-                  {!referenceImage ? (
-                    <div className="border-2 border-dashed rounded-lg p-8 h-64 flex items-center justify-center hover:border-primary transition-colors">
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleReferenceImageSelect}
-                        className="hidden"
-                        id="reference-image-upload"
-                        disabled={isProcessing}
-                      />
-                      <label
-                        htmlFor="reference-image-upload"
-                        className="cursor-pointer flex flex-col items-center gap-2 text-center"
-                      >
-                        <Upload className="w-12 h-12 text-muted-foreground" />
-                        <span className="text-sm text-muted-foreground font-medium">
+                    <label
+                      htmlFor="reference-image-upload"
+                      className="cursor-pointer flex flex-col items-center gap-3 text-center"
+                    >
+                      <Upload className="w-16 h-16 text-muted-foreground" />
+                      <div>
+                        <p className="text-sm text-muted-foreground font-medium mb-1">
                           Nhấn để chọn ảnh của bạn
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          Ảnh này sẽ được áp dụng phong cách từ mẫu
-                        </span>
-                      </label>
-                    </div>
-                  ) : (
-                    <div className="relative border-2 border-primary rounded-lg overflow-hidden">
-                      <img
-                        src={referenceImage}
-                        alt="Your photo"
-                        className="w-full h-64 object-contain bg-muted/30"
-                      />
-                      <Button
-                        size="icon"
-                        variant="destructive"
-                        className="absolute top-2 right-2"
-                        onClick={() => {
-                          setReferenceImage(null);
-                          setReferenceFile(null);
-                        }}
-                      >
-                        <X className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  )}
-                </div>
+                        </p>
+                        <p className="text-xs text-orange-600 dark:text-orange-400 font-medium">
+                          ⚠️ Lưu ý: Ảnh phải rõ nét để có kết quả tốt nhất
+                        </p>
+                      </div>
+                    </label>
+                  </div>
+                ) : (
+                  <div className="relative border-2 border-primary rounded-lg overflow-hidden">
+                    <img
+                      src={referenceImage}
+                      alt="Your photo"
+                      className="w-full h-80 object-contain bg-muted/30"
+                    />
+                    <Button
+                      size="icon"
+                      variant="destructive"
+                      className="absolute top-2 right-2"
+                      onClick={() => {
+                        setReferenceImage(null);
+                        setReferenceFile(null);
+                      }}
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
+                )}
               </div>
 
               <Alert>
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription>
-                  AI sẽ phân tích phong cách, màu sắc, ánh sáng và bố cục từ <strong>Ảnh mẫu</strong> và áp dụng lên <strong>Ảnh của bạn</strong>
+                  AI sẽ áp dụng phong cách "<strong>{styleName}</strong>" lên ảnh của bạn. Hãy chọn ảnh rõ nét và có ánh sáng tốt để có kết quả đẹp nhất.
                 </AlertDescription>
               </Alert>
 
@@ -469,39 +443,21 @@ export function CreativeStyleReferenceDialog({
                     </p>
                   </div>
 
-                  <div className="grid md:grid-cols-2 gap-4">
-                    {/* Template/Mẫu */}
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium flex items-center gap-2">
-                        <span className="bg-secondary text-secondary-foreground rounded px-2 py-0.5 text-xs font-bold">MẪU</span>
-                        Ảnh gốc (Template)
-                      </label>
-                      <div className="relative border-2 rounded-lg overflow-hidden bg-muted/30">
-                        <img
-                          src={styleImageUrl}
-                          alt="Template"
-                          className="w-full h-80 object-contain"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Result/Sản phẩm */}
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium flex items-center gap-2">
-                        <span className="bg-primary text-primary-foreground rounded px-2 py-0.5 text-xs font-bold">SẢN PHẨM</span>
-                        Kết quả sau xử lý
-                      </label>
-                      <div className="relative border-2 border-primary rounded-lg overflow-hidden bg-muted/30">
-                        <img
-                          src={processedImage}
-                          alt="Result"
-                          className="w-full h-80 object-contain"
-                        />
-                        <div className="absolute top-2 right-2">
-                          <Badge variant="default" className="shadow-lg">
-                            AI đã xử lý
-                          </Badge>
-                        </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium flex items-center gap-2">
+                      <span className="bg-primary text-primary-foreground rounded px-2 py-0.5 text-xs font-bold">KẾT QUẢ</span>
+                      Ảnh sau khi áp dụng phong cách
+                    </label>
+                    <div className="relative border-2 border-primary rounded-lg overflow-hidden bg-muted/30">
+                      <img
+                        src={processedImage}
+                        alt="Result"
+                        className="w-full object-contain"
+                      />
+                      <div className="absolute top-2 right-2">
+                        <Badge variant="default" className="shadow-lg">
+                          ✨ AI đã xử lý
+                        </Badge>
                       </div>
                     </div>
                   </div>
