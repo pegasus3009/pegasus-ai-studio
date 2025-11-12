@@ -1033,28 +1033,28 @@ export default function Studio() {
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => setCustomPrompt(prev => prev + (prev ? ', ' : '') + '🖼️ đổi bối cảnh nền')}
+                    onClick={() => setCustomPrompt(prev => prev + (prev ? ', ' : '') + (language === 'vi' ? '🖼️ đổi bối cảnh nền' : '🖼️ change background'))}
                     disabled={isProcessing}
                   >
-                    🖼️ Đổi bối cảnh nền
+                    🖼️ {t('editor.remix.suggestion_change_bg', 'Đổi bối cảnh nền')}
                   </Button>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => setCustomPrompt(prev => prev + (prev ? ', ' : '') + '✨ thêm đạo cụ')}
+                    onClick={() => setCustomPrompt(prev => prev + (prev ? ', ' : '') + (language === 'vi' ? '✨ thêm đạo cụ' : '✨ add props'))}
                     disabled={isProcessing}
                   >
-                    ✨ Thêm đạo cụ
+                    ✨ {t('editor.remix.suggestion_add_props', 'Thêm đạo cụ')}
                   </Button>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => setCustomPrompt(prev => prev + (prev ? ', ' : '') + '💡 tăng sáng')}
+                    onClick={() => setCustomPrompt(prev => prev + (prev ? ', ' : '') + (language === 'vi' ? '💡 tăng sáng' : '💡 increase brightness'))}
                     disabled={isProcessing}
                   >
-                    💡 Tăng sáng
+                    💡 {t('editor.remix.suggestion_brightness', 'Tăng sáng')}
                   </Button>
                 </div>
               </div>
