@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Upload, Loader2, ArrowRight, Download, X, AlertCircle } from "lucide-react";
+import { Upload, Loader2, ArrowRight, Download, X, AlertCircle, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -58,12 +58,7 @@ export function CreativeStyleReferenceDialog({
     reader.readAsDataURL(file);
   };
 
-  const handleContinue = async () => {
-    if (!referenceImage) {
-      toast.error("Vui lòng upload ảnh tham chiếu");
-      return;
-    }
-
+  const runProcessing = async () => {
     setStep("processing");
     setIsProcessing(true);
     setProgress(0);
@@ -84,7 +79,7 @@ export function CreativeStyleReferenceDialog({
       setProgress(10);
       
       // Compress images
-      const compressedReference = await compressImage(referenceImage, 2, 2048);
+      const compressedReference = await compressImage(referenceImage as string, 2, 2048);
       setProgress(20);
       
       const compressedTemplate = await compressImage(styleImageUrl, 2, 2048);
@@ -98,14 +93,15 @@ export function CreativeStyleReferenceDialog({
 
       setProgress(40);
 
-      // Call edge function
+      // Call edge function using mimic-style for better style transfer
       const { data, error: invokeError } = await supabase.functions.invoke('process-image', {
         body: {
-          imageUrl: compressedReference,
-          referenceImage: compressedTemplate,
-          operation: 'trend',
+          imageUrl: compressedReference,          // User's photo (base)
+          referenceImage: compressedTemplate,     // Template/example (style)
+          operation: 'mimic-style',
           prompt: stylePrompt,
-          language: 'vi'
+          language: 'vi',
+          options: { intensity: 100 }
         },
         headers: {
           Authorization: `Bearer ${session.access_token}`
@@ -145,6 +141,14 @@ export function CreativeStyleReferenceDialog({
     }
   };
 
+  const handleContinue = async () => {
+    if (!referenceImage) {
+      toast.error("Vui lòng upload ảnh tham chiếu");
+      return;
+    }
+    await runProcessing();
+  };
+
   const handleDownload = async () => {
     if (!processedImage) return;
     
@@ -164,6 +168,11 @@ export function CreativeStyleReferenceDialog({
       console.error('Download error:', error);
       toast.error("Không thể tải ảnh. Vui lòng thử lại.");
     }
+  };
+
+  const handleRegenerate = async () => {
+    if (!referenceImage) return;
+    await runProcessing();
   };
 
   const handleClose = () => {
@@ -325,6 +334,15 @@ export function CreativeStyleReferenceDialog({
                     >
                       <X className="w-4 h-4 mr-2" />
                       Đóng
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      onClick={handleRegenerate}
+                      disabled={isProcessing}
+                      className="flex-1"
+                    >
+                      <RotateCcw className="w-4 h-4 mr-2" />
+                      Tạo lại
                     </Button>
                     <Button
                       onClick={handleDownload}
