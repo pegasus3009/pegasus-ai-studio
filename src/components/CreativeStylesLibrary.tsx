@@ -34,7 +34,7 @@ interface CreativeStyle {
 }
 
 interface CreativeStylesLibraryProps {
-  onStyleSelect: (prompt: string, styleId: string) => void;
+  onStyleSelect: (prompt: string, styleId: string, referenceImage: string) => void;
 }
 
 export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryProps) {
@@ -141,14 +141,14 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
 
       if (error) throw error;
 
-      // Pass both reference image and prompt to parent
-      onStyleSelect(prompt, selectedStyle.id);
+      // Pass reference image, prompt, and style ID to parent
+      onStyleSelect(prompt, selectedStyle.id, referenceImage);
       toast.success(`Đã chọn phong cách: ${selectedStyle.name}`);
     } catch (error: any) {
       console.error('Error recording usage:', error);
       // Still allow the style to be used even if recording fails
       if (selectedStyle) {
-        onStyleSelect(selectedStyle.prompt, selectedStyle.id);
+        onStyleSelect(selectedStyle.prompt, selectedStyle.id, referenceImage);
       }
     }
   };

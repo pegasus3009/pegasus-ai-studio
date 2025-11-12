@@ -635,9 +635,16 @@ export default function Studio() {
     }
   };
   
-  const handleCreativeStyleSelect = (prompt: string, styleId: string) => {
+  const handleCreativeStyleSelect = (prompt: string, styleId: string, referenceImage: string) => {
+    // Set both the reference image and the prompt, then auto-apply
+    setTrendsUploadedImage(referenceImage);
     setTrendsCustomPrompt(prompt);
-    toast.success("Đã chọn phong cách! Hãy tải ảnh lên và áp dụng.");
+    toast.success("Đã tải ảnh và chọn phong cách!");
+    
+    // Auto-apply the style after a brief delay to ensure state is updated
+    setTimeout(() => {
+      handleApplyTrendStyle(`Creative Style`, prompt, referenceImage);
+    }, 100);
   };
 
 
