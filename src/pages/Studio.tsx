@@ -1080,10 +1080,10 @@ export default function Studio() {
                     />
                     <div className="flex-1">
                       <Label htmlFor="preserve-face" className="text-sm font-medium cursor-pointer">
-                        Giữ khuôn mặt gốc
+                        {t('editor.remix.preserve_face', 'Preserve Original Face')}
                       </Label>
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        Giữ nguyên thông tin cơ bản khuôn mặt nhân vật ảnh gốc, chỉ sửa bối cảnh lại
+                        {t('editor.remix.preserve_face_desc', 'Keep the basic facial information of the original character, only modify the background')}
                       </p>
                     </div>
                   </div>
@@ -1101,10 +1101,10 @@ export default function Studio() {
                     />
                     <div className="flex-1">
                       <Label htmlFor="replace-face" className="text-sm font-medium cursor-pointer">
-                        Thay khuôn mặt
+                        {t('editor.remix.replace_face', 'Replace Face')}
                       </Label>
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        Thay mặt nhân vật trong ảnh tham chiếu vào khuôn mặt nhân vật ảnh gốc, giữ hoặc sửa ít bối cảnh lại
+                        {t('editor.remix.replace_face_desc', 'Replace the face of the reference image character with the original image character, keep or slightly modify the background')}
                       </p>
                     </div>
                   </div>
@@ -1171,10 +1171,10 @@ export default function Studio() {
                     />
                     <div className="flex-1">
                       <Label htmlFor="add-person" className="text-sm font-medium cursor-pointer">
-                        Thêm khuôn mặt
+                        {t('editor.remix.add_person', 'Add Face')}
                       </Label>
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        Thêm mặt nhân vật trong ảnh tham chiếu vào đúng bối cảnh ảnh gốc một cách hợp lý, hòa hợp với bối cảnh
+                        {t('editor.remix.add_person_desc', 'Add the face of the reference image character into the original image context in a reasonable and harmonious way')}
                       </p>
                     </div>
                   </div>
@@ -1247,7 +1247,7 @@ export default function Studio() {
                         disabled={!selectedImage || isProcessing}
                       >
                         <Sparkles className="w-4 h-4 mr-2" />
-                        {isProcessing ? t('editor.remix.processing') : 'Xử lý'}
+                        {isProcessing ? t('editor.remix.processing') : t('editor.remix.process', 'Process')}
                       </Button>
                     </div>
                   </TooltipTrigger>
