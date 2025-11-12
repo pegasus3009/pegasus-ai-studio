@@ -23,6 +23,7 @@ export function CreativeStyleReferenceDialog({
   const { user } = useAuth();
   const [referenceImage, setReferenceImage] = useState<string | null>(null);
   const [referenceFile, setReferenceFile] = useState<File | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
 
   const handleReferenceImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -53,13 +54,20 @@ export function CreativeStyleReferenceDialog({
       return;
     }
 
+    setIsProcessing(true);
     onProcessStart(referenceImage, stylePrompt);
-    handleClose();
+    
+    // Close dialog after a short delay to show processing started
+    setTimeout(() => {
+      handleClose();
+    }, 1500);
   };
 
   const handleClose = () => {
+    if (isProcessing) return; // Prevent closing while processing
     setReferenceImage(null);
     setReferenceFile(null);
+    setIsProcessing(false);
     onOpenChange(false);
   };
 
@@ -125,16 +133,26 @@ export function CreativeStyleReferenceDialog({
               variant="outline"
               onClick={handleClose}
               className="flex-1"
+              disabled={isProcessing}
             >
               Hủy
             </Button>
             <Button
               onClick={handleContinue}
-              disabled={!referenceImage}
+              disabled={!referenceImage || isProcessing}
               className="flex-1"
             >
-              Tiếp tục
-              <ArrowRight className="w-4 h-4 ml-2" />
+              {isProcessing ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Đang xử lý...
+                </>
+              ) : (
+                <>
+                  Tiếp tục
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </>
+              )}
             </Button>
           </div>
         </div>
