@@ -96,7 +96,6 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
             // Get AI suggestions for metadata
             const { data: suggestData, error: suggestError } = await supabase.functions.invoke('process-image', {
               body: {
-                imageUrl: preview,
                 operation: 'suggest-metadata',
                 prompt: data.prompt,
                 language
