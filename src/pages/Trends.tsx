@@ -376,80 +376,6 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
               </p>
             </div>
 
-            {/* Upload Section */}
-            <Card className="mb-8 p-8 text-center bg-gradient-card border-2 border-dashed border-primary/30 animate-slide-up">
-              <Upload className="w-12 h-12 mx-auto mb-4 text-primary" />
-              <h2 className="text-2xl font-bold mb-2">{t('trends.upload.title')}</h2>
-              <p className="text-muted-foreground mb-6">
-                {uploadedImage ? t('trends.upload.description_uploaded') : t('trends.upload.description_empty')}
-              </p>
-              <input
-                ref={fileInputRef}
-                id="trends-file-input"
-                type="file"
-                accept="image/*"
-                onChange={handleImageUpload}
-                className="sr-only"
-              />
-              <label htmlFor="trends-file-input">
-                <Button size="lg" className="bg-cta hover:bg-cta/90 pointer-events-none" asChild>
-                  <span className="cursor-pointer pointer-events-auto">
-                    <Upload className="w-5 h-5 mr-2" />
-                    {uploadedImage ? t('trends.upload.change') : t('trends.upload.button')}
-                  </span>
-                </Button>
-              </label>
-              {uploadedImage && !processedImage && (
-                <div className="mt-6">
-                  <img 
-                    src={uploadedImage} 
-                    alt="Uploaded preview" 
-                    className="max-h-48 mx-auto rounded-lg border-2 border-primary/20"
-                  />
-                </div>
-              )}
-            </Card>
-
-            {/* Comparison Result Section */}
-            {processedImage && uploadedImage && (
-              <Card className="mb-8 p-8 bg-gradient-card animate-slide-up">
-                <h2 className="text-2xl font-bold mb-6 text-center">Kết quả - Kéo thanh để so sánh</h2>
-                <div className="mb-6">
-                  <ImageComparisonSlider
-                    beforeImage={uploadedImage}
-                    afterImage={processedImage}
-                    beforeLabel="Ảnh gốc"
-                    afterLabel="Đã xử lý"
-                  />
-                </div>
-                <div className="flex flex-wrap gap-3 justify-center">
-                  <Button 
-                    onClick={() => handleApplyStyle(selectedStyle || "Custom Style", lastUsedPrompt)}
-                    disabled={isProcessing}
-                    className="bg-gradient-primary"
-                  >
-                    <Sparkles className="w-4 h-4 mr-2" />
-                    {t('trends.result.regenerate')}
-                  </Button>
-                  <Button 
-                    variant="outline"
-                    onClick={() => {
-                      setProcessedImage(null);
-                      setLastUsedPrompt("");
-                    }}
-                  >
-                    {t('trends.result.choose_other')}
-                  </Button>
-                  <Button 
-                    variant="outline"
-                    onClick={() => navigate("/history")}
-                  >
-                    {t('trends.result.view_history')}
-                  </Button>
-                </div>
-              </Card>
-            )}
-
             {/* Tabs for Preset and Custom Styles */}
             <Tabs defaultValue="presets" className="mb-8">
               <TabsList className="grid w-full max-w-4xl mx-auto grid-cols-3 h-auto p-2 bg-gradient-to-r from-muted/50 via-muted to-muted/50 backdrop-blur-sm border-2 border-border/50 shadow-xl">
@@ -782,6 +708,80 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                 />
               </TabsContent>
             </Tabs>
+
+            {/* Upload Section */}
+            <Card className="mb-8 p-8 text-center bg-gradient-card border-2 border-dashed border-primary/30 animate-slide-up">
+              <Upload className="w-12 h-12 mx-auto mb-4 text-primary" />
+              <h2 className="text-2xl font-bold mb-2">{t('trends.upload.title')}</h2>
+              <p className="text-muted-foreground mb-6">
+                {uploadedImage ? t('trends.upload.description_uploaded') : t('trends.upload.description_empty')}
+              </p>
+              <input
+                ref={fileInputRef}
+                id="trends-file-input"
+                type="file"
+                accept="image/*"
+                onChange={handleImageUpload}
+                className="sr-only"
+              />
+              <label htmlFor="trends-file-input">
+                <Button size="lg" className="bg-cta hover:bg-cta/90 pointer-events-none" asChild>
+                  <span className="cursor-pointer pointer-events-auto">
+                    <Upload className="w-5 h-5 mr-2" />
+                    {uploadedImage ? t('trends.upload.change') : t('trends.upload.button')}
+                  </span>
+                </Button>
+              </label>
+              {uploadedImage && !processedImage && (
+                <div className="mt-6">
+                  <img 
+                    src={uploadedImage} 
+                    alt="Uploaded preview" 
+                    className="max-h-48 mx-auto rounded-lg border-2 border-primary/20"
+                  />
+                </div>
+              )}
+            </Card>
+
+            {/* Comparison Result Section */}
+            {processedImage && uploadedImage && (
+              <Card className="mb-8 p-8 bg-gradient-card animate-slide-up">
+                <h2 className="text-2xl font-bold mb-6 text-center">Kết quả - Kéo thanh để so sánh</h2>
+                <div className="mb-6">
+                  <ImageComparisonSlider
+                    beforeImage={uploadedImage}
+                    afterImage={processedImage}
+                    beforeLabel="Ảnh gốc"
+                    afterLabel="Đã xử lý"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-3 justify-center">
+                  <Button 
+                    onClick={() => handleApplyStyle(selectedStyle || "Custom Style", lastUsedPrompt)}
+                    disabled={isProcessing}
+                    className="bg-gradient-primary"
+                  >
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    {t('trends.result.regenerate')}
+                  </Button>
+                  <Button 
+                    variant="outline"
+                    onClick={() => {
+                      setProcessedImage(null);
+                      setLastUsedPrompt("");
+                    }}
+                  >
+                    {t('trends.result.choose_other')}
+                  </Button>
+                  <Button 
+                    variant="outline"
+                    onClick={() => navigate("/history")}
+                  >
+                    {t('trends.result.view_history')}
+                  </Button>
+                </div>
+              </Card>
+            )}
         </div>
       </main>
       <Dialog open={quotaDialogOpen} onOpenChange={setQuotaDialogOpen}>
