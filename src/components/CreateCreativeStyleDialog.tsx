@@ -38,7 +38,7 @@ const CATEGORIES = [
 
 export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyleDialogProps) {
   const { user } = useAuth();
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [currentStep, setCurrentStep] = useState<WizardStep>(1);
   const [name, setName] = useState("");
@@ -305,15 +305,15 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
         <DialogTrigger asChild>
           <Button className="gap-2">
             <Sparkles className="w-4 h-4" />
-            Tạo phong cách mới
+            {t('create_style.button', 'Tạo phong cách mới')}
           </Button>
         </DialogTrigger>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              Tạo phong cách sáng tạo
+              {t('create_style.title', 'Tạo phong cách sáng tạo')}
               <span className="text-sm font-normal text-muted-foreground">
-                - Bước {currentStep}/3
+                - {t('create_style.step', 'Bước')} {currentStep}/3
               </span>
             </DialogTitle>
           </DialogHeader>
@@ -341,9 +341,9 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
             {currentStep === 1 && (
               <div className="space-y-4">
                 <div className="text-center space-y-2">
-                  <h3 className="text-lg font-semibold">Upload và phân tích ảnh</h3>
+                  <h3 className="text-lg font-semibold">{t('create_style.step1_title', 'Upload và phân tích ảnh')}</h3>
                   <p className="text-sm text-muted-foreground">
-                    Chọn ảnh mẫu để AI phân tích và gợi ý thông tin phong cách
+                    {t('create_style.step1_desc', 'Chọn ảnh mẫu để AI phân tích và gợi ý thông tin phong cách')}
                   </p>
                 </div>
 
@@ -365,7 +365,7 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
                     >
                       <span className="cursor-pointer flex flex-col items-center gap-2">
                         <Upload className="w-8 h-8" />
-                        <span>{imageFile ? "✓ Đã chọn ảnh" : "Chọn ảnh mẫu"}</span>
+                        <span>{imageFile ? t('create_style.image_selected', '✓ Đã chọn ảnh') : t('create_style.select_image', 'Chọn ảnh mẫu')}</span>
                       </span>
                     </Button>
                   </label>
@@ -407,9 +407,9 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
                   {isAnalyzing && (
                     <div className="bg-primary/10 border border-primary/20 rounded-lg p-4 text-center space-y-2">
                       <Loader2 className="w-8 h-8 mx-auto animate-spin text-primary" />
-                      <p className="text-sm font-medium">Đang phân tích phong cách...</p>
+                      <p className="text-sm font-medium">{t('create_style.analyzing', 'Đang phân tích phong cách...')}</p>
                       <p className="text-xs text-muted-foreground">
-                        AI đang phân tích ảnh và tạo gợi ý (20-40 giây)
+                        {t('create_style.analyzing_desc', 'AI đang phân tích ảnh và tạo gợi ý (20-40 giây)')}
                       </p>
                     </div>
                   )}
@@ -421,9 +421,9 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
             {currentStep === 2 && (
               <div className="space-y-4">
                 <div className="text-center space-y-2">
-                  <h3 className="text-lg font-semibold">Thông tin phong cách</h3>
+                  <h3 className="text-lg font-semibold">{t('create_style.step2_title', 'Thông tin phong cách')}</h3>
                   <p className="text-sm text-muted-foreground">
-                    AI đã gợi ý thông tin dựa trên ảnh của bạn
+                    {t('create_style.step2_desc', 'AI đã gợi ý thông tin dựa trên ảnh của bạn')}
                   </p>
                 </div>
 
@@ -442,26 +442,26 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
                 {/* Name */}
                 <div className="space-y-2">
                   <Label className="flex items-center gap-2">
-                    Tên phong cách
-                    <Badge variant="secondary" className="text-xs">Có thể chỉnh sửa</Badge>
+                    {t('create_style.name_field', 'Tên phong cách')}
+                    <Badge variant="secondary" className="text-xs">{t('create_style.editable', 'Có thể chỉnh sửa')}</Badge>
                   </Label>
                   <Input
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Nhập tên phong cách"
+                    placeholder={t('create_style.name_placeholder', 'Nhập tên phong cách')}
                   />
                 </div>
 
                 {/* Description */}
                 <div className="space-y-2">
                   <Label className="flex items-center gap-2">
-                    Mô tả ngắn
-                    <Badge variant="secondary" className="text-xs">Có thể chỉnh sửa</Badge>
+                    {t('create_style.description_field', 'Mô tả ngắn')}
+                    <Badge variant="secondary" className="text-xs">{t('create_style.editable', 'Có thể chỉnh sửa')}</Badge>
                   </Label>
                   <Textarea
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Nhập mô tả ngắn"
+                    placeholder={t('create_style.description_placeholder', 'Nhập mô tả ngắn')}
                     rows={3}
                   />
                 </div>
@@ -469,12 +469,12 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
                 {/* Category */}
                 <div className="space-y-2">
                   <Label className="flex items-center gap-2">
-                    Danh mục
-                    <Badge variant="secondary" className="text-xs">Có thể chỉnh sửa</Badge>
+                    {t('create_style.category_field', 'Danh mục')}
+                    <Badge variant="secondary" className="text-xs">{t('create_style.editable', 'Có thể chỉnh sửa')}</Badge>
                   </Label>
                   <Select value={category} onValueChange={setCategory}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Chọn danh mục" />
+                      <SelectValue placeholder={t('create_style.category_placeholder', 'Chọn danh mục')} />
                     </SelectTrigger>
                     <SelectContent>
                       {CATEGORIES.map(cat => (
@@ -487,26 +487,26 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
                 {/* Tags */}
                 <div className="space-y-2">
                   <Label className="flex items-center gap-2">
-                    Tags (tùy chọn)
-                    <Badge variant="secondary" className="text-xs">Có thể chỉnh sửa</Badge>
+                    {t('create_style.tags_field', 'Tags (tùy chọn)')}
+                    <Badge variant="secondary" className="text-xs">{t('create_style.editable', 'Có thể chỉnh sửa')}</Badge>
                   </Label>
                   <Input
                     value={tags.join(', ')}
                     onChange={(e) => setTags(e.target.value.split(',').map(t => t.trim()).filter(t => t))}
-                    placeholder="Ví dụ: hiện đại, tối giản, nghệ thuật (phân cách bằng dấu phẩy)"
+                    placeholder={t('create_style.tags_placeholder', 'Ví dụ: hiện đại, tối giản, nghệ thuật (phân cách bằng dấu phẩy)')}
                   />
                 </div>
 
                 {/* Prompt */}
                 <div className="space-y-2">
                   <Label className="flex items-center gap-2">
-                    Prompt phong cách
-                    <Badge variant="secondary" className="text-xs">Có thể chỉnh sửa</Badge>
+                    {t('create_style.prompt_field', 'Prompt phong cách')}
+                    <Badge variant="secondary" className="text-xs">{t('create_style.editable', 'Có thể chỉnh sửa')}</Badge>
                   </Label>
                   <Textarea
                     value={prompt}
                     onChange={(e) => setPrompt(e.target.value)}
-                    placeholder="Mô tả chi tiết phong cách để AI xử lý"
+                    placeholder={t('create_style.prompt_placeholder', 'Mô tả chi tiết phong cách để AI xử lý')}
                     rows={8}
                     className="font-mono text-xs"
                   />
@@ -519,9 +519,9 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
               <div className="space-y-4">
                 <div className="text-center space-y-2">
                   <Check className="w-16 h-16 mx-auto text-primary" />
-                  <h3 className="text-lg font-semibold">Sẵn sàng gửi phong cách</h3>
+                  <h3 className="text-lg font-semibold">{t('create_style.step3_title', 'Sẵn sàng gửi phong cách')}</h3>
                   <p className="text-sm text-muted-foreground">
-                    Bạn có thể tạo lại gợi ý hoặc gửi phong cách vào thư viện
+                    {t('create_style.step3_desc', 'Bạn có thể tạo lại gợi ý hoặc gửi phong cách vào thư viện')}
                   </p>
                 </div>
 
@@ -557,7 +557,7 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
                 variant="outline"
                 className="w-full"
               >
-                Hủy
+                {t('create_style.cancel', 'Hủy')}
               </Button>
             )}
 
@@ -572,12 +572,12 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
                   {isAnalyzing ? (
                     <>
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Đang tạo...
+                      {t('create_style.regenerating', 'Đang tạo...')}
                     </>
                   ) : (
                     <>
                       <Sparkles className="w-4 h-4 mr-2" />
-                      Chạy thử lại
+                      {t('create_style.regenerate', 'Chạy thử lại')}
                     </>
                   )}
                 </Button>
@@ -585,7 +585,7 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
                   onClick={() => setCurrentStep(3)}
                   className="flex-1"
                 >
-                  Tiếp tục
+                  {t('create_style.continue', 'Tiếp tục')}
                   <ChevronRight className="w-4 h-4 ml-2" />
                 </Button>
               </>
@@ -598,7 +598,7 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
                   variant="outline"
                   className="flex-1"
                 >
-                  Quay lại
+                  {t('create_style.back', 'Quay lại')}
                 </Button>
                 <Button 
                   onClick={handleSubmit}
@@ -608,12 +608,12 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
                   {isSubmitting ? (
                     <>
                       <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Đang gửi...
+                      {t('create_style.submitting', 'Đang gửi...')}
                     </>
                   ) : (
                     <>
                       <Sparkles className="w-4 h-4 mr-2" />
-                      Gửi vào Thư viện
+                      {t('create_style.submit', 'Gửi vào Thư viện')}
                     </>
                   )}
                 </Button>
@@ -631,11 +631,11 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
               <Check className="w-16 h-16 text-primary" />
             </div>
             <AlertDialogTitle className="text-center">
-              Gửi phong cách thành công!
+              {t('create_style.success_title', 'Gửi phong cách thành công!')}
             </AlertDialogTitle>
             <AlertDialogDescription className="text-center space-y-2">
-              <p>Quản trị viên sẽ xem xét Mẫu sáng tạo này.</p>
-              <p className="font-medium">Phê duyệt tối đa trong 24 giờ.</p>
+              <p>{t('create_style.success_message', 'Quản trị viên sẽ xem xét Mẫu sáng tạo này.')}</p>
+              <p className="font-medium">{t('create_style.success_timeline', 'Phê duyệt tối đa trong 24 giờ.')}</p>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -647,7 +647,7 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
               }}
               className="w-full"
             >
-              Đóng
+              {t('create_style.close', 'Đóng')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
