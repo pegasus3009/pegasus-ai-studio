@@ -26,7 +26,7 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { language } = useLanguage();
 
-  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
@@ -41,8 +41,34 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
       }
       setImageFile(file);
       const reader = new FileReader();
-      reader.onload = (event) => {
-        setImagePreview(event.target?.result as string);
+      reader.onload = async (event) => {
+        const preview = event.target?.result as string;
+        setImagePreview(preview);
+        
+        // Auto-analyze after image is loaded
+        setIsAnalyzing(true);
+        try {
+          const { data, error } = await supabase.functions.invoke('process-image', {
+            body: {
+              imageUrl: preview,
+              operation: 'analyze-style',
+              language
+            }
+          });
+
+          if (error) throw error;
+          if (data?.prompt) {
+            setPrompt(data.prompt);
+            toast.success("Đã phân tích phong cách thành công!");
+          } else {
+            throw new Error("Không nhận được prompt từ phân tích");
+          }
+        } catch (error: any) {
+          console.error('Error analyzing style:', error);
+          toast.error(error.message || "Không thể phân tích phong cách. Vui lòng thử lại.");
+        } finally {
+          setIsAnalyzing(false);
+        }
       };
       reader.readAsDataURL(file);
     }
@@ -152,6 +178,9 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
         .from('style-images')
         .getPublicUrl(fileName);
 
+      // Append important instruction to prompt
+      const finalPrompt = `${prompt.trim()}\n\n⚠️ GHI CHÚ QUAN TRỌNG: Giữ nguyên bối cảnh cơ bản, thay nhân vật trong mẫu bằng nhân vật trong ảnh tham chiếu với tư thế và bố cục từ ảnh gốc hài hòa, phù hợp.`;
+
       // Save to database
       const { error: dbError } = await supabase
         .from('creative_styles')
@@ -159,7 +188,7 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
           user_id: user.id,
           name: name.trim(),
           description: description.trim() || null,
-          prompt: prompt.trim(),
+          prompt: finalPrompt,
           image_url: publicUrl
         });
 
@@ -235,6 +264,12 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
                 </Button>
               </div>
             )}
+            {isAnalyzing && (
+              <div className="bg-muted/50 rounded-lg p-3 text-sm text-muted-foreground text-center">
+                <Loader2 className="w-4 h-4 inline-block mr-2 animate-spin" />
+                Đang phân tích phong cách... (Ước tính: 15-30 giây)
+              </div>
+            )}
             <Button 
               onClick={handleAnalyze} 
               disabled={!imageFile || isAnalyzing}
@@ -249,7 +284,7 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
               ) : (
                 <>
                   <Wand2 className="w-4 h-4 mr-2" />
-                  Phân tích phong cách
+                  Phân tích lại
                 </>
               )}
             </Button>
