@@ -1000,6 +1000,7 @@ export type Database = {
         Returns: boolean
       }
       increment_daily_usage: { Args: { _user_id: string }; Returns: number }
+      is_vietnamese_text: { Args: { text_input: string }; Returns: boolean }
       process_referral_bonus: {
         Args: { _referral_code: string; _referred_user_id: string }
         Returns: undefined
