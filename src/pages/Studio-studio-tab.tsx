@@ -231,7 +231,7 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
           <Sparkles className="w-5 h-5" />
           {t('studio.quickGuide')}
         </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
           <div className="flex items-start gap-3">
             <div className="bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center flex-shrink-0 mt-0.5">1</div>
             <p className="text-muted-foreground">{t('studio.step1')}</p>
@@ -243,10 +243,6 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
           <div className="flex items-start gap-3">
             <div className="bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center flex-shrink-0 mt-0.5">3</div>
             <p className="text-muted-foreground">{t('studio.step3')}</p>
-          </div>
-          <div className="flex items-start gap-3">
-            <div className="bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center flex-shrink-0 mt-0.5">4</div>
-            <p className="text-muted-foreground">{t('studio.step4')}</p>
           </div>
         </div>
       </Card>
