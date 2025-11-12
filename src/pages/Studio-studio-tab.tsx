@@ -291,15 +291,6 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
               )}
             </div>
           </div>
-          
-          {studioFaceImage && (
-            <Alert className="mt-4">
-              <AlertCircle className="h-4 h-4" />
-              <AlertDescription>
-                {t('studio.aspectRatioWarning')}
-              </AlertDescription>
-            </Alert>
-          )}
         </Card>
       </div>
 
