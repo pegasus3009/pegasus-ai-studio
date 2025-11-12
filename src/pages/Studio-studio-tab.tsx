@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Upload, Wand2, Sparkles, Download, X, User, Frame, Mountain, Palette, UserCircle, Shirt, Heart, Globe, MapPin, Camera, Shirt as ShirtIcon, Smile, Paintbrush, AlertCircle } from "lucide-react";
+import { Upload, Wand2, Sparkles, Download, X, Globe, MapPin, Camera, Shirt, Smile, Paintbrush, AlertCircle, Heart } from "lucide-react";
 import { toast } from "sonner";
 import { compressImage } from "@/lib/imageUtils";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,11 +19,6 @@ interface StudioTabProps {
 
 export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
   const [studioFaceImage, setStudioFaceImage] = useState<string | null>(null);
-  const [gender, setGender] = useState<string>('male');
-  const [framing, setFraming] = useState<string>('portrait');
-  const [backgroundFocus, setBackgroundFocus] = useState<string>('');
-  const [hairstyle, setHairstyle] = useState<string>('');
-  const [body, setBody] = useState<string>('');
   const [quickPrompt, setQuickPrompt] = useState<string>('');
   
   // Detailed Description fields
@@ -75,11 +70,6 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
       }
 
       const metadata = {
-        gender,
-        framing,
-        backgroundFocus,
-        hairstyle,
-        body,
         quickPrompt,
         theme,
         context,
@@ -129,11 +119,6 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
       }
 
       const metadata = {
-        gender,
-        framing,
-        backgroundFocus,
-        hairstyle,
-        body,
         quickPrompt,
         theme,
         context,
@@ -320,84 +305,7 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
         </Card>
       </div>
 
-      {/* Section 2: Basic Setup */}
-      <Card className="p-6">
-        <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-          <User className="w-5 h-5" />
-          {t('studio.basicSetup')}
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div>
-            <label className="text-sm font-medium mb-2 block flex items-center gap-2">
-              <User className="w-4 h-4" />
-              {t('studio.gender')}
-            </label>
-            <Select value={gender} onValueChange={setGender}>
-              <SelectTrigger className="form-input-glow">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="male">{t('studio.male')}</SelectItem>
-                <SelectItem value="female">{t('studio.female')}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <label className="text-sm font-medium mb-2 block flex items-center gap-2">
-              <Frame className="w-4 h-4" />
-              {t('studio.framing')}
-            </label>
-            <Select value={framing} onValueChange={setFraming}>
-              <SelectTrigger className="form-input-glow">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="portrait">{t('studio.portrait')}</SelectItem>
-                <SelectItem value="half-body">{t('studio.halfBody')}</SelectItem>
-                <SelectItem value="full-body">{t('studio.fullBody')}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <label className="text-sm font-medium mb-2 block flex items-center gap-2">
-              <Mountain className="w-4 h-4" />
-              {t('studio.backgroundFocus')}
-            </label>
-            <Input
-              value={backgroundFocus}
-              onChange={(e) => setBackgroundFocus(e.target.value)}
-              placeholder={t('studio.backgroundPlaceholder')}
-              className="form-input-glow"
-            />
-          </div>
-          <div>
-            <label className="text-sm font-medium mb-2 block flex items-center gap-2">
-              <Palette className="w-4 h-4" />
-              {t('studio.hairstyle')}
-            </label>
-            <Input
-              value={hairstyle}
-              onChange={(e) => setHairstyle(e.target.value)}
-              placeholder={t('studio.hairstylePlaceholder')}
-              className="form-input-glow"
-            />
-          </div>
-          <div>
-            <label className="text-sm font-medium mb-2 block flex items-center gap-2">
-              <UserCircle className="w-4 h-4" />
-              {t('studio.body')}
-            </label>
-            <Input
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              placeholder={t('studio.bodyPlaceholder')}
-              className="form-input-glow"
-            />
-          </div>
-        </div>
-      </Card>
-
-      {/* Section 3: Quick Prompt */}
+      {/* Section 2: Quick Prompt */}
       <Card className="p-6">
         <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
           <Sparkles className="w-5 h-5" />
@@ -432,7 +340,7 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
         </div>
       </Card>
 
-      {/* Section 4: Detailed Description */}
+      {/* Section 3: Detailed Description */}
       <Card className="p-6 bg-gradient-to-br from-accent/5 to-primary/5">
         <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
           <Paintbrush className="w-5 h-5" />
@@ -489,7 +397,7 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
           </div>
           <div>
             <label className="text-sm font-medium mb-2 block flex items-center gap-2">
-              <ShirtIcon className="w-4 h-4" />
+              <Shirt className="w-4 h-4" />
               {t('studio.outfit')}
             </label>
             <Input
@@ -529,7 +437,7 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
         </p>
       </Card>
 
-      {/* Section 5: Generate Final Prompt */}
+      {/* Section 4: Generate Final Prompt */}
       <Card className="p-6">
         <h3 className="text-lg font-semibold mb-4">{t('studio.finalPromptSection')}</h3>
         <div className="space-y-4">
