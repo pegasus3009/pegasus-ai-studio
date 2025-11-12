@@ -565,8 +565,8 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                     </div>
                     <p className="text-sm text-muted-foreground mb-4">
                       {autoAnalyze 
-                        ? t('trends.custom.description_auto')
-                        : t('trends.custom.description_manual')}
+                        ? "Tự động phân tích và tạo prompt AI khi tải ảnh lên"
+                        : "Tải ảnh lên, sau đó nhấn nút để phân tích thủ công"}
                     </p>
                     
                     <input
@@ -575,60 +575,113 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                       accept="image/*"
                       onChange={handleReferenceImageUpload}
                       className="sr-only"
+                      disabled={isAnalyzing}
                     />
                     <label htmlFor="reference-input">
-                      <Button variant="outline" className="w-full mb-4 pointer-events-none" asChild>
+                      <Button 
+                        variant="outline" 
+                        className="w-full mb-4 pointer-events-none" 
+                        disabled={isAnalyzing}
+                        asChild
+                      >
                         <span className="cursor-pointer pointer-events-auto">
                           <Upload className="w-4 h-4 mr-2" />
-                          {referenceImage ? t('trends.custom.change_reference') : t('trends.custom.upload_reference')}
+                          {isAnalyzing ? "Đang phân tích..." : (referenceImage ? "Đổi ảnh tham chiếu" : "Tải ảnh tham chiếu")}
                         </span>
                       </Button>
                     </label>
 
-                    {referenceImage && (
-                      <div className="mb-4">
+                    {/* Loading indicator during analysis */}
+                    {isAnalyzing && (
+                      <div className="mb-4 p-4 bg-primary/10 border border-primary/30 rounded-lg animate-pulse">
+                        <div className="flex items-center gap-3">
+                          <Wand2 className="w-5 h-5 text-primary animate-spin" />
+                          <div>
+                            <p className="font-medium text-sm">Đang phân tích phong cách ảnh...</p>
+                            <p className="text-xs text-muted-foreground">AI đang tạo prompt chi tiết</p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {referenceImage && !isAnalyzing && (
+                      <div className="mb-4 space-y-3">
                         <img 
                           src={referenceImage} 
                           alt="Reference" 
                           className="w-full rounded-lg border-2 border-border"
                         />
+                        {analyzedPrompt && (
+                          <div className="p-3 bg-green-500/10 border border-green-500/30 rounded-lg">
+                            <div className="flex items-center gap-2 mb-1">
+                              <Badge variant="outline" className="bg-green-500/20 text-green-700 border-green-500/30">
+                                ✓ Đã phân tích
+                              </Badge>
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                              Prompt AI đã được tạo tự động từ ảnh này
+                            </p>
+                          </div>
+                        )}
                       </div>
                     )}
 
-                    {!autoAnalyze && (
+                    {!autoAnalyze && referenceImage && !isAnalyzing && (
                       <Button 
                         onClick={handleAnalyzeImage} 
                         disabled={!referenceImage || isAnalyzing}
                         className="w-full bg-gradient-primary"
                       >
                         <Wand2 className="w-4 h-4 mr-2" />
-                        {isAnalyzing ? t('trends.custom.analyzing') : t('trends.custom.analyze')}
+                        {isAnalyzing ? "Đang phân tích..." : "Phân tích phong cách"}
+                      </Button>
+                    )}
+
+                    {referenceImage && analyzedPrompt && !isAnalyzing && (
+                      <Button 
+                        onClick={handleAnalyzeImage}
+                        variant="outline"
+                        className="w-full mt-2"
+                        disabled={isAnalyzing}
+                      >
+                        <Wand2 className="w-4 h-4 mr-2" />
+                        Phân tích lại
                       </Button>
                     )}
                   </Card>
 
                   {/* Custom Prompt */}
                   <Card className="p-6">
-                    <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
-                      <Wand2 className="w-5 h-5 text-primary" />
-                      {t('trends.custom.prompt_title')}
-                    </h3>
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-lg font-bold flex items-center gap-2">
+                        <Wand2 className="w-5 h-5 text-primary" />
+                        Prompt AI
+                      </h3>
+                      {analyzedPrompt && (
+                        <Badge className="bg-primary/20 text-primary border-primary/30">
+                          AI Generated
+                        </Badge>
+                      )}
+                    </div>
                     <p className="text-sm text-muted-foreground mb-4">
-                      {t('trends.custom.prompt_description')}
+                      Prompt sẽ được tạo tự động khi phân tích ảnh, hoặc bạn có thể tự nhập/chỉnh sửa
                     </p>
 
                     <Textarea
                       value={customPrompt}
                       onChange={(e) => setCustomPrompt(e.target.value)}
-                      placeholder={t('trends.custom.prompt_placeholder')}
-                      rows={8}
-                      className="mb-4"
+                      placeholder="Prompt sẽ tự động xuất hiện sau khi phân tích ảnh tham chiếu, hoặc bạn có thể nhập thủ công..."
+                      rows={10}
+                      className="mb-4 font-mono text-sm"
+                      disabled={isAnalyzing}
                     />
 
-                    {analyzedPrompt && (
-                      <div className="mb-4 p-3 bg-accent/20 rounded-lg border border-accent/30">
-                        <p className="text-xs text-muted-foreground mb-1">{t('trends.custom.analyzed_prompt')}</p>
-                        <p className="text-sm">{analyzedPrompt}</p>
+                    {customPrompt && (
+                      <div className="mb-4 p-3 bg-accent/10 border border-accent/30 rounded-lg">
+                        <p className="text-xs font-medium mb-1">Độ dài prompt: {customPrompt.length} ký tự</p>
+                        <p className="text-xs text-muted-foreground">
+                          Prompt chi tiết hơn sẽ cho kết quả tốt hơn
+                        </p>
                       </div>
                     )}
 
@@ -636,21 +689,23 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                       <TooltipTrigger asChild>
                         <Button 
                           onClick={handleApplyCustomStyle}
-                          disabled={(!uploadedImage && !referenceImage) || !customPrompt.trim() || isProcessing}
+                          disabled={(!uploadedImage && !referenceImage) || !customPrompt.trim() || isProcessing || isAnalyzing}
                           className="w-full bg-gradient-primary"
                         >
                           <Sparkles className="w-4 h-4 mr-2" />
-                          {t('trends.custom.apply_custom')}
+                          Áp dụng phong cách
                         </Button>
                       </TooltipTrigger>
-                      {((!uploadedImage && !referenceImage) || !customPrompt.trim() || isProcessing) && (
+                      {((!uploadedImage && !referenceImage) || !customPrompt.trim() || isProcessing || isAnalyzing) && (
                         <TooltipContent>
                           <p>
                             {!uploadedImage && !referenceImage 
-                              ? t('trends.custom.upload_first')
+                              ? "Vui lòng tải ảnh gốc lên trước"
                               : !customPrompt.trim()
-                              ? t('trends.custom.enter_prompt')
-                              : t('trends.custom.processing')}
+                              ? "Vui lòng phân tích ảnh hoặc nhập prompt"
+                              : isAnalyzing
+                              ? "Đang phân tích ảnh..."
+                              : "Đang xử lý..."}
                           </p>
                         </TooltipContent>
                       )}
