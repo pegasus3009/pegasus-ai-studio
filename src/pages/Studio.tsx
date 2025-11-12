@@ -25,6 +25,8 @@ import { RestorationFeature } from "@/components/RestorationFeature";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { CreativeStylesLibrary } from "@/components/CreativeStylesLibrary";
 import { ImageComparisonSlider } from "@/components/ImageComparisonSlider";
+import { StudioTab } from "./Studio-studio-tab";
+import { useCredits } from "@/hooks/useCredits";
 
 
 export default function Studio() {
@@ -37,8 +39,10 @@ export default function Studio() {
   const tabFromUrl = searchParams.get('tab');
   
   const [activeTab, setActiveTab] = useState(() => {
-    return tabFromUrl || sessionStorage.getItem('studio_active_tab') || 'remix';
+    return tabFromUrl || sessionStorage.getItem('studio_active_tab') || 'studio';
   });
+  
+  const credits = useCredits();
   
   // Persist active tab
   useEffect(() => {

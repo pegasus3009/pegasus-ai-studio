@@ -151,6 +151,195 @@ serve(async (req) => {
     let aiPrompt = '';
     let content: any[] = [];
 
+    if (operation === 'generate-studio-suggestion') {
+      // Quick AI suggestion from basic prompt
+      const targetLang = language === 'vi' ? 'Vietnamese' : 'English';
+      const { gender, framing, backgroundFocus, hairstyle, body, quickPrompt, theme, context, location, action, outfit, emotion, style } = requestBody.metadata || {};
+      
+      aiPrompt = `You are a professional photography prompt generator. Based on this user input, create a detailed, vivid prompt in ${targetLang} (150-250 words) for generating a beautiful portrait image.
+
+User Input: "${quickPrompt || ''}"
+Gender: ${gender || 'any'}
+Framing: ${framing || 'portrait'}
+${backgroundFocus ? `Background: ${backgroundFocus}` : ''}
+${hairstyle ? `Hairstyle: ${hairstyle}` : ''}
+${body ? `Body Type: ${body}` : ''}
+${theme ? `Theme: ${theme}` : ''}
+${context ? `Context: ${context}` : ''}
+${location ? `Location: ${location}` : ''}
+${action ? `Action: ${action}` : ''}
+${outfit ? `Outfit: ${outfit}` : ''}
+${emotion ? `Emotion: ${emotion}` : ''}
+${style ? `Style: ${style}` : ''}
+
+Generate a compelling, detailed AI image generation prompt that describes:
+- Specific composition and camera angle
+- Detailed lighting and atmosphere
+- Rich background details
+- Pose and expression
+- Colors and mood
+- Artistic style and quality markers
+
+Make it creative, professional, and suitable for AI image generation. Write in ${targetLang}.`;
+
+      const suggestionResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'google/gemini-2.5-flash',
+          messages: [{ role: 'user', content: aiPrompt }]
+        })
+      });
+
+      if (!suggestionResponse.ok) {
+        return new Response(
+          JSON.stringify({ error: 'Không thể tạo gợi ý. Vui lòng thử lại.' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      const suggestionData = await suggestionResponse.json();
+      const prompt = suggestionData.choices?.[0]?.message?.content?.trim() || '';
+
+      // Deduct 1 credit
+      await supabaseClient.rpc('deduct_credit', { _user_id: user.id, _amount: 1 });
+      const { data: newBalance } = await supabaseClient.rpc('get_user_credit_balance', { _user_id: user.id });
+
+      return new Response(
+        JSON.stringify({ prompt, creditsRemaining: newBalance || 0 }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (operation === 'generate-studio-prompt') {
+      // AI analyzes face image + metadata to create detailed prompt
+      const targetLang = language === 'vi' ? 'Vietnamese' : 'English';
+      const { gender, framing, backgroundFocus, hairstyle, body, quickPrompt, theme, context, location, action, outfit, emotion, style } = requestBody.metadata || {};
+      
+      aiPrompt = `You are an expert AI portrait prompt generator. Analyze this face image and the user's preferences to create a comprehensive, vivid prompt in ${targetLang} (200-400 words) for generating a beautiful, professional portrait.
+
+User Preferences:
+- Gender: ${gender || 'any'}
+- Framing: ${framing || 'portrait'}
+${backgroundFocus ? `- Background Focus: ${backgroundFocus}` : ''}
+${hairstyle ? `- Hairstyle: ${hairstyle}` : ''}
+${body ? `- Body Type: ${body}` : ''}
+${quickPrompt ? `- Quick Idea: ${quickPrompt}` : ''}
+
+Detailed Description:
+${theme ? `- Theme: ${theme}` : ''}
+${context ? `- Context: ${context}` : ''}
+${location ? `- Location: ${location}` : ''}
+${action ? `- Action: ${action}` : ''}
+${outfit ? `- Outfit: ${outfit}` : ''}
+${emotion ? `- Emotion: ${emotion}` : ''}
+${style ? `- Artistic Style: ${style}` : ''}
+
+Based on the face in the image and user preferences, generate a detailed, rich prompt that includes:
+1. Subject description (keeping their face identity)
+2. Specific pose and expression
+3. Detailed outfit/clothing
+4. Background and environment details
+5. Lighting setup and atmosphere
+6. Camera angle and composition
+7. Color palette and mood
+8. Artistic style and quality markers
+
+Be specific, creative, and professional. Write in ${targetLang}. The result should be a complete AI image generation prompt.`;
+
+      content = [
+        { type: 'text', text: aiPrompt },
+        { type: 'image_url', image_url: { url: imageUrl } }
+      ];
+
+      const promptResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'google/gemini-2.5-flash',
+          messages: [{ role: 'user', content }]
+        })
+      });
+
+      if (!promptResponse.ok) {
+        return new Response(
+          JSON.stringify({ error: 'Không thể tạo prompt. Vui lòng thử lại.' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      const promptData = await promptResponse.json();
+      const prompt = promptData.choices?.[0]?.message?.content?.trim() || '';
+
+      // Deduct 1 credit
+      await supabaseClient.rpc('deduct_credit', { _user_id: user.id, _amount: 1 });
+      const { data: newBalance } = await supabaseClient.rpc('get_user_credit_balance', { _user_id: user.id });
+
+      return new Response(
+        JSON.stringify({ prompt, creditsRemaining: newBalance || 0 }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (operation === 'create-studio-images') {
+      // Generate 1 or 3 images using face image + prompt
+      const count = requestBody.count || 1;
+      const images: string[] = [];
+
+      for (let i = 0; i < count; i++) {
+        const createPrompt = `${prompt}
+
+CRITICAL: Keep the person's facial identity from the reference image. Transform them according to the description above while maintaining their recognizable features.`;
+
+        const imageResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model: 'google/gemini-2.5-flash-image-preview',
+            messages: [{
+              role: 'user',
+              content: [
+                { type: 'text', text: createPrompt },
+                { type: 'image_url', image_url: { url: imageUrl } }
+              ]
+            }],
+            modalities: ['image', 'text']
+          })
+        });
+
+        if (!imageResponse.ok) {
+          console.error(`Failed to generate image ${i + 1}`);
+          continue;
+        }
+
+        const imageData = await imageResponse.json();
+        const generatedImageUrl = imageData.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+        
+        if (generatedImageUrl) {
+          images.push(generatedImageUrl);
+        }
+
+        // Deduct 1 credit per image
+        await supabaseClient.rpc('deduct_credit', { _user_id: user.id, _amount: 1 });
+      }
+
+      const { data: newBalance } = await supabaseClient.rpc('get_user_credit_balance', { _user_id: user.id });
+
+      return new Response(
+        JSON.stringify({ images, creditsRemaining: newBalance || 0 }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     if (operation === 'restore') {
       // Build detailed restoration prompt based on options
       const tasks: string[] = [];
