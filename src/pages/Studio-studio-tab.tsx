@@ -22,7 +22,6 @@ interface StudioTabProps {
 export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
   const [studioFaceImage, setStudioFaceImage] = useState<string | null>(null);
   const [quickPrompt, setQuickPrompt] = useState<string>('');
-  const [useDetailedDescription, setUseDetailedDescription] = useState(false);
   
   // Detailed Description fields
   const [theme, setTheme] = useState<string>('');
@@ -307,119 +306,102 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
       {/* Section 2 & 3: Only show after image upload */}
       {studioFaceImage && (
         <>
-          {/* Section 2: Detailed Description Toggle */}
+          {/* Section 2: Detailed Description */}
           <Card className="p-6 bg-gradient-to-br from-accent/5 to-primary/5">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold flex items-center gap-2">
-                <Paintbrush className="w-5 h-5" />
-                {t('studio.detailedDescription')}
-              </h3>
-              <div className="flex items-center gap-2">
-                <Switch 
-                  id="detailed-toggle" 
-                  checked={useDetailedDescription}
-                  onCheckedChange={setUseDetailedDescription}
+            <h3 className="text-lg font-semibold mb-2 flex items-center gap-2">
+              <Paintbrush className="w-5 h-5" />
+              {t('studio.detailedDescription')}
+            </h3>
+            <p className="text-sm text-muted-foreground mb-4 italic">
+              {t('studio.fillOnlyWhenNeeded')}
+            </p>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm font-medium mb-2 block flex items-center gap-2">
+                  <Globe className="w-4 h-4" />
+                  {t('studio.theme')}
+                </label>
+                <Input
+                  value={theme}
+                  onChange={(e) => setTheme(e.target.value)}
+                  placeholder={t('studio.themePlaceholder')}
+                  className="form-input-glow"
                 />
-                <Label htmlFor="detailed-toggle" className="text-sm cursor-pointer">
-                  {useDetailedDescription ? t('studio.manualInput') : t('studio.letAiDecide')}
-                </Label>
+              </div>
+              <div>
+                <label className="text-sm font-medium mb-2 block flex items-center gap-2">
+                  <Heart className="w-4 h-4" />
+                  {t('studio.context')}
+                </label>
+                <Input
+                  value={context}
+                  onChange={(e) => setContext(e.target.value)}
+                  placeholder={t('studio.contextPlaceholder')}
+                  className="form-input-glow"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium mb-2 block flex items-center gap-2">
+                  <MapPin className="w-4 h-4" />
+                  {t('studio.location')}
+                </label>
+                <Input
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  placeholder={t('studio.locationPlaceholder')}
+                  className="form-input-glow"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium mb-2 block flex items-center gap-2">
+                  <Camera className="w-4 h-4" />
+                  {t('studio.action')}
+                </label>
+                <Input
+                  value={action}
+                  onChange={(e) => setAction(e.target.value)}
+                  placeholder={t('studio.actionPlaceholder')}
+                  className="form-input-glow"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium mb-2 block flex items-center gap-2">
+                  <Shirt className="w-4 h-4" />
+                  {t('studio.outfit')}
+                </label>
+                <Input
+                  value={outfit}
+                  onChange={(e) => setOutfit(e.target.value)}
+                  placeholder={t('studio.outfitPlaceholder')}
+                  className="form-input-glow"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium mb-2 block flex items-center gap-2">
+                  <Smile className="w-4 h-4" />
+                  {t('studio.emotion')}
+                </label>
+                <Input
+                  value={emotion}
+                  onChange={(e) => setEmotion(e.target.value)}
+                  placeholder={t('studio.emotionPlaceholder')}
+                  className="form-input-glow"
+                />
+              </div>
+              <div className="md:col-span-2">
+                <label className="text-sm font-medium mb-2 block flex items-center gap-2">
+                  <Paintbrush className="w-4 h-4" />
+                  {t('studio.styleAesthetic')}
+                </label>
+                <Input
+                  value={style}
+                  onChange={(e) => setStyle(e.target.value)}
+                  placeholder={t('studio.stylePlaceholder')}
+                  className="form-input-glow"
+                />
               </div>
             </div>
-            
-            {useDetailedDescription && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4 animate-in slide-in-from-top-2 fade-in">
-                <div>
-                  <label className="text-sm font-medium mb-2 block flex items-center gap-2">
-                    <Globe className="w-4 h-4" />
-                    {t('studio.theme')}
-                  </label>
-                  <Input
-                    value={theme}
-                    onChange={(e) => setTheme(e.target.value)}
-                    placeholder={t('studio.themePlaceholder')}
-                    className="form-input-glow"
-                  />
-                </div>
-                <div>
-                  <label className="text-sm font-medium mb-2 block flex items-center gap-2">
-                    <Heart className="w-4 h-4" />
-                    {t('studio.context')}
-                  </label>
-                  <Input
-                    value={context}
-                    onChange={(e) => setContext(e.target.value)}
-                    placeholder={t('studio.contextPlaceholder')}
-                    className="form-input-glow"
-                  />
-                </div>
-                <div>
-                  <label className="text-sm font-medium mb-2 block flex items-center gap-2">
-                    <MapPin className="w-4 h-4" />
-                    {t('studio.location')}
-                  </label>
-                  <Input
-                    value={location}
-                    onChange={(e) => setLocation(e.target.value)}
-                    placeholder={t('studio.locationPlaceholder')}
-                    className="form-input-glow"
-                  />
-                </div>
-                <div>
-                  <label className="text-sm font-medium mb-2 block flex items-center gap-2">
-                    <Camera className="w-4 h-4" />
-                    {t('studio.action')}
-                  </label>
-                  <Input
-                    value={action}
-                    onChange={(e) => setAction(e.target.value)}
-                    placeholder={t('studio.actionPlaceholder')}
-                    className="form-input-glow"
-                  />
-                </div>
-                <div>
-                  <label className="text-sm font-medium mb-2 block flex items-center gap-2">
-                    <Shirt className="w-4 h-4" />
-                    {t('studio.outfit')}
-                  </label>
-                  <Input
-                    value={outfit}
-                    onChange={(e) => setOutfit(e.target.value)}
-                    placeholder={t('studio.outfitPlaceholder')}
-                    className="form-input-glow"
-                  />
-                </div>
-                <div>
-                  <label className="text-sm font-medium mb-2 block flex items-center gap-2">
-                    <Smile className="w-4 h-4" />
-                    {t('studio.emotion')}
-                  </label>
-                  <Input
-                    value={emotion}
-                    onChange={(e) => setEmotion(e.target.value)}
-                    placeholder={t('studio.emotionPlaceholder')}
-                    className="form-input-glow"
-                  />
-                </div>
-                <div className="md:col-span-2">
-                  <label className="text-sm font-medium mb-2 block flex items-center gap-2">
-                    <Paintbrush className="w-4 h-4" />
-                    {t('studio.styleAesthetic')}
-                  </label>
-                  <Input
-                    value={style}
-                    onChange={(e) => setStyle(e.target.value)}
-                    placeholder={t('studio.stylePlaceholder')}
-                    className="form-input-glow"
-                  />
-                </div>
-              </div>
-            )}
-            
-            {!useDetailedDescription && (
-              <p className="text-sm text-muted-foreground italic">
-                {t('studio.aiWillDecide')}
-              </p>
-            )}
           </Card>
 
           {/* Section 3: Generate Final Prompt */}
