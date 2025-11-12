@@ -110,15 +110,13 @@ export function CreativeStyleReferenceDialog({
         hasTemplate: !!compressedTemplate
       });
 
-      // Call edge function using mimic-style for better style transfer
+      // Call edge function using apply-style (same as admin test)
       const { data, error: invokeError } = await supabase.functions.invoke('process-image', {
         body: {
-          imageUrl: compressedReference,          // User's photo (base)
-          referenceImage: compressedTemplate,     // Template/example (style)
-          operation: 'mimic-style',
+          imageUrl: compressedReference,          // User's photo
+          operation: 'apply-style',
           prompt: extraPrompt?.trim() ? `${stylePrompt}\n\nGhi chú bổ sung: ${extraPrompt.trim()}` : stylePrompt,
-          language: 'vi',
-          options: { intensity: styleIntensity }
+          language: 'vi'
         },
         headers: {
           Authorization: `Bearer ${session.access_token}`
