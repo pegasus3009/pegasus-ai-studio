@@ -9,6 +9,9 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { Badge } from "@/components/ui/badge";
 import { ImageCropDialog } from "@/components/ImageCropDialog";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction } from "@/components/ui/alert-dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface CreateCreativeStyleDialogProps {
   onStyleCreated: () => void;
@@ -398,67 +401,73 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
                 <div className="space-y-2">
                   <Label className="flex items-center gap-2">
                     Tên phong cách
-                    <Badge variant="secondary" className="text-xs">AI gợi ý</Badge>
+                    <Badge variant="secondary" className="text-xs">Có thể chỉnh sửa</Badge>
                   </Label>
-                  <div className="rounded-md border border-input bg-muted/30 px-3 py-2 text-sm font-medium">
-                    {name}
-                  </div>
+                  <Input
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Nhập tên phong cách"
+                  />
                 </div>
 
                 {/* Description */}
-                {description && (
-                  <div className="space-y-2">
-                    <Label className="flex items-center gap-2">
-                      Mô tả ngắn
-                      <Badge variant="secondary" className="text-xs">AI gợi ý</Badge>
-                    </Label>
-                    <div className="rounded-md border border-input bg-muted/30 px-3 py-2 text-sm">
-                      {description}
-                    </div>
-                  </div>
-                )}
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2">
+                    Mô tả ngắn
+                    <Badge variant="secondary" className="text-xs">Có thể chỉnh sửa</Badge>
+                  </Label>
+                  <Textarea
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Nhập mô tả ngắn"
+                    rows={3}
+                  />
+                </div>
 
                 {/* Category */}
-                {category && (
-                  <div className="space-y-2">
-                    <Label className="flex items-center gap-2">
-                      Danh mục
-                      <Badge variant="secondary" className="text-xs">AI gợi ý</Badge>
-                    </Label>
-                    <div className="flex gap-2">
-                      <Badge variant="default" className="text-sm">
-                        {category}
-                      </Badge>
-                    </div>
-                  </div>
-                )}
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2">
+                    Danh mục
+                    <Badge variant="secondary" className="text-xs">Có thể chỉnh sửa</Badge>
+                  </Label>
+                  <Select value={category} onValueChange={setCategory}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Chọn danh mục" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CATEGORIES.map(cat => (
+                        <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
 
                 {/* Tags */}
-                {tags.length > 0 && (
-                  <div className="space-y-2">
-                    <Label className="flex items-center gap-2">
-                      Tags
-                      <Badge variant="secondary" className="text-xs">AI gợi ý</Badge>
-                    </Label>
-                    <div className="flex flex-wrap gap-2">
-                      {tags.map(tag => (
-                        <Badge key={tag} variant="outline">
-                          {tag}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2">
+                    Tags (tùy chọn)
+                    <Badge variant="secondary" className="text-xs">Có thể chỉnh sửa</Badge>
+                  </Label>
+                  <Input
+                    value={tags.join(', ')}
+                    onChange={(e) => setTags(e.target.value.split(',').map(t => t.trim()).filter(t => t))}
+                    placeholder="Ví dụ: hiện đại, tối giản, nghệ thuật (phân cách bằng dấu phẩy)"
+                  />
+                </div>
 
                 {/* Prompt */}
                 <div className="space-y-2">
                   <Label className="flex items-center gap-2">
                     Prompt phong cách
-                    <Badge variant="secondary" className="text-xs">AI phân tích</Badge>
+                    <Badge variant="secondary" className="text-xs">Có thể chỉnh sửa</Badge>
                   </Label>
-                  <div className="rounded-md border border-input bg-muted/30 px-3 py-2 text-xs font-mono max-h-32 overflow-y-auto">
-                    {prompt}
-                  </div>
+                  <Textarea
+                    value={prompt}
+                    onChange={(e) => setPrompt(e.target.value)}
+                    placeholder="Mô tả chi tiết phong cách để AI xử lý"
+                    rows={8}
+                    className="font-mono text-xs"
+                  />
                 </div>
               </div>
             )}
@@ -525,8 +534,8 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
                     </>
                   ) : (
                     <>
-                      <RefreshCw className="w-4 h-4 mr-2" />
-                      Sửa lại mẫu
+                      <Sparkles className="w-4 h-4 mr-2" />
+                      Chạy thử lại
                     </>
                   )}
                 </Button>

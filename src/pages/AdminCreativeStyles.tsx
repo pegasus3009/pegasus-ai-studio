@@ -5,7 +5,7 @@ import { AdminLayout } from "@/components/AdminLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Check, X, Star, Trash2, Edit } from "lucide-react";
+import { Loader2, Check, X, Star, Trash2, Edit, PlayCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
 import {
@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/table";
 import { EditCreativeStyleDialog } from "@/components/EditCreativeStyleDialog";
 import { Checkbox } from "@/components/ui/checkbox";
+import { TestStyleDialog } from "@/components/TestStyleDialog";
 
 interface CreativeStyle {
   id: string;
@@ -48,6 +49,8 @@ export default function AdminCreativeStyles() {
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkActionLoading, setBulkActionLoading] = useState(false);
+  const [testingStyle, setTestingStyle] = useState<CreativeStyle | null>(null);
+  const [testDialogOpen, setTestDialogOpen] = useState(false);
 
   useEffect(() => {
     if (!adminLoading && !isAdmin) {
@@ -99,12 +102,18 @@ export default function AdminCreativeStyles() {
   const handleApprove = async (id: string) => {
     setActionLoading(id);
     try {
+      const style = styles.find(s => s.id === id);
+      
       const { error } = await supabase
         .from('creative_styles')
         .update({ is_approved: true })
         .eq('id', id);
 
       if (error) throw error;
+      
+      // TODO: Send notification to user about approval
+      // You can implement a notifications table or use email service
+      
       toast.success("Đã phê duyệt phong cách");
       fetchStyles();
     } catch (error: any) {
@@ -118,12 +127,18 @@ export default function AdminCreativeStyles() {
   const handleReject = async (id: string) => {
     setActionLoading(id);
     try {
+      const style = styles.find(s => s.id === id);
+      
       const { error } = await supabase
         .from('creative_styles')
         .update({ is_approved: false })
         .eq('id', id);
 
       if (error) throw error;
+      
+      // TODO: Send notification to user about rejection
+      // You can implement a notifications table or use email service
+      
       toast.success("Đã từ chối phong cách");
       fetchStyles();
     } catch (error: any) {
@@ -406,6 +421,18 @@ export default function AdminCreativeStyles() {
                           size="sm"
                           variant="outline"
                           onClick={() => {
+                            setTestingStyle(style);
+                            setTestDialogOpen(true);
+                          }}
+                          disabled={actionLoading === style.id}
+                          title="Chạy thử phong cách"
+                        >
+                          <PlayCircle className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
                             setEditingStyle(style);
                             setEditDialogOpen(true);
                           }}
@@ -468,6 +495,15 @@ export default function AdminCreativeStyles() {
           open={editDialogOpen}
           onOpenChange={setEditDialogOpen}
           onStyleUpdated={fetchStyles}
+        />
+      )}
+
+      {testingStyle && (
+        <TestStyleDialog
+          open={testDialogOpen}
+          onOpenChange={setTestDialogOpen}
+          stylePrompt={testingStyle.prompt}
+          styleName={testingStyle.name}
         />
       )}
     </AdminLayout>
