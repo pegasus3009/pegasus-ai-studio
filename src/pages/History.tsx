@@ -252,7 +252,7 @@ const History = () => {
               <Button onClick={() => navigate("/restoration")}>
                 {tDynamic('history', 'restore_photo', 'text', 'Restore Photo')}
               </Button>
-              <Button variant="outline" onClick={() => navigate("/editor")}>
+              <Button variant="outline" onClick={() => navigate("/studio")}>
                 {tDynamic('history', 'ai_enhance', 'text', 'AI Enhance')}
               </Button>
             </div>

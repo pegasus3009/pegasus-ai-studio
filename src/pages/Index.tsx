@@ -19,21 +19,21 @@ const Index = () => {
   const { t } = useLanguage();
   const [showDialog, setShowDialog] = useState(false);
   const [workInProgress, setWorkInProgress] = useState<{
-    type: 'editor' | 'restoration' | 'trends';
+    type: 'studio' | 'restoration' | 'trends';
     path: string;
   } | null>(null);
 
   useEffect(() => {
     // Check if user has any work in progress
-    const hasEditorWork = sessionStorage.getItem('editor_selected') || 
-                         sessionStorage.getItem('editor_processed');
+    const hasStudioWork = sessionStorage.getItem('studio_selected') || 
+                         sessionStorage.getItem('studio_processed');
     const hasRestorationWork = sessionStorage.getItem('restoration_original') || 
                               sessionStorage.getItem('restoration_restored');
     const hasTrendsWork = sessionStorage.getItem('trends_uploaded');
 
-    // Priority: Editor > Restoration > Trends (based on most likely to have work)
-    if (hasEditorWork) {
-      setWorkInProgress({ type: 'editor', path: '/editor' });
+    // Priority: Studio > Restoration > Trends (based on most likely to have work)
+    if (hasStudioWork) {
+      setWorkInProgress({ type: 'studio', path: '/studio' });
       setShowDialog(true);
     } else if (hasRestorationWork) {
       setWorkInProgress({ type: 'restoration', path: '/restoration' });
@@ -53,18 +53,18 @@ const Index = () => {
 
   const handleStartNew = () => {
     // Clear all session storage
-    sessionStorage.removeItem('editor_selected');
-    sessionStorage.removeItem('editor_processed');
-    sessionStorage.removeItem('editor_prompt');
-    sessionStorage.removeItem('editor_enhance_options');
-    sessionStorage.removeItem('editor_face');
-    sessionStorage.removeItem('editor_person');
-    sessionStorage.removeItem('editor_person_prompt');
-    sessionStorage.removeItem('editor_base');
-    sessionStorage.removeItem('editor_reference');
-    sessionStorage.removeItem('editor_mimic_result');
-    sessionStorage.removeItem('editor_mimic_prompt');
-    sessionStorage.removeItem('editor_style_intensity');
+    sessionStorage.removeItem('studio_selected');
+    sessionStorage.removeItem('studio_processed');
+    sessionStorage.removeItem('studio_prompt');
+    sessionStorage.removeItem('studio_enhance_options');
+    sessionStorage.removeItem('studio_face');
+    sessionStorage.removeItem('studio_person');
+    sessionStorage.removeItem('studio_person_prompt');
+    sessionStorage.removeItem('studio_base');
+    sessionStorage.removeItem('studio_reference');
+    sessionStorage.removeItem('studio_mimic_result');
+    sessionStorage.removeItem('studio_mimic_prompt');
+    sessionStorage.removeItem('studio_style_intensity');
     sessionStorage.removeItem('restoration_original');
     sessionStorage.removeItem('restoration_restored');
     sessionStorage.removeItem('restoration_options');

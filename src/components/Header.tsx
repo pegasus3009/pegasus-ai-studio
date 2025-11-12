@@ -27,22 +27,22 @@ export const Header = () => {
   const [isAdmin, setIsAdmin] = useState(false);
   const [hoveredMenu, setHoveredMenu] = useState<string | null>(null);
   const [workInProgress, setWorkInProgress] = useState({
-    editor: false,
+    studio: false,
     restoration: false,
     trends: false
   });
 
   const megaMenuContent = {
-    editor: {
+    studio: {
       title: t('features.title', 'Create with AI'),
       description: t('features.description', 'Intelligent AI-powered photo editing tools'),
       icon: Wand2,
       color: "feature-enhance",
       features: [
-        { icon: Copy, name: t('features.remix_style', 'Style Remix'), desc: t('features.remix_style_desc', 'Apply unique artistic styles'), link: '/editor?tab=remix', color: 'feature-remix' },
-        { icon: Wand2, name: t('features.restore_photo', 'Photo Restoration'), desc: t('features.restore_photo_desc', 'Restore and colorize old photos'), link: '/editor?tab=restoration', color: 'feature-restoration' },
-        { icon: Sparkles, name: t('features.trend_photo', 'Trend Photos'), desc: t('features.trend_photo_desc', 'Trending photo styles'), link: '/editor?tab=trends', color: 'feature-trends' },
-        { icon: ImageIcon, name: t('features.id_photo', 'ID Photos'), desc: t('features.id_photo_desc', 'Create professional ID photos'), link: '/editor?tab=id-photo', color: 'feature-id-photo' }
+        { icon: Copy, name: t('features.remix_style', 'Style Remix'), desc: t('features.remix_style_desc', 'Apply unique artistic styles'), link: '/studio?tab=remix', color: 'feature-remix' },
+        { icon: Wand2, name: t('features.restore_photo', 'Photo Restoration'), desc: t('features.restore_photo_desc', 'Restore and colorize old photos'), link: '/studio?tab=restoration', color: 'feature-restoration' },
+        { icon: Sparkles, name: t('features.trend_photo', 'Trend Photos'), desc: t('features.trend_photo_desc', 'Trending photo styles'), link: '/studio?tab=trends', color: 'feature-trends' },
+        { icon: ImageIcon, name: t('features.id_photo', 'ID Photos'), desc: t('features.id_photo_desc', 'Create professional ID photos'), link: '/studio?tab=id-photo', color: 'feature-id-photo' }
       ]
     }
   };
@@ -50,14 +50,14 @@ export const Header = () => {
   useEffect(() => {
     // Check for work in progress on mount and update periodically
     const checkWorkInProgress = () => {
-      const hasEditorWork = !!(sessionStorage.getItem('editor_selected') || 
-                               sessionStorage.getItem('editor_processed'));
+      const hasStudioWork = !!(sessionStorage.getItem('studio_selected') || 
+                               sessionStorage.getItem('studio_processed'));
       const hasRestorationWork = !!(sessionStorage.getItem('restoration_original') || 
                                     sessionStorage.getItem('restoration_restored'));
       const hasTrendsWork = !!sessionStorage.getItem('trends_uploaded');
 
       setWorkInProgress({
-        editor: hasEditorWork,
+        studio: hasStudioWork,
         restoration: hasRestorationWork,
         trends: hasTrendsWork
       });
@@ -122,7 +122,7 @@ export const Header = () => {
             {/* Sáng tạo với AI */}
             <div 
               className="relative"
-              onMouseEnter={() => setHoveredMenu('editor')}
+              onMouseEnter={() => setHoveredMenu('studio')}
               onMouseLeave={() => setHoveredMenu(null)}
             >
               <button 
@@ -130,16 +130,16 @@ export const Header = () => {
               >
                 <Wand2 className="w-4 h-4" />
                 {t('nav.create_with_ai', 'Create with AI')}
-                {workInProgress.editor && (
+                {workInProgress.studio && (
                   <span className="absolute top-1 right-1 w-2 h-2 bg-[hsl(var(--feature-enhance))] rounded-full animate-pulse" />
                 )}
               </button>
               
               {/* Mega Menu */}
-              {hoveredMenu === 'editor' && (
+              {hoveredMenu === 'studio' && (
                 <div 
                   className="absolute top-full left-0 mt-2 w-[480px] z-50 animate-fade-in"
-                  onMouseEnter={() => setHoveredMenu('editor')}
+                  onMouseEnter={() => setHoveredMenu('studio')}
                   onMouseLeave={() => setHoveredMenu(null)}
                 >
                   <Card className="p-6 shadow-2xl border-2 border-[hsl(var(--feature-enhance))]/20">
@@ -148,12 +148,12 @@ export const Header = () => {
                         <Wand2 className="w-8 h-8 text-[hsl(var(--feature-enhance))]" />
                       </div>
                       <div>
-                        <h3 className="font-bold text-lg mb-1">{megaMenuContent.editor.title}</h3>
-                        <p className="text-sm text-muted-foreground">{megaMenuContent.editor.description}</p>
+                        <h3 className="font-bold text-lg mb-1">{megaMenuContent.studio.title}</h3>
+                        <p className="text-sm text-muted-foreground">{megaMenuContent.studio.description}</p>
                       </div>
                     </div>
                     <div className="grid gap-3">
-                      {megaMenuContent.editor.features.map((feature, idx) => {
+                      {megaMenuContent.studio.features.map((feature, idx) => {
                         const colorVar = `hsl(var(--${feature.color}))`;
                         return (
                           <Link 
@@ -304,10 +304,10 @@ export const Header = () => {
         {mobileMenuOpen && (
           <div className="md:hidden py-4 border-t border-border animate-fade-in">
             <nav className="flex flex-col gap-3">
-              <Link to="/editor" className="text-sm font-medium text-foreground hover:text-[hsl(var(--feature-enhance))] transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50 relative">
+              <Link to="/studio" className="text-sm font-medium text-foreground hover:text-[hsl(var(--feature-enhance))] transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50 relative">
                 <Wand2 className="w-4 h-4" />
                 {t('nav.create_with_ai', 'Create with AI')}
-                {(workInProgress.editor || workInProgress.restoration || workInProgress.trends) && (
+                {(workInProgress.studio || workInProgress.restoration || workInProgress.trends) && (
                   <span className="absolute top-1 right-1 w-2 h-2 bg-[hsl(var(--feature-enhance))] rounded-full animate-pulse" />
                 )}
               </Link>

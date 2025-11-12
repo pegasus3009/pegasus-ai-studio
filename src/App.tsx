@@ -7,7 +7,7 @@ import { AuthProvider } from "@/hooks/useAuth";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { CreditAlertDialog } from "@/components/CreditAlertDialog";
 import Index from "./pages/Index";
-import Editor from "./pages/Editor";
+import Studio from "./pages/Studio";
 import Trends from "./pages/Trends";
 import Restoration from "./pages/Restoration";
 import History from "./pages/History";
@@ -53,7 +53,7 @@ const App = () => (
             <CreditAlertDialog />
             <Routes>
               <Route path="/" element={<Index />} />
-              <Route path="/editor" element={<Editor />} />
+              <Route path="/studio" element={<Studio />} />
               <Route path="/trends" element={<Trends />} />
               <Route path="/restoration" element={<Restoration />} />
               <Route path="/history" element={<History />} />

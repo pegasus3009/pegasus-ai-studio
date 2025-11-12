@@ -35,7 +35,7 @@ export const Hero = () => {
 
           {/* CTA Buttons */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-            <Link to="/editor">
+            <Link to="/studio">
               <Button size="lg" className="bg-cta hover:bg-cta/90 text-cta-foreground shadow-lg hover:shadow-xl transition-all group">
                 {t('home.hero.cta_start')}
                 <ArrowRight className="ml-2 w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -50,7 +50,7 @@ export const Hero = () => {
 
           {/* Feature Cards - 4 Blocks */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 pt-12 max-w-6xl mx-auto">
-            <Link to="/editor?tab=remix" className="group">
+            <Link to="/studio?tab=remix" className="group">
               <div className="flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-[hsl(var(--feature-remix))]/30 hover:border-[hsl(var(--feature-remix))] hover:shadow-xl transition-all bg-gradient-to-br from-[hsl(var(--feature-remix))]/10 to-[hsl(var(--feature-remix))]/5 hover:from-[hsl(var(--feature-remix))]/20 hover:to-[hsl(var(--feature-remix))]/10 hover:scale-105 animate-fade-in">
                 <div className="p-4 rounded-xl bg-[hsl(var(--feature-remix))]/20 group-hover:bg-[hsl(var(--feature-remix))]/30 transition-colors group-hover:scale-110">
                   <Copy className="w-8 h-8 text-[hsl(var(--feature-remix))]" />
@@ -69,7 +69,7 @@ export const Hero = () => {
               </div>
             </Link>
 
-            <Link to="/editor?tab=restoration" className="group">
+            <Link to="/studio?tab=restoration" className="group">
               <div className="flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-[hsl(var(--feature-restoration))]/30 hover:border-[hsl(var(--feature-restoration))] hover:shadow-xl transition-all bg-gradient-to-br from-[hsl(var(--feature-restoration))]/10 to-[hsl(var(--feature-restoration))]/5 hover:from-[hsl(var(--feature-restoration))]/20 hover:to-[hsl(var(--feature-restoration))]/10 hover:scale-105 animate-fade-in">
                 <div className="p-4 rounded-xl bg-[hsl(var(--feature-restoration))]/20 group-hover:bg-[hsl(var(--feature-restoration))]/30 transition-colors group-hover:scale-110">
                   <Wand2 className="w-8 h-8 text-[hsl(var(--feature-restoration))]" />
@@ -88,7 +88,7 @@ export const Hero = () => {
               </div>
             </Link>
 
-            <Link to="/editor?tab=trends" className="group">
+            <Link to="/studio?tab=trends" className="group">
               <div className="flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-[hsl(var(--feature-trends))]/30 hover:border-[hsl(var(--feature-trends))] hover:shadow-xl transition-all bg-gradient-to-br from-[hsl(var(--feature-trends))]/10 to-[hsl(var(--feature-trends))]/5 hover:from-[hsl(var(--feature-trends))]/20 hover:to-[hsl(var(--feature-trends))]/10 hover:scale-105 animate-fade-in">
                 <div className="p-4 rounded-xl bg-[hsl(var(--feature-trends))]/20 group-hover:bg-[hsl(var(--feature-trends))]/30 transition-colors group-hover:scale-110">
                   <Sparkles className="w-8 h-8 text-[hsl(var(--feature-trends))]" />
@@ -107,7 +107,7 @@ export const Hero = () => {
               </div>
             </Link>
 
-            <Link to="/editor?tab=id-photo" className="group">
+            <Link to="/studio?tab=id-photo" className="group">
               <div className="flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-[hsl(var(--feature-id-photo))]/30 hover:border-[hsl(var(--feature-id-photo))] hover:shadow-xl transition-all bg-gradient-to-br from-[hsl(var(--feature-id-photo))]/10 to-[hsl(var(--feature-id-photo))]/5 hover:from-[hsl(var(--feature-id-photo))]/20 hover:to-[hsl(var(--feature-id-photo))]/10 hover:scale-105 animate-fade-in">
                 <div className="p-4 rounded-xl bg-[hsl(var(--feature-id-photo))]/20 group-hover:bg-[hsl(var(--feature-id-photo))]/30 transition-colors group-hover:scale-110">
                   <Image className="w-8 h-8 text-[hsl(var(--feature-id-photo))]" />

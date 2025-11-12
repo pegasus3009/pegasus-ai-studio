@@ -25,7 +25,7 @@ import { RestorationFeature } from "@/components/RestorationFeature";
 import { TrendsFeature } from "@/components/TrendsFeature";
 import { useLanguage } from "@/contexts/LanguageContext";
 
-export default function Editor() {
+export default function Studio() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { t, language } = useLanguage();
@@ -35,26 +35,26 @@ export default function Editor() {
   const tabFromUrl = searchParams.get('tab');
   
   const [activeTab, setActiveTab] = useState(() => {
-    return tabFromUrl || sessionStorage.getItem('editor_active_tab') || 'remix';
+    return tabFromUrl || sessionStorage.getItem('studio_active_tab') || 'remix';
   });
   
   // Persist active tab
   useEffect(() => {
-    sessionStorage.setItem('editor_active_tab', activeTab);
+    sessionStorage.setItem('studio_active_tab', activeTab);
   }, [activeTab]);
   const [selectedImage, setSelectedImage] = useState<string | null>(() => {
-    return sessionStorage.getItem('editor_selected') || null;
+    return sessionStorage.getItem('studio_selected') || null;
   });
   const [processedImage, setProcessedImage] = useState<string | null>(() => {
-    return sessionStorage.getItem('editor_processed') || null;
+    return sessionStorage.getItem('studio_processed') || null;
   });
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [customPrompt, setCustomPrompt] = useState(() => {
-    return sessionStorage.getItem('editor_prompt') || "";
+    return sessionStorage.getItem('studio_prompt') || "";
   });
   const [enhanceOptions, setEnhanceOptions] = useState(() => {
-    const saved = sessionStorage.getItem('editor_enhance_options');
+    const saved = sessionStorage.getItem('studio_enhance_options');
     return saved ? JSON.parse(saved) : {
       preserveFace: false,
       replaceFace: false,
@@ -62,31 +62,31 @@ export default function Editor() {
     };
   });
   const [faceImage, setFaceImage] = useState<string | null>(() => {
-    return sessionStorage.getItem('editor_face') || null;
+    return sessionStorage.getItem('studio_face') || null;
   });
   const [personImage, setPersonImage] = useState<string | null>(() => {
-    return sessionStorage.getItem('editor_person') || null;
+    return sessionStorage.getItem('studio_person') || null;
   });
   const [personPrompt, setPersonPrompt] = useState(() => {
-    return sessionStorage.getItem('editor_person_prompt') || "";
+    return sessionStorage.getItem('studio_person_prompt') || "";
   });
   
   // Style Mimic states
   const [baseImage, setBaseImage] = useState<string | null>(() => {
-    return sessionStorage.getItem('editor_base') || null;
+    return sessionStorage.getItem('studio_base') || null;
   });
   const [referenceImage, setReferenceImage] = useState<string | null>(() => {
-    return sessionStorage.getItem('editor_reference') || null;
+    return sessionStorage.getItem('studio_reference') || null;
   });
   const [mimicResult, setMimicResult] = useState<string | null>(() => {
-    return sessionStorage.getItem('editor_mimic_result') || null;
+    return sessionStorage.getItem('studio_mimic_result') || null;
   });
   const [selectedStylePreset, setSelectedStylePreset] = useState<string | null>(null);
   const [mimicPrompt, setMimicPrompt] = useState(() => {
-    return sessionStorage.getItem('editor_mimic_prompt') || "";
+    return sessionStorage.getItem('studio_mimic_prompt') || "";
   });
   const [styleIntensity, setStyleIntensity] = useState(() => {
-    const saved = sessionStorage.getItem('editor_style_intensity');
+    const saved = sessionStorage.getItem('studio_style_intensity');
     return saved ? parseInt(saved) : 100;
   });
   const [selectedStyles, setSelectedStyles] = useState<Array<{id: string, name: string, weight: number}>>([]);
@@ -99,7 +99,7 @@ export default function Editor() {
   
   // Auto-analyze and quota dialog states
   const [autoAnalyzeOnUpload, setAutoAnalyzeOnUpload] = useState(() => {
-    return localStorage.getItem('editor_auto_analyze') !== 'false';
+    return localStorage.getItem('studio_auto_analyze') !== 'false';
   });
   const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
   const [isAnalyzingImage, setIsAnalyzingImage] = useState(false);
@@ -107,82 +107,82 @@ export default function Editor() {
   // Persist state to sessionStorage
   useEffect(() => {
     if (selectedImage) {
-      sessionStorage.setItem('editor_selected', selectedImage);
+      sessionStorage.setItem('studio_selected', selectedImage);
     } else {
-      sessionStorage.removeItem('editor_selected');
+      sessionStorage.removeItem('studio_selected');
     }
   }, [selectedImage]);
 
   useEffect(() => {
     if (processedImage) {
-      sessionStorage.setItem('editor_processed', processedImage);
+      sessionStorage.setItem('studio_processed', processedImage);
     } else {
-      sessionStorage.removeItem('editor_processed');
+      sessionStorage.removeItem('studio_processed');
     }
   }, [processedImage]);
 
   useEffect(() => {
-    sessionStorage.setItem('editor_prompt', customPrompt);
+    sessionStorage.setItem('studio_prompt', customPrompt);
   }, [customPrompt]);
 
   useEffect(() => {
-    sessionStorage.setItem('editor_enhance_options', JSON.stringify(enhanceOptions));
+    sessionStorage.setItem('studio_enhance_options', JSON.stringify(enhanceOptions));
   }, [enhanceOptions]);
 
   useEffect(() => {
     if (faceImage) {
-      sessionStorage.setItem('editor_face', faceImage);
+      sessionStorage.setItem('studio_face', faceImage);
     } else {
-      sessionStorage.removeItem('editor_face');
+      sessionStorage.removeItem('studio_face');
     }
   }, [faceImage]);
 
   useEffect(() => {
     if (personImage) {
-      sessionStorage.setItem('editor_person', personImage);
+      sessionStorage.setItem('studio_person', personImage);
     } else {
-      sessionStorage.removeItem('editor_person');
+      sessionStorage.removeItem('studio_person');
     }
   }, [personImage]);
 
   useEffect(() => {
-    sessionStorage.setItem('editor_person_prompt', personPrompt);
+    sessionStorage.setItem('studio_person_prompt', personPrompt);
   }, [personPrompt]);
 
   useEffect(() => {
     if (baseImage) {
-      sessionStorage.setItem('editor_base', baseImage);
+      sessionStorage.setItem('studio_base', baseImage);
     } else {
-      sessionStorage.removeItem('editor_base');
+      sessionStorage.removeItem('studio_base');
     }
   }, [baseImage]);
 
   useEffect(() => {
     if (referenceImage) {
-      sessionStorage.setItem('editor_reference', referenceImage);
+      sessionStorage.setItem('studio_reference', referenceImage);
     } else {
-      sessionStorage.removeItem('editor_reference');
+      sessionStorage.removeItem('studio_reference');
     }
   }, [referenceImage]);
 
   useEffect(() => {
     if (mimicResult) {
-      sessionStorage.setItem('editor_mimic_result', mimicResult);
+      sessionStorage.setItem('studio_mimic_result', mimicResult);
     } else {
-      sessionStorage.removeItem('editor_mimic_result');
+      sessionStorage.removeItem('studio_mimic_result');
     }
   }, [mimicResult]);
 
   useEffect(() => {
-    sessionStorage.setItem('editor_mimic_prompt', mimicPrompt);
+    sessionStorage.setItem('studio_mimic_prompt', mimicPrompt);
   }, [mimicPrompt]);
 
   useEffect(() => {
-    sessionStorage.setItem('editor_style_intensity', styleIntensity.toString());
+    sessionStorage.setItem('studio_style_intensity', styleIntensity.toString());
   }, [styleIntensity]);
   
   useEffect(() => {
-    localStorage.setItem('editor_auto_analyze', String(autoAnalyzeOnUpload));
+    localStorage.setItem('studio_auto_analyze', String(autoAnalyzeOnUpload));
   }, [autoAnalyzeOnUpload]);
   
   // ID Photo states
