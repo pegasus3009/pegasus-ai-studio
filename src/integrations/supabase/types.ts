@@ -14,6 +14,77 @@ export type Database = {
   }
   public: {
     Tables: {
+      creative_style_usage: {
+        Row: {
+          created_at: string
+          id: string
+          style_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          style_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          style_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creative_style_usage_style_id_fkey"
+            columns: ["style_id"]
+            isOneToOne: false
+            referencedRelation: "creative_styles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      creative_styles: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          image_url: string
+          is_approved: boolean
+          is_featured: boolean
+          name: string
+          prompt: string
+          updated_at: string
+          usage_count: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url: string
+          is_approved?: boolean
+          is_featured?: boolean
+          name: string
+          prompt: string
+          updated_at?: string
+          usage_count?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_url?: string
+          is_approved?: boolean
+          is_featured?: boolean
+          name?: string
+          prompt?: string
+          updated_at?: string
+          usage_count?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       credit_code_redemptions: {
         Row: {
           code_id: string

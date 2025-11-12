@@ -18,6 +18,7 @@ import { compressImage } from "@/lib/imageUtils";
 import { ProcessingProgress } from "@/components/ProcessingProgress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { CreativeStylesLibrary } from "@/components/CreativeStylesLibrary";
 
 interface TrendTemplate {
   id: string;
@@ -460,7 +461,7 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
 
             {/* Tabs for Preset and Custom Styles */}
             <Tabs defaultValue="presets" className="mb-8">
-              <TabsList className="grid w-full max-w-md mx-auto grid-cols-2">
+              <TabsList className="grid w-full max-w-3xl mx-auto grid-cols-3">
                 <TabsTrigger value="presets">
                   <Sparkles className="w-4 h-4 mr-2" />
                   {t('trends.tabs.preset')}
@@ -468,6 +469,10 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                 <TabsTrigger value="custom">
                   <Wand2 className="w-4 h-4 mr-2" />
                   {t('trends.tabs.custom')}
+                </TabsTrigger>
+                <TabsTrigger value="creative">
+                  <TrendingUp className="w-4 h-4 mr-2" />
+                  Sáng tạo
                 </TabsTrigger>
               </TabsList>
 
@@ -652,6 +657,22 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                     </Tooltip>
                   </Card>
                 </div>
+              </TabsContent>
+
+              <TabsContent value="creative" className="mt-6">
+                <CreativeStylesLibrary 
+                  onStyleSelect={(prompt, styleId) => {
+                    setCustomPrompt(prompt);
+                    // Give a small delay for state to update
+                    setTimeout(() => {
+                      if (uploadedImage) {
+                        handleApplyCustomStyle();
+                      } else {
+                        toast.info("Vui lòng tải lên ảnh gốc để áp dụng phong cách!");
+                      }
+                    }, 100);
+                  }} 
+                />
               </TabsContent>
             </Tabs>
         </div>

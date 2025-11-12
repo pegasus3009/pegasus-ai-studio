@@ -13,7 +13,8 @@ import {
   Shield,
   QrCode,
   FileCheck,
-  Wallet
+  Wallet,
+  Sparkles
 } from "lucide-react";
 import {
   Sidebar,
@@ -44,6 +45,7 @@ export function AdminSidebar() {
     { titleKey: "admin.credit_codes", url: "/admin/credit-codes", icon: Gift },
     { titleKey: "admin.revenue", url: "/admin/revenue", icon: TrendingUp },
     { titleKey: "admin.trends", url: "/admin/trends", icon: TrendingUp },
+    { titleKey: "admin.creative_styles", url: "/admin/creative-styles", icon: Sparkles },
     { titleKey: "admin.language", url: "/admin/translations", icon: Globe },
     { titleKey: "admin.domain", url: "/admin/domain", icon: Globe },
     { titleKey: "admin.settings", url: "/admin", icon: Settings },

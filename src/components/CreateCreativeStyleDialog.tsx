@@ -1,0 +1,342 @@
+import { useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Sparkles, Upload, Loader2, Wand2, X } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useLanguage } from "@/contexts/LanguageContext";
+
+interface CreateCreativeStyleDialogProps {
+  onStyleCreated: () => void;
+}
+
+export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyleDialogProps) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [prompt, setPrompt] = useState("");
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [testResult, setTestResult] = useState<string | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isTesting, setIsTesting] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { language } = useLanguage();
+
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+      if (!validTypes.includes(file.type)) {
+        toast.error("Định dạng không hỗ trợ! Vui lòng chọn file JPG, PNG hoặc WEBP.");
+        return;
+      }
+      const maxSize = 5 * 1024 * 1024; // 5MB
+      if (file.size > maxSize) {
+        toast.error("Kích thước file quá lớn! Vui lòng chọn ảnh nhỏ hơn 5MB.");
+        return;
+      }
+      setImageFile(file);
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        setImagePreview(event.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleAnalyze = async () => {
+    if (!imageFile || !imagePreview) {
+      toast.error("Vui lòng chọn ảnh mẫu!");
+      return;
+    }
+
+    setIsAnalyzing(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('process-image', {
+        body: {
+          image: imagePreview,
+          operation: 'analyze-style',
+          language
+        }
+      });
+
+      if (error) throw error;
+      if (data?.prompt) {
+        setPrompt(data.prompt);
+        toast.success("Đã phân tích phong cách thành công!");
+      } else {
+        throw new Error("Không nhận được prompt từ phân tích");
+      }
+    } catch (error: any) {
+      console.error('Error analyzing style:', error);
+      toast.error(error.message || "Không thể phân tích phong cách. Vui lòng thử lại.");
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const handleTest = async () => {
+    if (!prompt.trim()) {
+      toast.error("Vui lòng phân tích hoặc nhập prompt trước!");
+      return;
+    }
+
+    // For testing, we need a sample image - using the uploaded image itself
+    if (!imagePreview) {
+      toast.error("Cần ảnh mẫu để test!");
+      return;
+    }
+
+    setIsTesting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('process-image', {
+        body: {
+          image: imagePreview,
+          operation: 'trends',
+          customPrompt: prompt,
+          language
+        }
+      });
+
+      if (error) throw error;
+      if (data?.processedImage) {
+        setTestResult(data.processedImage);
+        toast.success("Test thành công!");
+      } else {
+        throw new Error("Không nhận được kết quả test");
+      }
+    } catch (error: any) {
+      console.error('Error testing style:', error);
+      toast.error(error.message || "Không thể test phong cách. Vui lòng thử lại.");
+    } finally {
+      setIsTesting(false);
+    }
+  };
+
+  const handleSubmit = async () => {
+    if (!name.trim()) {
+      toast.error("Vui lòng đặt tên cho phong cách!");
+      return;
+    }
+    if (!prompt.trim()) {
+      toast.error("Vui lòng phân tích hoặc nhập prompt!");
+      return;
+    }
+    if (!imageFile) {
+      toast.error("Vui lòng chọn ảnh mẫu!");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        toast.error("Vui lòng đăng nhập!");
+        return;
+      }
+
+      // Upload image to storage
+      const fileName = `creative-styles/${user.id}/${Date.now()}-${imageFile.name}`;
+      const { data: uploadData, error: uploadError } = await supabase.storage
+        .from('style-images')
+        .upload(fileName, imageFile);
+
+      if (uploadError) throw uploadError;
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('style-images')
+        .getPublicUrl(fileName);
+
+      // Save to database
+      const { error: dbError } = await supabase
+        .from('creative_styles')
+        .insert({
+          user_id: user.id,
+          name: name.trim(),
+          description: description.trim() || null,
+          prompt: prompt.trim(),
+          image_url: publicUrl
+        });
+
+      if (dbError) throw dbError;
+
+      toast.success("Đã gửi phong cách! Chờ admin phê duyệt.");
+      setOpen(false);
+      resetForm();
+      onStyleCreated();
+    } catch (error: any) {
+      console.error('Error creating creative style:', error);
+      toast.error(error.message || "Không thể tạo phong cách. Vui lòng thử lại.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const resetForm = () => {
+    setName("");
+    setDescription("");
+    setPrompt("");
+    setImageFile(null);
+    setImagePreview(null);
+    setTestResult(null);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button className="gap-2">
+          <Sparkles className="w-4 h-4" />
+          Tạo phong cách mới
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Tạo phong cách sáng tạo</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4 py-4">
+          {/* Image Upload */}
+          <div className="space-y-2">
+            <Label>Ảnh mẫu phong cách *</Label>
+            <input
+              id="creative-style-image"
+              type="file"
+              accept="image/*"
+              onChange={handleImageSelect}
+              className="sr-only"
+            />
+            <label htmlFor="creative-style-image">
+              <Button variant="outline" className="w-full" asChild>
+                <span className="cursor-pointer">
+                  <Upload className="w-4 h-4 mr-2" />
+                  {imageFile ? "✓ Đã chọn ảnh" : "Chọn ảnh mẫu"}
+                </span>
+              </Button>
+            </label>
+            {imagePreview && (
+              <div className="relative border rounded-lg overflow-hidden">
+                <img src={imagePreview} alt="Preview" className="w-full h-48 object-cover" />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="absolute top-2 right-2 bg-background/80"
+                  onClick={() => {
+                    setImageFile(null);
+                    setImagePreview(null);
+                    setPrompt("");
+                    setTestResult(null);
+                  }}
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            )}
+            <Button 
+              onClick={handleAnalyze} 
+              disabled={!imageFile || isAnalyzing}
+              className="w-full"
+              variant="secondary"
+            >
+              {isAnalyzing ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Đang phân tích...
+                </>
+              ) : (
+                <>
+                  <Wand2 className="w-4 h-4 mr-2" />
+                  Phân tích phong cách
+                </>
+              )}
+            </Button>
+          </div>
+
+          {/* Prompt */}
+          <div className="space-y-2">
+            <Label htmlFor="prompt">Prompt phong cách *</Label>
+            <Textarea
+              id="prompt"
+              placeholder="Prompt sẽ được tự động tạo sau khi phân tích, hoặc bạn có thể tự nhập..."
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              rows={4}
+              className="font-mono text-sm"
+            />
+            <Button 
+              onClick={handleTest} 
+              disabled={!prompt.trim() || isTesting}
+              className="w-full"
+              variant="outline"
+            >
+              {isTesting ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Đang test...
+                </>
+              ) : (
+                "Chạy thử"
+              )}
+            </Button>
+          </div>
+
+          {/* Test Result */}
+          {testResult && (
+            <div className="space-y-2">
+              <Label>Kết quả test</Label>
+              <div className="border rounded-lg overflow-hidden">
+                <img src={testResult} alt="Test result" className="w-full h-64 object-cover" />
+              </div>
+            </div>
+          )}
+
+          {/* Name */}
+          <div className="space-y-2">
+            <Label htmlFor="style-name">Tên phong cách *</Label>
+            <Input
+              id="style-name"
+              placeholder="VD: Phong cách Anime Cyberpunk"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={100}
+            />
+          </div>
+
+          {/* Description */}
+          <div className="space-y-2">
+            <Label htmlFor="style-description">Mô tả ngắn</Label>
+            <Textarea
+              id="style-description"
+              placeholder="Mô tả chi tiết về phong cách của bạn..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={3}
+              maxLength={500}
+            />
+          </div>
+
+          <Button 
+            onClick={handleSubmit} 
+            disabled={isSubmitting || !name.trim() || !prompt.trim() || !imageFile}
+            className="w-full"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Đang gửi...
+              </>
+            ) : (
+              "Gửi phong cách"
+            )}
+          </Button>
+          <p className="text-xs text-muted-foreground text-center">
+            Phong cách của bạn sẽ được admin xem xét và phê duyệt trước khi hiển thị công khai.
+          </p>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
