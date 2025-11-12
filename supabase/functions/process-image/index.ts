@@ -326,7 +326,7 @@ CRITICAL RULES:
 
     // Select model based on operation type
     const isImageGenerationOp = ['restore', 'trend', 'apply-style', 'enhance', 'mimic-style', 'copy-style'].includes(operation);
-    const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 'google/gemini-2.5-flash';
+    const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image' : 'google/gemini-2.5-flash';
 
     // Call AI with proper error handling
     let response;
