@@ -88,12 +88,13 @@ const History = () => {
     try {
       setLoading(true);
 
-      // Fetch processed images
+      // Fetch processed images with limit to prevent timeout
       const { data: imagesData, error: imagesError } = await supabase
         .from("processed_images")
         .select("*")
         .eq("user_id", user?.id)
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        .limit(100); // Limit to 100 most recent images
 
       if (imagesError) throw imagesError;
       setImages(imagesData || []);
@@ -198,7 +199,7 @@ const History = () => {
       
       <main className="container mx-auto px-4 py-8">
         <div className="mb-8">
-          <h1 className="text-4xl font-bold mb-4">{tDynamic('history', 'page_title', 'text', 'Processed Image History')}</h1>
+          <h1 className="text-4xl font-bold mb-4">{tDynamic('history', 'page_title', 'text', 'Lịch sử tạo ảnh')}</h1>
           
           {subscription && (
             <div className="flex items-center gap-4 p-4 bg-card rounded-lg border">
