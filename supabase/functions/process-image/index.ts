@@ -627,26 +627,64 @@ Maintain the subject but apply the artistic style creatively according to the in
       const intensityRaw = typeof options?.intensity === 'number' ? options.intensity : 100;
       const intensity = Math.max(0, Math.min(100, intensityRaw));
       
-      let stylePrompt = `Transform the person in IMAGE 2 to match the style of IMAGE 1.
+      let stylePrompt = `# Style Transfer Task
 
-IMAGE 1 (FIRST): Style template - the target look
-IMAGE 2 (SECOND): User's photo - the person to transform
+IMAGE 1 (FIRST): Style template - reference for outfit, pose, hairstyle, and artistic style
+IMAGE 2 (SECOND): User's photo - the person to be transformed
 
-Apply IMAGE 1's outfit, pose, hairstyle, and artistic style to the person in IMAGE 2.`;
+## Your Task:
+Transform the person from IMAGE 2 using the visual style from IMAGE 1.
+
+## What to transfer from IMAGE 1:
+- Clothing/outfit style and colors
+- Hairstyle and hair color
+- Body pose and positioning
+- Artistic style (lighting effects, color grading, mood)
+- Visual effects and filters
+
+## What to preserve from IMAGE 2:
+- The person's facial features and identity
+- The person's body proportions`;
 
       if (transformMode === 1) {
-        stylePrompt += ` Keep IMAGE 2's background.`;
+        stylePrompt += `
+
+## CRITICAL - Mode 1: Keep User's Background
+- **KEEP the entire background, scene, and environment from IMAGE 2** (user's photo)
+- **KEEP the lighting and atmosphere from IMAGE 2**
+- **ONLY transform the person** according to IMAGE 1's style
+- The person should remain in their original location/position from IMAGE 2
+- Background elements, objects, and scenery must stay exactly as they are in IMAGE 2`;
       } else {
-        stylePrompt += ` Use IMAGE 1's background and scene.`;
+        stylePrompt += `
+
+## CRITICAL - Mode 2: Use Template's Background (Default)
+- **USE the background, scene, and environment from IMAGE 1** (style template)
+- **USE the lighting and atmosphere from IMAGE 1**
+- **Place the person from IMAGE 2 into IMAGE 1's scene**
+- Match the person's position and pose to fit naturally in IMAGE 1's background
+- The result should look like the person from IMAGE 2 is now in IMAGE 1's world`;
       }
 
-      stylePrompt += `\n\nIntensity: ${intensity}% - Apply ${intensity}% of IMAGE 1's style while preserving the person's identity from IMAGE 2.`;
+      stylePrompt += `
+
+## Style Intensity:
+Apply ${intensity}% of IMAGE 1's style transformation. At ${intensity}%:
+- ${intensity}% adherence to IMAGE 1's clothing, hair, pose, and artistic style
+- ${100 - intensity}% preservation of IMAGE 2's original characteristics
+- Always maintain facial identity regardless of intensity`;
       
       if (prompt) {
-        stylePrompt += `\n\nStyle details: ${prompt}`;
+        stylePrompt += `
+
+## Additional Style Instructions:
+${prompt}`;
       }
 
-      stylePrompt += `\n\nResult: The person from IMAGE 2 transformed with IMAGE 1's visual style.`;
+      stylePrompt += `
+
+## Output Requirements:
+Generate a single high-quality image showing the person from IMAGE 2 transformed with IMAGE 1's visual style, following the mode specifications above.`;
       
       content = [
         { type: 'text', text: stylePrompt },
