@@ -59,6 +59,14 @@ export default function Trends() {
   const [lastUsedPrompt, setLastUsedPrompt] = useState<string>("");
   const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
   
+  // Preset trends preview states
+  const [selectedTrendForPreview, setSelectedTrendForPreview] = useState<{
+    title: string;
+    base_prompt: string;
+  } | null>(null);
+  const [editedPrompt, setEditedPrompt] = useState("");
+  const [extraPrompt, setExtraPrompt] = useState("");
+  
   // Transform options - set default to mode 1
   const transformMode = "1";
   // Persist auto-analyze setting
@@ -74,6 +82,16 @@ export default function Trends() {
       sessionStorage.removeItem('trends_uploaded');
     }
   }, [uploadedImage]);
+
+  // Debug logging
+  useEffect(() => {
+    console.log('🔍 Debug State (Presets):', {
+      selectedTrendForPreview: selectedTrendForPreview?.title || 'null',
+      hasUploadedImage: !!uploadedImage,
+      editedPromptLength: editedPrompt.length,
+      transformMode
+    });
+  }, [selectedTrendForPreview, uploadedImage, editedPrompt, transformMode]);
 
   useEffect(() => {
     if (!user) {
@@ -594,10 +612,90 @@ export default function Trends() {
                   </Card>
                 )}
 
+                {/* Placeholder message - guide user to select a trend */}
+                {uploadedImage && !selectedTrendForPreview && !processedImage && (
+                  <Card className="p-6 bg-muted/50 border-2 border-dashed border-primary/30 mb-6 animate-slide-up">
+                    <div className="text-center">
+                      <TrendingUp className="w-12 h-12 mx-auto mb-3 text-primary/50" />
+                      <p className="text-lg font-medium mb-2">
+                        👇 Chọn một phong cách trend bên dưới
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        Sau khi chọn, bạn có thể tùy chỉnh prompt và áp dụng phong cách
+                      </p>
+                    </div>
+                  </Card>
+                )}
+
+                {/* Section 2 - Prompt tùy chỉnh */}
+                {selectedTrendForPreview && uploadedImage && !processedImage && (
+                  <Card 
+                    key="section-2-prompt" 
+                    id="section-2-prompt"
+                    className="p-6 bg-gradient-card border-2 border-primary/50 mb-6 animate-slide-up scroll-mt-4"
+                  >
+                    <h3 className="font-semibold mb-4 flex items-center gap-2">
+                      <ImageIcon className="w-5 h-5 text-primary" />
+                      2. Prompt tùy chỉnh - {selectedTrendForPreview.title}
+                    </h3>
+                    <Textarea
+                      value={editedPrompt}
+                      onChange={(e) => setEditedPrompt(e.target.value)}
+                      className="min-h-[150px] mb-4 font-mono text-sm"
+                      placeholder="Chỉnh sửa prompt tại đây..."
+                    />
+                    <p className="text-xs text-muted-foreground mb-4">
+                      💡 Bạn có thể chỉnh sửa prompt để điều chỉnh phong cách theo ý muốn
+                    </p>
+                  </Card>
+                )}
+
+                {/* Section 3 - Ghi chú prompt thêm (optional) */}
+                {selectedTrendForPreview && uploadedImage && !processedImage && (
+                  <Card 
+                    key="section-3-extra" 
+                    className="p-6 bg-gradient-card mb-6 animate-slide-up"
+                  >
+                    <h3 className="font-semibold mb-4 flex items-center gap-2">
+                      <Sparkles className="w-5 h-5 text-primary" />
+                      3. Ghi chú prompt thêm (Tùy chọn)
+                    </h3>
+                    <Textarea
+                      value={extraPrompt}
+                      onChange={(e) => setExtraPrompt(e.target.value)}
+                      className="min-h-[100px] mb-4"
+                      placeholder="Thêm ghi chú hoặc yêu cầu đặc biệt (tùy chọn)..."
+                    />
+                    <p className="text-xs text-muted-foreground mb-4">
+                      ✨ Thêm các chi tiết bổ sung như: màu sắc, ánh sáng, góc chụp, v.v.
+                    </p>
+                    <Button 
+                      onClick={() => {
+                        if (!editedPrompt.trim()) {
+                          toast.error("Vui lòng nhập prompt!");
+                          return;
+                        }
+                        const finalPrompt = extraPrompt.trim() 
+                          ? `${editedPrompt}\n\n${extraPrompt}` 
+                          : editedPrompt;
+                        handleApplyStyle(selectedTrendForPreview.title, finalPrompt, null);
+                      }}
+                      disabled={isProcessing}
+                      className="w-full bg-gradient-primary hover:opacity-90 gap-2"
+                      size="lg"
+                    >
+                      <Sparkles className="w-5 h-5" />
+                      Áp dụng phong cách với prompt đã tùy chỉnh
+                    </Button>
+                  </Card>
+                )}
+
                 {/* Section title when image is uploaded */}
                 {uploadedImage && !processedImage && (
                   <div className="text-center mb-6">
-                    <h3 className="text-2xl font-bold mb-2">{t('trends.select_style.title', 'Bước 2: Chọn phong cách')}</h3>
+                    <h3 className="text-2xl font-bold mb-2">
+                      {selectedTrendForPreview ? 'Hoặc chọn phong cách khác' : t('trends.select_style.title', 'Bước 2: Chọn phong cách')}
+                    </h3>
                     <p className="text-muted-foreground">
                       {t('trends.select_style.description', 'Chọn một phong cách bên dưới để áp dụng vào ảnh của bạn')}
                     </p>
@@ -624,8 +722,33 @@ export default function Trends() {
                             : isProcessing 
                             ? 'opacity-60 cursor-not-allowed'
                             : 'hover:border-primary/50 hover:shadow-lg cursor-pointer'
+                        } ${
+                          selectedTrendForPreview?.title === trend.title 
+                            ? 'ring-2 ring-primary shadow-lg' 
+                            : ''
                         }`}
                         style={{ animationDelay: `${index * 100}ms` }}
+                        onClick={() => {
+                          if (uploadedImage && !isProcessing) {
+                            const trendInfo = {
+                              title: trend.title,
+                              base_prompt: trend.base_prompt,
+                            };
+                            setSelectedTrendForPreview(trendInfo);
+                            setEditedPrompt(trend.base_prompt);
+                            
+                            // Scroll to Section 2 after a short delay
+                            setTimeout(() => {
+                              const promptSection = document.getElementById('section-2-prompt');
+                              if (promptSection) {
+                                promptSection.scrollIntoView({ 
+                                  behavior: 'smooth', 
+                                  block: 'start' 
+                                });
+                              }
+                            }, 100);
+                          }
+                        }}
                       >
                         {trend.preview_image_url && (
                           <div className="mb-4 overflow-hidden rounded-lg">
@@ -653,7 +776,8 @@ export default function Trends() {
                             <Button 
                               size="sm" 
                               className="w-full bg-gradient-primary hover:opacity-90 gap-2"
-                              onClick={() => {
+                              onClick={(e) => {
+                                e.stopPropagation(); // Prevent card click
                                 if (uploadedImage) {
                                   handleApplyStyle(trend.title, trend.base_prompt, null);
                                 }
@@ -665,7 +789,7 @@ export default function Trends() {
                                 ? t('trends.upload_required', 'Tải ảnh trước') 
                                 : isProcessing && selectedStyle === trend.title
                                 ? 'Đang xử lý...'
-                                : t('trends.apply_button', 'Áp dụng')
+                                : 'Áp dụng ngay'
                               }
                             </Button>
                           </TooltipTrigger>
