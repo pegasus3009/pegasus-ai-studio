@@ -45,6 +45,34 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
   const [replaceInstructions, setReplaceInstructions] = useState<string>('');
   const [preserveFace, setPreserveFace] = useState<boolean>(false);
   
+  // Template examples for each mode
+  const modeTemplates = {
+    remix: [
+      { label: "Phong cách anime", value: "Chuyển thành phong cách anime Nhật Bản với màu sắc rực rỡ" },
+      { label: "Nhiếp ảnh chuyên nghiệp", value: "Chụp ảnh chân dung chuyên nghiệp trong studio với ánh sáng đẹp" },
+      { label: "Phong cách Cyberpunk", value: "Chuyển thành phong cách cyberpunk với neon và công nghệ tương lai" },
+      { label: "Tranh sơn dầu cổ điển", value: "Chuyển thành tranh sơn dầu phong cách cổ điển Châu Âu" }
+    ],
+    remove: [
+      { label: "Xóa người phía sau", value: "Xóa tất cả người đứng phía sau trong khung hình" },
+      { label: "Xóa vật dụng trên tay", value: "Xóa đồ vật đang cầm trên tay" },
+      { label: "Xóa logo/chữ", value: "Xóa tất cả logo, chữ viết, watermark trong ảnh" },
+      { label: "Xóa xe/phương tiện", value: "Xóa xe hơi, xe máy, phương tiện trong ảnh" }
+    ],
+    add: [
+      { label: "Thêm chó cưng", value: "Thêm một chú chó Golden Retriever đang ngồi bên cạnh" },
+      { label: "Thêm hoa trong tay", value: "Thêm bó hoa hồng đỏ trong tay nhân vật" },
+      { label: "Thêm mèo", value: "Thêm một chú mèo tam thể đang nằm trên đùi" },
+      { label: "Thêm kính mát", value: "Thêm kính mát phong cách aviator" }
+    ],
+    replace: [
+      { label: "Thành Iron Man", value: "Thay nhân vật chính thành Iron Man với bộ giáp đỏ vàng" },
+      { label: "Thành Người nhện", value: "Thay người trong ảnh thành Người nhện với bộ đồ đỏ xanh" },
+      { label: "Thành Wonder Woman", value: "Thay nhân vật nữ thành Wonder Woman với trang phục chiến binh" },
+      { label: "Nhiều nhân vật Marvel", value: "Thay người 1 → Iron Man, thay người 2 → Captain America, thay người 3 → Thor" }
+    ]
+  };
+  
   // Edit mode states
   const [editMode, setEditMode] = useState<EditMode | null>(null);
   const [showModeSelection, setShowModeSelection] = useState<boolean>(false);
@@ -84,6 +112,18 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
       setPreserveFace(false);
     } else {
       setPreserveFace(true);
+    }
+  };
+
+  const handleTemplateClick = (templateValue: string) => {
+    if (editMode === 'remix') {
+      setQuickPrompt(templateValue);
+    } else if (editMode === 'remove') {
+      setRemoveObjects(templateValue);
+    } else if (editMode === 'add') {
+      setAdditionalObjects(templateValue);
+    } else if (editMode === 'replace') {
+      setReplaceInstructions(templateValue);
     }
   };
 
@@ -414,11 +454,50 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
               {editMode === 'add' && t('studio.modeAddDesc')}
               {editMode === 'replace' && t('studio.modeReplaceDesc')}
             </p>
+
+            {/* Template Examples */}
+            {editMode && modeTemplates[editMode] && (
+              <div className="mb-6 p-4 bg-primary/5 rounded-lg border border-primary/20">
+                <h4 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                  <Sparkles className="w-4 h-4" />
+                  {t('studio.templateSuggestions')}
+                </h4>
+                <div className="flex flex-wrap gap-2">
+                  {modeTemplates[editMode].map((template, idx) => (
+                    <Button
+                      key={idx}
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleTemplateClick(template.value)}
+                      className="text-xs hover:bg-primary hover:text-primary-foreground transition-colors"
+                    >
+                      {template.label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Remix Mode - All fields */}
               {editMode === 'remix' && (
                 <>
+                  <div className="md:col-span-2">
+                    <label className="text-sm font-bold mb-2 block flex items-center gap-2">
+                      <Wand2 className="w-4 h-4 text-primary" />
+                      {t('studio.quickPrompt')}
+                    </label>
+                    <Textarea
+                      value={quickPrompt}
+                      onChange={(e) => setQuickPrompt(e.target.value)}
+                      placeholder={t('studio.quickPromptPlaceholder')}
+                      className="min-h-[100px] form-input-glow"
+                    />
+                    <p className="text-sm text-muted-foreground mt-2">
+                      {t('studio.quickPromptHelper')}
+                    </p>
+                  </div>
+
                   <div>
                     <label className="text-sm font-medium mb-2 block flex items-center gap-2">
                       <Globe className="w-4 h-4" />

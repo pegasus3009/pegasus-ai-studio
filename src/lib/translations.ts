@@ -16,6 +16,10 @@ export const studioTranslations = {
     'studio.replaceInstructionsDesc': 'Cho phép thay nhiều đối tượng cùng lúc. VD: "thay người 1 → Iron Man, thay người 2 → Captain America"',
     'studio.removeObjectsHint': 'Mô tả rõ đối tượng cần xóa để hệ thống chỉ xóa chính xác những gì bạn muốn',
     'studio.additionalObjectsHint': 'Mô tả chi tiết đối tượng cần thêm để hệ thống tích hợp tự nhiên vào ảnh',
+    'studio.templateSuggestions': 'Mẫu gợi ý',
+    'studio.quickPrompt': 'Mô tả nhanh',
+    'studio.quickPromptPlaceholder': 'VD: Chuyển thành phong cách anime với màu sắc rực rỡ',
+    'studio.quickPromptHelper': 'Mô tả ngắn gọn phong cách/hiệu ứng bạn muốn áp dụng',
   },
   en: {
     'studio.selectMode': 'Select Editing Mode',
@@ -32,5 +36,9 @@ export const studioTranslations = {
     'studio.replaceInstructionsDesc': 'Allow replacing multiple objects at once. E.g: "replace person 1 → Iron Man, replace person 2 → Captain America"',
     'studio.removeObjectsHint': 'Describe clearly the objects to remove so the system only removes exactly what you want',
     'studio.additionalObjectsHint': 'Describe in detail the objects to add so the system integrates them naturally into the image',
+    'studio.templateSuggestions': 'Template Suggestions',
+    'studio.quickPrompt': 'Quick Prompt',
+    'studio.quickPromptPlaceholder': 'E.g: Transform to anime style with vibrant colors',
+    'studio.quickPromptHelper': 'Briefly describe the style/effect you want to apply',
   },
 };
