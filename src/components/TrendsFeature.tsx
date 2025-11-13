@@ -67,6 +67,7 @@ export function TrendsFeature() {
   const [transformMode, setTransformMode] = useState<"1" | "2">("1");
   const [promptPreview, setPromptPreview] = useState<string>("");
   const [editedPrompt, setEditedPrompt] = useState<string>("");
+  const [extraPrompt, setExtraPrompt] = useState<string>("");
   const [selectedTrendForPreview, setSelectedTrendForPreview] = useState<{title: string, prompt: string, imageUrl: string | null} | null>(null);
 
   useEffect(() => {
@@ -367,7 +368,7 @@ STEP-BY-STEP INSTRUCTIONS:
             <Card className="p-6 bg-gradient-card">
               <h3 className="font-semibold mb-4 flex items-center gap-2">
                 <Wand2 className="w-5 h-5 text-primary" />
-                Tùy chỉnh chuyển đổi
+                1. Tùy chỉnh chuyển đổi
               </h3>
               
               <div className="space-y-6">
@@ -412,16 +413,19 @@ STEP-BY-STEP INSTRUCTIONS:
             </Card>
           )}
 
-          {/* Prompt Preview - Separate card for better visibility */}
+          {/* 2. Prompt tùy chỉnh */}
           {selectedTrendForPreview && uploadedImage && (
             <Card className="p-6 bg-gradient-card border-2 border-primary/50">
               <h3 className="font-semibold mb-4 flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-primary" />
-                {selectedTrendForPreview.title}
+                <ImageIcon className="w-5 h-5 text-primary" />
+                2. Prompt tùy chỉnh - {selectedTrendForPreview.title}
               </h3>
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium">Chỉnh sửa prompt (Mode {transformMode}):</Label>
+                  <Label className="text-sm font-medium">
+                    Prompt (Mode {transformMode}):
+                    <span className="text-muted-foreground ml-2">(Có thể chỉnh sửa)</span>
+                  </Label>
                   <Textarea
                     value={editedPrompt}
                     onChange={(e) => setEditedPrompt(e.target.value)}
@@ -432,11 +436,39 @@ STEP-BY-STEP INSTRUCTIONS:
                     {editedPrompt.length}/5000 ký tự
                   </p>
                 </div>
+              </div>
+            </Card>
+          )}
+
+          {/* 3. Ghi chú prompt thêm (optional) */}
+          {selectedTrendForPreview && uploadedImage && (
+            <Card className="p-6 bg-gradient-card">
+              <h3 className="font-semibold mb-4 flex items-center gap-2">
+                <Wand2 className="w-5 h-5 text-primary" />
+                3. Ghi chú prompt thêm (Tùy chọn)
+              </h3>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">
+                    Thêm ghi chú vào cuối prompt:
+                  </Label>
+                  <Textarea
+                    value={extraPrompt}
+                    onChange={(e) => setExtraPrompt(e.target.value)}
+                    className="min-h-[100px] text-sm"
+                    placeholder="VD: Thêm kính mát, thay đổi màu tóc, v.v..."
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {extraPrompt.length}/1000 ký tự - Sẽ được thêm vào cuối prompt chính
+                  </p>
+                </div>
+                
                 <div className="flex gap-2 justify-end">
                   <Button
                     onClick={() => {
                       setSelectedTrendForPreview(null);
                       setEditedPrompt("");
+                      setExtraPrompt("");
                     }}
                     variant="outline"
                     size="sm"
@@ -446,10 +478,15 @@ STEP-BY-STEP INSTRUCTIONS:
                   <Button
                     onClick={() => {
                       try {
-                        promptSchema.parse({ prompt: editedPrompt });
+                        // Combine edited prompt with extra prompt
+                        const finalPrompt = extraPrompt.trim() 
+                          ? `${editedPrompt}\n\n📝 GHI CHÚ THÊM:\n${extraPrompt}`
+                          : editedPrompt;
+                        
+                        promptSchema.parse({ prompt: finalPrompt });
                         handleApplyStyle(
                           selectedTrendForPreview.title,
-                          editedPrompt,
+                          finalPrompt,
                           selectedTrendForPreview.imageUrl
                         );
                       } catch (error) {
