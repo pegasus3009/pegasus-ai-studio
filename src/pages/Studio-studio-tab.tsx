@@ -30,7 +30,7 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
   const [action, setAction] = useState<string>('');
   const [outfit, setOutfit] = useState<string>('');
   const [emotion, setEmotion] = useState<string>('');
-  const [style, setStyle] = useState<string>('');
+  const [removeObjects, setRemoveObjects] = useState<string>('');
   const [additionalObjects, setAdditionalObjects] = useState<string>('');
   
   const [generatedPrompt, setGeneratedPrompt] = useState<string>('');
@@ -80,7 +80,7 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
         action,
         outfit,
         emotion,
-        style,
+        removeObjects,
         additionalObjects
       };
 
@@ -130,7 +130,7 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
         action,
         outfit,
         emotion,
-        style,
+        removeObjects,
         additionalObjects
       };
 
@@ -384,27 +384,30 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
                 />
               </div>
                 <div className="md:col-span-2">
-                  <label className="text-sm font-medium mb-2 block flex items-center gap-2">
-                    <Paintbrush className="w-4 h-4" />
-                    {t('studio.styleAesthetic')}
+                  <label className="text-sm font-bold mb-2 block flex items-center gap-2">
+                    <X className="w-4 h-4 text-destructive" />
+                    Xóa đối tượng (Người, thú cưng, đồ vật)
                   </label>
-                  <Input
-                    value={style}
-                    onChange={(e) => setStyle(e.target.value)}
-                    placeholder={t('studio.stylePlaceholder')}
-                    className="form-input-glow"
+                  <Textarea
+                    value={removeObjects}
+                    onChange={(e) => setRemoveObjects(e.target.value)}
+                    placeholder='Ví dụ: "xóa con mèo ra khỏi khung hình" hoặc "xóa cô gái ngoài cùng bên phải"'
+                    className="form-input-glow min-h-[80px]"
                   />
+                  <p className="text-xs text-muted-foreground mt-1 italic">
+                    Mô tả chi tiết đối tượng cần xóa để AI xử lý chính xác hơn
+                  </p>
                 </div>
                 <div className="md:col-span-2">
                   <label className="text-sm font-bold mb-2 block flex items-center gap-2">
                     <Sparkles className="w-4 h-4" />
                     {t('studio.additionalObjects')}
                   </label>
-                  <Input
+                  <Textarea
                     value={additionalObjects}
                     onChange={(e) => setAdditionalObjects(e.target.value)}
                     placeholder={t('studio.additionalObjectsPlaceholder')}
-                    className="form-input-glow"
+                    className="form-input-glow min-h-[80px]"
                   />
                   <p className="text-xs text-muted-foreground mt-1 italic">
                     {t('studio.additionalObjectsHint')}
