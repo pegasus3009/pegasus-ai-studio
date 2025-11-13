@@ -17,6 +17,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { compressImage } from "@/lib/imageUtils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { z } from "zod";
 
 interface TrendTemplate {
   id: string;
@@ -27,6 +28,13 @@ interface TrendTemplate {
   preview_image_url: string | null;
   custom_prompts: string[];
 }
+
+const promptSchema = z.object({
+  prompt: z.string()
+    .trim()
+    .min(10, { message: "Prompt phải có ít nhất 10 ký tự" })
+    .max(5000, { message: "Prompt không được vượt quá 5000 ký tự" })
+});
 
 export function TrendsFeature() {
   const navigate = useNavigate();
@@ -58,6 +66,7 @@ export function TrendsFeature() {
   // Transform options
   const [transformMode, setTransformMode] = useState<"1" | "2">("1");
   const [promptPreview, setPromptPreview] = useState<string>("");
+  const [editedPrompt, setEditedPrompt] = useState<string>("");
   const [selectedTrendForPreview, setSelectedTrendForPreview] = useState<{title: string, prompt: string, imageUrl: string | null} | null>(null);
 
   useEffect(() => {
@@ -394,26 +403,43 @@ STEP-BY-STEP INSTRUCTIONS:
                 {/* Prompt Preview for Mode 2 */}
                 {transformMode === "2" && selectedTrendForPreview && (
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium">Prompt sẽ được gửi (Mode 2):</Label>
+                    <Label className="text-sm font-medium">Chỉnh sửa prompt (Mode 2):</Label>
                     <Textarea
-                      value={buildPromptPreview(selectedTrendForPreview.prompt, "2")}
-                      readOnly
-                      className="min-h-[300px] font-mono text-xs bg-muted/50"
+                      value={editedPrompt}
+                      onChange={(e) => setEditedPrompt(e.target.value)}
+                      className="min-h-[300px] font-mono text-xs"
+                      placeholder="Nhập prompt của bạn..."
                     />
+                    <p className="text-xs text-muted-foreground">
+                      {editedPrompt.length}/5000 ký tự
+                    </p>
                     <div className="flex gap-2 justify-end">
                       <Button
-                        onClick={() => setSelectedTrendForPreview(null)}
+                        onClick={() => {
+                          setSelectedTrendForPreview(null);
+                          setEditedPrompt("");
+                        }}
                         variant="outline"
                         size="sm"
                       >
                         Hủy
                       </Button>
                       <Button
-                        onClick={() => handleApplyStyle(
-                          selectedTrendForPreview.title,
-                          selectedTrendForPreview.prompt,
-                          selectedTrendForPreview.imageUrl
-                        )}
+                        onClick={() => {
+                          // Validate prompt
+                          try {
+                            promptSchema.parse({ prompt: editedPrompt });
+                            handleApplyStyle(
+                              selectedTrendForPreview.title,
+                              editedPrompt, // Use edited prompt instead of original
+                              selectedTrendForPreview.imageUrl
+                            );
+                          } catch (error) {
+                            if (error instanceof z.ZodError) {
+                              toast.error(error.errors[0].message);
+                            }
+                          }
+                        }}
                         disabled={isProcessing || !uploadedImage}
                         className="bg-gradient-primary"
                         size="sm"
@@ -451,6 +477,8 @@ STEP-BY-STEP INSTRUCTIONS:
                       imageUrl: trend.preview_image_url
                     };
                     setSelectedTrendForPreview(trendInfo);
+                    const builtPrompt = buildPromptPreview(trend.base_prompt, transformMode);
+                    setEditedPrompt(builtPrompt);
                     
                     // If Mode 1, apply immediately. If Mode 2, just show preview
                     if (transformMode === "1") {
