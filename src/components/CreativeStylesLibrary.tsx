@@ -16,6 +16,22 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+const CATEGORIES = [
+  "Portrait",
+  "Landscape",
+  "Abstract",
+  "Anime",
+  "Animals",
+  "Realistic",
+  "Artistic",
+  "Fantasy",
+  "Sci-Fi",
+  "Cyberpunk",
+  "Vintage",
+  "Modern",
+  "Other"
+];
+
 interface CreativeStyle {
   id: string;
   user_id: string;
@@ -137,9 +153,6 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
     }
   };
 
-  // Get unique categories from styles
-  const categories = ['all', ...new Set(styles.map(s => s.category).filter(Boolean))];
-
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center flex-wrap gap-2">
@@ -151,8 +164,8 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t('creative_library.all', 'All')}</SelectItem>
-              {categories.filter(c => c !== 'all').map(cat => (
-                <SelectItem key={cat} value={cat as string}>{cat}</SelectItem>
+              {CATEGORIES.map(cat => (
+                <SelectItem key={cat} value={cat}>{cat}</SelectItem>
               ))}
             </SelectContent>
           </Select>
