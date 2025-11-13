@@ -60,20 +60,38 @@ const AdminCreativeLibrary = () => {
       reader.onload = async () => {
         const base64Image = reader.result as string;
 
-        const { data, error } = await supabase.functions.invoke("analyze-creative-style", {
-          body: { imageData: base64Image },
+        // Analyze style with language support
+        const { data, error } = await supabase.functions.invoke("process-image", {
+          body: { 
+            imageUrl: base64Image,
+            operation: 'analyze-style',
+            language
+          },
         });
 
         if (error) throw error;
 
         if (data?.prompt) {
+          // Get AI suggestions for metadata with language support
+          const { data: suggestData, error: suggestError } = await supabase.functions.invoke('process-image', {
+            body: {
+              operation: 'suggest-metadata',
+              prompt: data.prompt,
+              language
+            }
+          });
+
+          if (suggestError) {
+            console.error('Metadata suggestion error:', suggestError);
+          }
+
           setFormData(prev => ({
             ...prev,
-            name: data.name || prev.name,
+            name: suggestData?.name || data.name || prev.name,
             prompt: data.prompt,
-            description: data.description || prev.description,
-            tags: data.tags?.join(", ") || prev.tags,
-            category: data.category || prev.category,
+            description: suggestData?.description || data.description || prev.description,
+            tags: suggestData?.tags?.join(", ") || data.tags?.join(", ") || prev.tags,
+            category: suggestData?.category || data.category || prev.category,
           }));
 
           toast({
