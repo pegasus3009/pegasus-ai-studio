@@ -15,6 +15,16 @@ interface ContactEmailRequest {
   message: string;
 }
 
+// HTML escape function to prevent XSS
+function escapeHtml(unsafe: string): string {
+  return unsafe
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
 const handler = async (req: Request): Promise<Response> => {
   // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
@@ -70,13 +80,13 @@ const handler = async (req: Request): Promise<Response> => {
         from: "Pegasus AI <onboarding@resend.dev>",
         to: ["support@pegasus-ai.com"], // Replace with your actual support email
         reply_to: email,
-        subject: `Contact Form: ${subject}`,
+        subject: `Contact Form: ${escapeHtml(subject)}`,
         html: `
           <h2>New Contact Form Submission</h2>
-          <p><strong>From:</strong> ${name} (${email})</p>
-          <p><strong>Subject:</strong> ${subject}</p>
+          <p><strong>From:</strong> ${escapeHtml(name)} (${escapeHtml(email)})</p>
+          <p><strong>Subject:</strong> ${escapeHtml(subject)}</p>
           <h3>Message:</h3>
-          <p>${message.replace(/\n/g, '<br>')}</p>
+          <p>${escapeHtml(message).replace(/\n/g, '<br>')}</p>
         `,
       }),
     });
@@ -106,11 +116,11 @@ const handler = async (req: Request): Promise<Response> => {
         to: [email],
         subject: "We received your message!",
         html: `
-          <h1>Thank you for contacting us, ${name}!</h1>
-          <p>We have received your message about: <strong>${subject}</strong></p>
+          <h1>Thank you for contacting us, ${escapeHtml(name)}!</h1>
+          <p>We have received your message about: <strong>${escapeHtml(subject)}</strong></p>
           <p>Our team will review your inquiry and get back to you as soon as possible.</p>
           <h3>Your message:</h3>
-          <p>${message.replace(/\n/g, '<br>')}</p>
+          <p>${escapeHtml(message).replace(/\n/g, '<br>')}</p>
           <br>
           <p>Best regards,<br>The Pegasus AI Team</p>
         `,

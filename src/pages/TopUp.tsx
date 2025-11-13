@@ -160,7 +160,8 @@ export default function TopUp() {
 
   const uploadProof = async (file: File): Promise<string | null> => {
     const fileExt = file.name.split(".").pop();
-    const fileName = `${user!.id}_${Date.now()}.${fileExt}`;
+    const fileName = `${user!.id}/${Date.now()}.${fileExt}`;
+    
     const { error: uploadError } = await supabase.storage
       .from("payment-proofs")
       .upload(fileName, file);
@@ -171,11 +172,21 @@ export default function TopUp() {
       return null;
     }
 
-    const { data: { publicUrl } } = supabase.storage
-      .from("payment-proofs")
-      .getPublicUrl(fileName);
+    // Get signed URL instead of public URL for security
+    const { data: signedUrlData, error: signedUrlError } = await supabase.functions.invoke(
+      'get-payment-proof-url',
+      {
+        body: { fileName },
+      }
+    );
 
-    return publicUrl;
+    if (signedUrlError || !signedUrlData?.signedUrl) {
+      console.error("Error getting signed URL:", signedUrlError);
+      toast.error("Không thể lấy URL ảnh");
+      return null;
+    }
+
+    return signedUrlData.signedUrl;
   };
 
   const handleSubmitPayment = async (paymentMethod: string) => {

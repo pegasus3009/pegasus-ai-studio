@@ -64,23 +64,40 @@ export default function Profile() {
       return;
     }
 
-    const { error } = await supabase
-      .from('user_api_keys')
-      .insert({
-        user_id: user?.id,
-        provider: newApiKey.provider,
-        api_key_encrypted: newApiKey.key, // In production, encrypt this!
-      });
+    try {
+      // Encrypt the API key before storing
+      const { data: encryptData, error: encryptError } = await supabase.functions.invoke(
+        'encrypt-api-key',
+        {
+          body: { apiKey: newApiKey.key },
+        }
+      );
 
-    if (error) {
+      if (encryptError || !encryptData?.encrypted) {
+        throw new Error('Failed to encrypt API key');
+      }
+
+      const { error } = await supabase
+        .from('user_api_keys')
+        .insert({
+          user_id: user?.id,
+          provider: newApiKey.provider,
+          api_key_encrypted: encryptData.encrypted,
+        });
+
+      if (error) {
+        toast.error(tDynamic('profile', 'error_add_key', 'text', 'Failed to add API key'));
+        console.error(error);
+        return;
+      }
+
+      toast.success(tDynamic('profile', 'success_add_key', 'text', 'API key added successfully'));
+      setNewApiKey({ provider: '', key: '' });
+      fetchApiKeys();
+    } catch (error: any) {
+      console.error('Error adding API key:', error);
       toast.error(tDynamic('profile', 'error_add_key', 'text', 'Failed to add API key'));
-      console.error(error);
-      return;
     }
-
-    toast.success(tDynamic('profile', 'success_add_key', 'text', 'API key added successfully'));
-    setNewApiKey({ provider: '', key: '' });
-    fetchApiKeys();
   };
 
   const handleDeleteApiKey = async (id: string) => {
