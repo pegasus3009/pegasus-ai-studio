@@ -10,22 +10,21 @@ export const Hero = () => {
     <section className="relative pt-32 pb-20 px-4 overflow-hidden">
       {/* Background gradient */}
       <div className="absolute inset-0 bg-gradient-hero -z-10" />
+      
+      {/* Pegasus Logo Background */}
+      <div className="absolute inset-0 flex items-center justify-center -z-10">
+        <img 
+          src="/pegasus-logo.jpg" 
+          alt="" 
+          className="w-[800px] h-[800px] object-contain opacity-[0.08] mix-blend-luminosity"
+        />
+      </div>
+      
       <div className="absolute top-20 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl -z-10" />
       <div className="absolute bottom-20 right-1/4 w-96 h-96 bg-accent/10 rounded-full blur-3xl -z-10" />
 
       <div className="container mx-auto max-w-6xl">
         <div className="text-center space-y-8 animate-slide-up">
-          {/* Logo */}
-          <div className="flex justify-center mb-8">
-            <div className="relative group">
-              <img 
-                src="/pegasus-logo.jpg" 
-                alt="Pegasus AI" 
-                className="w-40 h-40 md:w-56 md:h-56 object-contain rounded-3xl transition-transform group-hover:scale-105 shadow-xl"
-              />
-              <div className="absolute inset-0 bg-gradient-primary opacity-10 rounded-3xl blur-2xl group-hover:opacity-20 transition-opacity" />
-            </div>
-          </div>
 
           {/* Badge */}
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 backdrop-blur-sm">
