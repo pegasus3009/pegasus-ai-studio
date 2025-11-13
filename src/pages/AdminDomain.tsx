@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { toast } from "sonner";
 import { Globe, Save, Info } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -15,41 +16,17 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 export default function AdminDomain() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { isAdmin, loading: adminLoading } = useAdminCheck();
   const [customDomain, setCustomDomain] = useState("");
   const [enabled, setEnabled] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!user) {
-      navigate("/auth");
-      return;
+    if (!adminLoading && isAdmin && user) {
+      fetchCustomDomain();
     }
-    checkAdminAndFetch();
-  }, [user, navigate]);
-
-  const checkAdminAndFetch = async () => {
-    if (!user) return;
-
-    try {
-      const { data: roleData } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", user.id)
-        .single();
-
-      if (roleData?.role !== "admin") {
-        navigate("/");
-        toast.error("Bạn không có quyền truy cập trang này");
-        return;
-      }
-
-      await fetchCustomDomain();
-    } catch (error) {
-      console.error("Error checking admin:", error);
-      navigate("/");
-    }
-  };
+  }, [isAdmin, adminLoading, user]);
 
   const fetchCustomDomain = async () => {
     setLoading(true);

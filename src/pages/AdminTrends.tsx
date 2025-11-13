@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { toast } from "sonner";
 import { Plus, Edit, Trash2, TrendingUp } from "lucide-react";
 import { saveBilingualTranslations } from "@/lib/translationUtils";
@@ -37,6 +38,7 @@ interface TrendTemplate {
 export default function AdminTrends() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { isAdmin, loading: adminLoading } = useAdminCheck();
   const [loading, setLoading] = useState(true);
   const [trends, setTrends] = useState<TrendTemplate[]>([]);
   const [editingTrend, setEditingTrend] = useState<TrendTemplate | null>(null);
@@ -54,30 +56,12 @@ export default function AdminTrends() {
   const [uploadingPreview, setUploadingPreview] = useState(false);
 
   useEffect(() => {
-    if (!user) {
-      navigate("/auth");
-      return;
+    if (!adminLoading && isAdmin && user) {
+      fetchTrends().then(() => {
+        setLoading(false);
+      });
     }
-    checkAdminAndFetch();
-  }, [user, navigate]);
-
-  const checkAdminAndFetch = async () => {
-    const { data: roleData } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", user!.id)
-      .eq("role", "admin")
-      .single();
-
-    if (!roleData) {
-      toast.error("Bạn không có quyền truy cập trang này");
-      navigate("/");
-      return;
-    }
-
-    await fetchTrends();
-    setLoading(false);
-  };
+  }, [isAdmin, adminLoading, user]);
 
   const fetchTrends = async () => {
     const { data, error } = await supabase

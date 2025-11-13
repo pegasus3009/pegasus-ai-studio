@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,7 @@ const AdminTranslations = () => {
   const { user } = useAuth();
   const { t, language } = useLanguage();
   const navigate = useNavigate();
+  const { isAdmin, loading: adminLoading } = useAdminCheck();
   const [isLoading, setIsLoading] = useState(true);
   const [translations, setTranslations] = useState<Translation[]>([]);
   const [dynamicTranslations, setDynamicTranslations] = useState<DynamicTranslation[]>([]);
@@ -53,31 +55,12 @@ const AdminTranslations = () => {
   const [editingValues, setEditingValues] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    checkAdminAndFetch();
-  }, [user, navigate]);
-
-  const checkAdminAndFetch = async () => {
-    if (!user) {
-      navigate('/auth');
-      return;
+    if (!adminLoading && isAdmin && user) {
+      Promise.all([fetchTranslations(), fetchDynamicTranslations()]).then(() => {
+        setIsLoading(false);
+      });
     }
-
-    const { data: roleData, error: roleError } = await supabase
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', user.id)
-      .single();
-
-    if (roleError || roleData?.role !== 'admin') {
-      toast.error("Bạn không có quyền truy cập trang này");
-      navigate('/');
-      return;
-    }
-
-    await fetchTranslations();
-    await fetchDynamicTranslations();
-    setIsLoading(false);
-  };
+  }, [isAdmin, adminLoading, user]);
 
   const fetchTranslations = async () => {
     const { data, error } = await supabase

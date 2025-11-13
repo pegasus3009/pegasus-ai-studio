@@ -4,6 +4,7 @@ import { Header } from "@/components/Header";
 import { Card } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { toast } from "sonner";
 import { DollarSign, Users, TrendingUp, Package } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -30,6 +31,7 @@ interface Transaction {
 export default function AdminRevenue() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { isAdmin, loading: adminLoading } = useAdminCheck();
   const [stats, setStats] = useState<RevenueStats>({
     totalRevenue: 0,
     monthlyRevenue: 0,
@@ -40,30 +42,11 @@ export default function AdminRevenue() {
   const [recentTransactions, setRecentTransactions] = useState<Transaction[]>([]);
 
   useEffect(() => {
-    if (!user) {
-      navigate("/auth");
-      return;
+    if (!adminLoading && isAdmin && user) {
+      fetchRevenueStats();
+      fetchRecentTransactions();
     }
-    checkAdminAndFetch();
-  }, [user, navigate]);
-
-  const checkAdminAndFetch = async () => {
-    const { data: roleData } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", user!.id)
-      .eq("role", "admin")
-      .single();
-
-    if (!roleData) {
-      toast.error("Bạn không có quyền truy cập trang này");
-      navigate("/");
-      return;
-    }
-
-    fetchRevenueStats();
-    fetchRecentTransactions();
-  };
+  }, [isAdmin, adminLoading, user]);
 
   const fetchRevenueStats = async () => {
     // Fetch all completed transactions

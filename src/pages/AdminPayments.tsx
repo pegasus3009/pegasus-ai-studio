@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { toast } from "sonner";
 import { Check, X, Eye, Wallet, Building2, Coins, FileText } from "lucide-react";
 import {
@@ -39,6 +40,7 @@ interface Transaction {
 export default function AdminPayments() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { isAdmin, loading: adminLoading } = useAdminCheck();
   const { tDynamic, language } = useLanguage();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
@@ -46,29 +48,10 @@ export default function AdminPayments() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!user) {
-      navigate("/auth");
-      return;
+    if (!adminLoading && isAdmin && user) {
+      fetchTransactions();
     }
-    checkAdminAndFetch();
-  }, [user, navigate]);
-
-  const checkAdminAndFetch = async () => {
-    const { data: roleData } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", user!.id)
-      .eq("role", "admin")
-      .single();
-
-    if (!roleData) {
-      toast.error(tDynamic('admin_payments', 'no_access', 'text', 'You do not have permission to access this page'));
-      navigate("/");
-      return;
-    }
-
-    fetchTransactions();
-  };
+  }, [isAdmin, adminLoading, user]);
 
   const fetchTransactions = async () => {
     const { data, error } = await supabase

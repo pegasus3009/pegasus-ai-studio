@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { toast } from "sonner";
 import { 
   Table, 
@@ -53,36 +54,17 @@ interface VietQRLog {
 export default function AdminVietQRLogs() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { isAdmin, loading: adminLoading } = useAdminCheck();
   const [logs, setLogs] = useState<VietQRLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedLog, setSelectedLog] = useState<VietQRLog | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
 
   useEffect(() => {
-    if (!user) {
-      navigate("/auth");
-      return;
+    if (!adminLoading && isAdmin && user) {
+      fetchLogs();
     }
-    checkAdminAndFetch();
-  }, [user, navigate]);
-
-  const checkAdminAndFetch = async () => {
-    if (!user) return;
-
-    const { data: roleData } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", user.id)
-      .single();
-
-    if (!roleData || roleData.role !== "admin") {
-      toast.error("Bạn không có quyền truy cập trang này");
-      navigate("/");
-      return;
-    }
-
-    fetchLogs();
-  };
+  }, [isAdmin, adminLoading, user]);
 
   const fetchLogs = async () => {
     setLoading(true);

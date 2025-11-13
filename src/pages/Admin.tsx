@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Settings, DollarSign, Key, BarChart, Globe, TrendingUp, Users, Gift, LayoutDashboard, Shield } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { toast } from "sonner";
 
 interface SystemSettings {
@@ -35,6 +36,7 @@ interface Stats {
 export default function Admin() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { isAdmin, loading: adminLoading } = useAdminCheck();
   const [loading, setLoading] = useState(true);
   const [settings, setSettings] = useState<SystemSettings>({
     platform_name: "Pegasus AI",
@@ -57,30 +59,12 @@ export default function Admin() {
   });
 
   useEffect(() => {
-    if (!user) {
-      navigate("/auth");
-      return;
+    if (!adminLoading && isAdmin && user) {
+      Promise.all([fetchSettings(), fetchStats()]).then(() => {
+        setLoading(false);
+      });
     }
-    checkAdminAndFetch();
-  }, [user, navigate]);
-
-  const checkAdminAndFetch = async () => {
-    const { data: roleData } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", user!.id)
-      .eq("role", "admin")
-      .single();
-
-    if (!roleData) {
-      toast.error("Bạn không có quyền truy cập trang này");
-      navigate("/");
-      return;
-    }
-
-    await Promise.all([fetchSettings(), fetchStats()]);
-    setLoading(false);
-  };
+  }, [isAdmin, adminLoading, user]);
 
   const fetchSettings = async () => {
     const { data } = await supabase
