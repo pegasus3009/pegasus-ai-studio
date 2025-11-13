@@ -119,13 +119,13 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
     const filePath = `creative-styles/${fileName}`;
 
     const { error: uploadError } = await supabase.storage
-      .from('processed-images')
+      .from('style-images')
       .upload(filePath, file, { upsert: true });
 
     if (uploadError) throw uploadError;
 
     const { data } = supabase.storage
-      .from('processed-images')
+      .from('style-images')
       .getPublicUrl(filePath);
 
     return data.publicUrl;
