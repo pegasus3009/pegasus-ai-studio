@@ -969,32 +969,48 @@ FORMAT: Write as a detailed, flowing prompt that an AI can follow to recreate th
       }
     }
 
-    // Add timeout for AI request (60 seconds)
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 60000);
-
     // Select model based on operation type
 const isImageGenerationOp = ['restore', 'trend', 'apply-style', 'enhance', 'mimic-style', 'copy-style'].includes(operation);
 const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 'google/gemini-2.5-flash';
 
+    // Check if we need to generate 2 images (Mode 3)
+    const transformMode = options?.transformMode || 2;
+    const generateDualImages = (operation === 'mimic-style' || operation === 'copy-style') && transformMode === 3;
+
+    // Function to call AI and get image
+    const callAIForImage = async (promptContent: any) => {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 60000);
+
+      try {
+        const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model: aiModel,
+            messages: [{ role: 'user', content: promptContent }],
+            ...(isImageGenerationOp && { modalities: ['image', 'text'] })
+          }),
+          signal: controller.signal
+        });
+
+        clearTimeout(timeoutId);
+        return response;
+      } catch (fetchError: any) {
+        clearTimeout(timeoutId);
+        throw fetchError;
+      }
+    };
+
     // Call AI with proper error handling
     let response;
+    let response2; // For Mode 3 second image
     try {
-      response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${LOVABLE_API_KEY}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model: aiModel,
-          messages: [{ role: 'user', content }],
-          ...(isImageGenerationOp && { modalities: ['image', 'text'] })
-        }),
-        signal: controller.signal
-      });
+      response = await callAIForImage(content);
     } catch (fetchError: any) {
-      clearTimeout(timeoutId);
       console.error('AI fetch error:', fetchError);
       
       if (fetchError.name === 'AbortError') {
@@ -1032,8 +1048,6 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 
         }
       );
     }
-    
-    clearTimeout(timeoutId);
 
     // Handle AI response errors
     if (!response.ok) {
@@ -1294,6 +1308,47 @@ Return ONLY valid JSON, no extra text. Example format:
       );
     }
 
+    // Generate second image for Mode 3 (dual version)
+    let processedImageUrl2: string | null = null;
+    if (generateDualImages) {
+      console.log('Mode 3: Generating second image with user background context...');
+      try {
+        // Create Mode 1 prompt (keep user's background)
+        const mode1Prompt = aiPrompt.replace(
+          /🌅 BACKGROUND & CONTEXT \(TRANSFORM MODE 3[^]+?(?=\n   💡 LIGHTING:)/,
+          `🌅 BACKGROUND & CONTEXT (USER'S CONTEXT):
+   ⚠️ CRITICAL: KEEP the background and environment from IMAGE 2 (user's photo)
+   - Preserve IMAGE 2's location, setting, and scene
+   - Only transform the CHARACTER (outfit, hair, pose, artistic style from IMAGE 1)
+   - The person should look like they're wearing IMAGE 1's outfit but in their original location
+   - Maintain IMAGE 2's background elements, lighting context, and environmental feel`
+        );
+
+        const content2 = [
+          { type: 'text', text: mode1Prompt },
+          { type: 'image_url', image_url: { url: referenceImage } },
+          { type: 'image_url', image_url: { url: imageUrl } }
+        ];
+
+        const response2 = await callAIForImage(content2);
+
+        if (response2.ok) {
+          const data2 = await response2.json();
+          processedImageUrl2 = data2.choices?.[0]?.message?.images?.[0]?.image_url?.url || null;
+          if (processedImageUrl2) {
+            console.log('Mode 3: Second image generated successfully');
+          } else {
+            console.warn('Mode 3: Second image generation failed - no image in response');
+          }
+        } else {
+          console.warn('Mode 3: Second image generation failed -', response2.status);
+        }
+      } catch (err) {
+        console.error('Mode 3: Error generating second image:', err);
+        // Continue with first image only
+      }
+    }
+
     // Guard: avoid identical output to inputs for style transfer (string or hash match)
     let identicalToInput = false;
     try {
@@ -1378,7 +1433,7 @@ Intensity: ${boosted}% (full style adoption if needed).`;
       }
     }
 
-    // Create processed image record
+    // Create processed image record(s)
     const { data: imageRecord, error: dbError } = await supabaseClient
       .from('processed_images')
       .insert({
@@ -1387,7 +1442,7 @@ Intensity: ${boosted}% (full style adoption if needed).`;
         processed_url: processedImageUrl,
         operation_type: operation,
         status: 'completed',
-        metadata: { prompt, options }
+        metadata: { prompt, options, transformMode: 'template_background' }
       })
       .select()
       .single();
@@ -1396,10 +1451,33 @@ Intensity: ${boosted}% (full style adoption if needed).`;
       console.error('Database error:', dbError);
     }
 
-    // Deduct 1 credit from user balance
+    // If Mode 3, save second image record
+    let imageRecord2 = null;
+    if (processedImageUrl2) {
+      const { data: img2, error: dbError2 } = await supabaseClient
+        .from('processed_images')
+        .insert({
+          user_id: user.id,
+          original_url: imageUrl,
+          processed_url: processedImageUrl2,
+          operation_type: operation,
+          status: 'completed',
+          metadata: { prompt, options, transformMode: 'user_background' }
+        })
+        .select()
+        .single();
+      
+      imageRecord2 = img2;
+      if (dbError2) {
+        console.error('Database error for second image:', dbError2);
+      }
+    }
+
+    // Deduct credits (1 for single image, 2 for dual images)
+    const creditsToDeduct = processedImageUrl2 ? 2 : 1;
     const { data: deductSuccess } = await supabaseClient.rpc('deduct_credit', {
       _user_id: user.id,
-      _amount: 1,
+      _amount: creditsToDeduct,
       _reference_id: imageRecord?.id
     });
 
@@ -1412,12 +1490,19 @@ Intensity: ${boosted}% (full style adoption if needed).`;
       _user_id: user.id
     });
 
-    console.log('Image processed successfully, new credit balance:', newBalance);
+    console.log('Image(s) processed successfully, new credit balance:', newBalance);
+    
+    const responseData: any = { 
+      processedImageUrl,
+      creditsRemaining: newBalance || 0
+    };
+    
+    if (processedImageUrl2) {
+      responseData.processedImageUrl2 = processedImageUrl2;
+    }
+    
     return new Response(
-      JSON.stringify({ 
-        processedImageUrl,
-        creditsRemaining: newBalance || 0
-      }), 
+      JSON.stringify(responseData), 
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       }

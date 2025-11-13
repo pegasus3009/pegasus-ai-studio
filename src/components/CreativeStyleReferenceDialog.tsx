@@ -37,6 +37,7 @@ export function CreativeStyleReferenceDialog({
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [processedImage, setProcessedImage] = useState<string | null>(null);
+  const [processedImage2, setProcessedImage2] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [styleIntensity, setStyleIntensity] = useState(70);
   const [extraPrompt, setExtraPrompt] = useState("");
@@ -151,8 +152,13 @@ export function CreativeStyleReferenceDialog({
 
       if (data.processedImageUrl) {
         setProcessedImage(data.processedImageUrl);
+        setProcessedImage2(data.processedImageUrl2 || null); // Save second image if exists
         setStep("result");
-        toast.success("Đã áp dụng phong cách thành công!");
+        if (data.processedImageUrl2) {
+          toast.success("Đã tạo 2 phiên bản ảnh theo yêu cầu!");
+        } else {
+          toast.success("Đã áp dụng phong cách thành công!");
+        }
       } else {
         throw new Error("AI không trả về ảnh. Có thể do ảnh không phù hợp hoặc prompt không đủ chi tiết. Vui lòng thử ảnh khác.");
       }
@@ -198,6 +204,7 @@ export function CreativeStyleReferenceDialog({
     if (!processedImage) return;
     
     try {
+      // Download first image
       const response = await fetch(processedImage);
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
@@ -208,7 +215,22 @@ export function CreativeStyleReferenceDialog({
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
-      toast.success("Đã tải ảnh về!");
+      
+      // Download second image if exists
+      if (processedImage2) {
+        const response2 = await fetch(processedImage2);
+        const blob2 = await response2.blob();
+        const url2 = window.URL.createObjectURL(blob2);
+        const a2 = document.createElement('a');
+        a2.href = url2;
+        a2.download = `creative-style-${Date.now()}-v2.png`;
+        document.body.appendChild(a2);
+        a2.click();
+        window.URL.revokeObjectURL(url2);
+        document.body.removeChild(a2);
+      }
+      
+      toast.success(processedImage2 ? "Đã tải cả 2 ảnh về!" : "Đã tải ảnh về!");
     } catch (error) {
       console.error('Download error:', error);
       toast.error("Không thể tải ảnh. Vui lòng thử lại.");
@@ -239,6 +261,7 @@ export function CreativeStyleReferenceDialog({
     setIsProcessing(false);
     setProgress(0);
     setProcessedImage(null);
+    setProcessedImage2(null);
     setError(null);
     setStyleIntensity(70);
     setExtraPrompt("");
@@ -538,28 +561,76 @@ export function CreativeStyleReferenceDialog({
                 <>
                   <div className="bg-muted/50 rounded-lg p-3 text-center">
                     <p className="text-sm font-medium text-primary">
-                      ✓ Đã áp dụng phong cách thành công!
+                      ✓ {processedImage2 ? 'Đã tạo 2 phiên bản ảnh thành công!' : 'Đã áp dụng phong cách thành công!'}
                     </p>
                   </div>
 
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium flex items-center gap-2">
-                      <span className="bg-primary text-primary-foreground rounded px-2 py-0.5 text-xs font-bold">KẾT QUẢ</span>
-                      Ảnh sau khi áp dụng phong cách
-                    </label>
-                    <div className="relative border-2 border-primary rounded-lg overflow-hidden bg-muted/30">
-                      <img
-                        src={processedImage}
-                        alt="Result"
-                        className="w-full object-contain"
-                      />
-                      <div className="absolute top-2 right-2">
-                        <Badge variant="default" className="shadow-lg">
-                          ✨ AI đã xử lý
-                        </Badge>
+                  {processedImage2 ? (
+                    // Dual images layout (Mode 3)
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {/* Version 1: Template Background */}
+                        <div className="space-y-2">
+                          <label className="text-sm font-medium flex items-center gap-2">
+                            <span className="bg-primary text-primary-foreground rounded px-2 py-0.5 text-xs font-bold">V1</span>
+                            Bối cảnh mẫu
+                          </label>
+                          <div className="relative border-2 border-primary rounded-lg overflow-hidden bg-muted/30">
+                            <img
+                              src={processedImage}
+                              alt="Version 1 - Template Background"
+                              className="w-full object-contain"
+                            />
+                            <div className="absolute top-2 right-2">
+                              <Badge variant="default" className="shadow-lg text-xs">
+                                🎨 Bối cảnh mẫu
+                              </Badge>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Version 2: User Background */}
+                        <div className="space-y-2">
+                          <label className="text-sm font-medium flex items-center gap-2">
+                            <span className="bg-secondary text-secondary-foreground rounded px-2 py-0.5 text-xs font-bold">V2</span>
+                            Bối cảnh của bạn
+                          </label>
+                          <div className="relative border-2 border-secondary rounded-lg overflow-hidden bg-muted/30">
+                            <img
+                              src={processedImage2}
+                              alt="Version 2 - User Background"
+                              className="w-full object-contain"
+                            />
+                            <div className="absolute top-2 right-2">
+                              <Badge variant="secondary" className="shadow-lg text-xs">
+                                📸 Bối cảnh gốc
+                              </Badge>
+                            </div>
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  </div>
+                  ) : (
+                    // Single image layout (Mode 1 or 2)
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium flex items-center gap-2">
+                        <span className="bg-primary text-primary-foreground rounded px-2 py-0.5 text-xs font-bold">KẾT QUẢ</span>
+                        Ảnh sau khi áp dụng phong cách
+                      </label>
+                      <div className="relative border-2 border-primary rounded-lg overflow-hidden bg-muted/30">
+                        <img
+                          src={processedImage}
+                          alt="Result"
+                          className="w-full object-contain"
+                        />
+                        <div className="absolute top-2 right-2">
+                          <Badge variant="default" className="shadow-lg">
+                            ✨ AI đã xử lý
+                          </Badge>
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   <Alert>
                     <AlertCircle className="h-4 w-4" />
@@ -584,7 +655,7 @@ export function CreativeStyleReferenceDialog({
                         className="flex-1"
                       >
                         <Download className="w-4 h-4 mr-2" />
-                        Tải về
+                        {processedImage2 ? 'Tải cả 2 ảnh' : 'Tải về'}
                       </Button>
                     </div>
                     <div className="flex gap-2">
@@ -593,6 +664,7 @@ export function CreativeStyleReferenceDialog({
                         onClick={() => {
                           setStep("upload");
                           setProcessedImage(null);
+                          setProcessedImage2(null);
                           setError(null);
                         }}
                         className="flex-1"
