@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Upload, Wand2, Sparkles, Download, X, Globe, MapPin, Camera, Shirt, Smile, Paintbrush, AlertCircle, Heart, Users } from "lucide-react";
+import { Upload, Wand2, Sparkles, Download, X, Globe, MapPin, Camera, Shirt, Smile, Paintbrush, AlertCircle, Heart, Users, RefreshCw, PlusCircle } from "lucide-react";
 import { toast } from "sonner";
 import { compressImage } from "@/lib/imageUtils";
 import { supabase } from "@/integrations/supabase/client";
@@ -302,8 +302,31 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
       document.body.removeChild(a);
       toast.success(t('studio.downloadSuccess'));
     } catch (error) {
+      console.error('Download error:', error);
       toast.error(t('studio.downloadFailed'));
     }
+  };
+
+  const handleRegenerateImage = () => {
+    if (!generatedPrompt) {
+      toast.error(t('studio.noPromptToRegenerate'));
+      return;
+    }
+    handleCreateImages(1);
+  };
+
+  const handleCreateNewImage = () => {
+    setStudioFaceImage(null);
+    setShowModeSelection(false);
+    setEditMode(null);
+    setTheme('');
+    setContext('');
+    setRemoveObjects('');
+    setAdditionalObjects('');
+    setReplaceInstructions('');
+    setGeneratedPrompt('');
+    setResults([]);
+    toast.success(t('studio.resetSuccess'));
   };
 
   return (
@@ -724,14 +747,35 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
             {results.map((imageUrl, index) => (
               <div key={index} className="space-y-2">
                 <img src={imageUrl} alt={`Result ${index + 1}`} className="w-full rounded-lg" />
-                <Button
-                  onClick={() => handleDownloadImage(imageUrl, index)}
-                  className="w-full"
-                  size="sm"
-                >
-                  <Download className="w-4 h-4 mr-2" />
-                  {t('studio.download')}
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    onClick={() => handleDownloadImage(imageUrl, index)}
+                    className="flex-1"
+                    size="sm"
+                  >
+                    <Download className="w-4 h-4 mr-2" />
+                    {t('studio.download')}
+                  </Button>
+                  <Button
+                    onClick={handleRegenerateImage}
+                    variant="outline"
+                    className="flex-1"
+                    size="sm"
+                    disabled={isCreatingImages}
+                  >
+                    <RefreshCw className="w-4 h-4 mr-2" />
+                    {t('studio.regenerate')}
+                  </Button>
+                  <Button
+                    onClick={handleCreateNewImage}
+                    variant="secondary"
+                    className="flex-1"
+                    size="sm"
+                  >
+                    <PlusCircle className="w-4 h-4 mr-2" />
+                    {t('studio.createNew')}
+                  </Button>
+                </div>
               </div>
             ))}
           </div>
