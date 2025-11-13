@@ -12,6 +12,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { Slider } from "@/components/ui/slider";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { compressImage } from "@/lib/imageUtils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -52,6 +54,10 @@ export function TrendsFeature() {
   const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
   const [errorDialogOpen, setErrorDialogOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  
+  // Transform options
+  const [styleIntensity, setStyleIntensity] = useState(70);
+  const [transformMode, setTransformMode] = useState<"1" | "2">("1");
 
   useEffect(() => {
     localStorage.setItem('trends_auto_analyze', String(autoAnalyze));
@@ -110,9 +116,14 @@ export function TrendsFeature() {
     }
   };
 
-  const handleApplyStyle = async (trendTitle: string, trendPrompt: string) => {
+  const handleApplyStyle = async (trendTitle: string, trendPrompt: string, previewImageUrl: string | null) => {
     if (!uploadedImage) {
       toast.error("Vui lòng tải ảnh lên trước!");
+      return;
+    }
+
+    if (!previewImageUrl) {
+      toast.error("Phong cách này chưa có ảnh mẫu. Vui lòng liên hệ admin.");
       return;
     }
 
@@ -137,9 +148,13 @@ export function TrendsFeature() {
       const { data, error } = await supabase.functions.invoke('process-image', {
         body: { 
           imageUrl: compressedImage,
-          operation: 'trend',
+          referenceImage: previewImageUrl,
+          operation: 'mimic-style',
           prompt: trendPrompt,
-          trendId: trendTitle,
+          options: {
+            intensity: styleIntensity,
+            transformMode: parseInt(transformMode)
+          },
           language: language
         },
         headers: {
@@ -288,7 +303,7 @@ export function TrendsFeature() {
               Tải về
             </Button>
             <Button 
-              onClick={() => handleApplyStyle(selectedStyle || "Custom Style", lastUsedPrompt)}
+              onClick={() => handleApplyStyle(selectedStyle || "Custom Style", lastUsedPrompt, null)}
               disabled={isProcessing}
               variant="outline"
             >
@@ -310,6 +325,63 @@ export function TrendsFeature() {
 
       {!processedImage && (
         <div className="space-y-6">
+          {/* Transform Controls */}
+          {uploadedImage && (
+            <Card className="p-6 bg-gradient-card">
+              <h3 className="font-semibold mb-4 flex items-center gap-2">
+                <Wand2 className="w-5 h-5 text-primary" />
+                Tùy chỉnh chuyển đổi
+              </h3>
+              
+              <div className="space-y-6">
+                {/* Intensity Slider */}
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center">
+                    <Label className="text-sm font-medium">Độ mạnh phong cách: {styleIntensity}%</Label>
+                  </div>
+                  <Slider
+                    value={[styleIntensity]}
+                    onValueChange={(values) => setStyleIntensity(values[0])}
+                    min={0}
+                    max={100}
+                    step={5}
+                    className="w-full"
+                  />
+                  <p className="text-xs text-muted-foreground">Điều chỉnh mức độ áp dụng phong cách</p>
+                </div>
+
+                {/* Transform Mode Toggle */}
+                <div className="space-y-3">
+                  <Label className="text-sm font-medium">Chế độ chuyển đổi</Label>
+                  <ToggleGroup 
+                    type="single" 
+                    value={transformMode} 
+                    onValueChange={(value) => value && setTransformMode(value as "1" | "2")}
+                    className="justify-start gap-2"
+                  >
+                    <ToggleGroupItem value="1" className="flex-1 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+                      <div className="text-center">
+                        <div className="font-semibold">Mode 1</div>
+                        <div className="text-xs mt-1">Giữ nền của bạn</div>
+                      </div>
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="2" className="flex-1 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+                      <div className="text-center">
+                        <div className="font-semibold">Mode 2</div>
+                        <div className="text-xs mt-1">Sử dụng nền mẫu</div>
+                      </div>
+                    </ToggleGroupItem>
+                  </ToggleGroup>
+                  <p className="text-xs text-muted-foreground">
+                    {transformMode === "1" 
+                      ? "Giữ nguyên nền từ ảnh của bạn, chỉ thay đổi nhân vật" 
+                      : "Thay thế hoàn toàn với nền từ ảnh mẫu"}
+                  </p>
+                </div>
+              </div>
+            </Card>
+          )}
+
           {loadingTrends ? (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {[...Array(6)].map((_, i) => (
@@ -326,7 +398,7 @@ export function TrendsFeature() {
                 <Card 
                   key={trend.id}
                   className="group cursor-pointer overflow-hidden hover:shadow-xl transition-all hover:scale-105 animate-fade-in"
-                  onClick={() => handleApplyStyle(trend.title, trend.base_prompt)}
+                  onClick={() => handleApplyStyle(trend.title, trend.base_prompt, trend.preview_image_url)}
                 >
                   {trend.preview_image_url && (
                     <div className="aspect-video overflow-hidden">
