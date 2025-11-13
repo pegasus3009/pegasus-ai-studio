@@ -26,3 +26,9 @@ verify_jwt = false
 
 [functions.get-crypto-min]
 verify_jwt = false
+
+[functions.encrypt-vietqr-credentials]
+verify_jwt = true
+
+[functions.decrypt-vietqr-credentials]
+verify_jwt = true

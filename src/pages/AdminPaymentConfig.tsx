@@ -25,6 +25,8 @@ interface PaymentConfig {
     account_name?: string;
     vietqr_client_id?: string;
     vietqr_api_key?: string;
+    vietqr_client_id_encrypted?: string;
+    vietqr_api_key_encrypted?: string;
     auto_check_enabled?: boolean;
   } | null;
   instructions: string | null;
@@ -84,6 +86,8 @@ export default function AdminPaymentConfig() {
         account_name?: string;
         vietqr_client_id?: string;
         vietqr_api_key?: string;
+        vietqr_client_id_encrypted?: string;
+        vietqr_api_key_encrypted?: string;
         auto_check_enabled?: boolean;
       } | null
     }));
@@ -126,11 +130,56 @@ export default function AdminPaymentConfig() {
     }));
   };
 
-  const handleSaveBankConfig = (config: PaymentConfig) => {
-    handleUpdateConfig(config.id, {
-      bank_details: config.bank_details,
-      instructions: config.instructions
-    });
+  const handleSaveBankConfig = async (config: PaymentConfig) => {
+    setLoading(true);
+    try {
+      let updatedBankDetails = { ...config.bank_details };
+
+      // If there are VietQR credentials to encrypt
+      if (config.bank_details?.vietqr_client_id && config.bank_details?.vietqr_api_key) {
+        const { data: encryptedData, error: encryptError } = await supabase.functions.invoke('encrypt-vietqr-credentials', {
+          body: {
+            clientId: config.bank_details.vietqr_client_id,
+            apiKey: config.bank_details.vietqr_api_key
+          }
+        });
+
+        if (encryptError) {
+          console.error('Encryption error:', encryptError);
+          toast.error('Không thể mã hóa credentials');
+          setLoading(false);
+          return;
+        }
+
+        // Replace plaintext with encrypted versions
+        updatedBankDetails = {
+          ...updatedBankDetails,
+          vietqr_client_id_encrypted: encryptedData.encrypted_client_id,
+          vietqr_api_key_encrypted: encryptedData.encrypted_api_key,
+          vietqr_client_id: undefined,
+          vietqr_api_key: undefined
+        };
+
+        // Remove undefined fields
+        const cleanedDetails: any = {};
+        Object.entries(updatedBankDetails).forEach(([key, value]) => {
+          if (value !== undefined) {
+            cleanedDetails[key] = value;
+          }
+        });
+        updatedBankDetails = cleanedDetails;
+      }
+
+      await handleUpdateConfig(config.id, {
+        bank_details: updatedBankDetails,
+        instructions: config.instructions
+      });
+    } catch (error) {
+      console.error('Error saving bank config:', error);
+      toast.error('Có lỗi xảy ra khi lưu cấu hình');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleTestBankAPI = async (config: PaymentConfig) => {
@@ -292,15 +341,20 @@ export default function AdminPaymentConfig() {
                     <div className="border-t pt-6 mt-6">
                       <div className="flex items-center justify-between mb-4">
                         <h4 className="text-lg font-semibold">Cấu hình VietQR API (Tự động kiểm tra giao dịch)</h4>
-                        {bankConfig.bank_details?.vietqr_client_id && bankConfig.bank_details?.vietqr_api_key ? (
+                        {bankConfig.bank_details?.vietqr_client_id_encrypted && bankConfig.bank_details?.vietqr_api_key_encrypted ? (
                           <div className="flex items-center gap-2 text-sm">
                             <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                            <span className="text-green-600 dark:text-green-400 font-medium">API Configured</span>
+                            <span className="text-green-600 dark:text-green-400 font-medium">Encrypted & Configured</span>
+                          </div>
+                        ) : bankConfig.bank_details?.vietqr_client_id && bankConfig.bank_details?.vietqr_api_key ? (
+                          <div className="flex items-center gap-2 text-sm">
+                            <div className="w-2 h-2 rounded-full bg-yellow-500 animate-pulse" />
+                            <span className="text-yellow-600 dark:text-yellow-400 font-medium">Not Encrypted (Save to encrypt)</span>
                           </div>
                         ) : (
                           <div className="flex items-center gap-2 text-sm">
-                            <div className="w-2 h-2 rounded-full bg-yellow-500" />
-                            <span className="text-yellow-600 dark:text-yellow-400 font-medium">Using Mock Mode</span>
+                            <div className="w-2 h-2 rounded-full bg-gray-500" />
+                            <span className="text-gray-600 dark:text-gray-400 font-medium">Not Configured</span>
                           </div>
                         )}
                       </div>
@@ -348,8 +402,18 @@ export default function AdminPaymentConfig() {
                             onChange={(e) =>
                               handleBankDetailsChange(bankConfig.id, "vietqr_client_id", e.target.value)
                             }
-                            placeholder="Nhập Client ID từ VietQR"
+                            placeholder={
+                              bankConfig.bank_details?.vietqr_client_id_encrypted 
+                                ? "********** (Encrypted)"
+                                : "Nhập Client ID từ VietQR"
+                            }
+                            disabled={!!bankConfig.bank_details?.vietqr_client_id_encrypted}
                           />
+                          {bankConfig.bank_details?.vietqr_client_id_encrypted && (
+                            <p className="text-xs text-green-600 dark:text-green-400">
+                              ✓ Client ID được mã hóa an toàn
+                            </p>
+                          )}
                         </div>
 
                         <div className="space-y-2">
@@ -360,11 +424,22 @@ export default function AdminPaymentConfig() {
                             onChange={(e) =>
                               handleBankDetailsChange(bankConfig.id, "vietqr_api_key", e.target.value)
                             }
-                            placeholder="Nhập API Key từ VietQR"
+                            placeholder={
+                              bankConfig.bank_details?.vietqr_api_key_encrypted 
+                                ? "********** (Encrypted)"
+                                : "Nhập API Key từ VietQR"
+                            }
+                            disabled={!!bankConfig.bank_details?.vietqr_api_key_encrypted}
                           />
-                          <p className="text-xs text-muted-foreground">
-                            API Key sẽ được lưu an toàn và chỉ sử dụng để kiểm tra giao dịch
-                          </p>
+                          {bankConfig.bank_details?.vietqr_api_key_encrypted ? (
+                            <p className="text-xs text-green-600 dark:text-green-400">
+                              ✓ API Key được mã hóa an toàn
+                            </p>
+                          ) : (
+                            <p className="text-xs text-muted-foreground">
+                              API Key sẽ được mã hóa tự động khi lưu
+                            </p>
+                          )}
                         </div>
 
                         <div className="flex items-center space-x-2">

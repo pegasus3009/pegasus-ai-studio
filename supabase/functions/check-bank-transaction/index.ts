@@ -5,6 +5,24 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+const encryptionKey = Deno.env.get("API_KEY_ENCRYPTION_SECRET");
+
+// Simple XOR decryption
+function simpleDecrypt(encrypted: string, key: string): string {
+  const decoder = new TextDecoder();
+  const encoder = new TextEncoder();
+  const keyBytes = encoder.encode(key);
+  
+  const encryptedBytes = Uint8Array.from(atob(encrypted), c => c.charCodeAt(0));
+  const decrypted = new Uint8Array(encryptedBytes.length);
+  
+  for (let i = 0; i < encryptedBytes.length; i++) {
+    decrypted[i] = encryptedBytes[i] ^ keyBytes[i % keyBytes.length];
+  }
+  
+  return decoder.decode(decrypted);
+}
+
 interface BankTransaction {
   id: string;
   amount: number;
@@ -189,11 +207,27 @@ Deno.serve(async (req) => {
       const vietqrConfig = paymentSettings?.bank_details as {
         vietqr_client_id?: string;
         vietqr_api_key?: string;
+        vietqr_client_id_encrypted?: string;
+        vietqr_api_key_encrypted?: string;
         auto_check_enabled?: boolean;
       } | null;
 
-      const hasVietQRAPI = vietqrConfig?.vietqr_client_id && 
-                           vietqrConfig?.vietqr_api_key && 
+      // Decrypt VietQR credentials if encrypted
+      let decryptedClientId = vietqrConfig?.vietqr_client_id;
+      let decryptedApiKey = vietqrConfig?.vietqr_api_key;
+
+      if (vietqrConfig?.vietqr_client_id_encrypted && vietqrConfig?.vietqr_api_key_encrypted && encryptionKey) {
+        try {
+          decryptedClientId = simpleDecrypt(vietqrConfig.vietqr_client_id_encrypted, encryptionKey);
+          decryptedApiKey = simpleDecrypt(vietqrConfig.vietqr_api_key_encrypted, encryptionKey);
+          console.log('✅ VietQR credentials decrypted successfully');
+        } catch (error) {
+          console.error('❌ Failed to decrypt VietQR credentials:', error);
+        }
+      }
+
+      const hasVietQRAPI = decryptedClientId && 
+                           decryptedApiKey && 
                            vietqrConfig?.auto_check_enabled;
 
       console.log('Checking bank transaction for:', transaction.id, {
@@ -223,13 +257,13 @@ Deno.serve(async (req) => {
             expected_description_prefix: transaction.id.substring(0, 8)
           });
 
-          // Call VietQR API
+          // Call VietQR API with decrypted credentials
           const vietqrResponse = await fetch('https://api.vietqr.io/v2/transactions', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              'x-client-id': vietqrConfig.vietqr_client_id!,
-              'x-api-key': vietqrConfig.vietqr_api_key!
+              'x-client-id': decryptedClientId!,
+              'x-api-key': decryptedApiKey!
             },
             body: JSON.stringify({
               bin: paymentSettings?.bank_details?.bank_bin,
