@@ -6,17 +6,25 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Upload, Wand2, Sparkles, Download, X, Globe, MapPin, Camera, Shirt, Smile, Paintbrush, AlertCircle, Heart } from "lucide-react";
+import { Upload, Wand2, Sparkles, Download, X, Globe, MapPin, Camera, Shirt, Smile, Paintbrush, AlertCircle, Heart, Users } from "lucide-react";
 import { toast } from "sonner";
 import { compressImage } from "@/lib/imageUtils";
 import { supabase } from "@/integrations/supabase/client";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { FaceDetectionPreview } from "@/components/FaceDetectionPreview";
 
 interface StudioTabProps {
   t: (key: string) => string;
   language: string;
   credits: any;
+}
+
+interface DetectedFace {
+  id: string;
+  box: { x: number; y: number; width: number; height: number };
+  score: number;
+  preserved: boolean;
 }
 
 export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
@@ -33,6 +41,10 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
   const [removeObjects, setRemoveObjects] = useState<string>('');
   const [additionalObjects, setAdditionalObjects] = useState<string>('');
   const [preserveFace, setPreserveFace] = useState<boolean>(false);
+  
+  // Face detection states
+  const [showFaceDetection, setShowFaceDetection] = useState<boolean>(false);
+  const [detectedFaces, setDetectedFaces] = useState<DetectedFace[]>([]);
   
   const [generatedPrompt, setGeneratedPrompt] = useState<string>('');
   const [results, setResults] = useState<string[]>([]);
@@ -51,12 +63,25 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
         const imageUrl = event.target?.result as string;
         const compressed = await compressImage(imageUrl, 0.9);
         setStudioFaceImage(compressed);
+        setShowFaceDetection(true); // Show face detection after upload
         toast.success(t('studio.imageUploaded'));
       };
       reader.readAsDataURL(file);
     } catch (error) {
       toast.error(t('studio.uploadFailed'));
     }
+  };
+
+  const handleFaceDetectionConfirm = (faces: DetectedFace[]) => {
+    setDetectedFaces(faces);
+    setShowFaceDetection(false);
+    toast.success("Đã xác nhận lựa chọn người");
+  };
+
+  const handleFaceDetectionCancel = () => {
+    setShowFaceDetection(false);
+    setStudioFaceImage(null);
+    setDetectedFaces([]);
   };
 
   const handleGenerateSuggestion = async () => {
@@ -134,7 +159,8 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
         emotion,
         removeObjects,
         additionalObjects,
-        preserveFace
+        preserveFace,
+        detectedFaces: detectedFaces.length > 0 ? detectedFaces : undefined
       };
 
       const { data, error } = await supabase.functions.invoke('process-image', {
@@ -187,7 +213,11 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
           operation: 'create-studio-images',
           prompt: generatedPrompt,
           count,
-          language
+          language,
+          metadata: {
+            preserveFace,
+            detectedFaces: detectedFaces.length > 0 ? detectedFaces : undefined
+          }
         },
         headers: { Authorization: `Bearer ${session.access_token}` }
       });
@@ -284,10 +314,31 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
                     onClick={(e) => {
                       e.stopPropagation();
                       setStudioFaceImage(null);
+                      setDetectedFaces([]);
                     }}
                   >
                     <X className="w-4 h-4" />
                   </Button>
+                  {detectedFaces.length > 0 && (
+                    <div className="absolute bottom-2 left-2 right-2">
+                      <div className="bg-background/90 backdrop-blur-sm rounded-lg p-2 flex items-center gap-2">
+                        <Users className="w-4 h-4" />
+                        <span className="text-sm font-medium">
+                          {detectedFaces.filter(f => f.preserved).length}/{detectedFaces.length} người được giữ nguyên
+                        </span>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setShowFaceDetection(true);
+                          }}
+                        >
+                          Chỉnh sửa
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -299,6 +350,16 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
           </div>
         </Card>
       </div>
+
+      {/* Face Detection Preview */}
+      {showFaceDetection && studioFaceImage && (
+        <FaceDetectionPreview
+          imageUrl={studioFaceImage}
+          onConfirm={handleFaceDetectionConfirm}
+          onCancel={handleFaceDetectionCancel}
+          preserveFace={preserveFace}
+        />
+      )}
 
       {/* Section 2 & 3: Only show after image upload */}
       {studioFaceImage && (
