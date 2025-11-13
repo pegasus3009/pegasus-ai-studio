@@ -359,10 +359,10 @@ export function CreativeStyleReferenceDialog({
                     {/* Mode 1: Template Background (previously Mode 2) */}
                     <button
                       type="button"
-                      onClick={() => setTransformMode(2)}
+                      onClick={() => setTransformMode(1)}
                       className={`p-4 rounded-lg border-2 transition-all ${
-                        transformMode === 2 
-                          ? 'border-primary bg-primary/10' 
+                        transformMode === 1 
+                          ? 'border-primary bg-primary/10'
                           : 'border-border hover:border-primary/50'
                       }`}
                     >
@@ -386,8 +386,8 @@ export function CreativeStyleReferenceDialog({
                         
                         <div className="flex-1 text-left">
                           <div className="font-medium text-sm flex items-center gap-2">
-                            {transformMode === 2 && <span className="text-primary">✓</span>}
-                            Lựa chọn 1: Giữ bối cảnh mẫu
+                            {transformMode === 1 && <span className="text-primary">✓</span>}
+                            Lựa chọn 1: Giữ nền của bạn
                             <HoverCard>
                               <HoverCardTrigger asChild>
                                 <button
