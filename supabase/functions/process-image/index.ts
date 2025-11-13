@@ -35,6 +35,7 @@ serve(async (req) => {
       options, 
       hasReference: !!referenceImage, 
       intensity: options?.intensity || styleIntensity, 
+      transformMode: options?.transformMode || 2,
       blendStyles: options?.blendStyles,
       language: language || 'en'
     });
@@ -622,6 +623,10 @@ Maintain the subject but apply the artistic style creatively according to the in
       aiPrompt = enhancePrompt;
     } else if (operation === 'mimic-style' || operation === 'copy-style') {
       // Enhanced Style Transfer - CRITICAL: Transform USER's photo using TEMPLATE as style reference
+      
+      // Get transform mode from options (default: 2 - keep template background)
+      const transformMode = options?.transformMode || 2;
+      
       let stylePrompt = `🎨 CHARACTER TRANSFORMATION SPECIALIST 🎨
 
 ⚠️ CRITICAL INSTRUCTIONS - READ CAREFULLY ⚠️
@@ -659,8 +664,41 @@ Transform the person/subject in IMAGE 2 to adopt the visual style, outfit, pose,
    📦 COSTUME/OUTFIT: Replace IMAGE 2's clothing with IMAGE 1's outfit EXACTLY
    💇 HAIR: Transform IMAGE 2's hair to match IMAGE 1's style and color
    🎭 EXPRESSION: Adjust IMAGE 2's facial expression to match IMAGE 1's mood
-   🕺 POSE: Modify IMAGE 2's body pose to match IMAGE 1's stance
-   🌅 SCENE: Recreate IMAGE 1's background and environment around IMAGE 2's person
+   🕺 POSE: Modify IMAGE 2's body pose to match IMAGE 1's stance`;
+
+      // Add transform mode specific instructions
+      if (transformMode === 1) {
+        // Mode 1: Keep user's background context
+        stylePrompt += `
+   
+🌅 BACKGROUND & CONTEXT (TRANSFORM MODE 1 - USER'S CONTEXT):
+   ⚠️ CRITICAL: KEEP the background and environment from IMAGE 2 (user's photo)
+   - Preserve IMAGE 2's location, setting, and scene
+   - Only transform the CHARACTER (outfit, hair, pose, artistic style from IMAGE 1)
+   - The person should look like they're wearing IMAGE 1's outfit but in their original location
+   - Maintain IMAGE 2's background elements, lighting context, and environmental feel`;
+      } else if (transformMode === 2) {
+        // Mode 2: Keep template background (default)
+        stylePrompt += `
+   
+🌅 BACKGROUND & CONTEXT (TRANSFORM MODE 2 - TEMPLATE CONTEXT):
+   ⚠️ CRITICAL: RECREATE the background and environment from IMAGE 1 (template)
+   - Use IMAGE 1's location, setting, and scene as the background
+   - Transform the CHARACTER from IMAGE 2 into IMAGE 1's world
+   - The person from IMAGE 2 should appear in IMAGE 1's environment
+   - Match IMAGE 1's background elements, lighting, and atmosphere`;
+      } else if (transformMode === 3) {
+        // Mode 3: Generate both versions - we'll note this for later processing
+        stylePrompt += `
+   
+🌅 BACKGROUND & CONTEXT (TRANSFORM MODE 3 - DUAL VERSION):
+   Note: This mode creates two versions - prioritize TEMPLATE CONTEXT (Mode 2) for this generation
+   ⚠️ RECREATE the background and environment from IMAGE 1 (template)
+   - Use IMAGE 1's location, setting, and scene as the background
+   - Transform the CHARACTER from IMAGE 2 into IMAGE 1's world`;
+      }
+
+      stylePrompt += `
    💡 LIGHTING: Apply IMAGE 1's lighting effects to IMAGE 2
    🎨 ARTISTIC STYLE: Render in the same artistic style as IMAGE 1
    🌈 COLORS: Match IMAGE 1's color palette and grading
@@ -668,7 +706,17 @@ Transform the person/subject in IMAGE 2 to adopt the visual style, outfit, pose,
 4️⃣ FINAL RESULT SHOULD SHOW:
    ✓ The person from IMAGE 2, still recognizable
    ✓ Wearing IMAGE 1's outfit/costume
-   ✓ In IMAGE 1's pose and scene
+   ✓ In IMAGE 1's pose`;
+   
+      if (transformMode === 1) {
+        stylePrompt += `
+   ✓ In IMAGE 2's ORIGINAL background and context (user's environment)`;
+      } else {
+        stylePrompt += `
+   ✓ In IMAGE 1's scene and background (template environment)`;
+      }
+      
+      stylePrompt += `
    ✓ With IMAGE 1's artistic style and effects
    ✓ A convincing "what if IMAGE 2's person was in IMAGE 1's world" result
 
@@ -679,19 +727,40 @@ Transform the person/subject in IMAGE 2 to adopt the visual style, outfit, pose,
 □ Did I start with the person from IMAGE 2? (Not IMAGE 1)
 □ Does the face/person still somewhat resemble IMAGE 2?
 □ Are they wearing IMAGE 1's outfit? (Not their original clothes)
-□ Are they in IMAGE 1's pose and scene?
+□ Are they in IMAGE 1's pose?`;
+
+      if (transformMode === 1) {
+        stylePrompt += `
+□ Did I KEEP IMAGE 2's background/environment?`;
+      } else {
+        stylePrompt += `
+□ Are they in IMAGE 1's scene and background?`;
+      }
+
+      stylePrompt += `
 □ Did I apply IMAGE 1's artistic style and effects?
 □ Is this a TRANSFORMATION, not a copy of IMAGE 1?
 
-🎪 EXAMPLE SCENARIOS TO HELP YOU UNDERSTAND:
+🎪 EXAMPLE SCENARIOS TO HELP YOU UNDERSTAND:`;
+
+      if (transformMode === 1) {
+        stylePrompt += `
+- If IMAGE 1 = warrior with armor in forest, IMAGE 2 = man in casual clothes at home
+  → OUTPUT = that man transformed into a warrior with armor, but still AT HOME (user's background)
+
+- If IMAGE 1 = princess in ballgown at castle, IMAGE 2 = woman in office attire at workplace
+  → OUTPUT = that woman in princess ballgown, but AT HER WORKPLACE (user's background)`;
+      } else {
+        stylePrompt += `
 - If IMAGE 1 = warrior with armor in forest, IMAGE 2 = man in casual clothes
-  → OUTPUT = that man transformed into a warrior with armor in forest
+  → OUTPUT = that man transformed into a warrior with armor IN THE FOREST (template background)
 
 - If IMAGE 1 = princess in ballgown at castle, IMAGE 2 = woman in office attire
-  → OUTPUT = that woman transformed into princess in ballgown at castle
+  → OUTPUT = that woman transformed into princess in ballgown AT THE CASTLE (template background)
 
 - If IMAGE 1 = astronaut in space, IMAGE 2 = child at home
-  → OUTPUT = that child transformed into astronaut in space`;
+  → OUTPUT = that child transformed into astronaut IN SPACE (template background)`;
+      }
       
       // Add custom prompt if provided
       if (prompt) {
@@ -714,7 +783,15 @@ At ${intensity}% intensity:
       }
       
       stylePrompt += `\n\n🎬 FINAL REMINDER: 
-Your output MUST be the person from IMAGE 2 (user's photo) transformed to match the style/appearance/scene of IMAGE 1 (template).
+Your output MUST be the person from IMAGE 2 (user's photo) transformed to match the style/appearance`;
+      
+      if (transformMode === 1) {
+        stylePrompt += ` (outfit, pose, artistic style) of IMAGE 1, but KEEPING IMAGE 2's background/environment.`;
+      } else {
+        stylePrompt += `/scene of IMAGE 1 (template).`;
+      }
+      
+      stylePrompt += `
 It should NOT be IMAGE 1 returned unchanged!
 Think: "Style from template (photo 1) + Person from user photo (photo 2) = Transformed result"`;
       
