@@ -60,13 +60,15 @@ const handler = async (req: Request): Promise<Response> => {
               {
                 type: "text",
                 text: `Analyze this image and provide:
-1. A detailed artistic prompt that could be used to recreate this style (focusing on artistic elements, colors, techniques, mood)
-2. A brief description (1-2 sentences) of the visual style
-3. Up to 5 relevant tags (e.g., anime, watercolor, vibrant, portrait, landscape)
-4. A category (e.g., Art, Photography, Illustration, Design, Anime, Realistic)
+1. A creative style name (2-4 words that capture the essence of the style)
+2. A detailed artistic prompt that could be used to recreate this style (focusing on artistic elements, colors, techniques, mood)
+3. A brief description (1-2 sentences) of the visual style
+4. Up to 5 relevant tags (e.g., anime, watercolor, vibrant, portrait, landscape)
+5. A category (e.g., Art, Photography, Illustration, Design, Anime, Realistic)
 
 Return ONLY a JSON object with this exact structure:
 {
+  "name": "creative style name here",
   "prompt": "detailed artistic prompt here",
   "description": "brief description here",
   "tags": ["tag1", "tag2", "tag3"],

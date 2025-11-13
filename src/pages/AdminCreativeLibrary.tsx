@@ -69,6 +69,7 @@ const AdminCreativeLibrary = () => {
         if (data?.prompt) {
           setFormData(prev => ({
             ...prev,
+            name: data.name || prev.name,
             prompt: data.prompt,
             description: data.description || prev.description,
             tags: data.tags?.join(", ") || prev.tags,
@@ -78,8 +79,8 @@ const AdminCreativeLibrary = () => {
           toast({
             title: language === "vi" ? "Thành công" : "Success",
             description: language === "vi" 
-              ? "Đã phân tích ảnh và tạo prompt" 
-              : "Image analyzed and prompt generated",
+              ? "Đã phân tích ảnh và tạo prompt tự động" 
+              : "Image analyzed and prompt generated automatically",
           });
         }
       };
@@ -285,7 +286,7 @@ const AdminCreativeLibrary = () => {
                     type="button"
                     onClick={analyzeImage}
                     disabled={isAnalyzing}
-                    className="w-full"
+                    className="w-full disabled:opacity-50 disabled:cursor-not-allowed"
                     variant="secondary"
                   >
                     {isAnalyzing ? (
