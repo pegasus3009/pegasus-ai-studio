@@ -40,7 +40,6 @@ export function CreativeStyleReferenceDialog({
   const [processedImage, setProcessedImage] = useState<string | null>(null);
   const [processedImage2, setProcessedImage2] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [styleIntensity, setStyleIntensity] = useState(70);
   const [extraPrompt, setExtraPrompt] = useState("");
   const [transformMode, setTransformMode] = useState<1 | 2>(2);
 
@@ -120,7 +119,7 @@ export function CreativeStyleReferenceDialog({
           operation: 'mimic-style',
           prompt: extraPrompt?.trim() ? `${stylePrompt}\n\nGhi chú bổ sung: ${extraPrompt.trim()}` : stylePrompt,
           options: {
-            intensity: styleIntensity,
+            intensity: 100,
             transformMode: transformMode
           },
           language: 'vi'
@@ -264,7 +263,6 @@ export function CreativeStyleReferenceDialog({
     setProcessedImage(null);
     setProcessedImage2(null);
     setError(null);
-    setStyleIntensity(70);
     setExtraPrompt("");
     setTransformMode(2);
     onOpenChange(false);
@@ -514,34 +512,6 @@ export function CreativeStyleReferenceDialog({
               {referenceImage && (
                 <>
                   <div className="space-y-3 p-4 bg-muted/50 rounded-lg border">
-                    <div className="flex items-center justify-between">
-                      <label className="text-sm font-medium">
-                        {t('creative_dialog.style_intensity', 'Cường độ phong cách')}
-                      </label>
-                      <Badge variant="secondary" className="text-sm font-bold">
-                        {styleIntensity}%
-                      </Badge>
-                    </div>
-                    <input
-                      type="range"
-                      min="30"
-                      max="100"
-                      step="5"
-                      value={styleIntensity}
-                      onChange={(e) => setStyleIntensity(Number(e.target.value))}
-                      className="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer accent-primary"
-                    />
-                    <div className="flex justify-between text-xs text-muted-foreground">
-                      <span>30% (Nhẹ)</span>
-                      <span>65% (Cân bằng)</span>
-                      <span>100% (Mạnh)</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      {styleIntensity < 55 && t('creative_dialog.intensity_light_v2', 'Blend nhẹ: Giữ phần lớn đặc điểm ảnh gốc, chỉ thêm chút phong cách')}
-                      {styleIntensity >= 55 && styleIntensity < 80 && t('creative_dialog.intensity_balanced', 'Blend cân bằng: Kết hợp hài hòa giữa ảnh gốc và phong cách mẫu')}
-                      {styleIntensity >= 80 && t('creative_dialog.intensity_strong_v2', 'Blend mạnh: Áp dụng phong cách mẫu mạnh mẽ, ưu tiên phong cách hơn ảnh gốc')}
-                    </p>
-                  </div>
 
                   <div className="space-y-2 p-4 bg-muted/30 rounded-lg border">
                     <label className="text-sm font-medium">{t('creative_dialog.extra_prompt', 'Ghi chú prompt thêm (tùy chọn)')}</label>
@@ -581,6 +551,7 @@ export function CreativeStyleReferenceDialog({
                       className="min-h-24"
                     />
                     <p className="text-xs text-muted-foreground">{t('creative_dialog.prompt_note', 'Ghi chú sẽ được gửi kèm prompt của phong cách để AI xử lý.')}</p>
+                  </div>
                   </div>
                 </>
               )}

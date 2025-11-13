@@ -87,10 +87,6 @@ export default function Studio() {
   const [mimicPrompt, setMimicPrompt] = useState(() => {
     return sessionStorage.getItem('studio_mimic_prompt') || "";
   });
-  const [styleIntensity, setStyleIntensity] = useState(() => {
-    const saved = sessionStorage.getItem('studio_style_intensity');
-    return saved ? parseInt(saved) : 100;
-  });
   const [selectedStyles, setSelectedStyles] = useState<Array<{id: string, name: string, weight: number}>>([]);
   const [customStylePresets, setCustomStylePresets] = useState<Array<{
     id: string;
@@ -194,10 +190,6 @@ export default function Studio() {
   useEffect(() => {
     sessionStorage.setItem('studio_mimic_prompt', mimicPrompt);
   }, [mimicPrompt]);
-
-  useEffect(() => {
-    sessionStorage.setItem('studio_style_intensity', styleIntensity.toString());
-  }, [styleIntensity]);
   
   useEffect(() => {
     localStorage.setItem('studio_auto_analyze', String(autoAnalyzeOnUpload));
@@ -706,7 +698,7 @@ export default function Studio() {
           referenceImage: referenceImage,
           operation: 'mimic-style',
           prompt: mimicPrompt,
-          intensity: styleIntensity,
+          intensity: 100,
           blendStyles: selectedStyles.length > 1 ? selectedStyles : null
         },
         headers: {
