@@ -400,10 +400,10 @@ STEP-BY-STEP INSTRUCTIONS:
                   </p>
                 </div>
                 
-                {/* Prompt Preview for Mode 2 */}
-                {transformMode === "2" && selectedTrendForPreview && (
+                {/* Prompt Preview */}
+                {selectedTrendForPreview && (
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium">Chỉnh sửa prompt (Mode 2):</Label>
+                    <Label className="text-sm font-medium">Chỉnh sửa prompt:</Label>
                     <Textarea
                       value={editedPrompt}
                       onChange={(e) => setEditedPrompt(e.target.value)}
@@ -479,11 +479,6 @@ STEP-BY-STEP INSTRUCTIONS:
                     setSelectedTrendForPreview(trendInfo);
                     const builtPrompt = buildPromptPreview(trend.base_prompt, transformMode);
                     setEditedPrompt(builtPrompt);
-                    
-                    // If Mode 1, apply immediately. If Mode 2, just show preview
-                    if (transformMode === "1") {
-                      handleApplyStyle(trend.title, trend.base_prompt, trend.preview_image_url);
-                    }
                   }}
                 >
                   {trend.preview_image_url && (
