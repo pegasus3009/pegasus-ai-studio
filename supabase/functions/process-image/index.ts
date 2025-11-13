@@ -649,58 +649,65 @@ Transform the person from IMAGE 2 using the visual style from IMAGE 1.
       if (transformMode === 1) {
         stylePrompt += `
 
-## 🔴 CRITICAL REQUIREMENT - Mode 1: KEEP USER'S BACKGROUND 🔴
-**THIS IS THE MOST IMPORTANT INSTRUCTION - FAILURE TO FOLLOW WILL RESULT IN INCORRECT OUTPUT**
+## TRANSFORM MODE 1: Keep User's Background
 
-### MUST PRESERVE FROM IMAGE 2 (User's Photo):
-✅ **ENTIRE background and environment** - walls, furniture, outdoor scenery, everything behind the person
-✅ **All background elements** - doors, windows, trees, buildings, objects, decorations
-✅ **Original lighting and shadows** - direction, intensity, color temperature
-✅ **Atmosphere and mood** - time of day, weather conditions
-✅ **Person's exact position and location** in the scene
+**STEP-BY-STEP PROCESS:**
 
-### ONLY TRANSFORM ON THE PERSON:
-- Change clothing/outfit to match IMAGE 1's style
-- Change hairstyle and hair color to match IMAGE 1
-- Adjust pose and body position to match IMAGE 1
-- Apply artistic effects ONLY to the person (filters, color grading)
+1. **Start with IMAGE 2 as the base** (user's photo)
+   - Use IMAGE 2's background completely unchanged
+   - Use IMAGE 2's environment (walls, floors, objects, scenery)
+   - Use IMAGE 2's lighting and atmosphere
 
-### ⛔ ABSOLUTELY DO NOT:
-❌ Change or replace any part of the background from IMAGE 2
-❌ Use background elements from IMAGE 1
-❌ Move the person to a different location
-❌ Change the lighting setup of the scene
-❌ Replace the environment
+2. **Transform ONLY the person in IMAGE 2:**
+   - Change their clothing to match IMAGE 1's outfit style
+   - Change their hairstyle and hair color to match IMAGE 1
+   - Adjust their pose to match IMAGE 1's pose
+   - Apply IMAGE 1's artistic filters and effects to the person only
 
-**FINAL CHECK**: Does the background match IMAGE 2 exactly? If not, regenerate with correct background.`;
+3. **Final result composition:**
+   - Background source: 100% from IMAGE 2
+   - Person styling: Transformed to match IMAGE 1
+   - Environment: Exactly as in IMAGE 2
+   
+**VERIFICATION CHECKLIST:**
+- [ ] Is the background identical to IMAGE 2? (walls, floor, outdoor scenery)
+- [ ] Are background objects from IMAGE 2 preserved? (furniture, decorations)
+- [ ] Is the person styled like IMAGE 1? (clothes, hair, pose)
+- [ ] Is the lighting setup from IMAGE 2 maintained?`;
       } else {
         stylePrompt += `
 
-## 🔴 CRITICAL REQUIREMENT - Mode 2: USE TEMPLATE'S BACKGROUND 🔴
-**THIS IS THE MOST IMPORTANT INSTRUCTION - FAILURE TO FOLLOW WILL RESULT IN INCORRECT OUTPUT**
+## TRANSFORM MODE 2: Use Template's Background
 
-### MUST USE FROM IMAGE 1 (Style Template):
-✅ **ENTIRE background and environment** - walls, furniture, outdoor scenery, everything
-✅ **All background elements** - doors, windows, trees, buildings, objects, decorations
-✅ **Lighting and shadows** - direction, intensity, color temperature
-✅ **Atmosphere and mood** - time of day, weather conditions
-✅ **Scene composition** - camera angle, depth, perspective
+**STEP-BY-STEP PROCESS:**
 
-### TRANSFORM THE PERSON:
-- Take the person from IMAGE 2
-- Apply IMAGE 1's clothing/outfit style
-- Apply IMAGE 1's hairstyle and hair color
-- Match IMAGE 1's pose and body position
-- Apply IMAGE 1's artistic effects (filters, color grading)
-- **Place them into IMAGE 1's background/scene**
+1. **Start with IMAGE 1 as the base** (style template)
+   - Use IMAGE 1's background completely
+   - Use IMAGE 1's environment (walls, floors, objects, scenery)
+   - Use IMAGE 1's lighting and atmosphere
 
-### ⛔ ABSOLUTELY DO NOT:
-❌ Keep any background elements from IMAGE 2
-❌ Use IMAGE 2's environment or setting
-❌ Keep IMAGE 2's lighting setup
-❌ Preserve IMAGE 2's background
+2. **Extract the person from IMAGE 2 and transform them:**
+   - Apply IMAGE 1's clothing style to the person
+   - Apply IMAGE 1's hairstyle and hair color
+   - Match IMAGE 1's pose and body position
+   - Apply IMAGE 1's artistic filters and effects
 
-**FINAL CHECK**: Does the background match IMAGE 1 exactly? If not, regenerate with correct background.`;
+3. **Place the transformed person into IMAGE 1's scene:**
+   - Position them naturally in IMAGE 1's environment
+   - Match IMAGE 1's lighting on the person
+   - Blend them seamlessly into IMAGE 1's background
+
+4. **Final result composition:**
+   - Background source: 100% from IMAGE 1
+   - Person source: From IMAGE 2, but fully restyled to match IMAGE 1
+   - Environment: Exactly as in IMAGE 1
+   
+**VERIFICATION CHECKLIST:**
+- [ ] Is the background identical to IMAGE 1? (walls, floor, outdoor scenery)
+- [ ] Are background objects from IMAGE 1 preserved? (furniture, decorations)
+- [ ] Is the person from IMAGE 2 visible? (face identity preserved)
+- [ ] Is the person fully restyled to match IMAGE 1? (clothes, hair, pose)
+- [ ] Is the lighting setup from IMAGE 1 applied?`;
       }
 
       stylePrompt += `
