@@ -54,7 +54,8 @@ const AdminCreativeLibrary = () => {
             body: { 
               imageUrl: base64Image,
               operation: 'analyze-style',
-              language
+              language,
+              additionalInstructions: '⚠️ GHI CHÚ QUAN TRỌNG: Giữ nguyên bối cảnh cơ bản, thay nhân vật trong mẫu bằng nhân vật trong ảnh tham chiếu với tư thế và bố cục từ ảnh gốc hài hòa, phù hợp.'
             },
           });
 
