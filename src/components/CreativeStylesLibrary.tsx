@@ -117,6 +117,17 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
         return;
       }
 
+      // Check if style has required data
+      if (!style.image_url || style.image_url.trim() === '') {
+        toast.error("Phong cách này chưa có ảnh mẫu. Vui lòng chọn phong cách khác hoặc liên hệ admin.");
+        return;
+      }
+
+      if (!style.prompt || style.prompt.trim() === '') {
+        toast.error("Phong cách này chưa được cấu hình đầy đủ. Vui lòng chọn phong cách khác hoặc liên hệ admin.");
+        return;
+      }
+
       // Open reference image dialog
       setSelectedStyle(style);
       setReferenceDialogOpen(true);
@@ -192,20 +203,38 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {styles.map((style) => (
-            <Card 
-              key={style.id} 
-              className="overflow-hidden hover:shadow-lg transition-all cursor-pointer group"
-              onClick={() => handleStyleClick(style)}
-              onMouseEnter={() => setHoveredStyle(style.id)}
-              onMouseLeave={() => setHoveredStyle(null)}
-            >
-              <div className="relative bg-muted/30 group/image">
-                <img 
-                  src={style.image_url} 
-                  alt={style.name}
-                  className="w-full h-48 object-contain transition-all"
-                />
+          {styles.map((style) => {
+            const isIncomplete = !style.image_url || style.image_url.trim() === '' || !style.prompt || style.prompt.trim() === '';
+            
+            return (
+              <Card 
+                key={style.id} 
+                className={`overflow-hidden transition-all group ${
+                  isIncomplete 
+                    ? 'opacity-50 cursor-not-allowed' 
+                    : 'hover:shadow-lg cursor-pointer'
+                }`}
+                onClick={() => {
+                  if (!isIncomplete) {
+                    handleStyleClick(style);
+                  }
+                }}
+                onMouseEnter={() => !isIncomplete && setHoveredStyle(style.id)}
+                onMouseLeave={() => setHoveredStyle(null)}
+              >
+                <div className="relative bg-muted/30 group/image">
+                  {isIncomplete && (
+                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center z-10">
+                      <Badge variant="destructive" className="text-xs">
+                        Chưa đầy đủ
+                      </Badge>
+                    </div>
+                  )}
+                  <img 
+                    src={style.image_url || '/placeholder.svg'} 
+                    alt={style.name}
+                    className="w-full h-48 object-contain transition-all"
+                  />
                 {/* Full Image Preview on Hover */}
                 <div className="absolute inset-0 opacity-0 group-hover/image:opacity-100 transition-opacity duration-300 pointer-events-none z-10">
                   <div className="absolute inset-0 bg-background/98 backdrop-blur-sm flex items-center justify-center p-6">
@@ -281,17 +310,24 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
                 </div>
               </CardContent>
             </Card>
-          ))}
+          );
+          })}
         </div>
       )}
 
       {selectedStyle && (
         <CreativeStyleReferenceDialog
           open={referenceDialogOpen}
-          onOpenChange={setReferenceDialogOpen}
+          onOpenChange={(open) => {
+            setReferenceDialogOpen(open);
+            if (!open) {
+              // Reset selected style when dialog closes
+              setSelectedStyle(null);
+            }
+          }}
           styleName={selectedStyle.name}
           stylePrompt={selectedStyle.prompt}
-          styleImageUrl={selectedStyle.image_url}
+          styleImageUrl={selectedStyle.image_url || ''}
           styleId={selectedStyle.id}
         />
       )}

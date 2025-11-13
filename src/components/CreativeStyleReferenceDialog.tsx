@@ -73,6 +73,11 @@ export function CreativeStyleReferenceDialog({
     setError(null);
 
     try {
+      // Validate style image URL
+      if (!styleImageUrl || styleImageUrl.trim() === '') {
+        throw new Error("Phong cách này chưa có ảnh mẫu. Vui lòng liên hệ admin.");
+      }
+
       // Validate prompt
       if (!stylePrompt || stylePrompt.trim() === '') {
         throw new Error("Phong cách này chưa có prompt. Vui lòng liên hệ admin.");
