@@ -415,6 +415,75 @@ export default function Trends() {
               </TabsList>
 
               <TabsContent value="presets" className="mt-6 space-y-6">
+                {/* Upload Image Section - Always visible first */}
+                {!uploadedImage && (
+                  <Card className="p-8 bg-gradient-card border-2 border-dashed border-primary/30 hover:border-primary/50 transition-all">
+                    <div className="text-center space-y-4">
+                      <div className="flex justify-center">
+                        <div className="p-4 rounded-full bg-primary/10">
+                          <Upload className="w-12 h-12 text-primary" />
+                        </div>
+                      </div>
+                      <div>
+                        <h3 className="text-xl font-bold mb-2">{t('trends.upload_first.title', 'Bước 1: Tải ảnh lên')}</h3>
+                        <p className="text-muted-foreground mb-4">
+                          {t('trends.upload_first.description', 'Vui lòng tải ảnh lên trước để có thể chọn và áp dụng phong cách có sẵn')}
+                        </p>
+                      </div>
+                      <label htmlFor="main-upload">
+                        <Button 
+                          size="lg"
+                          className="bg-gradient-primary hover:opacity-90 gap-2 cursor-pointer"
+                          asChild
+                        >
+                          <span>
+                            <Upload className="w-5 h-5" />
+                            {t('trends.upload_first.button', 'Chọn ảnh để bắt đầu')}
+                          </span>
+                        </Button>
+                      </label>
+                      <input
+                        id="main-upload"
+                        type="file"
+                        accept="image/*"
+                        className="sr-only"
+                        onChange={handleImageUpload}
+                      />
+                    </div>
+                  </Card>
+                )}
+
+                {/* Show uploaded image preview */}
+                {uploadedImage && !processedImage && (
+                  <Card className="p-6 bg-gradient-card">
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-lg font-semibold">{t('trends.uploaded.title', 'Ảnh đã tải lên')}</h3>
+                      <label htmlFor="change-upload">
+                        <Button variant="outline" size="sm" className="gap-2" asChild>
+                          <span className="cursor-pointer">
+                            <ImageIcon className="w-4 h-4" />
+                            {t('trends.uploaded.change', 'Đổi ảnh')}
+                          </span>
+                        </Button>
+                      </label>
+                      <input
+                        id="change-upload"
+                        type="file"
+                        accept="image/*"
+                        className="sr-only"
+                        onChange={handleImageUpload}
+                      />
+                    </div>
+                    <div className="max-w-md mx-auto">
+                      <img 
+                        src={uploadedImage} 
+                        alt="Uploaded" 
+                        className="w-full rounded-lg shadow-lg"
+                      />
+                    </div>
+                  </Card>
+                )}
+
                 {/* Comparison Result Section */}
                 {processedImage && uploadedImage && (
                   <Card className="p-8 bg-gradient-card animate-slide-up">
@@ -498,6 +567,16 @@ export default function Trends() {
                   </Card>
                 )}
 
+                {/* Section title when image is uploaded */}
+                {uploadedImage && !processedImage && (
+                  <div className="text-center mb-6">
+                    <h3 className="text-2xl font-bold mb-2">{t('trends.select_style.title', 'Bước 2: Chọn phong cách')}</h3>
+                    <p className="text-muted-foreground">
+                      {t('trends.select_style.description', 'Chọn một phong cách bên dưới để áp dụng vào ảnh của bạn')}
+                    </p>
+                  </div>
+                )}
+
                 {/* Trends Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {loadingTrends ? (
@@ -510,9 +589,13 @@ export default function Trends() {
                     ))
                   ) : (
                     trends.map((trend, index) => (
-                        <Card
+                      <Card
                         key={trend.id}
-                        className="group border-border hover:border-primary/50 transition-all duration-300 hover:shadow-lg animate-slide-up p-6"
+                        className={`group border-border transition-all duration-300 animate-slide-up p-6 ${
+                          !uploadedImage 
+                            ? 'opacity-50 cursor-not-allowed' 
+                            : 'hover:border-primary/50 hover:shadow-lg cursor-pointer'
+                        }`}
                         style={{ animationDelay: `${index * 100}ms` }}
                       >
                         {isProcessing && selectedStyle === trend.title ? (
@@ -524,7 +607,9 @@ export default function Trends() {
                                 <img 
                                   src={trend.preview_image_url} 
                                   alt={trend.title}
-                                  className="w-full h-40 object-cover transition-transform duration-300 group-hover:scale-105"
+                                  className={`w-full h-40 object-cover transition-transform duration-300 ${
+                                    uploadedImage ? 'group-hover:scale-105' : ''
+                                  }`}
                                 />
                               </div>
                             )}
@@ -538,64 +623,36 @@ export default function Trends() {
                             </div>
                             <p className="text-sm text-muted-foreground mb-4 line-clamp-2">{trend.description}</p>
                             
-                            {!uploadedImage ? (
-                              <div className="space-y-2">
-                                <label htmlFor={`upload-${trend.id}`}>
-                                  <Button 
-                                    size="sm" 
-                                    className="w-full bg-gradient-primary hover:opacity-90 gap-2"
-                                    variant="default"
-                                    asChild
-                                  >
-                                    <span className="cursor-pointer flex items-center justify-center">
-                                      <Upload className="w-4 h-4" />
-                                      {t('trends.upload_apply', 'Upload & Apply')}
-                                    </span>
-                                  </Button>
-                                </label>
-                                <input
-                                  id={`upload-${trend.id}`}
-                                  type="file"
-                                  accept="image/*"
-                                  className="sr-only"
-                                  onChange={(e) => {
-                                    const file = e.target.files?.[0];
-                                    if (file) {
-                                      const reader = new FileReader();
-                                      reader.onload = (event) => {
-                                        const imageData = event.target?.result as string;
-                                        setUploadedImage(imageData);
-                                        toast.success("Ảnh đã tải lên! Áp dụng phong cách...");
-                                        handleApplyStyle(trend.title, trend.base_prompt, trend.preview_image_url, imageData);
-                                      };
-                                      reader.readAsDataURL(file);
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button 
+                                  size="sm" 
+                                  className="w-full bg-gradient-primary hover:opacity-90 gap-2"
+                                  onClick={() => {
+                                    if (uploadedImage) {
+                                      handleApplyStyle(trend.title, trend.base_prompt, trend.preview_image_url);
                                     }
                                   }}
-                                />
-                                <p className="text-xs text-center text-muted-foreground">
-                                  {t('trends.upload_hint', 'Or use the upload button in the bottom right')}
-                                </p>
-                              </div>
-                            ) : (
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Button 
-                                    size="sm" 
-                                    className="w-full bg-gradient-primary hover:opacity-90 gap-2"
-                                    onClick={() => handleApplyStyle(trend.title, trend.base_prompt, trend.preview_image_url)}
-                                    disabled={isProcessing}
-                                  >
-                                    <Sparkles className="w-4 h-4" />
-                                    {t('trends.apply_button')}
-                                  </Button>
-                                </TooltipTrigger>
-                                {isProcessing && (
-                                  <TooltipContent>
-                                    <p>{t('trends.custom.processing')}</p>
-                                  </TooltipContent>
-                                )}
-                              </Tooltip>
-                            )}
+                                  disabled={!uploadedImage || isProcessing}
+                                >
+                                  <Sparkles className="w-4 h-4" />
+                                  {!uploadedImage 
+                                    ? t('trends.upload_required', 'Tải ảnh trước') 
+                                    : t('trends.apply_button', 'Áp dụng')
+                                  }
+                                </Button>
+                              </TooltipTrigger>
+                              {!uploadedImage && (
+                                <TooltipContent>
+                                  <p>{t('trends.upload_first_hint', 'Vui lòng tải ảnh lên trước')}</p>
+                                </TooltipContent>
+                              )}
+                              {isProcessing && (
+                                <TooltipContent>
+                                  <p>{t('trends.custom.processing')}</p>
+                                </TooltipContent>
+                              )}
+                            </Tooltip>
                           </>
                         )}
                       </Card>
