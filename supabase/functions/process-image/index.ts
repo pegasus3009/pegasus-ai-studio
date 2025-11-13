@@ -622,113 +622,134 @@ Maintain the subject but apply the artistic style creatively according to the in
       
       aiPrompt = enhancePrompt;
     } else if (operation === 'mimic-style' || operation === 'copy-style') {
-      // Simplified Style Transfer
+      // Optimized Style Transfer with CRITICAL rules
       const transformMode = options?.transformMode || 2;
       const intensityRaw = typeof options?.intensity === 'number' ? options.intensity : 100;
       const intensity = Math.max(0, Math.min(100, intensityRaw));
       
-      let stylePrompt = `# Style Transfer Task
+      let stylePrompt = `# 🎨 STYLE TRANSFER TASK
 
-IMAGE 1 (FIRST): Style template - reference for outfit, pose, hairstyle, and artistic style
-IMAGE 2 (SECOND): User's photo - the person to be transformed
+🔴 CRITICAL RULE #1: PERSON SOURCE
+The PERSON (face, body, identity) MUST come from IMAGE 2 ONLY. 
+DO NOT use the person from IMAGE 1. IMAGE 1 is only for style reference.
 
-## Your Task:
-Transform the person from IMAGE 2 using the visual style from IMAGE 1.
+IMAGE 1 (FIRST): Style template - shows the TARGET LOOK (outfit, pose, background, artistic style)
+IMAGE 2 (SECOND): User's photo - contains the PERSON to transform
 
-## What to transfer from IMAGE 1:
+## 🎯 Your Mission:
+Take the PERSON from IMAGE 2 → Transform them to look like IMAGE 1's style → Place in IMAGE 1's environment
+
+## ✅ What to COPY from IMAGE 1:
 - Clothing/outfit style and colors
-- Hairstyle and hair color
+- Hairstyle and hair color  
 - Body pose and positioning
-- Artistic style (lighting effects, color grading, mood)
-- Visual effects and filters
+- Background environment (walls, floors, scenery, objects)
+- Lighting setup and atmosphere
+- Artistic style (color grading, mood, filters, effects)
 
-## What to preserve from IMAGE 2:
-- The person's facial features and identity
-- The person's body proportions`;
+## 🔒 What to PRESERVE from IMAGE 2:
+- The PERSON's facial features and identity (THIS IS MANDATORY)
+- The person's facial structure and recognizable features
+- Natural body proportions
+
+🔴 CRITICAL RULE #2: DO NOT COPY THE PERSON FROM IMAGE 1
+You must ONLY use IMAGE 1 as a visual reference for style, outfit, pose, and environment.
+The actual PERSON in the output must be the person from IMAGE 2.`;
 
       if (transformMode === 1) {
         stylePrompt += `
 
-## TRANSFORM MODE 1: Keep User's Background
+## 🔧 TRANSFORM MODE 1: Keep User's Background
 
-**STEP-BY-STEP PROCESS:**
+**🔴 CRITICAL: BACKGROUND FROM IMAGE 2, PERSON STYLING FROM IMAGE 1**
 
-1. **Start with IMAGE 2 as the base** (user's photo)
-   - Use IMAGE 2's background completely unchanged
-   - Use IMAGE 2's environment (walls, floors, objects, scenery)
-   - Use IMAGE 2's lighting and atmosphere
+**STEP-BY-STEP INSTRUCTIONS:**
 
-2. **Transform ONLY the person in IMAGE 2:**
-   - Change their clothing to match IMAGE 1's outfit style
-   - Change their hairstyle and hair color to match IMAGE 1
-   - Adjust their pose to match IMAGE 1's pose
-   - Apply IMAGE 1's artistic filters and effects to the person only
+1. **Use IMAGE 2's background as the base canvas**
+   ✓ Keep IMAGE 2's background 100% unchanged (walls, floors, outdoor scenery)
+   ✓ Preserve IMAGE 2's environment (furniture, decorations, objects)
+   ✓ Maintain IMAGE 2's original lighting and atmosphere
 
-3. **Final result composition:**
-   - Background source: 100% from IMAGE 2
-   - Person styling: Transformed to match IMAGE 1
-   - Environment: Exactly as in IMAGE 2
+2. **Transform ONLY the person in IMAGE 2 (NOT the person from IMAGE 1):**
+   ✓ Take the PERSON from IMAGE 2
+   ✓ Change their clothing → match IMAGE 1's outfit style
+   ✓ Change their hairstyle/hair color → match IMAGE 1
+   ✓ Adjust their pose → match IMAGE 1's body position
+   ✓ Apply IMAGE 1's artistic filters/effects to the person
+
+3. **Final composition:**
+   ✓ Background: 100% from IMAGE 2
+   ✓ Person: From IMAGE 2, restyled to look like IMAGE 1
+   ✓ Lighting: Keep IMAGE 2's lighting
    
-**VERIFICATION CHECKLIST:**
-- [ ] Is the background identical to IMAGE 2? (walls, floor, outdoor scenery)
-- [ ] Are background objects from IMAGE 2 preserved? (furniture, decorations)
-- [ ] Is the person styled like IMAGE 1? (clothes, hair, pose)
-- [ ] Is the lighting setup from IMAGE 2 maintained?`;
+🔴 DOUBLE-CHECK BEFORE GENERATING:
+- [ ] Did I use the PERSON from IMAGE 2? (NOT IMAGE 1's person)
+- [ ] Is IMAGE 2's background preserved?
+- [ ] Is the person styled like IMAGE 1?`;
       } else {
         stylePrompt += `
 
-## TRANSFORM MODE 2: Use Template's Background
+## 🔧 TRANSFORM MODE 2: Use Template's Background
 
-**STEP-BY-STEP PROCESS:**
+**🔴 CRITICAL: BACKGROUND FROM IMAGE 1, PERSON FROM IMAGE 2**
 
-1. **Start with IMAGE 1 as the base** (style template)
-   - Use IMAGE 1's background completely
-   - Use IMAGE 1's environment (walls, floors, objects, scenery)
-   - Use IMAGE 1's lighting and atmosphere
+**STEP-BY-STEP INSTRUCTIONS:**
 
-2. **Extract the person from IMAGE 2 and transform them:**
-   - Apply IMAGE 1's clothing style to the person
-   - Apply IMAGE 1's hairstyle and hair color
-   - Match IMAGE 1's pose and body position
-   - Apply IMAGE 1's artistic filters and effects
+1. **Use IMAGE 1's scene as the base canvas**
+   ✓ Use IMAGE 1's background completely (walls, floors, outdoor scenery)
+   ✓ Use IMAGE 1's environment (furniture, decorations, objects)
+   ✓ Use IMAGE 1's lighting setup and atmosphere
+
+2. **Extract and transform the PERSON from IMAGE 2 (NOT IMAGE 1's person):**
+   ✓ Take the PERSON from IMAGE 2 (face and body)
+   ✓ Change their clothing → match IMAGE 1's outfit style
+   ✓ Change their hairstyle/hair color → match IMAGE 1
+   ✓ Adjust their pose → match IMAGE 1's body position
+   ✓ Apply IMAGE 1's artistic style to the person
 
 3. **Place the transformed person into IMAGE 1's scene:**
-   - Position them naturally in IMAGE 1's environment
-   - Match IMAGE 1's lighting on the person
-   - Blend them seamlessly into IMAGE 1's background
+   ✓ Position the IMAGE 2 person naturally in IMAGE 1's environment
+   ✓ Apply IMAGE 1's lighting to the person
+   ✓ Blend seamlessly into IMAGE 1's background
+   ✓ Match IMAGE 1's color grading and mood
 
-4. **Final result composition:**
-   - Background source: 100% from IMAGE 1
-   - Person source: From IMAGE 2, but fully restyled to match IMAGE 1
-   - Environment: Exactly as in IMAGE 1
+4. **Final composition:**
+   ✓ Background: 100% from IMAGE 1
+   ✓ Person: From IMAGE 2 (face identity), fully restyled to match IMAGE 1
+   ✓ Lighting: From IMAGE 1
+   ✓ Overall look: Should appear as if IMAGE 2's person was originally in IMAGE 1's scene
    
-**VERIFICATION CHECKLIST:**
-- [ ] Is the background identical to IMAGE 1? (walls, floor, outdoor scenery)
-- [ ] Are background objects from IMAGE 1 preserved? (furniture, decorations)
-- [ ] Is the person from IMAGE 2 visible? (face identity preserved)
-- [ ] Is the person fully restyled to match IMAGE 1? (clothes, hair, pose)
-- [ ] Is the lighting setup from IMAGE 1 applied?`;
+🔴 DOUBLE-CHECK BEFORE GENERATING:
+- [ ] Did I use the PERSON from IMAGE 2? (NOT IMAGE 1's person)
+- [ ] Is IMAGE 1's background used?
+- [ ] Does IMAGE 2's person look like they belong in IMAGE 1's scene?
+- [ ] Is the person wearing IMAGE 1's outfit style?`;
       }
 
       stylePrompt += `
 
-## Style Intensity:
-Apply ${intensity}% of IMAGE 1's style transformation. At ${intensity}%:
+## 🎚️ Style Intensity: ${intensity}%
+Apply ${intensity}% of IMAGE 1's style transformation strength:
 - ${intensity}% adherence to IMAGE 1's clothing, hair, pose, and artistic style
 - ${100 - intensity}% preservation of IMAGE 2's original characteristics
-- Always maintain facial identity regardless of intensity`;
+- 🔒 ALWAYS maintain IMAGE 2 person's facial identity regardless of intensity`;
       
       if (prompt) {
         stylePrompt += `
 
-## Additional Style Instructions:
+## 📝 Additional Style Instructions:
 ${prompt}`;
       }
 
       stylePrompt += `
 
-## Output Requirements:
-Generate a single high-quality image showing the person from IMAGE 2 transformed with IMAGE 1's visual style, following the mode specifications above.`;
+## 🎬 Final Output Requirements:
+Generate ONE high-quality image with:
+✓ The PERSON from IMAGE 2 (their face and identity)
+✓ Styled/transformed according to IMAGE 1's look
+✓ Placed in the appropriate background based on the mode above
+
+🔴 FINAL REMINDER: The person's FACE must be from IMAGE 2, not IMAGE 1!`;
       
       content = [
         { type: 'text', text: stylePrompt },
