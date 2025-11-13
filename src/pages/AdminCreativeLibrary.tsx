@@ -26,7 +26,7 @@ const AdminCreativeLibrary = () => {
     category: "",
   });
 
-  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 10 * 1024 * 1024) {
@@ -38,88 +38,77 @@ const AdminCreativeLibrary = () => {
         return;
       }
       setSelectedImage(file);
-      setPreviewUrl(URL.createObjectURL(file));
-    }
-  };
-
-  const analyzeImage = async () => {
-    if (!selectedImage) {
-      toast({
-        variant: "destructive",
-        title: language === "vi" ? "Lỗi" : "Error",
-        description: language === "vi" ? "Vui lòng chọn ảnh trước" : "Please select an image first",
-      });
-      return;
-    }
-
-    setIsAnalyzing(true);
-    try {
-      // Convert image to base64
-      const reader = new FileReader();
-      reader.readAsDataURL(selectedImage);
+      const previewUrl = URL.createObjectURL(file);
+      setPreviewUrl(previewUrl);
       
-      reader.onload = async () => {
-        const base64Image = reader.result as string;
+      // Auto-analyze after image selection
+      setIsAnalyzing(true);
+      try {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        
+        reader.onload = async () => {
+          const base64Image = reader.result as string;
 
-        // Analyze style with language support
-        const { data, error } = await supabase.functions.invoke("process-image", {
-          body: { 
-            imageUrl: base64Image,
-            operation: 'analyze-style',
-            language
-          },
-        });
-
-        if (error) throw error;
-
-        if (data?.prompt) {
-          // Get AI suggestions for metadata with language support
-          const { data: suggestData, error: suggestError } = await supabase.functions.invoke('process-image', {
-            body: {
-              operation: 'suggest-metadata',
-              prompt: data.prompt,
+          const { data, error } = await supabase.functions.invoke("process-image", {
+            body: { 
+              imageUrl: base64Image,
+              operation: 'analyze-style',
               language
+            },
+          });
+
+          if (error) throw error;
+
+          if (data?.prompt) {
+            const { data: suggestData, error: suggestError } = await supabase.functions.invoke('process-image', {
+              body: {
+                operation: 'suggest-metadata',
+                prompt: data.prompt,
+                language
+              }
+            });
+
+            if (suggestError) {
+              console.error('Metadata suggestion error:', suggestError);
             }
-          });
 
-          if (suggestError) {
-            console.error('Metadata suggestion error:', suggestError);
+            setFormData(prev => ({
+              ...prev,
+              name: suggestData?.name || data.name || prev.name,
+              prompt: data.prompt,
+              description: suggestData?.description || data.description || prev.description,
+              tags: suggestData?.tags?.join(", ") || data.tags?.join(", ") || prev.tags,
+              category: suggestData?.category || data.category || prev.category,
+            }));
+
+            toast({
+              title: language === "vi" ? "Thành công" : "Success",
+              description: language === "vi" 
+                ? "Đã phân tích ảnh và tạo prompt tự động" 
+                : "Image analyzed and prompt generated automatically",
+            });
           }
+          setIsAnalyzing(false);
+        };
 
-          setFormData(prev => ({
-            ...prev,
-            name: suggestData?.name || data.name || prev.name,
-            prompt: data.prompt,
-            description: suggestData?.description || data.description || prev.description,
-            tags: suggestData?.tags?.join(", ") || data.tags?.join(", ") || prev.tags,
-            category: suggestData?.category || data.category || prev.category,
-          }));
-
-          toast({
-            title: language === "vi" ? "Thành công" : "Success",
-            description: language === "vi" 
-              ? "Đã phân tích ảnh và tạo prompt tự động" 
-              : "Image analyzed and prompt generated automatically",
-          });
-        }
-      };
-
-      reader.onerror = () => {
-        throw new Error("Failed to read image");
-      };
-    } catch (error: any) {
-      console.error("Error analyzing image:", error);
-      toast({
-        variant: "destructive",
-        title: language === "vi" ? "Lỗi" : "Error",
-        description: error.message || (language === "vi" 
-          ? "Không thể phân tích ảnh" 
-          : "Failed to analyze image"),
-      });
-    } finally {
-      setIsAnalyzing(false);
+        reader.onerror = () => {
+          throw new Error("Failed to read image");
+        };
+      } catch (error: any) {
+        console.error("Error analyzing image:", error);
+        toast({
+          variant: "destructive",
+          title: language === "vi" ? "Lỗi" : "Error",
+          description: error.message || (language === "vi" 
+            ? "Không thể phân tích ảnh" 
+            : "Failed to analyze image"),
+        });
+        setIsAnalyzing(false);
+      }
     }
   };
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -316,26 +305,15 @@ const AdminCreativeLibrary = () => {
                       alt="Preview"
                       className="w-full h-full object-contain bg-muted"
                     />
-                  </div>
-                  <Button
-                    type="button"
-                    onClick={analyzeImage}
-                    disabled={isAnalyzing}
-                    className="w-full disabled:opacity-50 disabled:cursor-not-allowed"
-                    variant="secondary"
-                  >
-                    {isAnalyzing ? (
-                      <>
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        {t.analyzing}
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="w-4 h-4 mr-2" />
-                        {t.analyzeWithAI}
-                      </>
+                    {isAnalyzing && (
+                      <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center">
+                        <div className="flex items-center gap-2 text-foreground">
+                          <Loader2 className="w-5 h-5 animate-spin" />
+                          <span>{language === "vi" ? "Đang phân tích..." : "Analyzing..."}</span>
+                        </div>
+                      </div>
                     )}
-                  </Button>
+                  </div>
                 </div>
               )}
             </CardContent>
