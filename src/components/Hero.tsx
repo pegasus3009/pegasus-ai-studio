@@ -15,8 +15,20 @@ export const Hero = () => {
 
       <div className="container mx-auto max-w-6xl">
         <div className="text-center space-y-8 animate-slide-up">
+          {/* Logo */}
+          <div className="flex justify-center mb-8">
+            <div className="relative group">
+              <img 
+                src="/pegasus-logo.jpg" 
+                alt="Pegasus AI" 
+                className="w-40 h-40 md:w-56 md:h-56 object-contain rounded-3xl transition-transform group-hover:scale-105 shadow-xl"
+              />
+              <div className="absolute inset-0 bg-gradient-primary opacity-10 rounded-3xl blur-2xl group-hover:opacity-20 transition-opacity" />
+            </div>
+          </div>
+
           {/* Badge */}
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 backdrop-blur-sm">
             <Sparkles className="w-4 h-4 text-primary" />
             <span className="text-sm font-medium text-foreground">{t('home.hero.badge')}</span>
           </div>

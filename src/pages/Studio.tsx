@@ -919,7 +919,7 @@ export default function Studio() {
                     <TooltipTrigger asChild>
                       <TabsTrigger 
                         value="studio" 
-                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-pink-500 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-purple-500/30 transition-all hover:scale-105 px-2 sm:px-3"
+                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-remix))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-remix))]/20 transition-all hover:scale-[1.02] hover:bg-[hsl(var(--feature-remix))]/10 px-2 sm:px-3 rounded-lg"
                       >
                         <Sparkles className="w-4 h-4 shrink-0" />
                         <span className="text-xs sm:text-sm truncate">{t('editor.tab.studio')}</span>
@@ -934,7 +934,7 @@ export default function Studio() {
                     <TooltipTrigger asChild>
                       <TabsTrigger 
                         value="restoration" 
-                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-restoration))] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[hsl(var(--feature-restoration))]/30 transition-all hover:scale-105 px-2 sm:px-3"
+                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-restoration))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-restoration))]/20 transition-all hover:scale-[1.02] hover:bg-[hsl(var(--feature-restoration))]/10 px-2 sm:px-3 rounded-lg"
                       >
                         <HistoryIcon className="w-4 h-4 shrink-0" />
                         <span className="text-xs sm:text-sm truncate">{t('editor.tab.restoration')}</span>
@@ -949,7 +949,7 @@ export default function Studio() {
                     <TooltipTrigger asChild>
                       <TabsTrigger 
                         value="id-photo" 
-                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-id-photo))] data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:shadow-[hsl(var(--feature-id-photo))]/30 transition-all hover:scale-105 px-2 sm:px-3"
+                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-id-photo))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-id-photo))]/20 transition-all hover:scale-[1.02] hover:bg-[hsl(var(--feature-id-photo))]/10 px-2 sm:px-3 rounded-lg"
                       >
                         <ImageIcon2 className="w-4 h-4 shrink-0" />
                         <span className="text-xs sm:text-sm truncate">{t('editor.tab.id_photo')}</span>
