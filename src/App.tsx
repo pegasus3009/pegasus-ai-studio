@@ -39,6 +39,7 @@ import MyStyles from "./pages/MyStyles";
 import AdminPayOSTransactions from "./pages/AdminPayOSTransactions";
 import AdminCreativeStyles from "./pages/AdminCreativeStyles";
 import AdminStyleAnalytics from "./pages/AdminStyleAnalytics";
+import AdminCreativeLibrary from "./pages/AdminCreativeLibrary";
 import PaymentStatus from "./pages/PaymentStatus";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
@@ -81,6 +82,7 @@ const App = () => (
               <Route path="/admin/trends" element={<AdminLayout><AdminTrends /></AdminLayout>} />
               <Route path="/admin/creative-styles" element={<AdminLayout><AdminCreativeStyles /></AdminLayout>} />
               <Route path="/admin/style-analytics" element={<AdminLayout><AdminStyleAnalytics /></AdminLayout>} />
+              <Route path="/admin/creative-library" element={<AdminLayout><AdminCreativeLibrary /></AdminLayout>} />
               
               <Route path="/auth" element={<Auth />} />
               <Route path="/profile" element={<Profile />} />
