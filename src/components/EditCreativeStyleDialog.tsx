@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Loader2, X, Plus } from "lucide-react";
+import { Loader2, X, Plus, Upload, Image as ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
@@ -39,6 +39,10 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
   const [tags, setTags] = useState<string[]>([]);
   const [newTag, setNewTag] = useState("");
   const [exampleImages, setExampleImages] = useState<Array<{ before: string; after: string }>>([]);
+  const [imageUrl, setImageUrl] = useState("");
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -49,6 +53,9 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
       setCategory(style.category || "");
       setTags(style.tags || []);
       setExampleImages(style.example_images || []);
+      setImageUrl(style.image_url || "");
+      setImagePreview(null);
+      setImageFile(null);
     }
   }, [style]);
 
@@ -78,6 +85,52 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
     setExampleImages(updated);
   };
 
+  const handleImageFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast.error('Vui lòng chọn file ảnh hợp lệ');
+      return;
+    }
+
+    const maxSize = 10 * 1024 * 1024; // 10MB
+    if (file.size > maxSize) {
+      toast.error('Kích thước ảnh quá lớn! Vui lòng chọn ảnh nhỏ hơn 10MB.');
+      return;
+    }
+
+    setImageFile(file);
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      setImagePreview(e.target?.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveImageFile = () => {
+    setImageFile(null);
+    setImagePreview(null);
+  };
+
+  const uploadImageToStorage = async (file: File): Promise<string> => {
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${style.id}-${Date.now()}.${fileExt}`;
+    const filePath = `creative-styles/${fileName}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from('processed-images')
+      .upload(filePath, file, { upsert: true });
+
+    if (uploadError) throw uploadError;
+
+    const { data } = supabase.storage
+      .from('processed-images')
+      .getPublicUrl(filePath);
+
+    return data.publicUrl;
+  };
+
   const handleSubmit = async () => {
     if (!name.trim()) {
       toast.error("Vui lòng nhập tên phong cách!");
@@ -90,6 +143,24 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
 
     setIsSubmitting(true);
     try {
+      let finalImageUrl = imageUrl;
+
+      // Upload new image if selected
+      if (imageFile) {
+        setIsUploadingImage(true);
+        try {
+          finalImageUrl = await uploadImageToStorage(imageFile);
+          toast.success("Đã tải lên ảnh mới!");
+        } catch (uploadError: any) {
+          console.error('Error uploading image:', uploadError);
+          toast.error("Không thể tải ảnh lên. Vui lòng thử lại.");
+          setIsSubmitting(false);
+          setIsUploadingImage(false);
+          return;
+        }
+        setIsUploadingImage(false);
+      }
+
       // Filter out empty example pairs
       const validExamples = exampleImages.filter(ex => ex.before.trim() && ex.after.trim());
 
@@ -101,7 +172,8 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
           prompt: prompt.trim(),
           category: category || null,
           tags: tags,
-          example_images: validExamples
+          example_images: validExamples,
+          image_url: finalImageUrl
         })
         .eq('id', style.id);
 
@@ -202,6 +274,72 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
             />
           </div>
 
+          {/* Style Illustration Image */}
+          <div className="space-y-2">
+            <Label>Ảnh minh họa phong cách</Label>
+            
+            {/* Current Image */}
+            {imageUrl && !imagePreview && (
+              <div className="border rounded-lg p-3">
+                <p className="text-xs text-muted-foreground mb-2">Ảnh hiện tại:</p>
+                <img 
+                  src={imageUrl} 
+                  alt="Current style" 
+                  className="w-full h-48 object-cover rounded"
+                />
+              </div>
+            )}
+
+            {/* New Image Preview */}
+            {imagePreview && (
+              <div className="border rounded-lg p-3">
+                <div className="flex justify-between items-center mb-2">
+                  <p className="text-xs text-muted-foreground">Ảnh mới:</p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={handleRemoveImageFile}
+                  >
+                    <X className="w-4 h-4" />
+                  </Button>
+                </div>
+                <img 
+                  src={imagePreview} 
+                  alt="New style preview" 
+                  className="w-full h-48 object-cover rounded"
+                />
+              </div>
+            )}
+
+            {/* Upload Button */}
+            <div className="flex gap-2">
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleImageFileSelect}
+                className="hidden"
+                id="style-image-upload"
+              />
+              <label htmlFor="style-image-upload" className="flex-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  asChild
+                >
+                  <span>
+                    <Upload className="w-4 h-4 mr-2" />
+                    {imagePreview ? 'Chọn ảnh khác' : 'Tải ảnh lên để thay thế'}
+                  </span>
+                </Button>
+              </label>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Tải lên ảnh mới để ghi đè ảnh minh họa phong cách hiện tại. Định dạng: JPG, PNG. Tối đa 10MB.
+            </p>
+          </div>
+
           {/* Example Images */}
           <div className="space-y-2">
             <div className="flex justify-between items-center">
@@ -258,13 +396,13 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
 
           <Button 
             onClick={handleSubmit} 
-            disabled={isSubmitting || !name.trim() || !prompt.trim()}
+            disabled={isSubmitting || isUploadingImage || !name.trim() || !prompt.trim()}
             className="w-full"
           >
-            {isSubmitting ? (
+            {isSubmitting || isUploadingImage ? (
               <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                Đang lưu...
+                {isUploadingImage ? 'Đang tải ảnh lên...' : 'Đang lưu...'}
               </>
             ) : (
               "Lưu thay đổi"
