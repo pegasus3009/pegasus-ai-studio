@@ -23,6 +23,13 @@ export const Footer = () => {
             >
               {language === 'vi' ? 'Điều Khoản Dịch Vụ' : 'Terms of Service'}
             </Link>
+            <Separator orientation="vertical" className="h-4" />
+            <Link 
+              to="/contact" 
+              className="text-muted-foreground hover:text-foreground transition-colors"
+            >
+              {language === 'vi' ? 'Liên Hệ' : 'Contact'}
+            </Link>
           </div>
           <p className="text-xs text-muted-foreground text-center">
             {language === 'vi' 

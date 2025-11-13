@@ -4,7 +4,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Sparkles } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -22,6 +24,7 @@ export default function Auth() {
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
   const [isResetLoading, setIsResetLoading] = useState(false);
   const [referralCode, setReferralCode] = useState<string | null>(null);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   // Check for referral code in URL
   useEffect(() => {
@@ -51,6 +54,12 @@ export default function Auth() {
 
   const handleEmailSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!acceptedTerms) {
+      toast.error('Bạn phải đồng ý với Điều khoản dịch vụ và Chính sách bảo mật để đăng ký');
+      return;
+    }
+    
     setIsLoading(true);
     try {
       const result = await signUp(email, password);
@@ -278,11 +287,34 @@ export default function Auth() {
                   minLength={6}
                 />
               </div>
+              
+              <div className="flex items-start space-x-2">
+                <Checkbox 
+                  id="terms" 
+                  checked={acceptedTerms}
+                  onCheckedChange={(checked) => setAcceptedTerms(checked as boolean)}
+                  required
+                />
+                <label
+                  htmlFor="terms"
+                  className="text-sm text-muted-foreground leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                >
+                  Tôi đồng ý với{' '}
+                  <Link to="/terms-of-service" className="text-primary hover:underline" target="_blank">
+                    Điều khoản dịch vụ
+                  </Link>
+                  {' '}và{' '}
+                  <Link to="/privacy-policy" className="text-primary hover:underline" target="_blank">
+                    Chính sách bảo mật
+                  </Link>
+                </label>
+              </div>
+              
               <Button
                 type="submit"
                 size="lg"
                 className="w-full bg-gradient-primary hover:opacity-90 transition-opacity"
-                disabled={isLoading}
+                disabled={isLoading || !acceptedTerms}
               >
                 {isLoading ? 'Đang đăng ký...' : 'Đăng ký'}
               </Button>
