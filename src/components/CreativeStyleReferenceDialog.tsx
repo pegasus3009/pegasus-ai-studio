@@ -40,6 +40,7 @@ export function CreativeStyleReferenceDialog({
   const [error, setError] = useState<string | null>(null);
   const [styleIntensity, setStyleIntensity] = useState(70);
   const [extraPrompt, setExtraPrompt] = useState("");
+  const [transformMode, setTransformMode] = useState<1 | 2 | 3>(2);
 
   const handleReferenceImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -117,7 +118,8 @@ export function CreativeStyleReferenceDialog({
           operation: 'mimic-style',
           prompt: extraPrompt?.trim() ? `${stylePrompt}\n\nGhi chú bổ sung: ${extraPrompt.trim()}` : stylePrompt,
           options: {
-            intensity: styleIntensity
+            intensity: styleIntensity,
+            transformMode: transformMode
           },
           language: 'vi'
         },
@@ -240,6 +242,7 @@ export function CreativeStyleReferenceDialog({
     setError(null);
     setStyleIntensity(70);
     setExtraPrompt("");
+    setTransformMode(2);
     onOpenChange(false);
   };
 
@@ -322,6 +325,66 @@ export function CreativeStyleReferenceDialog({
                   {t('creative_dialog.ai_description', 'AI sẽ áp dụng phong cách')} "<strong>{tDynamic('creative_style', styleId, 'name', styleName)}</strong>" {t('creative_dialog.quality_tip', 'lên ảnh của bạn. Hãy chọn ảnh rõ nét và có ánh sáng tốt để có kết quả đẹp nhất.')}
                 </AlertDescription>
               </Alert>
+
+              {referenceImage && (
+                <div className="space-y-3 p-4 bg-muted/50 rounded-lg border">
+                  <label className="text-sm font-medium flex items-center gap-2">
+                    🎨 Chế độ Transform
+                  </label>
+                  <div className="grid gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setTransformMode(1)}
+                      className={`p-3 rounded-lg border-2 transition-all text-left ${
+                        transformMode === 1 
+                          ? 'border-primary bg-primary/10' 
+                          : 'border-border hover:border-primary/50'
+                      }`}
+                    >
+                      <div className="font-medium text-sm">
+                        {transformMode === 1 && '✓ '}Option 1: Theo bối cảnh của bạn
+                      </div>
+                      <div className="text-xs text-muted-foreground mt-1">
+                        Tạo ảnh AI theo nhân vật và bối cảnh trong ảnh của bạn
+                      </div>
+                    </button>
+                    
+                    <button
+                      type="button"
+                      onClick={() => setTransformMode(2)}
+                      className={`p-3 rounded-lg border-2 transition-all text-left ${
+                        transformMode === 2 
+                          ? 'border-primary bg-primary/10' 
+                          : 'border-border hover:border-primary/50'
+                      }`}
+                    >
+                      <div className="font-medium text-sm">
+                        {transformMode === 2 && '✓ '}Option 2: Giữ bối cảnh mẫu
+                      </div>
+                      <div className="text-xs text-muted-foreground mt-1">
+                        Tạo ảnh AI theo nhân vật trong ảnh của bạn (không thay đổi bối cảnh mẫu)
+                      </div>
+                    </button>
+                    
+                    <button
+                      type="button"
+                      onClick={() => setTransformMode(3)}
+                      className={`p-3 rounded-lg border-2 transition-all text-left ${
+                        transformMode === 3 
+                          ? 'border-primary bg-primary/10' 
+                          : 'border-border hover:border-primary/50'
+                      }`}
+                    >
+                      <div className="font-medium text-sm">
+                        {transformMode === 3 && '✓ '}Option 3: Tạo cả 2 ảnh
+                      </div>
+                      <div className="text-xs text-muted-foreground mt-1">
+                        Tạo cả 2: ảnh theo bối cảnh gốc và ảnh theo bối cảnh của bạn
+                      </div>
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {referenceImage && (
                 <>
