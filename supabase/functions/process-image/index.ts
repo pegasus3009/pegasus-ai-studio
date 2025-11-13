@@ -219,10 +219,155 @@ Make it creative, professional, and suitable for AI image generation. Write in $
     if (operation === 'generate-studio-prompt') {
       // AI analyzes face image + metadata to create detailed prompt
       const targetLang = language === 'vi' ? 'Vietnamese' : 'English';
-      const { gender, framing, backgroundFocus, hairstyle, body, quickPrompt, theme, context, location, action, outfit, emotion, removeObjects, additionalObjects, preserveFace, detectedFaces } = requestBody.metadata || {};
+      const { gender, framing, backgroundFocus, hairstyle, body, quickPrompt, theme, context, location, action, outfit, emotion, removeObjects, additionalObjects, replaceObjects, replaceWith, preserveFace, detectedFaces, editMode } = requestBody.metadata || {};
       
-      // Build prompt based on preserveFace mode and detected faces
-      if (preserveFace) {
+      // Build prompt based on editMode
+      if (editMode === 'remove') {
+        // Mode: Remove objects only, keep everything else
+        aiPrompt = `You are an expert AI image editing prompt generator. Analyze this image and create a detailed prompt in ${targetLang} (200-400 words) for REMOVING SPECIFIC OBJECTS while preserving everything else.
+
+🔒 CRITICAL PRESERVATION RULES:
+- PRESERVE ALL PEOPLE in the image exactly as they are (facial features, expressions, poses, positions, clothing)
+- PRESERVE the basic background/scene/context
+- ONLY REMOVE: ${removeObjects || 'specified objects'}
+
+${detectedFaces && detectedFaces.length > 0 ? `
+Detected People (ALL MUST BE PRESERVED):
+${detectedFaces.map((face: any, idx: number) => 
+  `Person ${idx + 1}: Position (${Math.round(face.box.x)}, ${Math.round(face.box.y)}), Size: ${Math.round(face.box.width)}x${Math.round(face.box.height)} - 🔒 MUST PRESERVE`
+).join('\n')}
+` : ''}
+
+User Request:
+${quickPrompt ? `- Additional instructions: ${quickPrompt}` : ''}
+
+🗑️ OBJECTS TO REMOVE:
+${removeObjects}
+
+Generate a detailed editing prompt that:
+1. Explicitly preserves all ${detectedFaces?.length || 'detected'} people unchanged
+2. Removes only the specified objects
+3. Naturally fills removed spaces with appropriate background elements matching the original style
+4. Maintains lighting, perspective, and photographic realism
+5. Keeps the original scene composition and atmosphere
+
+Write in ${targetLang}.`;
+      } else if (editMode === 'add') {
+        // Mode: Add objects only, keep everything else
+        aiPrompt = `You are an expert AI image editing prompt generator. Analyze this image and create a detailed prompt in ${targetLang} (200-400 words) for ADDING SPECIFIC OBJECTS while preserving everything else.
+
+🔒 CRITICAL PRESERVATION RULES:
+- PRESERVE ALL PEOPLE in the image exactly as they are (facial features, expressions, poses, positions, clothing)
+- PRESERVE the basic background/scene/context
+- ONLY ADD: ${additionalObjects || 'specified objects'}
+
+${detectedFaces && detectedFaces.length > 0 ? `
+Detected People (ALL MUST BE PRESERVED):
+${detectedFaces.map((face: any, idx: number) => 
+  `Person ${idx + 1}: Position (${Math.round(face.box.x)}, ${Math.round(face.box.y)}), Size: ${Math.round(face.box.width)}x${Math.round(face.box.height)} - 🔒 MUST PRESERVE`
+).join('\n')}
+` : ''}
+
+User Request:
+${quickPrompt ? `- Additional instructions: ${quickPrompt}` : ''}
+
+➕ OBJECTS TO ADD:
+${additionalObjects}
+
+Generate a detailed editing prompt that:
+1. Explicitly preserves all ${detectedFaces?.length || 'detected'} people unchanged
+2. Adds the specified objects naturally to the scene
+3. Positions new objects with proper scale, lighting, perspective, and depth
+4. Integrates additions seamlessly so they look like part of the original photo
+5. Maintains the original scene atmosphere and photographic realism
+
+Write in ${targetLang}.`;
+      } else if (editMode === 'replace') {
+        // Mode: Replace specific objects/people
+        const preservedPeople = detectedFaces?.filter((f: any) => f.preserved) || [];
+        const modifiablePeople = detectedFaces?.filter((f: any) => !f.preserved) || [];
+        
+        aiPrompt = `You are an expert AI image editing prompt generator. Analyze this image and create a detailed prompt in ${targetLang} (200-400 words) for REPLACING SPECIFIC OBJECTS/PEOPLE while preserving others.
+
+🔒 CRITICAL PRESERVATION RULES:
+${preservedPeople.length > 0 ? `- PRESERVE ${preservedPeople.length} selected people exactly as they are` : '- PRESERVE the basic background/scene/context'}
+- REPLACE: ${replaceObjects || 'specified objects/people'}
+- WITH: ${replaceWith || 'new objects/people'}
+
+${preservedPeople.length > 0 ? `
+Preserved People (CANNOT CHANGE):
+${preservedPeople.map((face: any, idx: number) => 
+  `Person ${idx + 1}: Position (${Math.round(face.box.x)}, ${Math.round(face.box.y)}), Size: ${Math.round(face.box.width)}x${Math.round(face.box.height)} - 🔒 MUST PRESERVE`
+).join('\n')}
+` : ''}
+
+${modifiablePeople.length > 0 ? `
+Modifiable/Replaceable People:
+${modifiablePeople.map((face: any, idx: number) => 
+  `Person ${idx + 1}: Position (${Math.round(face.box.x)}, ${Math.round(face.box.y)}), Size: ${Math.round(face.box.width)}x${Math.round(face.box.height)} - ✏️ Can be replaced`
+).join('\n')}
+` : ''}
+
+User Request:
+${quickPrompt ? `- Additional instructions: ${quickPrompt}` : ''}
+
+🔄 REPLACEMENT DETAILS:
+- Replace: ${replaceObjects}
+- With: ${replaceWith}
+
+Generate a detailed editing prompt that:
+1. Explicitly preserves the selected people unchanged (if any)
+2. Replaces only the specified objects/people with the new ones
+3. Maintains photographic realism and natural integration
+4. Matches lighting, perspective, and style of the original image
+5. Keeps the background/scene context intact
+
+Write in ${targetLang}.`;
+      } else if (editMode === 'remix' || (!editMode && !preserveFace)) {
+        // Mode: Full creative remix (original behavior)
+        aiPrompt = `You are an expert AI portrait prompt generator. Analyze this face image and the user's preferences to create a comprehensive, vivid prompt in ${targetLang} (200-400 words) for generating a beautiful, professional portrait.
+
+User Preferences:
+- Gender: ${gender || 'any'}
+- Framing: ${framing || 'portrait'}
+${backgroundFocus ? `- Background Focus: ${backgroundFocus}` : ''}
+${hairstyle ? `- Hairstyle: ${hairstyle}` : ''}
+${body ? `- Body Type: ${body}` : ''}
+${quickPrompt ? `- Quick Idea: ${quickPrompt}` : ''}
+
+Detailed Description:
+${theme ? `- Theme: ${theme}` : ''}
+${context ? `- Context: ${context}` : ''}
+${location ? `- Location: ${location}` : ''}
+${action ? `- Action: ${action}` : ''}
+${outfit ? `- Outfit: ${outfit}` : ''}
+${emotion ? `- Emotion: ${emotion}` : ''}
+
+${removeObjects ? `- Remove these objects: ${removeObjects}` : ''}
+${additionalObjects ? `- Additional Objects/People/Pets: ${additionalObjects}
+
+CRITICAL INSTRUCTION FOR ADDITIONAL OBJECTS:
+The additional objects/people/pets must be naturally integrated into the scene in a harmonious, realistic way:
+- Position them appropriately based on the context (beside, behind, in front, interacting with the main subject)
+- Ensure proper scale, perspective, and spatial relationships
+- Match lighting, shadows, and color tones to create visual coherence
+- Make interactions feel natural and believable
+- Blend seamlessly so it looks like they were always part of the original scene
+- Consider depth of field and focus to maintain photographic realism` : ''}
+
+Based on the face in the image and user preferences, generate a detailed, rich prompt that includes:
+1. Subject description (keeping their face identity)
+2. Specific pose and expression
+3. Detailed outfit/clothing
+4. Background and environment details
+5. Lighting setup and atmosphere
+6. Camera angle and composition
+7. Color palette and mood
+8. Artistic style and quality markers
+${additionalObjects ? '9. Natural, harmonious integration of additional objects/people/pets with proper positioning, scale, lighting, and interactions' : ''}
+
+Be specific, creative, and professional. Write in ${targetLang}. The result should be a complete AI image generation prompt.`;
+      } else if (preserveFace) {
         const faceInfo = detectedFaces && detectedFaces.length > 0 
           ? `Detected ${detectedFaces.length} people in the image. ${detectedFaces.filter((f: any) => f.preserved).length} should be preserved exactly as they are.`
           : 'All people in the image should be preserved.';
@@ -363,12 +508,87 @@ Be specific, creative, and professional. Write in ${targetLang}. The result shou
       const count = requestBody.count || 1;
       const preserveFace = requestBody.metadata?.preserveFace;
       const detectedFaces = requestBody.metadata?.detectedFaces;
+      const editMode = requestBody.metadata?.editMode;
       const images: string[] = [];
 
       for (let i = 0; i < count; i++) {
         let createPrompt;
         
-        if (preserveFace && detectedFaces && detectedFaces.length > 0) {
+        if (editMode === 'remove' || editMode === 'add') {
+          // For remove/add modes: Strict preservation of all people
+          const modeDesc = editMode === 'remove' ? 'OBJECT REMOVAL' : 'OBJECT ADDITION';
+          createPrompt = `${prompt}
+
+🔒 ABSOLUTE CRITICAL RULE - ${modeDesc} ONLY:
+This is a ${modeDesc} operation. You MUST:
+- PRESERVE ALL ${detectedFaces?.length || ''} people exactly as they are (facial features, expressions, poses, positions, clothing)
+- PRESERVE the basic background/scene/context
+- ${editMode === 'remove' ? 'ONLY REMOVE the specified objects, naturally filling spaces' : 'ONLY ADD the specified objects, positioning them naturally'}
+- DO NOT alter, modify, or recreate any people in the image
+- Maintain photographic realism and natural integration
+
+This is an EDITING operation, not a recreation. Keep all people unchanged.`;
+        } else if (editMode === 'replace') {
+          // For replace mode: Preserve selected, modify specified
+          const preservedCount = detectedFaces?.filter((f: any) => f.preserved).length || 0;
+          const modifiableCount = (detectedFaces?.length || 0) - preservedCount;
+          
+          createPrompt = `${prompt}
+
+🔒 ABSOLUTE CRITICAL RULE - SELECTIVE REPLACEMENT:
+${preservedCount > 0 ? `PRESERVE THESE ${preservedCount} PEOPLE:
+${detectedFaces
+  ?.filter((f: any) => f.preserved)
+  .map((face: any) => 
+    `- Person at position (${Math.round(face.box.x)}, ${Math.round(face.box.y)}): Keep their exact facial features, expression, pose, clothing UNCHANGED`
+  ).join('\n') || ''}
+
+` : ''}${modifiableCount > 0 ? `REPLACE/MODIFY THESE ${modifiableCount} PEOPLE:
+${detectedFaces
+  ?.filter((f: any) => !f.preserved)
+  .map((face: any) => 
+    `- Person at position (${Math.round(face.box.x)}, ${Math.round(face.box.y)}): Can be replaced as specified`
+  ).join('\n') || ''}` : ''}
+
+This is a SELECTIVE REPLACEMENT operation. Treat preserved people as completely locked and unchangeable.`;
+        } else if (preserveFace && detectedFaces && detectedFaces.length > 0) {
+          // Legacy: Lock specific people based on detection
+          const preservedCount = detectedFaces.filter((f: any) => f.preserved).length;
+          const modifiableCount = detectedFaces.length - preservedCount;
+          
+          createPrompt = `${prompt}
+
+🔒 ABSOLUTE CRITICAL RULE - SELECTIVE CHARACTER PRESERVATION:
+This image contains ${detectedFaces.length} detected people. You MUST handle them as follows:
+
+PRESERVE THESE ${preservedCount} PEOPLE (marked with 🔒):
+${detectedFaces
+  .filter((f: any) => f.preserved)
+  .map((face: any, idx: number) => 
+    `- Person at position (${Math.round(face.box.x)}, ${Math.round(face.box.y)}): Keep their exact facial features, expression, pose, clothing, and position UNCHANGED`
+  ).join('\n')}
+
+${modifiableCount > 0 ? `CAN MODIFY THESE ${modifiableCount} PEOPLE (marked with ✏️):
+${detectedFaces
+  .filter((f: any) => !f.preserved)
+  .map((face: any, idx: number) => 
+    `- Person at position (${Math.round(face.box.x)}, ${Math.round(face.box.y)}): Can be modified or removed as described in the prompt`
+  ).join('\n')}` : ''}
+
+DO NOT:
+- Change the facial identity of preserved people
+- Alter the position or pose of preserved people
+- Remove preserved people from the image
+- Add new people unless explicitly specified
+
+DO modify:
+- Objects/animals/items as specified
+- Background/environment as described
+- Lighting and atmosphere as needed
+- Only the people marked as modifiable
+
+This is a SELECTIVE EDITING operation. Treat preserved people as completely locked and unchangeable.`;
+        } else if (preserveFace) {
           // Lock specific people based on detection
           const preservedCount = detectedFaces.filter((f: any) => f.preserved).length;
           const modifiableCount = detectedFaces.length - preservedCount;
