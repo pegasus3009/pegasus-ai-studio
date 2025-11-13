@@ -377,7 +377,16 @@ STEP-BY-STEP INSTRUCTIONS:
                   <ToggleGroup 
                     type="single" 
                     value={transformMode} 
-                    onValueChange={(value) => value && setTransformMode(value as "1" | "2")}
+                    onValueChange={(value) => {
+                      if (value) {
+                        setTransformMode(value as "1" | "2");
+                        // Update prompt if trend is selected
+                        if (selectedTrendForPreview) {
+                          const builtPrompt = buildPromptPreview(selectedTrendForPreview.prompt, value as "1" | "2");
+                          setEditedPrompt(builtPrompt);
+                        }
+                      }
+                    }}
                     className="justify-start gap-2"
                   >
                     <ToggleGroupItem value="1" className="flex-1 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
@@ -399,57 +408,64 @@ STEP-BY-STEP INSTRUCTIONS:
                       : "Thay thế hoàn toàn với nền từ ảnh mẫu"}
                   </p>
                 </div>
-                
-                {/* Prompt Preview */}
-                {selectedTrendForPreview && (
-                  <div className="space-y-2">
-                    <Label className="text-sm font-medium">Chỉnh sửa prompt:</Label>
-                    <Textarea
-                      value={editedPrompt}
-                      onChange={(e) => setEditedPrompt(e.target.value)}
-                      className="min-h-[300px] font-mono text-xs"
-                      placeholder="Nhập prompt của bạn..."
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      {editedPrompt.length}/5000 ký tự
-                    </p>
-                    <div className="flex gap-2 justify-end">
-                      <Button
-                        onClick={() => {
-                          setSelectedTrendForPreview(null);
-                          setEditedPrompt("");
-                        }}
-                        variant="outline"
-                        size="sm"
-                      >
-                        Hủy
-                      </Button>
-                      <Button
-                        onClick={() => {
-                          // Validate prompt
-                          try {
-                            promptSchema.parse({ prompt: editedPrompt });
-                            handleApplyStyle(
-                              selectedTrendForPreview.title,
-                              editedPrompt, // Use edited prompt instead of original
-                              selectedTrendForPreview.imageUrl
-                            );
-                          } catch (error) {
-                            if (error instanceof z.ZodError) {
-                              toast.error(error.errors[0].message);
-                            }
-                          }
-                        }}
-                        disabled={isProcessing || !uploadedImage}
-                        className="bg-gradient-primary"
-                        size="sm"
-                      >
-                        <Sparkles className="w-4 h-4 mr-2" />
-                        Áp dụng phong cách
-                      </Button>
-                    </div>
-                  </div>
-                )}
+              </div>
+            </Card>
+          )}
+
+          {/* Prompt Preview - Separate card for better visibility */}
+          {selectedTrendForPreview && uploadedImage && (
+            <Card className="p-6 bg-gradient-card border-2 border-primary/50">
+              <h3 className="font-semibold mb-4 flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-primary" />
+                {selectedTrendForPreview.title}
+              </h3>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Chỉnh sửa prompt (Mode {transformMode}):</Label>
+                  <Textarea
+                    value={editedPrompt}
+                    onChange={(e) => setEditedPrompt(e.target.value)}
+                    className="min-h-[300px] font-mono text-xs"
+                    placeholder="Nhập prompt của bạn..."
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {editedPrompt.length}/5000 ký tự
+                  </p>
+                </div>
+                <div className="flex gap-2 justify-end">
+                  <Button
+                    onClick={() => {
+                      setSelectedTrendForPreview(null);
+                      setEditedPrompt("");
+                    }}
+                    variant="outline"
+                    size="sm"
+                  >
+                    Hủy
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      try {
+                        promptSchema.parse({ prompt: editedPrompt });
+                        handleApplyStyle(
+                          selectedTrendForPreview.title,
+                          editedPrompt,
+                          selectedTrendForPreview.imageUrl
+                        );
+                      } catch (error) {
+                        if (error instanceof z.ZodError) {
+                          toast.error(error.errors[0].message);
+                        }
+                      }
+                    }}
+                    disabled={isProcessing}
+                    className="bg-gradient-primary"
+                    size="sm"
+                  >
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    Áp dụng phong cách
+                  </Button>
+                </div>
               </div>
             </Card>
           )}
