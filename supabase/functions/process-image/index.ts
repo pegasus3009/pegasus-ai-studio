@@ -450,6 +450,17 @@ This is an EDITING operation, not a recreation. Keep all people unchanged.`;
 ${replaceInstructions}
 
 This is a SELECTIVE REPLACEMENT operation. Preserve any people/objects not mentioned in the instructions.`;
+        } else if (editMode === 'enhance') {
+          // Enhance mode: Only improve image quality, no content changes
+          createPrompt = `IMAGE QUALITY ENHANCEMENT ONLY:
+This is an image quality enhancement operation. You MUST:
+- PRESERVE ALL content, people, objects, and background EXACTLY as they are
+- DO NOT change facial features, expressions, poses, clothing, or any objects
+- DO NOT add or remove anything from the image
+- ONLY enhance: sharpness, clarity, color optimization, noise reduction, contrast
+- Improve overall image quality while keeping all content identical
+
+CRITICAL: This is pure quality enhancement - no creative changes, no content modifications. Output the same image but with enhanced quality.`;
         } else {
           // Standard mode - remix/creative generation
           createPrompt = `${prompt}

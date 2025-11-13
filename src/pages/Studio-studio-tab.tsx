@@ -27,7 +27,7 @@ interface DetectedFace {
   preserved: boolean;
 }
 
-type EditMode = 'remix' | 'remove' | 'add' | 'replace';
+type EditMode = 'remix' | 'remove' | 'add' | 'replace' | 'enhance';
 
 export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
   const [studioFaceImage, setStudioFaceImage] = useState<string | null>(null);
@@ -70,6 +70,12 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
       { label: "Thành Người nhện", value: "Thay người trong ảnh thành Người nhện với bộ đồ đỏ xanh" },
       { label: "Thành Wonder Woman", value: "Thay nhân vật nữ thành Wonder Woman với trang phục chiến binh" },
       { label: "Nhiều nhân vật Marvel", value: "Thay người 1 → Iron Man, thay người 2 → Captain America, thay người 3 → Thor" }
+    ],
+    enhance: [
+      { label: "Tăng cường tổng thể", value: "Tăng cường chất lượng ảnh tổng thể" },
+      { label: "Làm sắc nét", value: "Làm sắc nét chi tiết ảnh" },
+      { label: "Tối ưu màu sắc", value: "Tối ưu hóa màu sắc và độ tương phản" },
+      { label: "Giảm nhiễu", value: "Giảm nhiễu và làm mịn ảnh" }
     ]
   };
   
@@ -432,6 +438,19 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
                 <p className="text-sm text-muted-foreground">{t('studio.modeReplaceDesc')}</p>
               </div>
             </Card>
+
+            <Card 
+              className="cursor-pointer hover:border-yellow-500 transition-all hover:shadow-lg group border-2 p-6 md:col-span-2"
+              onClick={() => handleModeSelect('enhance')}
+            >
+              <div className="text-center">
+                <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-yellow-500/10 flex items-center justify-center group-hover:bg-yellow-500/20 transition-colors">
+                  <span className="text-5xl">✨</span>
+                </div>
+                <h4 className="text-xl font-bold mb-2">{t('studio.modeEnhance')}</h4>
+                <p className="text-sm text-muted-foreground">{t('studio.modeEnhanceDesc')}</p>
+              </div>
+            </Card>
           </div>
         </Card>
       )}
@@ -447,6 +466,7 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
               {editMode === 'remove' && t('studio.modeRemove')}
               {editMode === 'add' && t('studio.modeAdd')}
               {editMode === 'replace' && t('studio.modeReplace')}
+              {editMode === 'enhance' && t('studio.modeEnhance')}
             </h3>
             <p className="text-sm text-muted-foreground mb-4 italic">
               {editMode === 'remix' && t('studio.fillOnlyWhenNeeded')}
@@ -570,30 +590,6 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
                       className="form-input-glow"
                     />
                   </div>
-                  <div className="md:col-span-2">
-                    <label className="text-sm font-bold mb-2 block flex items-center gap-2">
-                      <X className="w-4 h-4 text-destructive" />
-                      {t('studio.removeObjects')}
-                    </label>
-                    <Textarea
-                      value={removeObjects}
-                      onChange={(e) => setRemoveObjects(e.target.value)}
-                      placeholder={t('studio.removeObjectsPlaceholder')}
-                      className="h-24 form-input-glow"
-                    />
-                  </div>
-                  <div className="md:col-span-2">
-                    <label className="text-sm font-bold mb-2 block flex items-center gap-2">
-                      <Heart className="w-4 h-4 text-primary" />
-                      {t('studio.additionalObjects')}
-                    </label>
-                    <Textarea
-                      value={additionalObjects}
-                      onChange={(e) => setAdditionalObjects(e.target.value)}
-                      placeholder={t('studio.additionalObjectsPlaceholder')}
-                      className="h-24 form-input-glow"
-                    />
-                  </div>
                 </>
               )}
 
@@ -651,6 +647,18 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
                   <p className="text-sm text-muted-foreground mt-2 italic">
                     {t('studio.replaceInstructionsDesc')}
                   </p>
+                </div>
+              )}
+
+              {/* Enhance Mode - No specific fields, just description */}
+              {editMode === 'enhance' && (
+                <div className="md:col-span-2">
+                  <Alert>
+                    <Sparkles className="w-4 h-4" />
+                    <AlertDescription>
+                      {t('studio.enhanceDescription')}
+                    </AlertDescription>
+                  </Alert>
                 </div>
               )}
             </div>
