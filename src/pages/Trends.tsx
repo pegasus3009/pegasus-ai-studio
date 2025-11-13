@@ -138,11 +138,6 @@ export default function Trends() {
       return;
     }
 
-    if (!previewImageUrl) {
-      toast.error("Phong cách này chưa có ảnh mẫu. Vui lòng liên hệ admin.");
-      return;
-    }
-
     setIsProcessing(true);
     setSelectedStyle(trendTitle);
     setProgress(0);
@@ -160,19 +155,18 @@ export default function Trends() {
         return;
       }
 
-      console.log('Calling process-image with:', { operation: 'mimic-style', transformMode, intensity: 100 });
+      console.log('Calling process-image with:', { operation: 'apply-style', transformMode });
       setProgress(30);
       
       const { data, error } = await supabase.functions.invoke('process-image', {
         body: { 
           imageUrl: compressedImage,
-          referenceImage: previewImageUrl,
-          operation: 'mimic-style',
+          operation: 'apply-style',
           prompt: trendPrompt,
           options: {
-            intensity: 100,
             transformMode: parseInt(transformMode)
-          }
+          },
+          language: language
         },
         headers: {
           Authorization: `Bearer ${session.access_token}`
@@ -630,7 +624,7 @@ export default function Trends() {
                                   className="w-full bg-gradient-primary hover:opacity-90 gap-2"
                                   onClick={() => {
                                     if (uploadedImage) {
-                                      handleApplyStyle(trend.title, trend.base_prompt, trend.preview_image_url);
+                                      handleApplyStyle(trend.title, trend.base_prompt, null);
                                     }
                                   }}
                                   disabled={!uploadedImage || isProcessing}
