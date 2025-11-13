@@ -26,6 +26,7 @@ const CATEGORIES = [
   "Landscape",
   "Abstract",
   "Anime",
+  "Animals",
   "Realistic",
   "Artistic",
   "Fantasy",
