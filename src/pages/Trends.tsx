@@ -16,6 +16,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { compressImage } from "@/lib/imageUtils";
 import { ProcessingProgress } from "@/components/ProcessingProgress";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { CreativeStylesLibrary } from "@/components/CreativeStylesLibrary";
@@ -496,11 +497,26 @@ export default function Trends() {
                   </Card>
                 )}
 
-                {/* Comparison Result Section - Side by Side */}
-                {processedImage && uploadedImage && (
+                {/* Results Display - Side by Side */}
+                {(processedImage || isProcessing) && uploadedImage && (
                   <Card className="p-8 bg-gradient-card animate-slide-up">
-                    <h2 className="text-2xl font-bold mb-6 text-center">Kết quả so sánh</h2>
+                    <h2 className="text-2xl font-bold mb-6 text-center">
+                      {isProcessing ? 'Đang xử lý...' : 'Kết quả so sánh'}
+                    </h2>
+                    
+                    {/* Progress bar when processing */}
+                    {isProcessing && (
+                      <div className="mb-6">
+                        <ProcessingProgress 
+                          isProcessing={true} 
+                          onProgressUpdate={setProgress} 
+                          estimatedTime="30-60 giây"
+                        />
+                      </div>
+                    )}
+                    
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                      {/* Original Image */}
                       <div className="space-y-2">
                         <h3 className="text-center font-semibold text-lg">Ảnh gốc</h3>
                         <div className="rounded-lg overflow-hidden border-2 border-border">
@@ -511,42 +527,70 @@ export default function Trends() {
                           />
                         </div>
                       </div>
+                      
+                      {/* Processed Image or Skeleton */}
                       <div className="space-y-2">
-                        <h3 className="text-center font-semibold text-lg">Đã áp dụng phong cách</h3>
+                        <h3 className="text-center font-semibold text-lg">
+                          {isProcessing ? 'Đang áp dụng phong cách...' : 'Đã áp dụng phong cách'}
+                        </h3>
                         <div className="rounded-lg overflow-hidden border-2 border-primary">
-                          <img 
-                            src={processedImage} 
-                            alt="Đã xử lý" 
-                            className="w-full h-auto"
-                          />
+                          {isProcessing ? (
+                            <div className="relative w-full" style={{ aspectRatio: '1/1' }}>
+                              <Skeleton className="absolute inset-0 w-full h-full" />
+                              <div className="absolute inset-0 flex items-center justify-center z-10">
+                                <div className="text-center space-y-3 p-6">
+                                  <div className="w-16 h-16 mx-auto">
+                                    <img 
+                                      src="/pegasus-logo.jpg" 
+                                      alt="Processing" 
+                                      className="w-full h-full object-contain animate-spin-slow opacity-80"
+                                    />
+                                  </div>
+                                  <p className="text-sm text-foreground/80 font-medium">
+                                    {selectedStyle}
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+                          ) : processedImage ? (
+                            <img 
+                              src={processedImage} 
+                              alt="Đã xử lý" 
+                              className="w-full h-auto"
+                            />
+                          ) : null}
                         </div>
                       </div>
                     </div>
-                    <div className="flex flex-wrap gap-3 justify-center">
-                      <Button 
-                        onClick={() => handleApplyStyle(selectedStyle || "Custom Style", lastUsedPrompt, null)}
-                        disabled={isProcessing}
-                        className="bg-gradient-primary"
-                      >
-                        <Sparkles className="w-4 h-4 mr-2" />
-                        {t('trends.result.regenerate')}
-                      </Button>
-                      <Button 
-                        variant="outline"
-                        onClick={() => {
-                          setProcessedImage(null);
-                          setLastUsedPrompt("");
-                        }}
-                      >
-                        {t('trends.result.choose_other')}
-                      </Button>
-                      <Button 
-                        variant="outline"
-                        onClick={() => navigate("/history")}
-                      >
-                        {t('trends.result.view_history')}
-                      </Button>
-                    </div>
+                    
+                    {/* Action buttons - only show when processing is complete */}
+                    {!isProcessing && processedImage && (
+                      <div className="flex flex-wrap gap-3 justify-center">
+                        <Button 
+                          onClick={() => handleApplyStyle(selectedStyle || "Custom Style", lastUsedPrompt, null)}
+                          disabled={isProcessing}
+                          className="bg-gradient-primary"
+                        >
+                          <Sparkles className="w-4 h-4 mr-2" />
+                          {t('trends.result.regenerate')}
+                        </Button>
+                        <Button 
+                          variant="outline"
+                          onClick={() => {
+                            setProcessedImage(null);
+                            setLastUsedPrompt("");
+                          }}
+                        >
+                          {t('trends.result.choose_other')}
+                        </Button>
+                        <Button 
+                          variant="outline"
+                          onClick={() => navigate("/history")}
+                        >
+                          {t('trends.result.view_history')}
+                        </Button>
+                      </div>
+                    )}
                   </Card>
                 )}
 
@@ -577,67 +621,65 @@ export default function Trends() {
                         className={`group border-border transition-all duration-300 animate-slide-up p-6 ${
                           !uploadedImage 
                             ? 'opacity-50 cursor-not-allowed' 
+                            : isProcessing 
+                            ? 'opacity-60 cursor-not-allowed'
                             : 'hover:border-primary/50 hover:shadow-lg cursor-pointer'
                         }`}
                         style={{ animationDelay: `${index * 100}ms` }}
                       >
-                        {isProcessing && selectedStyle === trend.title ? (
-                          <ProcessingProgress isProcessing={true} onProgressUpdate={setProgress} />
-                        ) : (
-                          <>
-                            {trend.preview_image_url && (
-                              <div className="mb-4 overflow-hidden rounded-lg">
-                                <img 
-                                  src={trend.preview_image_url} 
-                                  alt={trend.title}
-                                  className={`w-full h-40 object-cover transition-transform duration-300 ${
-                                    uploadedImage ? 'group-hover:scale-105' : ''
-                                  }`}
-                                />
-                              </div>
-                            )}
-                            <div className="flex items-start justify-between mb-3">
-                              <div>
-                                <Badge className="mb-2 bg-primary/90 text-primary-foreground">
-                                  {trend.tag}
-                                </Badge>
-                                <h3 className="font-bold text-lg mb-2">{trend.title}</h3>
-                              </div>
-                            </div>
-                            <p className="text-sm text-muted-foreground mb-4 line-clamp-2">{trend.description}</p>
-                            
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button 
-                                  size="sm" 
-                                  className="w-full bg-gradient-primary hover:opacity-90 gap-2"
-                                  onClick={() => {
-                                    if (uploadedImage) {
-                                      handleApplyStyle(trend.title, trend.base_prompt, null);
-                                    }
-                                  }}
-                                  disabled={!uploadedImage || isProcessing}
-                                >
-                                  <Sparkles className="w-4 h-4" />
-                                  {!uploadedImage 
-                                    ? t('trends.upload_required', 'Tải ảnh trước') 
-                                    : t('trends.apply_button', 'Áp dụng')
-                                  }
-                                </Button>
-                              </TooltipTrigger>
-                              {!uploadedImage && (
-                                <TooltipContent>
-                                  <p>{t('trends.upload_first_hint', 'Vui lòng tải ảnh lên trước')}</p>
-                                </TooltipContent>
-                              )}
-                              {isProcessing && (
-                                <TooltipContent>
-                                  <p>{t('trends.custom.processing')}</p>
-                                </TooltipContent>
-                              )}
-                            </Tooltip>
-                          </>
+                        {trend.preview_image_url && (
+                          <div className="mb-4 overflow-hidden rounded-lg">
+                            <img 
+                              src={trend.preview_image_url} 
+                              alt={trend.title}
+                              className={`w-full h-40 object-cover transition-transform duration-300 ${
+                                uploadedImage && !isProcessing ? 'group-hover:scale-105' : ''
+                              }`}
+                            />
+                          </div>
                         )}
+                        <div className="flex items-start justify-between mb-3">
+                          <div>
+                            <Badge className="mb-2 bg-primary/90 text-primary-foreground">
+                              {trend.tag}
+                            </Badge>
+                            <h3 className="font-bold text-lg mb-2">{trend.title}</h3>
+                          </div>
+                        </div>
+                        <p className="text-sm text-muted-foreground mb-4 line-clamp-2">{trend.description}</p>
+                        
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button 
+                              size="sm" 
+                              className="w-full bg-gradient-primary hover:opacity-90 gap-2"
+                              onClick={() => {
+                                if (uploadedImage) {
+                                  handleApplyStyle(trend.title, trend.base_prompt, null);
+                                }
+                              }}
+                              disabled={!uploadedImage || isProcessing}
+                            >
+                              <Sparkles className="w-4 h-4" />
+                              {!uploadedImage 
+                                ? t('trends.upload_required', 'Tải ảnh trước') 
+                                : isProcessing && selectedStyle === trend.title
+                                ? 'Đang xử lý...'
+                                : t('trends.apply_button', 'Áp dụng')
+                              }
+                            </Button>
+                          </TooltipTrigger>
+                          {!uploadedImage && (
+                            <TooltipContent>
+                              <p>{t('trends.upload_first_hint', 'Vui lòng tải ảnh lên trước')}</p>
+                            </TooltipContent>
+                          )}
+                          {isProcessing && (
+                            <TooltipContent>
+                              <p>{t('trends.custom.processing')}</p>
+                            </TooltipContent>
+                          )}
+                        </Tooltip>
                       </Card>
                     ))
                   )}
