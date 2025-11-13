@@ -42,13 +42,8 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
   const [emotion, setEmotion] = useState<string>('');
   const [removeObjects, setRemoveObjects] = useState<string>('');
   const [additionalObjects, setAdditionalObjects] = useState<string>('');
-  const [replaceObjects, setReplaceObjects] = useState<string>('');
-  const [replaceWith, setReplaceWith] = useState<string>('');
+  const [replaceInstructions, setReplaceInstructions] = useState<string>('');
   const [preserveFace, setPreserveFace] = useState<boolean>(false);
-  
-  // Face detection states
-  const [showFaceDetection, setShowFaceDetection] = useState<boolean>(false);
-  const [detectedFaces, setDetectedFaces] = useState<DetectedFace[]>([]);
   
   // Edit mode states
   const [editMode, setEditMode] = useState<EditMode | null>(null);
@@ -71,27 +66,13 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
         const imageUrl = event.target?.result as string;
         const compressed = await compressImage(imageUrl, 0.9);
         setStudioFaceImage(compressed);
-        setShowFaceDetection(true); // Show face detection after upload
+        setShowModeSelection(true); // Show mode selection immediately after upload
         toast.success(t('studio.imageUploaded'));
       };
       reader.readAsDataURL(file);
     } catch (error) {
       toast.error(t('studio.uploadFailed'));
     }
-  };
-
-  const handleFaceDetectionConfirm = (faces: DetectedFace[]) => {
-    setDetectedFaces(faces);
-    setShowFaceDetection(false);
-    setShowModeSelection(true); // Show mode selection after face detection
-    toast.success("Đã xác nhận lựa chọn người");
-  };
-
-  const handleFaceDetectionCancel = () => {
-    setShowFaceDetection(false);
-    setStudioFaceImage(null);
-    setDetectedFaces([]);
-    setShowModeSelection(false);
   };
 
   const handleModeSelect = (mode: EditMode) => {
@@ -101,12 +82,8 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
     // Auto-configure preserveFace based on mode
     if (mode === 'remix') {
       setPreserveFace(false);
-    } else if (mode === 'remove' || mode === 'add') {
+    } else {
       setPreserveFace(true);
-    } else if (mode === 'replace') {
-      // For replace mode, preserveFace depends on user selection
-      const hasPreservedFaces = detectedFaces.some(f => f.preserved);
-      setPreserveFace(hasPreservedFaces);
     }
   };
 
@@ -185,10 +162,8 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
         emotion,
         removeObjects,
         additionalObjects,
-        replaceObjects,
-        replaceWith,
+        replaceInstructions,
         preserveFace,
-        detectedFaces: detectedFaces.length > 0 ? detectedFaces : undefined,
         editMode
       };
 
@@ -245,8 +220,8 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
           language,
           metadata: {
             preserveFace,
-            detectedFaces: detectedFaces.length > 0 ? detectedFaces : undefined,
-            editMode
+            editMode,
+            replaceInstructions
           }
         },
         headers: { Authorization: `Bearer ${session.access_token}` }
@@ -344,31 +319,10 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
                     onClick={(e) => {
                       e.stopPropagation();
                       setStudioFaceImage(null);
-                      setDetectedFaces([]);
                     }}
                   >
                     <X className="w-4 h-4" />
                   </Button>
-                  {detectedFaces.length > 0 && (
-                    <div className="absolute bottom-2 left-2 right-2">
-                      <div className="bg-background/90 backdrop-blur-sm rounded-lg p-2 flex items-center gap-2">
-                        <Users className="w-4 h-4" />
-                        <span className="text-sm font-medium">
-                          {detectedFaces.filter(f => f.preserved).length}/{detectedFaces.length} người được giữ nguyên
-                        </span>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setShowFaceDetection(true);
-                          }}
-                        >
-                          Chỉnh sửa
-                        </Button>
-                      </div>
-                    </div>
-                  )}
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -381,70 +335,60 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
         </Card>
       </div>
 
-      {/* Face Detection Preview */}
-      {showFaceDetection && studioFaceImage && (
-        <FaceDetectionPreview
-          imageUrl={studioFaceImage}
-          onConfirm={handleFaceDetectionConfirm}
-          onCancel={handleFaceDetectionCancel}
-          preserveFace={preserveFace}
-        />
-      )}
-
       {/* Mode Selection UI */}
       {showModeSelection && (
-        <Card className="p-6">
-          <h3 className="text-lg font-semibold mb-2">{t('studio.selectMode')}</h3>
-          <p className="text-sm text-muted-foreground mb-4">{t('studio.selectModeDesc')}</p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card className="p-8">
+          <h3 className="text-2xl font-bold mb-3 text-center">{t('studio.selectMode')}</h3>
+          <p className="text-sm text-muted-foreground mb-8 text-center">{t('studio.selectModeDesc')}</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <Card 
-              className="cursor-pointer hover:border-primary transition-colors border-2"
+              className="cursor-pointer hover:border-primary transition-all hover:shadow-lg group border-2 p-6"
               onClick={() => handleModeSelect('remix')}
             >
-              <div className="p-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="text-2xl">🎨</span>
-                  <h4 className="font-semibold">{t('studio.modeRemix')}</h4>
+              <div className="text-center">
+                <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                  <span className="text-5xl">🎨</span>
                 </div>
+                <h4 className="text-xl font-bold mb-2">{t('studio.modeRemix')}</h4>
                 <p className="text-sm text-muted-foreground">{t('studio.modeRemixDesc')}</p>
               </div>
             </Card>
 
             <Card 
-              className="cursor-pointer hover:border-primary transition-colors border-2"
+              className="cursor-pointer hover:border-destructive transition-all hover:shadow-lg group border-2 p-6"
               onClick={() => handleModeSelect('remove')}
             >
-              <div className="p-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="text-2xl">🗑️</span>
-                  <h4 className="font-semibold">{t('studio.modeRemove')}</h4>
+              <div className="text-center">
+                <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-destructive/10 flex items-center justify-center group-hover:bg-destructive/20 transition-colors">
+                  <span className="text-5xl">🗑️</span>
                 </div>
+                <h4 className="text-xl font-bold mb-2">{t('studio.modeRemove')}</h4>
                 <p className="text-sm text-muted-foreground">{t('studio.modeRemoveDesc')}</p>
               </div>
             </Card>
 
             <Card 
-              className="cursor-pointer hover:border-primary transition-colors border-2"
+              className="cursor-pointer hover:border-green-500 transition-all hover:shadow-lg group border-2 p-6"
               onClick={() => handleModeSelect('add')}
             >
-              <div className="p-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="text-2xl">➕</span>
-                  <h4 className="font-semibold">{t('studio.modeAdd')}</h4>
+              <div className="text-center">
+                <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-green-500/10 flex items-center justify-center group-hover:bg-green-500/20 transition-colors">
+                  <span className="text-5xl">➕</span>
                 </div>
+                <h4 className="text-xl font-bold mb-2">{t('studio.modeAdd')}</h4>
                 <p className="text-sm text-muted-foreground">{t('studio.modeAddDesc')}</p>
               </div>
             </Card>
 
             <Card 
-              className="cursor-pointer hover:border-primary transition-colors border-2"
+              className="cursor-pointer hover:border-blue-500 transition-all hover:shadow-lg group border-2 p-6"
               onClick={() => handleModeSelect('replace')}
             >
-              <div className="p-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="text-2xl">🔄</span>
-                  <h4 className="font-semibold">{t('studio.modeReplace')}</h4>
+              <div className="text-center">
+                <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-blue-500/10 flex items-center justify-center group-hover:bg-blue-500/20 transition-colors">
+                  <span className="text-5xl">🔄</span>
                 </div>
+                <h4 className="text-xl font-bold mb-2">{t('studio.modeReplace')}</h4>
                 <p className="text-sm text-muted-foreground">{t('studio.modeReplaceDesc')}</p>
               </div>
             </Card>
@@ -470,30 +414,6 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
               {editMode === 'add' && t('studio.modeAddDesc')}
               {editMode === 'replace' && t('studio.modeReplaceDesc')}
             </p>
-            
-            {/* Face Detection Info - Show for Replace mode */}
-            {editMode === 'replace' && detectedFaces.length > 0 && (
-              <div className="mb-6 p-4 bg-primary/5 rounded-lg border border-primary/20">
-                <div className="flex items-center gap-2 mb-2">
-                  <Users className="w-5 h-5 text-primary" />
-                  <p className="text-sm font-medium">{t('studio.detectedFaces')}: {detectedFaces.length}</p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {detectedFaces.map((face, idx) => (
-                    <div
-                      key={face.id}
-                      className={`px-3 py-1 rounded-full text-xs font-medium ${
-                        face.preserved 
-                          ? 'bg-primary text-primary-foreground' 
-                          : 'bg-secondary text-secondary-foreground'
-                      }`}
-                    >
-                      {t('studio.person')} {idx + 1}: {face.preserved ? t('studio.preserved') : t('studio.modifiable')}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Remix Mode - All fields */}
@@ -636,34 +556,23 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
                 </div>
               )}
 
-              {/* Replace Mode - replaceObjects and replaceWith fields */}
+              {/* Replace Mode - single replaceInstructions field */}
               {editMode === 'replace' && (
-                <>
-                  <div className="md:col-span-2">
-                    <label className="text-sm font-bold mb-2 block flex items-center gap-2">
-                      <AlertCircle className="w-4 h-4" />
-                      {t('studio.replaceObjects')} *
-                    </label>
-                    <Textarea
-                      value={replaceObjects}
-                      onChange={(e) => setReplaceObjects(e.target.value)}
-                      placeholder={t('studio.replaceObjectsPlaceholder')}
-                      className="h-24 form-input-glow"
-                    />
-                  </div>
-                  <div className="md:col-span-2">
-                    <label className="text-sm font-bold mb-2 block flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-primary" />
-                      {t('studio.replaceWith')} *
-                    </label>
-                    <Textarea
-                      value={replaceWith}
-                      onChange={(e) => setReplaceWith(e.target.value)}
-                      placeholder={t('studio.replaceWithPlaceholder')}
-                      className="h-24 form-input-glow"
-                    />
-                  </div>
-                </>
+                <div className="md:col-span-2">
+                  <label className="text-sm font-bold mb-2 block flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4" />
+                    {t('studio.replaceInstructions')} *
+                  </label>
+                  <Textarea
+                    value={replaceInstructions}
+                    onChange={(e) => setReplaceInstructions(e.target.value)}
+                    placeholder="VD: 'thay người đàn ông bên trái thành Người nhện' hoặc 'thay người 1 → Iron Man, thay người 2 → Captain America'"
+                    className="h-32 form-input-glow"
+                  />
+                  <p className="text-sm text-muted-foreground mt-2 italic">
+                    {t('studio.replaceInstructionsDesc')}
+                  </p>
+                </div>
               )}
             </div>
           </Card>
