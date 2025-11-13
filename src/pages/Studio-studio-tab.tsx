@@ -32,6 +32,7 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
   const [emotion, setEmotion] = useState<string>('');
   const [removeObjects, setRemoveObjects] = useState<string>('');
   const [additionalObjects, setAdditionalObjects] = useState<string>('');
+  const [preserveFace, setPreserveFace] = useState<boolean>(false);
   
   const [generatedPrompt, setGeneratedPrompt] = useState<string>('');
   const [results, setResults] = useState<string[]>([]);
@@ -81,7 +82,8 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
         outfit,
         emotion,
         removeObjects,
-        additionalObjects
+        additionalObjects,
+        preserveFace
       };
 
       const { data, error } = await supabase.functions.invoke('process-image', {
@@ -131,7 +133,8 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
         outfit,
         emotion,
         removeObjects,
-        additionalObjects
+        additionalObjects,
+        preserveFace
       };
 
       const { data, error } = await supabase.functions.invoke('process-image', {
@@ -309,6 +312,28 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
             <p className="text-sm text-muted-foreground mb-4 italic">
               {t('studio.fillOnlyWhenNeeded')}
             </p>
+            
+            {/* Preserve Face Option */}
+            <div className="mb-6 p-4 bg-primary/5 rounded-lg border border-primary/20">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <Smile className="w-5 h-5 text-primary" />
+                  <div>
+                    <Label htmlFor="preserve-face" className="text-sm font-bold cursor-pointer">
+                      Giữ nguyên toàn bộ khuôn mặt nhân vật
+                    </Label>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Khóa không thay đổi đường nét cơ bản của khuôn mặt, phù hợp với ảnh có nhiều người
+                    </p>
+                  </div>
+                </div>
+                <Switch
+                  id="preserve-face"
+                  checked={preserveFace}
+                  onCheckedChange={setPreserveFace}
+                />
+              </div>
+            </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
