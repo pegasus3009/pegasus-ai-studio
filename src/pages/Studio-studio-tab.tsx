@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Upload, Wand2, Sparkles, Download, X, Globe, MapPin, Camera, Shirt, Smile, Paintbrush, AlertCircle, Heart, Users, RefreshCw, PlusCircle } from "lucide-react";
+import { Upload, Wand2, Sparkles, Download, X, Globe, MapPin, Camera, Shirt, Smile, Paintbrush, AlertCircle, Heart, Users, RefreshCw, PlusCircle, Maximize2 } from "lucide-react";
 import { toast } from "sonner";
 import { compressImage } from "@/lib/imageUtils";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,6 +14,7 @@ import { LanguageSelector } from "@/components/LanguageSelector";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { FaceDetectionPreview } from "@/components/FaceDetectionPreview";
 import { ImageComparisonSlider } from "@/components/ImageComparisonSlider";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 
 interface StudioTabProps {
   t: (key: string) => string;
@@ -88,6 +89,9 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
   const [results, setResults] = useState<string[]>([]);
   const [isGeneratingPrompt, setIsGeneratingPrompt] = useState(false);
   const [isCreatingImages, setIsCreatingImages] = useState(false);
+  
+  // Fullscreen state
+  const [fullscreenImage, setFullscreenImage] = useState<string | null>(null);
   
   const faceInputRef = useRef<HTMLInputElement>(null);
 
@@ -748,12 +752,22 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
             {results.map((imageUrl, index) => (
               <div key={index} className="space-y-2">
                 {studioFaceImage && (
-                  <ImageComparisonSlider
-                    beforeImage={studioFaceImage}
-                    afterImage={imageUrl}
-                    beforeLabel={t('studio.original') || "Ảnh gốc"}
-                    afterLabel={t('studio.result') || "Kết quả"}
-                  />
+                  <div className="relative group">
+                    <ImageComparisonSlider
+                      beforeImage={studioFaceImage}
+                      afterImage={imageUrl}
+                      beforeLabel={t('studio.original') || "Ảnh gốc"}
+                      afterLabel={t('studio.result') || "Kết quả"}
+                    />
+                    <Button
+                      size="icon"
+                      variant="secondary"
+                      className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                      onClick={() => setFullscreenImage(imageUrl)}
+                    >
+                      <Maximize2 className="w-4 h-4" />
+                    </Button>
+                  </div>
                 )}
                 <div className="flex gap-2">
                   <Button
@@ -789,6 +803,32 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
           </div>
         </Card>
       )}
+
+      {/* Fullscreen Dialog */}
+      <Dialog open={!!fullscreenImage} onOpenChange={() => setFullscreenImage(null)}>
+        <DialogContent className="max-w-[95vw] max-h-[95vh] w-full h-full p-0">
+          <div className="relative w-full h-full flex items-center justify-center bg-black/95">
+            <Button
+              size="icon"
+              variant="ghost"
+              className="absolute top-4 right-4 z-50 text-white hover:bg-white/20"
+              onClick={() => setFullscreenImage(null)}
+            >
+              <X className="w-6 h-6" />
+            </Button>
+            {fullscreenImage && studioFaceImage && (
+              <div className="w-full h-full p-8">
+                <ImageComparisonSlider
+                  beforeImage={studioFaceImage}
+                  afterImage={fullscreenImage}
+                  beforeLabel={t('studio.original') || "Ảnh gốc"}
+                  afterLabel={t('studio.result') || "Kết quả"}
+                />
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
