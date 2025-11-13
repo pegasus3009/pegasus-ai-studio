@@ -219,9 +219,53 @@ Make it creative, professional, and suitable for AI image generation. Write in $
     if (operation === 'generate-studio-prompt') {
       // AI analyzes face image + metadata to create detailed prompt
       const targetLang = language === 'vi' ? 'Vietnamese' : 'English';
-      const { gender, framing, backgroundFocus, hairstyle, body, quickPrompt, theme, context, location, action, outfit, emotion, style, additionalObjects } = requestBody.metadata || {};
+      const { gender, framing, backgroundFocus, hairstyle, body, quickPrompt, theme, context, location, action, outfit, emotion, removeObjects, additionalObjects, preserveFace } = requestBody.metadata || {};
       
-      aiPrompt = `You are an expert AI portrait prompt generator. Analyze this face image and the user's preferences to create a comprehensive, vivid prompt in ${targetLang} (200-400 words) for generating a beautiful, professional portrait.
+      // Build prompt based on preserveFace mode
+      if (preserveFace) {
+        // Mode: Lock all characters, only add/remove objects
+        aiPrompt = `You are an expert AI image editing prompt generator. Analyze this image and create a detailed prompt in ${targetLang} (200-400 words) for editing the image while PRESERVING ALL PEOPLE.
+
+🔒 CRITICAL PRESERVATION RULE:
+You MUST keep ALL people/characters in the original image EXACTLY as they are:
+- Maintain their facial features, expressions, poses
+- Keep their positions, clothing, and appearance
+- Preserve the number of people (do not add or remove people)
+- Lock their identities - treat them as sacred and unchangeable
+
+User Preferences:
+${quickPrompt ? `- Quick Idea: ${quickPrompt}` : ''}
+
+Detailed Description:
+${theme ? `- Theme: ${theme}` : ''}
+${context ? `- Context: ${context}` : ''}
+${location ? `- Location: ${location}` : ''}
+${action ? `- Action for people: ${action}` : ''}
+${outfit ? `- Outfit changes: ${outfit}` : ''}
+${emotion ? `- Emotion: ${emotion}` : ''}
+
+${removeObjects ? `🗑️ REMOVE THESE OBJECTS (NOT PEOPLE):
+${removeObjects}
+
+IMPORTANT: Only remove the specified non-human objects/animals/items. Keep all people unchanged. Naturally fill the space where removed objects were with appropriate background elements.` : ''}
+
+${additionalObjects ? `➕ ADD THESE OBJECTS/ELEMENTS:
+${additionalObjects}
+
+IMPORTANT: Add these objects/animals/items to the scene naturally. Position them harmoniously with proper scale, lighting, and perspective. DO NOT add more people unless explicitly specified as objects to add.` : ''}
+
+Generate a detailed editing prompt that:
+1. Explicitly states to preserve ALL people in the image
+2. Describes keeping the background/context (unless location change requested)
+3. Details what to remove (if specified)
+4. Details what to add (if specified)
+5. Describes lighting and atmosphere adjustments
+6. Maintains photographic realism and natural integration
+
+Write in ${targetLang}. The prompt should be clear that ALL human characters are locked and preserved.`;
+      } else {
+        // Mode: Standard portrait generation (can be 1 person focus)
+        aiPrompt = `You are an expert AI portrait prompt generator. Analyze this face image and the user's preferences to create a comprehensive, vivid prompt in ${targetLang} (200-400 words) for generating a beautiful, professional portrait.
 
 User Preferences:
 - Gender: ${gender || 'any'}
@@ -238,7 +282,8 @@ ${location ? `- Location: ${location}` : ''}
 ${action ? `- Action: ${action}` : ''}
 ${outfit ? `- Outfit: ${outfit}` : ''}
 ${emotion ? `- Emotion: ${emotion}` : ''}
-${style ? `- Artistic Style: ${style}` : ''}
+
+${removeObjects ? `- Remove these objects: ${removeObjects}` : ''}
 ${additionalObjects ? `- Additional Objects/People/Pets: ${additionalObjects}
 
 CRITICAL INSTRUCTION FOR ADDITIONAL OBJECTS:
@@ -262,6 +307,7 @@ Based on the face in the image and user preferences, generate a detailed, rich p
 ${additionalObjects ? '9. Natural, harmonious integration of additional objects/people/pets with proper positioning, scale, lighting, and interactions' : ''}
 
 Be specific, creative, and professional. Write in ${targetLang}. The result should be a complete AI image generation prompt.`;
+      }
 
       content = [
         { type: 'text', text: aiPrompt },
@@ -303,12 +349,39 @@ Be specific, creative, and professional. Write in ${targetLang}. The result shou
     if (operation === 'create-studio-images') {
       // Generate 1 or 3 images using face image + prompt
       const count = requestBody.count || 1;
+      const preserveFace = requestBody.metadata?.preserveFace;
       const images: string[] = [];
 
       for (let i = 0; i < count; i++) {
-        const createPrompt = `${prompt}
+        let createPrompt;
+        
+        if (preserveFace) {
+          // Lock all people mode
+          createPrompt = `${prompt}
+
+🔒 ABSOLUTE CRITICAL RULE - CHARACTER PRESERVATION:
+You MUST preserve ALL people/characters from the reference image:
+- Keep EVERY person visible in the original image
+- Maintain their exact facial features, expressions, and recognizable characteristics
+- Preserve their positions, poses, and spatial relationships
+- Keep their clothing and appearance (unless specifically instructed to change in the prompt)
+- DO NOT change the number of people in the image
+- DO NOT alter their facial identities or features
+- Treat all human characters as sacred and unchangeable
+
+Only modify:
+- Objects/animals/items as specified in the prompt
+- Background/environment as described
+- Lighting and atmosphere as needed
+- Non-human elements
+
+This is an EDITING operation, not a recreation. Keep all people exactly as they are in the reference image.`;
+        } else {
+          // Standard mode - can focus on main subject
+          createPrompt = `${prompt}
 
 CRITICAL: Keep the person's facial identity from the reference image. Transform them according to the description above while maintaining their recognizable features.`;
+        }
 
         const imageResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
           method: 'POST',
