@@ -649,21 +649,58 @@ Transform the person from IMAGE 2 using the visual style from IMAGE 1.
       if (transformMode === 1) {
         stylePrompt += `
 
-## CRITICAL - Mode 1: Keep User's Background
-- **KEEP the entire background, scene, and environment from IMAGE 2** (user's photo)
-- **KEEP the lighting and atmosphere from IMAGE 2**
-- **ONLY transform the person** according to IMAGE 1's style
-- The person should remain in their original location/position from IMAGE 2
-- Background elements, objects, and scenery must stay exactly as they are in IMAGE 2`;
+## 🔴 CRITICAL REQUIREMENT - Mode 1: KEEP USER'S BACKGROUND 🔴
+**THIS IS THE MOST IMPORTANT INSTRUCTION - FAILURE TO FOLLOW WILL RESULT IN INCORRECT OUTPUT**
+
+### MUST PRESERVE FROM IMAGE 2 (User's Photo):
+✅ **ENTIRE background and environment** - walls, furniture, outdoor scenery, everything behind the person
+✅ **All background elements** - doors, windows, trees, buildings, objects, decorations
+✅ **Original lighting and shadows** - direction, intensity, color temperature
+✅ **Atmosphere and mood** - time of day, weather conditions
+✅ **Person's exact position and location** in the scene
+
+### ONLY TRANSFORM ON THE PERSON:
+- Change clothing/outfit to match IMAGE 1's style
+- Change hairstyle and hair color to match IMAGE 1
+- Adjust pose and body position to match IMAGE 1
+- Apply artistic effects ONLY to the person (filters, color grading)
+
+### ⛔ ABSOLUTELY DO NOT:
+❌ Change or replace any part of the background from IMAGE 2
+❌ Use background elements from IMAGE 1
+❌ Move the person to a different location
+❌ Change the lighting setup of the scene
+❌ Replace the environment
+
+**FINAL CHECK**: Does the background match IMAGE 2 exactly? If not, regenerate with correct background.`;
       } else {
         stylePrompt += `
 
-## CRITICAL - Mode 2: Use Template's Background (Default)
-- **USE the background, scene, and environment from IMAGE 1** (style template)
-- **USE the lighting and atmosphere from IMAGE 1**
-- **Place the person from IMAGE 2 into IMAGE 1's scene**
-- Match the person's position and pose to fit naturally in IMAGE 1's background
-- The result should look like the person from IMAGE 2 is now in IMAGE 1's world`;
+## 🔴 CRITICAL REQUIREMENT - Mode 2: USE TEMPLATE'S BACKGROUND 🔴
+**THIS IS THE MOST IMPORTANT INSTRUCTION - FAILURE TO FOLLOW WILL RESULT IN INCORRECT OUTPUT**
+
+### MUST USE FROM IMAGE 1 (Style Template):
+✅ **ENTIRE background and environment** - walls, furniture, outdoor scenery, everything
+✅ **All background elements** - doors, windows, trees, buildings, objects, decorations
+✅ **Lighting and shadows** - direction, intensity, color temperature
+✅ **Atmosphere and mood** - time of day, weather conditions
+✅ **Scene composition** - camera angle, depth, perspective
+
+### TRANSFORM THE PERSON:
+- Take the person from IMAGE 2
+- Apply IMAGE 1's clothing/outfit style
+- Apply IMAGE 1's hairstyle and hair color
+- Match IMAGE 1's pose and body position
+- Apply IMAGE 1's artistic effects (filters, color grading)
+- **Place them into IMAGE 1's background/scene**
+
+### ⛔ ABSOLUTELY DO NOT:
+❌ Keep any background elements from IMAGE 2
+❌ Use IMAGE 2's environment or setting
+❌ Keep IMAGE 2's lighting setup
+❌ Preserve IMAGE 2's background
+
+**FINAL CHECK**: Does the background match IMAGE 1 exactly? If not, regenerate with correct background.`;
       }
 
       stylePrompt += `
