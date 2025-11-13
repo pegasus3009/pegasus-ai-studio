@@ -11,6 +11,13 @@ export const Footer = () => {
         <div className="flex flex-col items-center gap-4">
           <div className="flex flex-wrap items-center justify-center gap-6 text-sm">
             <Link 
+              to="/faq" 
+              className="text-muted-foreground hover:text-foreground transition-colors"
+            >
+              {language === 'vi' ? 'Câu Hỏi Thường Gặp' : 'FAQ'}
+            </Link>
+            <Separator orientation="vertical" className="h-4" />
+            <Link 
               to="/privacy-policy" 
               className="text-muted-foreground hover:text-foreground transition-colors"
             >
