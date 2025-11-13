@@ -354,55 +354,116 @@ export function CreativeStyleReferenceDialog({
                   <label className="text-sm font-medium flex items-center gap-2">
                     🎨 Chế độ Transform
                   </label>
-                  <div className="grid gap-2">
+                  <div className="grid gap-3">
                     <button
                       type="button"
                       onClick={() => setTransformMode(1)}
-                      className={`p-3 rounded-lg border-2 transition-all text-left ${
+                      className={`p-4 rounded-lg border-2 transition-all ${
                         transformMode === 1 
                           ? 'border-primary bg-primary/10' 
                           : 'border-border hover:border-primary/50'
                       }`}
                     >
-                      <div className="font-medium text-sm">
-                        {transformMode === 1 && '✓ '}Option 1: Theo bối cảnh của bạn
-                      </div>
-                      <div className="text-xs text-muted-foreground mt-1">
-                        Tạo ảnh AI theo nhân vật và bối cảnh trong ảnh của bạn
+                      <div className="flex gap-3 items-start">
+                        {/* Visual Preview */}
+                        <div className="flex gap-1 items-center shrink-0 bg-background/50 p-2 rounded border">
+                          <div className="flex flex-col gap-0.5">
+                            <div className="w-6 h-6 rounded border-2 border-primary bg-primary/20 flex items-center justify-center text-[10px]">
+                              👤
+                            </div>
+                            <div className="text-[8px] text-center text-muted-foreground">Ảnh bạn</div>
+                          </div>
+                          <div className="text-lg mx-1">+</div>
+                          <div className="flex flex-col gap-0.5">
+                            <div className="w-6 h-6 rounded border-2 border-blue-500 bg-blue-500/20 flex items-center justify-center text-[10px]">
+                              🏠
+                            </div>
+                            <div className="text-[8px] text-center text-muted-foreground">Nền bạn</div>
+                          </div>
+                        </div>
+                        
+                        <div className="flex-1 text-left">
+                          <div className="font-medium text-sm flex items-center gap-2">
+                            {transformMode === 1 && <span className="text-primary">✓</span>}
+                            Option 1: Theo bối cảnh của bạn
+                          </div>
+                          <div className="text-xs text-muted-foreground mt-1">
+                            Nhân vật từ ảnh bạn + Phong cách mẫu + Giữ nền của bạn
+                          </div>
+                        </div>
                       </div>
                     </button>
                     
                     <button
                       type="button"
                       onClick={() => setTransformMode(2)}
-                      className={`p-3 rounded-lg border-2 transition-all text-left ${
+                      className={`p-4 rounded-lg border-2 transition-all ${
                         transformMode === 2 
                           ? 'border-primary bg-primary/10' 
                           : 'border-border hover:border-primary/50'
                       }`}
                     >
-                      <div className="font-medium text-sm">
-                        {transformMode === 2 && '✓ '}Option 2: Giữ bối cảnh mẫu
-                      </div>
-                      <div className="text-xs text-muted-foreground mt-1">
-                        Tạo ảnh AI theo nhân vật trong ảnh của bạn (không thay đổi bối cảnh mẫu)
+                      <div className="flex gap-3 items-start">
+                        {/* Visual Preview */}
+                        <div className="flex gap-1 items-center shrink-0 bg-background/50 p-2 rounded border">
+                          <div className="flex flex-col gap-0.5">
+                            <div className="w-6 h-6 rounded border-2 border-primary bg-primary/20 flex items-center justify-center text-[10px]">
+                              👤
+                            </div>
+                            <div className="text-[8px] text-center text-muted-foreground">Ảnh bạn</div>
+                          </div>
+                          <div className="text-lg mx-1">+</div>
+                          <div className="flex flex-col gap-0.5">
+                            <div className="w-6 h-6 rounded border-2 border-purple-500 bg-purple-500/20 flex items-center justify-center text-[10px]">
+                              🎨
+                            </div>
+                            <div className="text-[8px] text-center text-muted-foreground">Nền mẫu</div>
+                          </div>
+                        </div>
+                        
+                        <div className="flex-1 text-left">
+                          <div className="font-medium text-sm flex items-center gap-2">
+                            {transformMode === 2 && <span className="text-primary">✓</span>}
+                            Option 2: Giữ bối cảnh mẫu
+                          </div>
+                          <div className="text-xs text-muted-foreground mt-1">
+                            Nhân vật từ ảnh bạn + Phong cách mẫu + Nền mẫu (mặc định)
+                          </div>
+                        </div>
                       </div>
                     </button>
                     
                     <button
                       type="button"
                       onClick={() => setTransformMode(3)}
-                      className={`p-3 rounded-lg border-2 transition-all text-left ${
+                      className={`p-4 rounded-lg border-2 transition-all ${
                         transformMode === 3 
                           ? 'border-primary bg-primary/10' 
                           : 'border-border hover:border-primary/50'
                       }`}
                     >
-                      <div className="font-medium text-sm">
-                        {transformMode === 3 && '✓ '}Option 3: Tạo cả 2 ảnh
-                      </div>
-                      <div className="text-xs text-muted-foreground mt-1">
-                        Tạo cả 2: ảnh theo bối cảnh gốc và ảnh theo bối cảnh của bạn
+                      <div className="flex gap-3 items-start">
+                        {/* Visual Preview */}
+                        <div className="flex gap-1 items-center shrink-0 bg-background/50 p-2 rounded border">
+                          <div className="flex flex-col gap-0.5">
+                            <div className="grid grid-cols-2 gap-0.5">
+                              <div className="w-3 h-3 rounded-sm border border-blue-500 bg-blue-500/20 flex items-center justify-center text-[6px]">🏠</div>
+                              <div className="w-3 h-3 rounded-sm border border-purple-500 bg-purple-500/20 flex items-center justify-center text-[6px]">🎨</div>
+                            </div>
+                            <div className="text-[8px] text-center text-muted-foreground">2 ảnh</div>
+                          </div>
+                        </div>
+                        
+                        <div className="flex-1 text-left">
+                          <div className="font-medium text-sm flex items-center gap-2">
+                            {transformMode === 3 && <span className="text-primary">✓</span>}
+                            Option 3: Tạo cả 2 ảnh
+                            <Badge variant="secondary" className="text-[10px] px-1.5 py-0">2 credits</Badge>
+                          </div>
+                          <div className="text-xs text-muted-foreground mt-1">
+                            Tạo 2 phiên bản: một với nền của bạn, một với nền mẫu
+                          </div>
+                        </div>
                       </div>
                     </button>
                   </div>
