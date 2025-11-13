@@ -102,19 +102,23 @@ export function CreativeStyleReferenceDialog({
       setProgress(40);
 
       console.log('Sending to edge function:', {
-        operation: 'apply-style',
+        operation: 'mimic-style',
         hasPrompt: !!stylePrompt,
         promptLength: stylePrompt?.length,
-        hasReference: !!compressedReference
+        hasReference: !!compressedReference,
+        hasStyleImage: !!styleImageUrl
       });
 
-      // Call edge function using apply-style (same as admin test)
+      // Call edge function using mimic-style (to pass style template image)
       const { data, error: invokeError } = await supabase.functions.invoke('process-image', {
         body: {
           imageUrl: compressedReference,          // User's photo
-          operation: 'apply-style',
+          referenceImage: styleImageUrl,          // Style template image
+          operation: 'mimic-style',
           prompt: extraPrompt?.trim() ? `${stylePrompt}\n\nGhi chú bổ sung: ${extraPrompt.trim()}` : stylePrompt,
-          styleIntensity: styleIntensity,
+          options: {
+            intensity: styleIntensity
+          },
           language: 'vi'
         },
         headers: {
