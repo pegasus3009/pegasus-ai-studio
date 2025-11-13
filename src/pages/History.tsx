@@ -21,10 +21,6 @@ interface ProcessedImage {
   metadata: any;
 }
 
-interface Subscription {
-  plan: string;
-  status: string;
-}
 
 const History = () => {
   const { user } = useAuth();
@@ -32,9 +28,7 @@ const History = () => {
   const { toast } = useToast();
   const { tDynamic, language } = useLanguage();
   const [images, setImages] = useState<ProcessedImage[]>([]);
-  const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [loading, setLoading] = useState(true);
-  const [credits, setCredits] = useState(0);
 
   useEffect(() => {
     if (!user) {
@@ -88,47 +82,16 @@ const History = () => {
     try {
       setLoading(true);
 
-      // Fetch processed images with limit to prevent timeout
+      // Fetch processed images - only 5 most recent
       const { data: imagesData, error: imagesError } = await supabase
         .from("processed_images")
         .select("*")
         .eq("user_id", user?.id)
         .order("created_at", { ascending: false })
-        .limit(20); // Limit to 20 most recent images
+        .limit(5);
 
       if (imagesError) throw imagesError;
       setImages(imagesData || []);
-
-      // Fetch subscription info - handle case where user has no subscription
-      const { data: subData, error: subError } = await supabase
-        .from("subscriptions")
-        .select("plan, status")
-        .eq("user_id", user?.id)
-        .maybeSingle();
-
-      // Only set subscription if we have data, default to free if not found
-      if (subData) {
-        setSubscription(subData);
-      } else {
-        setSubscription({ plan: "free", status: "active" });
-      }
-
-      // Calculate remaining credits (free plan: 10 images per month)
-      const plan = subData?.plan || "free";
-      if (plan === "free") {
-        const now = new Date();
-        const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-        
-        const { count } = await supabase
-          .from("processed_images")
-          .select("*", { count: "exact", head: true })
-          .eq("user_id", user?.id)
-          .gte("created_at", firstDayOfMonth.toISOString());
-
-        setCredits(Math.max(0, 10 - (count || 0)));
-      } else {
-        setCredits(-1); // Unlimited for premium
-      }
     } catch (error: any) {
       console.error("Error fetching data:", error);
       toast({
@@ -199,37 +162,7 @@ const History = () => {
       
       <main className="container mx-auto px-4 py-8">
         <div className="mb-8">
-          <h1 className="text-4xl font-bold mb-4">{tDynamic('history', 'page_title', 'text', 'Lịch sử tạo ảnh')}</h1>
-          
-          {subscription && (
-            <div className="flex items-center gap-4 p-4 bg-card rounded-lg border">
-              <ImageIcon className="w-6 h-6 text-primary" />
-              <div>
-                <p className="font-semibold">
-                  {tDynamic('history', 'plan', 'text', 'Plan')}: <span className="text-primary">{subscription.plan === "free" ? tDynamic('history', 'plan_free', 'text', 'Free') : tDynamic('history', 'plan_premium', 'text', 'Premium')}</span>
-                </p>
-                {subscription.plan === "free" && (
-                  <p className="text-sm text-muted-foreground">
-                    {tDynamic('history', 'credits_remaining', 'text', 'Credits remaining')}: <span className="font-bold text-foreground">{credits}/10</span> {tDynamic('history', 'images_this_month', 'text', 'images this month')}
-                  </p>
-                )}
-                {subscription.plan !== "free" && (
-                  <p className="text-sm text-muted-foreground">
-                    {tDynamic('history', 'unlimited_images', 'text', 'Unlimited images')}
-                  </p>
-                )}
-              </div>
-              {subscription.plan === "free" && (
-                <Button 
-                  variant="default" 
-                  className="ml-auto"
-                  onClick={() => navigate("/premium")}
-                >
-                  {tDynamic('history', 'upgrade_premium', 'text', 'Upgrade Premium')}
-                </Button>
-              )}
-            </div>
-          )}
+          <h1 className="text-4xl font-bold">{tDynamic('history', 'page_title', 'text', 'Lịch sử tạo ảnh')}</h1>
         </div>
 
         {loading ? (

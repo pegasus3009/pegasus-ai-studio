@@ -978,6 +978,7 @@ export type Database = {
         Returns: undefined
       }
       claim_daily_credits: { Args: { _user_id: string }; Returns: Json }
+      cleanup_old_processed_images: { Args: never; Returns: undefined }
       deduct_credit: {
         Args: { _amount: number; _reference_id?: string; _user_id: string }
         Returns: boolean
