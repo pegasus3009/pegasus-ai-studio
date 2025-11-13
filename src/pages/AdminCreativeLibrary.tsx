@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { Upload, Sparkles, Loader2, Image as ImageIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { saveBilingualTranslations } from "@/lib/translationUtils";
 
 const AdminCreativeLibrary = () => {
   const { language } = useLanguage();
@@ -166,7 +167,7 @@ const AdminCreativeLibrary = () => {
       if (!user) throw new Error("User not authenticated");
 
       // Insert into creative_styles table
-      const { error: insertError } = await supabase
+      const { data: styleData, error: insertError } = await supabase
         .from("creative_styles")
         .insert({
           name: formData.name,
@@ -178,9 +179,25 @@ const AdminCreativeLibrary = () => {
           user_id: user.id,
           is_approved: true, // Admin uploads are auto-approved
           is_featured: false,
-        });
+        })
+        .select('id')
+        .single();
 
       if (insertError) throw insertError;
+
+      // Auto-translate and save bilingual versions
+      if (styleData?.id) {
+        try {
+          await saveBilingualTranslations('creative_style', styleData.id, {
+            name: formData.name,
+            description: formData.description || ''
+          });
+          console.log('✓ Bilingual translations saved for creative style');
+        } catch (error) {
+          console.error('Translation error:', error);
+          // Don't fail the whole operation if translation fails
+        }
+      }
 
       toast({
         title: language === "vi" ? "Thành công" : "Success",
