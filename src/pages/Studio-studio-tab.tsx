@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { FaceDetectionPreview } from "@/components/FaceDetectionPreview";
+import { ImageComparisonSlider } from "@/components/ImageComparisonSlider";
 
 interface StudioTabProps {
   t: (key: string) => string;
@@ -746,7 +747,14 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {results.map((imageUrl, index) => (
               <div key={index} className="space-y-2">
-                <img src={imageUrl} alt={`Result ${index + 1}`} className="w-full rounded-lg" />
+                {studioFaceImage && (
+                  <ImageComparisonSlider
+                    beforeImage={studioFaceImage}
+                    afterImage={imageUrl}
+                    beforeLabel={t('studio.original') || "Ảnh gốc"}
+                    afterLabel={t('studio.result') || "Kết quả"}
+                  />
+                )}
                 <div className="flex gap-2">
                   <Button
                     onClick={() => handleDownloadImage(imageUrl, index)}
