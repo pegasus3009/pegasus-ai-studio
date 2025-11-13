@@ -57,6 +57,8 @@ export function TrendsFeature() {
   
   // Transform options
   const [transformMode, setTransformMode] = useState<"1" | "2">("1");
+  const [promptPreview, setPromptPreview] = useState<string>("");
+  const [selectedTrendForPreview, setSelectedTrendForPreview] = useState<{title: string, prompt: string, imageUrl: string | null} | null>(null);
 
   useEffect(() => {
     localStorage.setItem('trends_auto_analyze', String(autoAnalyze));
@@ -113,6 +115,33 @@ export function TrendsFeature() {
       };
       reader.readAsDataURL(file);
     }
+  };
+
+  const buildPromptPreview = (trendPrompt: string, mode: "1" | "2") => {
+    if (mode === "1") {
+      return trendPrompt;
+    }
+    
+    // Mode 2 preview - similar to what process-image will generate
+    return `🔴 CRITICAL RULES FOR STYLE TRANSFER:
+
+1. PERSON SOURCE: Extract the PERSON (face, body, identity) from IMAGE 2 (user's photo)
+2. STYLE & BACKGROUND: Use the artistic style and background from IMAGE 1 (template)
+
+TRANSFORM MODE 2 - Complete Style Transfer:
+${trendPrompt}
+
+STEP-BY-STEP INSTRUCTIONS:
+1. Identify and extract the person from IMAGE 2
+2. Analyze the artistic style of IMAGE 1 (colors, lighting, composition)
+3. Transform the extracted person to match IMAGE 1's style
+4. Place the transformed person into IMAGE 1's scene/background
+5. Ensure seamless integration
+
+✅ DOUBLE-CHECK BEFORE GENERATING:
+- Person comes from IMAGE 2? ✓
+- Style matches IMAGE 1? ✓
+- Background from IMAGE 1? ✓`;
   };
 
   const handleApplyStyle = async (trendTitle: string, trendPrompt: string, previewImageUrl: string | null) => {
@@ -361,6 +390,40 @@ export function TrendsFeature() {
                       : "Thay thế hoàn toàn với nền từ ảnh mẫu"}
                   </p>
                 </div>
+                
+                {/* Prompt Preview for Mode 2 */}
+                {transformMode === "2" && selectedTrendForPreview && (
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium">Prompt sẽ được gửi (Mode 2):</Label>
+                    <Textarea
+                      value={buildPromptPreview(selectedTrendForPreview.prompt, "2")}
+                      readOnly
+                      className="min-h-[300px] font-mono text-xs bg-muted/50"
+                    />
+                    <div className="flex gap-2 justify-end">
+                      <Button
+                        onClick={() => setSelectedTrendForPreview(null)}
+                        variant="outline"
+                        size="sm"
+                      >
+                        Hủy
+                      </Button>
+                      <Button
+                        onClick={() => handleApplyStyle(
+                          selectedTrendForPreview.title,
+                          selectedTrendForPreview.prompt,
+                          selectedTrendForPreview.imageUrl
+                        )}
+                        disabled={isProcessing || !uploadedImage}
+                        className="bg-gradient-primary"
+                        size="sm"
+                      >
+                        <Sparkles className="w-4 h-4 mr-2" />
+                        Áp dụng phong cách
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>
             </Card>
           )}
@@ -381,7 +444,19 @@ export function TrendsFeature() {
                 <Card 
                   key={trend.id}
                   className="group cursor-pointer overflow-hidden hover:shadow-xl transition-all hover:scale-105 animate-fade-in"
-                  onClick={() => handleApplyStyle(trend.title, trend.base_prompt, trend.preview_image_url)}
+                  onClick={() => {
+                    const trendInfo = {
+                      title: trend.title,
+                      prompt: trend.base_prompt,
+                      imageUrl: trend.preview_image_url
+                    };
+                    setSelectedTrendForPreview(trendInfo);
+                    
+                    // If Mode 1, apply immediately. If Mode 2, just show preview
+                    if (transformMode === "1") {
+                      handleApplyStyle(trend.title, trend.base_prompt, trend.preview_image_url);
+                    }
+                  }}
                 >
                   {trend.preview_image_url && (
                     <div className="aspect-video overflow-hidden">
