@@ -65,7 +65,6 @@ const Index = () => {
     sessionStorage.removeItem('studio_reference');
     sessionStorage.removeItem('studio_mimic_result');
     sessionStorage.removeItem('studio_mimic_prompt');
-    sessionStorage.removeItem('studio_style_intensity');
     sessionStorage.removeItem('restoration_original');
     sessionStorage.removeItem('restoration_restored');
     sessionStorage.removeItem('restoration_options');
