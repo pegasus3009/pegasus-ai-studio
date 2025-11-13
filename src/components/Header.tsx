@@ -109,11 +109,11 @@ export const Header = () => {
               <img 
                 src="/pegasus-logo.jpg" 
                 alt="Pegasus AI" 
-                className="w-full h-full object-contain transition-transform group-hover:scale-110"
+                className="w-full h-full object-contain transition-all duration-300 group-hover:scale-110 group-hover:rotate-3 group-hover:drop-shadow-[0_0_8px_hsl(var(--primary)/0.5)]"
               />
-              <div className="absolute inset-0 bg-primary/10 blur-lg rounded-full animate-glow-pulse" />
+              <div className="absolute inset-0 bg-primary/5 blur-lg rounded-full group-hover:bg-primary/20 group-hover:blur-xl transition-all duration-300" />
             </div>
-            <span className="text-xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+            <span className="text-xl font-bold bg-gradient-primary bg-clip-text text-transparent group-hover:scale-105 transition-transform duration-300">
               Pegasus AI
             </span>
           </Link>

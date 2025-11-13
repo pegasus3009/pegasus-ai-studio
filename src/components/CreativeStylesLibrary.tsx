@@ -204,15 +204,15 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
                 <img 
                   src={style.image_url} 
                   alt={style.name}
-                  className="w-full h-48 object-contain transition-all group-hover:scale-105"
+                  className="w-full h-48 object-contain transition-all"
                 />
                 {/* Full Image Preview on Hover */}
-                <div className="absolute inset-0 opacity-0 group-hover/image:opacity-100 transition-opacity pointer-events-none">
-                  <div className="absolute inset-0 bg-background/98 backdrop-blur-sm flex items-center justify-center p-4">
+                <div className="absolute inset-0 opacity-0 group-hover/image:opacity-100 transition-opacity duration-300 pointer-events-none z-10">
+                  <div className="absolute inset-0 bg-background/98 backdrop-blur-sm flex items-center justify-center p-6">
                     <img 
                       src={style.image_url} 
                       alt={style.name}
-                      className="max-w-full max-h-full object-contain rounded-lg shadow-2xl"
+                      className="w-full h-full object-contain rounded-lg shadow-2xl transform scale-110 transition-transform duration-300"
                     />
                   </div>
                 </div>
