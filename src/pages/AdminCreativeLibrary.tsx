@@ -135,10 +135,14 @@ const AdminCreativeLibrary = () => {
 
     setIsUploading(true);
     try {
-      // Upload image to storage
+      // Get current user (needed for RLS-compliant storage path)
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("User not authenticated");
+
+      // Upload image to storage (path must start with user.id to satisfy RLS)
       const fileExt = selectedImage.name.split(".").pop();
       const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
-      const filePath = `creative-library/${fileName}`;
+      const filePath = `${user.id}/creative-library/${fileName}`;
 
       const { error: uploadError } = await supabase.storage
         .from("style-images")
@@ -150,10 +154,6 @@ const AdminCreativeLibrary = () => {
       const { data: { publicUrl } } = supabase.storage
         .from("style-images")
         .getPublicUrl(filePath);
-
-      // Get current user
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("User not authenticated");
 
       // Insert into creative_styles table
       const { data: styleData, error: insertError } = await supabase
