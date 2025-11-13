@@ -86,6 +86,16 @@ export function TrendsFeature() {
     fetchTrends();
   }, []);
 
+  // Debug logging
+  useEffect(() => {
+    console.log('🔍 Debug State:', {
+      selectedTrendForPreview: selectedTrendForPreview?.title || 'null',
+      hasUploadedImage: !!uploadedImage,
+      editedPromptLength: editedPrompt.length,
+      transformMode
+    });
+  }, [selectedTrendForPreview, uploadedImage, editedPrompt, transformMode]);
+
   const fetchTrends = async () => {
     const { data, error } = await supabase
       .from("trend_templates")
@@ -363,6 +373,21 @@ STEP-BY-STEP INSTRUCTIONS:
 
       {!processedImage && (
         <div className="space-y-6">
+          {/* Placeholder message - guide user to select a trend */}
+          {uploadedImage && !selectedTrendForPreview && (
+            <Card className="p-6 bg-muted/50 border-2 border-dashed border-primary/30">
+              <div className="text-center">
+                <TrendingUp className="w-12 h-12 mx-auto mb-3 text-primary/50" />
+                <p className="text-lg font-medium mb-2">
+                  👇 Chọn một phong cách trend bên dưới
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Sau khi chọn, bạn có thể tùy chỉnh prompt và áp dụng phong cách
+                </p>
+              </div>
+            </Card>
+          )}
+
           {/* Transform Controls */}
           {uploadedImage && (
             <Card className="p-6 bg-gradient-card">
@@ -415,7 +440,11 @@ STEP-BY-STEP INSTRUCTIONS:
 
           {/* 2. Prompt tùy chỉnh */}
           {selectedTrendForPreview && uploadedImage && (
-            <Card className="p-6 bg-gradient-card border-2 border-primary/50">
+            <Card 
+              key="section-2-prompt" 
+              id="section-2-prompt"
+              className="p-6 bg-gradient-card border-2 border-primary/50 scroll-mt-4"
+            >
               <h3 className="font-semibold mb-4 flex items-center gap-2">
                 <ImageIcon className="w-5 h-5 text-primary" />
                 2. Prompt tùy chỉnh - {selectedTrendForPreview.title}
@@ -442,7 +471,10 @@ STEP-BY-STEP INSTRUCTIONS:
 
           {/* 3. Ghi chú prompt thêm (optional) */}
           {selectedTrendForPreview && uploadedImage && (
-            <Card className="p-6 bg-gradient-card">
+            <Card 
+              key="section-3-extra" 
+              className="p-6 bg-gradient-card"
+            >
               <h3 className="font-semibold mb-4 flex items-center gap-2">
                 <Wand2 className="w-5 h-5 text-primary" />
                 3. Ghi chú prompt thêm (Tùy chọn)
@@ -522,7 +554,11 @@ STEP-BY-STEP INSTRUCTIONS:
               {trends.map((trend) => (
                 <Card 
                   key={trend.id}
-                  className="group cursor-pointer overflow-hidden hover:shadow-xl transition-all hover:scale-105 animate-fade-in"
+                  className={`group cursor-pointer overflow-hidden hover:shadow-xl transition-all hover:scale-105 animate-fade-in ${
+                    selectedTrendForPreview?.title === trend.title 
+                      ? 'ring-2 ring-primary shadow-lg' 
+                      : ''
+                  }`}
                   onClick={() => {
                     const trendInfo = {
                       title: trend.title,
@@ -532,6 +568,17 @@ STEP-BY-STEP INSTRUCTIONS:
                     setSelectedTrendForPreview(trendInfo);
                     const builtPrompt = buildPromptPreview(trend.base_prompt, transformMode);
                     setEditedPrompt(builtPrompt);
+                    
+                    // Scroll to Section 2 after a short delay
+                    setTimeout(() => {
+                      const promptSection = document.getElementById('section-2-prompt');
+                      if (promptSection) {
+                        promptSection.scrollIntoView({ 
+                          behavior: 'smooth', 
+                          block: 'start' 
+                        });
+                      }
+                    }, 100);
                   }}
                 >
                   {trend.preview_image_url && (
