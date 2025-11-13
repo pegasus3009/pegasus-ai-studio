@@ -14,6 +14,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { Slider } from "@/components/ui/slider";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { compressImage } from "@/lib/imageUtils";
 import { ProcessingProgress } from "@/components/ProcessingProgress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -56,8 +58,12 @@ export default function Trends() {
   
   // Result states
   const [processedImage, setProcessedImage] = useState<string | null>(null);
-const [lastUsedPrompt, setLastUsedPrompt] = useState<string>("");
-const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
+  const [lastUsedPrompt, setLastUsedPrompt] = useState<string>("");
+  const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
+  
+  // Transform options
+  const [styleIntensity, setStyleIntensity] = useState(70);
+  const [transformMode, setTransformMode] = useState<"1" | "2">("1");
   // Persist auto-analyze setting
   useEffect(() => {
     localStorage.setItem('trends_auto_analyze', String(autoAnalyze));
@@ -126,10 +132,15 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
     }
   };
 
-  const handleApplyStyle = async (trendTitle: string, trendPrompt: string, imageData?: string) => {
+  const handleApplyStyle = async (trendTitle: string, trendPrompt: string, previewImageUrl: string | null, imageData?: string) => {
     const imageToUse = imageData || uploadedImage;
     if (!imageToUse) {
       toast.error("Vui lòng tải ảnh lên trước!");
+      return;
+    }
+
+    if (!previewImageUrl) {
+      toast.error("Phong cách này chưa có ảnh mẫu. Vui lòng liên hệ admin.");
       return;
     }
 
@@ -150,15 +161,19 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
         return;
       }
 
-      console.log('Calling process-image with:', { operation: 'trend', trendTitle });
+      console.log('Calling process-image with:', { operation: 'mimic-style', transformMode, intensity: styleIntensity });
       setProgress(30);
       
       const { data, error } = await supabase.functions.invoke('process-image', {
         body: { 
           imageUrl: compressedImage,
-          operation: 'trend',
+          referenceImage: previewImageUrl,
+          operation: 'mimic-style',
           prompt: trendPrompt,
-          trendId: trendTitle
+          options: {
+            intensity: styleIntensity,
+            transformMode: parseInt(transformMode)
+          }
         },
         headers: {
           Authorization: `Bearer ${session.access_token}`
@@ -292,7 +307,7 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
       setUploadedImage(referenceImage);
     }
 
-    await handleApplyStyle("Custom Style", customPrompt);
+    await handleApplyStyle("Custom Style", customPrompt, null);
   };
 
   const handleReferenceImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -415,7 +430,7 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                     </div>
                     <div className="flex flex-wrap gap-3 justify-center">
                       <Button 
-                        onClick={() => handleApplyStyle(selectedStyle || "Custom Style", lastUsedPrompt)}
+                        onClick={() => handleApplyStyle(selectedStyle || "Custom Style", lastUsedPrompt, null)}
                         disabled={isProcessing}
                         className="bg-gradient-primary"
                       >
@@ -437,6 +452,69 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                       >
                         {t('trends.result.view_history')}
                       </Button>
+                    </div>
+                  </Card>
+                )}
+
+                {/* Transform Controls */}
+                {uploadedImage && !processedImage && (
+                  <Card className="p-6 bg-gradient-card">
+                    <h3 className="font-semibold mb-4 flex items-center gap-2">
+                      <Wand2 className="w-5 h-5 text-primary" />
+                      {t('trends.controls.title', 'Tùy chỉnh chuyển đổi')}
+                    </h3>
+                    
+                    <div className="space-y-6">
+                      {/* Intensity Slider */}
+                      <div className="space-y-3">
+                        <div className="flex justify-between items-center">
+                          <Label className="text-sm font-medium">
+                            {t('trends.controls.intensity', 'Độ mạnh phong cách')}: {styleIntensity}%
+                          </Label>
+                        </div>
+                        <Slider
+                          value={[styleIntensity]}
+                          onValueChange={(values) => setStyleIntensity(values[0])}
+                          min={0}
+                          max={100}
+                          step={5}
+                          className="w-full"
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          {t('trends.controls.intensity_desc', 'Điều chỉnh mức độ áp dụng phong cách')}
+                        </p>
+                      </div>
+
+                      {/* Transform Mode Toggle */}
+                      <div className="space-y-3">
+                        <Label className="text-sm font-medium">
+                          {t('trends.controls.mode', 'Chế độ chuyển đổi')}
+                        </Label>
+                        <ToggleGroup 
+                          type="single" 
+                          value={transformMode} 
+                          onValueChange={(value) => value && setTransformMode(value as "1" | "2")}
+                          className="justify-start gap-2"
+                        >
+                          <ToggleGroupItem value="1" className="flex-1 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+                            <div className="text-center">
+                              <div className="font-semibold">{t('trends.controls.mode1', 'Mode 1')}</div>
+                              <div className="text-xs mt-1">{t('trends.controls.mode1_desc', 'Giữ nền của bạn')}</div>
+                            </div>
+                          </ToggleGroupItem>
+                          <ToggleGroupItem value="2" className="flex-1 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+                            <div className="text-center">
+                              <div className="font-semibold">{t('trends.controls.mode2', 'Mode 2')}</div>
+                              <div className="text-xs mt-1">{t('trends.controls.mode2_desc', 'Sử dụng nền mẫu')}</div>
+                            </div>
+                          </ToggleGroupItem>
+                        </ToggleGroup>
+                        <p className="text-xs text-muted-foreground">
+                          {transformMode === "1" 
+                            ? t('trends.controls.mode1_help', 'Giữ nguyên nền từ ảnh của bạn, chỉ thay đổi nhân vật')
+                            : t('trends.controls.mode2_help', 'Thay thế hoàn toàn với nền từ ảnh mẫu')}
+                        </p>
+                      </div>
                     </div>
                   </Card>
                 )}
@@ -509,7 +587,7 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                                         const imageData = event.target?.result as string;
                                         setUploadedImage(imageData);
                                         toast.success("Ảnh đã tải lên! Áp dụng phong cách...");
-                                        handleApplyStyle(trend.title, trend.base_prompt, imageData);
+                                        handleApplyStyle(trend.title, trend.base_prompt, trend.preview_image_url, imageData);
                                       };
                                       reader.readAsDataURL(file);
                                     }
@@ -525,7 +603,7 @@ const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
                                   <Button 
                                     size="sm" 
                                     className="w-full bg-gradient-primary hover:opacity-90 gap-2"
-                                    onClick={() => handleApplyStyle(trend.title, trend.base_prompt)}
+                                    onClick={() => handleApplyStyle(trend.title, trend.base_prompt, trend.preview_image_url)}
                                     disabled={isProcessing}
                                   >
                                     <Sparkles className="w-4 h-4" />
