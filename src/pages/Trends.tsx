@@ -135,6 +135,8 @@ export default function Trends() {
       return;
     }
 
+    // Clear previous result before starting
+    setProcessedImage(null);
     setIsProcessing(true);
     setSelectedStyle(trendTitle);
     setProgress(0);
@@ -161,7 +163,7 @@ export default function Trends() {
           operation: 'apply-style',
           prompt: trendPrompt,
           options: {
-            transformMode: parseInt(transformMode)
+            transformMode: 1
           },
           language: language
         },
@@ -189,27 +191,44 @@ export default function Trends() {
       setProgress(90);
 
       if (data.processedImageUrl) {
-        setProgress(100);
-        setProcessedImage(data.processedImageUrl);
-        setLastUsedPrompt(trendPrompt);
-        
-        // Show success message with remaining quota for free users
-        if (data.remainingQuota !== null && data.remainingQuota !== undefined) {
-          toast.success(`Áp dụng phong cách thành công! Còn lại ${data.remainingQuota}/5 ảnh hôm nay.`);
-        } else if (data.isPremium) {
-          toast.success("Áp dụng phong cách thành công! (Premium - Không giới hạn)");
-        } else {
-          toast.success("Áp dụng phong cách thành công!");
+        // Validate image data before setting state
+        if (typeof data.processedImageUrl !== 'string' || data.processedImageUrl.length === 0) {
+          throw new Error("Dữ liệu ảnh không hợp lệ");
+        }
+
+        // Safely update state
+        try {
+          setProgress(95);
+          setProcessedImage(data.processedImageUrl);
+          setLastUsedPrompt(trendPrompt);
+          setProgress(100);
+          
+          // Show success message with remaining quota for free users
+          if (data.remainingQuota !== null && data.remainingQuota !== undefined) {
+            toast.success(`Áp dụng phong cách thành công! Còn lại ${data.remainingQuota}/5 ảnh hôm nay.`);
+          } else if (data.isPremium) {
+            toast.success("Áp dụng phong cách thành công! (Premium - Không giới hạn)");
+          } else {
+            toast.success("Áp dụng phong cách thành công!");
+          }
+        } catch (stateError: any) {
+          console.error('Error updating state:', stateError);
+          throw new Error("Lỗi hiển thị ảnh. Vui lòng thử lại.");
         }
       } else {
         throw new Error("Không nhận được ảnh đã xử lý");
       }
     } catch (error: any) {
       console.error('Style application error:', error);
+      setProgress(0);
       
       const errorMsg = error?.message || String(error);
       const lower = errorMsg.toLowerCase();
-      if (lower.includes('quota') || lower.includes('hết quota')) {
+      
+      // Handle specific error cases
+      if (lower.includes('network') || lower.includes('connection')) {
+        toast.error("Mất kết nối mạng. Vui lòng kiểm tra kết nối và thử lại.");
+      } else if (lower.includes('quota') || lower.includes('hết quota')) {
         setQuotaDialogOpen(true);
       } else if (lower.includes('giới hạn') && lower.includes('ảnh/ngày')) {
         toast.error(errorMsg);
@@ -217,6 +236,8 @@ export default function Trends() {
         toast.error("Đã vượt quá giới hạn AI. Vui lòng thử lại sau.");
       } else if (lower.includes('credits') || lower.includes('402')) {
         toast.error("Hết credit AI. Vui lòng nâng cấp gói Premium.");
+      } else if (lower.includes('timeout')) {
+        toast.error("Xử lý ảnh quá lâu. Vui lòng thử lại với ảnh nhỏ hơn.");
       } else {
         toast.error(errorMsg || "Không thể áp dụng phong cách. Vui lòng thử lại.");
       }
