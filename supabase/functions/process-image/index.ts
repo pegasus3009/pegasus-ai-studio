@@ -28,7 +28,7 @@ serve(async (req) => {
       );
     }
 
-    const { imageUrl, operation, prompt, options, referenceImage, language, styleIntensity } = requestBody;
+    const { imageUrl, operation, prompt, options, referenceImage, language, styleIntensity, additionalInstructions } = requestBody;
     console.log('Processing image:', { 
       operation, 
       hasPrompt: !!prompt, 
@@ -1110,6 +1110,11 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 
         }
       }
       
+      // Ensure the admin instruction is appended at the end of the analysis prompt
+      const extraInstruction = typeof additionalInstructions === 'string' ? additionalInstructions.trim() : '';
+      if (extraInstruction && !stylePrompt.includes(extraInstruction)) {
+        stylePrompt = `${stylePrompt}\n\n${extraInstruction}`;
+      }
       console.log('Style prompt generated:', stylePrompt.substring(0, 200) + (stylePrompt.length > 200 ? '...' : ''));
       return new Response(
         JSON.stringify({ 
