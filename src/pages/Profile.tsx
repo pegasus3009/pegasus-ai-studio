@@ -20,6 +20,7 @@ interface ApiKey {
   quota_used: number;
   quota_limit: number;
   is_active: boolean;
+  api_key_encrypted: string;
 }
 
 interface Subscription {
@@ -35,6 +36,7 @@ export default function Profile() {
   const [apiKeys, setApiKeys] = useState<ApiKey[]>([]);
   const [newApiKey, setNewApiKey] = useState({ provider: '', key: '' });
   const [showKey, setShowKey] = useState<Record<string, boolean>>({});
+  const [decryptedKeys, setDecryptedKeys] = useState<Record<string, string>>({});
   const [creditCode, setCreditCode] = useState('');
   const [redeemingCode, setRedeemingCode] = useState(false);
 
@@ -113,6 +115,36 @@ export default function Profile() {
 
     toast.success(tDynamic('profile', 'success_delete_key', 'text', 'API key deleted'));
     fetchApiKeys();
+  };
+
+  const toggleShowKey = async (keyId: string, encryptedKey: string) => {
+    // If currently showing, just hide it
+    if (showKey[keyId]) {
+      setShowKey({ ...showKey, [keyId]: false });
+      return;
+    }
+
+    // If not in cache, decrypt it
+    if (!decryptedKeys[keyId]) {
+      try {
+        const { data, error } = await supabase.functions.invoke('decrypt-api-key', {
+          body: { encrypted: encryptedKey }
+        });
+
+        if (error || !data?.apiKey) {
+          toast.error(tDynamic('profile', 'error_decrypt', 'text', 'Failed to decrypt API key'));
+          return;
+        }
+
+        setDecryptedKeys({ ...decryptedKeys, [keyId]: data.apiKey });
+      } catch (error) {
+        console.error('Error decrypting key:', error);
+        toast.error(tDynamic('profile', 'error_decrypt', 'text', 'Failed to decrypt API key'));
+        return;
+      }
+    }
+
+    setShowKey({ ...showKey, [keyId]: true });
   };
 
   const handleRedeemCode = async () => {
@@ -308,8 +340,26 @@ export default function Profile() {
                         key={key.id}
                         className="flex items-center justify-between p-4 border border-border rounded-lg"
                       >
-                        <div className="flex-1">
+                        <div className="flex-1 space-y-2">
                           <p className="font-medium capitalize">{key.provider}</p>
+                          <div className="flex items-center gap-2">
+                            <code className="text-xs bg-muted px-2 py-1 rounded font-mono">
+                              {showKey[key.id] && decryptedKeys[key.id] 
+                                ? decryptedKeys[key.id] 
+                                : '••••••••••••••••••••'}
+                            </code>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => toggleShowKey(key.id, key.api_key_encrypted)}
+                            >
+                              {showKey[key.id] ? (
+                                <EyeOff className="w-4 h-4" />
+                              ) : (
+                                <Eye className="w-4 h-4" />
+                              )}
+                            </Button>
+                          </div>
                           <p className="text-sm text-muted-foreground">
                             {tDynamic('profile', 'quota_label', 'text', 'Quota')}: {key.quota_used} / {key.quota_limit}
                           </p>
