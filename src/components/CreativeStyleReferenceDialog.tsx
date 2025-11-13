@@ -42,7 +42,7 @@ export function CreativeStyleReferenceDialog({
   const [error, setError] = useState<string | null>(null);
   const [styleIntensity, setStyleIntensity] = useState(70);
   const [extraPrompt, setExtraPrompt] = useState("");
-  const [transformMode, setTransformMode] = useState<1 | 2 | 3>(2);
+  const [transformMode, setTransformMode] = useState<1 | 2>(2);
 
   const handleReferenceImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -356,12 +356,12 @@ export function CreativeStyleReferenceDialog({
                     🎨 Chế độ Transform
                   </label>
                   <div className="grid gap-3">
-                    {/* Mode 1: User's Background */}
+                    {/* Mode 1: Template Background (previously Mode 2) */}
                     <button
                       type="button"
-                      onClick={() => setTransformMode(1)}
+                      onClick={() => setTransformMode(2)}
                       className={`p-4 rounded-lg border-2 transition-all ${
-                        transformMode === 1 
+                        transformMode === 2 
                           ? 'border-primary bg-primary/10' 
                           : 'border-border hover:border-primary/50'
                       }`}
@@ -377,17 +377,17 @@ export function CreativeStyleReferenceDialog({
                           </div>
                           <div className="text-lg mx-1">+</div>
                           <div className="flex flex-col gap-0.5">
-                            <div className="w-6 h-6 rounded border-2 border-blue-500 bg-blue-500/20 flex items-center justify-center text-[10px]">
-                              🏠
+                            <div className="w-6 h-6 rounded border-2 border-purple-500 bg-purple-500/20 flex items-center justify-center text-[10px]">
+                              🎨
                             </div>
-                            <div className="text-[8px] text-center text-muted-foreground">Nền bạn</div>
+                            <div className="text-[8px] text-center text-muted-foreground">Nền mẫu</div>
                           </div>
                         </div>
                         
                         <div className="flex-1 text-left">
                           <div className="font-medium text-sm flex items-center gap-2">
-                            {transformMode === 1 && <span className="text-primary">✓</span>}
-                            Option 1: Theo bối cảnh của bạn
+                            {transformMode === 2 && <span className="text-primary">✓</span>}
+                            Lựa chọn 1: Giữ bối cảnh mẫu
                             <HoverCard>
                               <HoverCardTrigger asChild>
                                 <button
@@ -503,85 +503,6 @@ export function CreativeStyleReferenceDialog({
                           </div>
                           <div className="text-xs text-muted-foreground mt-1">
                             Nhân vật từ ảnh bạn + Phong cách mẫu + Nền mẫu (mặc định)
-                          </div>
-                        </div>
-                      </div>
-                    </button>
-                    
-                    {/* Mode 3: Both Versions */}
-                    <button
-                      type="button"
-                      onClick={() => setTransformMode(3)}
-                      className={`p-4 rounded-lg border-2 transition-all ${
-                        transformMode === 3 
-                          ? 'border-primary bg-primary/10' 
-                          : 'border-border hover:border-primary/50'
-                      }`}
-                    >
-                      <div className="flex gap-3 items-start">
-                        {/* Visual Preview */}
-                        <div className="flex gap-1 items-center shrink-0 bg-background/50 p-2 rounded border">
-                          <div className="flex flex-col gap-0.5">
-                            <div className="grid grid-cols-2 gap-0.5">
-                              <div className="w-3 h-3 rounded-sm border border-blue-500 bg-blue-500/20 flex items-center justify-center text-[6px]">🏠</div>
-                              <div className="w-3 h-3 rounded-sm border border-purple-500 bg-purple-500/20 flex items-center justify-center text-[6px]">🎨</div>
-                            </div>
-                            <div className="text-[8px] text-center text-muted-foreground">2 ảnh</div>
-                          </div>
-                        </div>
-                        
-                        <div className="flex-1 text-left">
-                          <div className="font-medium text-sm flex items-center gap-2">
-                            {transformMode === 3 && <span className="text-primary">✓</span>}
-                            Option 3: Tạo cả 2 ảnh
-                            <Badge variant="secondary" className="text-[10px] px-1.5 py-0">2 credits</Badge>
-                            <HoverCard>
-                              <HoverCardTrigger asChild>
-                                <button
-                                  type="button"
-                                  onClick={(e) => e.stopPropagation()}
-                                  className="ml-auto text-muted-foreground hover:text-foreground transition-colors"
-                                >
-                                  <Info className="w-4 h-4" />
-                                </button>
-                              </HoverCardTrigger>
-                              <HoverCardContent className="w-80" side="right">
-                                <div className="space-y-3">
-                                  <h4 className="font-semibold text-sm">Mode 3: Tạo cả 2 phiên bản</h4>
-                                  <div className="space-y-2">
-                                    <div className="flex items-center gap-2 p-2 bg-blue-500/10 rounded border border-blue-500/30">
-                                      <div className="w-12 h-12 rounded border-2 border-blue-500 bg-gradient-to-br from-blue-500/20 to-blue-600/20 flex items-center justify-center relative shrink-0">
-                                        <span className="absolute top-0.5 left-0.5 text-[8px]">🏠</span>
-                                        <span className="text-lg">👤</span>
-                                      </div>
-                                      <div className="text-xs">
-                                        <div className="font-medium">Ảnh 1: Nền của bạn</div>
-                                        <div className="text-muted-foreground">Phong cách + Nền gốc</div>
-                                      </div>
-                                    </div>
-                                    <div className="flex items-center gap-2 p-2 bg-purple-500/10 rounded border border-purple-500/30">
-                                      <div className="w-12 h-12 rounded border-2 border-purple-500 bg-gradient-to-br from-purple-500/20 to-pink-500/20 flex items-center justify-center relative shrink-0">
-                                        <span className="absolute top-0.5 left-0.5 text-[8px]">🎨</span>
-                                        <span className="text-lg">👤</span>
-                                      </div>
-                                      <div className="text-xs">
-                                        <div className="font-medium">Ảnh 2: Nền mẫu</div>
-                                        <div className="text-muted-foreground">Phong cách + Nền mẫu</div>
-                                      </div>
-                                    </div>
-                                  </div>
-                                  <p className="text-xs text-muted-foreground">
-                                    AI sẽ tạo <strong>2 ảnh khác nhau</strong>: một với nền của bạn, một với nền từ mẫu. Giúp bạn có nhiều lựa chọn hơn!
-                                  </p>
-                                  <Badge variant="outline" className="text-xs">
-                                    Tốn 2 credits thay vì 1
-                                  </Badge>
-                                </div>
-                              </HoverCardContent>
-                            </HoverCard>
-                          </div>
-                          <div className="text-xs text-muted-foreground mt-1">
-                            Tạo 2 phiên bản: một với nền của bạn, một với nền mẫu
                           </div>
                         </div>
                       </div>
