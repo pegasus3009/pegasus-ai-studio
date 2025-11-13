@@ -56,7 +56,6 @@ export function TrendsFeature() {
   const [errorMessage, setErrorMessage] = useState("");
   
   // Transform options
-  const [styleIntensity, setStyleIntensity] = useState(70);
   const [transformMode, setTransformMode] = useState<"1" | "2">("1");
 
   useEffect(() => {
@@ -152,7 +151,7 @@ export function TrendsFeature() {
           operation: 'mimic-style',
           prompt: trendPrompt,
           options: {
-            intensity: styleIntensity,
+            intensity: 100,
             transformMode: parseInt(transformMode)
           },
           language: language
@@ -334,22 +333,6 @@ export function TrendsFeature() {
               </h3>
               
               <div className="space-y-6">
-                {/* Intensity Slider */}
-                <div className="space-y-3">
-                  <div className="flex justify-between items-center">
-                    <Label className="text-sm font-medium">Độ mạnh phong cách: {styleIntensity}%</Label>
-                  </div>
-                  <Slider
-                    value={[styleIntensity]}
-                    onValueChange={(values) => setStyleIntensity(values[0])}
-                    min={0}
-                    max={100}
-                    step={5}
-                    className="w-full"
-                  />
-                  <p className="text-xs text-muted-foreground">Điều chỉnh mức độ áp dụng phong cách</p>
-                </div>
-
                 {/* Transform Mode Toggle */}
                 <div className="space-y-3">
                   <Label className="text-sm font-medium">Chế độ chuyển đổi</Label>

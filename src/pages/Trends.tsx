@@ -62,7 +62,6 @@ export default function Trends() {
   const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
   
   // Transform options
-  const [styleIntensity, setStyleIntensity] = useState(70);
   const [transformMode, setTransformMode] = useState<"1" | "2">("1");
   // Persist auto-analyze setting
   useEffect(() => {
@@ -161,7 +160,7 @@ export default function Trends() {
         return;
       }
 
-      console.log('Calling process-image with:', { operation: 'mimic-style', transformMode, intensity: styleIntensity });
+      console.log('Calling process-image with:', { operation: 'mimic-style', transformMode, intensity: 100 });
       setProgress(30);
       
       const { data, error } = await supabase.functions.invoke('process-image', {
@@ -171,7 +170,7 @@ export default function Trends() {
           operation: 'mimic-style',
           prompt: trendPrompt,
           options: {
-            intensity: styleIntensity,
+            intensity: 100,
             transformMode: parseInt(transformMode)
           }
         },
@@ -465,26 +464,6 @@ export default function Trends() {
                     </h3>
                     
                     <div className="space-y-6">
-                      {/* Intensity Slider */}
-                      <div className="space-y-3">
-                        <div className="flex justify-between items-center">
-                          <Label className="text-sm font-medium">
-                            {t('trends.controls.intensity', 'Độ mạnh phong cách')}: {styleIntensity}%
-                          </Label>
-                        </div>
-                        <Slider
-                          value={[styleIntensity]}
-                          onValueChange={(values) => setStyleIntensity(values[0])}
-                          min={0}
-                          max={100}
-                          step={5}
-                          className="w-full"
-                        />
-                        <p className="text-xs text-muted-foreground">
-                          {t('trends.controls.intensity_desc', 'Điều chỉnh mức độ áp dụng phong cách')}
-                        </p>
-                      </div>
-
                       {/* Transform Mode Toggle */}
                       <div className="space-y-3">
                         <Label className="text-sm font-medium">
