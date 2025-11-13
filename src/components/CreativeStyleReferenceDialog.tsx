@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Upload, Loader2, ArrowRight, Download, X, AlertCircle, RotateCcw } from "lucide-react";
+import { Upload, Loader2, ArrowRight, Download, X, AlertCircle, RotateCcw, Info } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,6 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Textarea } from "@/components/ui/textarea";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 
 interface CreativeStyleReferenceDialogProps {
   open: boolean;
@@ -355,6 +356,7 @@ export function CreativeStyleReferenceDialog({
                     🎨 Chế độ Transform
                   </label>
                   <div className="grid gap-3">
+                    {/* Mode 1: User's Background */}
                     <button
                       type="button"
                       onClick={() => setTransformMode(1)}
@@ -386,6 +388,42 @@ export function CreativeStyleReferenceDialog({
                           <div className="font-medium text-sm flex items-center gap-2">
                             {transformMode === 1 && <span className="text-primary">✓</span>}
                             Option 1: Theo bối cảnh của bạn
+                            <HoverCard>
+                              <HoverCardTrigger asChild>
+                                <button
+                                  type="button"
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="ml-auto text-muted-foreground hover:text-foreground transition-colors"
+                                >
+                                  <Info className="w-4 h-4" />
+                                </button>
+                              </HoverCardTrigger>
+                              <HoverCardContent className="w-80" side="right">
+                                <div className="space-y-3">
+                                  <h4 className="font-semibold text-sm">Mode 1: Giữ nền của bạn</h4>
+                                  <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg">
+                                    <div className="flex flex-col items-center gap-1 flex-1">
+                                      <div className="w-16 h-16 rounded-lg border-2 border-primary bg-primary/10 flex items-center justify-center text-2xl">
+                                        👤
+                                      </div>
+                                      <span className="text-xs text-center">Người trong<br/>ảnh của bạn</span>
+                                    </div>
+                                    <ArrowRight className="w-5 h-5 text-muted-foreground shrink-0" />
+                                    <div className="flex flex-col items-center gap-1 flex-1">
+                                      <div className="w-16 h-16 rounded-lg border-2 border-blue-500 bg-gradient-to-br from-blue-500/20 to-purple-500/20 flex items-center justify-center text-xl relative">
+                                        <span className="absolute top-1 left-1 text-xs">🏠</span>
+                                        <span className="text-2xl">👤</span>
+                                        <span className="absolute bottom-1 right-1 text-xs">✨</span>
+                                      </div>
+                                      <span className="text-xs text-center">Người + Phong cách<br/>trong nền bạn</span>
+                                    </div>
+                                  </div>
+                                  <p className="text-xs text-muted-foreground">
+                                    AI sẽ giữ nguyên <strong>nền và bối cảnh từ ảnh của bạn</strong>, chỉ thay đổi nhân vật theo phong cách mẫu (trang phục, tóc, tư thế).
+                                  </p>
+                                </div>
+                              </HoverCardContent>
+                            </HoverCard>
                           </div>
                           <div className="text-xs text-muted-foreground mt-1">
                             Nhân vật từ ảnh bạn + Phong cách mẫu + Giữ nền của bạn
@@ -394,6 +432,7 @@ export function CreativeStyleReferenceDialog({
                       </div>
                     </button>
                     
+                    {/* Mode 2: Template Background */}
                     <button
                       type="button"
                       onClick={() => setTransformMode(2)}
@@ -425,6 +464,42 @@ export function CreativeStyleReferenceDialog({
                           <div className="font-medium text-sm flex items-center gap-2">
                             {transformMode === 2 && <span className="text-primary">✓</span>}
                             Option 2: Giữ bối cảnh mẫu
+                            <HoverCard>
+                              <HoverCardTrigger asChild>
+                                <button
+                                  type="button"
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="ml-auto text-muted-foreground hover:text-foreground transition-colors"
+                                >
+                                  <Info className="w-4 h-4" />
+                                </button>
+                              </HoverCardTrigger>
+                              <HoverCardContent className="w-80" side="right">
+                                <div className="space-y-3">
+                                  <h4 className="font-semibold text-sm">Mode 2: Giữ nền mẫu (Mặc định)</h4>
+                                  <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg">
+                                    <div className="flex flex-col items-center gap-1 flex-1">
+                                      <div className="w-16 h-16 rounded-lg border-2 border-primary bg-primary/10 flex items-center justify-center text-2xl">
+                                        👤
+                                      </div>
+                                      <span className="text-xs text-center">Người trong<br/>ảnh của bạn</span>
+                                    </div>
+                                    <ArrowRight className="w-5 h-5 text-muted-foreground shrink-0" />
+                                    <div className="flex flex-col items-center gap-1 flex-1">
+                                      <div className="w-16 h-16 rounded-lg border-2 border-purple-500 bg-gradient-to-br from-purple-500/20 to-pink-500/20 flex items-center justify-center text-xl relative">
+                                        <span className="absolute top-1 left-1 text-xs">🎨</span>
+                                        <span className="text-2xl">👤</span>
+                                        <span className="absolute bottom-1 right-1 text-xs">✨</span>
+                                      </div>
+                                      <span className="text-xs text-center">Người + Phong cách<br/>trong nền mẫu</span>
+                                    </div>
+                                  </div>
+                                  <p className="text-xs text-muted-foreground">
+                                    AI sẽ đặt nhân vật của bạn vào <strong>nền và bối cảnh từ ảnh mẫu</strong>, áp dụng đầy đủ phong cách (trang phục, tóc, tư thế, bối cảnh).
+                                  </p>
+                                </div>
+                              </HoverCardContent>
+                            </HoverCard>
                           </div>
                           <div className="text-xs text-muted-foreground mt-1">
                             Nhân vật từ ảnh bạn + Phong cách mẫu + Nền mẫu (mặc định)
@@ -433,6 +508,7 @@ export function CreativeStyleReferenceDialog({
                       </div>
                     </button>
                     
+                    {/* Mode 3: Both Versions */}
                     <button
                       type="button"
                       onClick={() => setTransformMode(3)}
@@ -459,6 +535,50 @@ export function CreativeStyleReferenceDialog({
                             {transformMode === 3 && <span className="text-primary">✓</span>}
                             Option 3: Tạo cả 2 ảnh
                             <Badge variant="secondary" className="text-[10px] px-1.5 py-0">2 credits</Badge>
+                            <HoverCard>
+                              <HoverCardTrigger asChild>
+                                <button
+                                  type="button"
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="ml-auto text-muted-foreground hover:text-foreground transition-colors"
+                                >
+                                  <Info className="w-4 h-4" />
+                                </button>
+                              </HoverCardTrigger>
+                              <HoverCardContent className="w-80" side="right">
+                                <div className="space-y-3">
+                                  <h4 className="font-semibold text-sm">Mode 3: Tạo cả 2 phiên bản</h4>
+                                  <div className="space-y-2">
+                                    <div className="flex items-center gap-2 p-2 bg-blue-500/10 rounded border border-blue-500/30">
+                                      <div className="w-12 h-12 rounded border-2 border-blue-500 bg-gradient-to-br from-blue-500/20 to-blue-600/20 flex items-center justify-center relative shrink-0">
+                                        <span className="absolute top-0.5 left-0.5 text-[8px]">🏠</span>
+                                        <span className="text-lg">👤</span>
+                                      </div>
+                                      <div className="text-xs">
+                                        <div className="font-medium">Ảnh 1: Nền của bạn</div>
+                                        <div className="text-muted-foreground">Phong cách + Nền gốc</div>
+                                      </div>
+                                    </div>
+                                    <div className="flex items-center gap-2 p-2 bg-purple-500/10 rounded border border-purple-500/30">
+                                      <div className="w-12 h-12 rounded border-2 border-purple-500 bg-gradient-to-br from-purple-500/20 to-pink-500/20 flex items-center justify-center relative shrink-0">
+                                        <span className="absolute top-0.5 left-0.5 text-[8px]">🎨</span>
+                                        <span className="text-lg">👤</span>
+                                      </div>
+                                      <div className="text-xs">
+                                        <div className="font-medium">Ảnh 2: Nền mẫu</div>
+                                        <div className="text-muted-foreground">Phong cách + Nền mẫu</div>
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <p className="text-xs text-muted-foreground">
+                                    AI sẽ tạo <strong>2 ảnh khác nhau</strong>: một với nền của bạn, một với nền từ mẫu. Giúp bạn có nhiều lựa chọn hơn!
+                                  </p>
+                                  <Badge variant="outline" className="text-xs">
+                                    Tốn 2 credits thay vì 1
+                                  </Badge>
+                                </div>
+                              </HoverCardContent>
+                            </HoverCard>
                           </div>
                           <div className="text-xs text-muted-foreground mt-1">
                             Tạo 2 phiên bản: một với nền của bạn, một với nền mẫu
