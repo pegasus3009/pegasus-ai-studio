@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
-import { Sparkles, TrendingUp, Upload, Wand2, ImageIcon } from "lucide-react";
+import { Sparkles, TrendingUp, Upload, ImageIcon } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,14 +14,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Slider } from "@/components/ui/slider";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { compressImage } from "@/lib/imageUtils";
 import { ProcessingProgress } from "@/components/ProcessingProgress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { CreativeStylesLibrary } from "@/components/CreativeStylesLibrary";
-import { ImageComparisonSlider } from "@/components/ImageComparisonSlider";
 
 interface TrendTemplate {
   id: string;
@@ -61,8 +58,8 @@ export default function Trends() {
   const [lastUsedPrompt, setLastUsedPrompt] = useState<string>("");
   const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
   
-  // Transform options
-  const [transformMode, setTransformMode] = useState<"1" | "2">("1");
+  // Transform options - set default to mode 1
+  const transformMode = "1";
   // Persist auto-analyze setting
   useEffect(() => {
     localStorage.setItem('trends_auto_analyze', String(autoAnalyze));
@@ -478,17 +475,31 @@ export default function Trends() {
                   </Card>
                 )}
 
-                {/* Comparison Result Section */}
+                {/* Comparison Result Section - Side by Side */}
                 {processedImage && uploadedImage && (
                   <Card className="p-8 bg-gradient-card animate-slide-up">
-                    <h2 className="text-2xl font-bold mb-6 text-center">Kết quả - Kéo thanh để so sánh</h2>
-                    <div className="mb-6">
-                      <ImageComparisonSlider
-                        beforeImage={uploadedImage}
-                        afterImage={processedImage}
-                        beforeLabel="Ảnh gốc"
-                        afterLabel="Đã xử lý"
-                      />
+                    <h2 className="text-2xl font-bold mb-6 text-center">Kết quả so sánh</h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                      <div className="space-y-2">
+                        <h3 className="text-center font-semibold text-lg">Ảnh gốc</h3>
+                        <div className="rounded-lg overflow-hidden border-2 border-border">
+                          <img 
+                            src={uploadedImage} 
+                            alt="Ảnh gốc" 
+                            className="w-full h-auto"
+                          />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <h3 className="text-center font-semibold text-lg">Đã áp dụng phong cách</h3>
+                        <div className="rounded-lg overflow-hidden border-2 border-primary">
+                          <img 
+                            src={processedImage} 
+                            alt="Đã xử lý" 
+                            className="w-full h-auto"
+                          />
+                        </div>
+                      </div>
                     </div>
                     <div className="flex flex-wrap gap-3 justify-center">
                       <Button 
@@ -514,49 +525,6 @@ export default function Trends() {
                       >
                         {t('trends.result.view_history')}
                       </Button>
-                    </div>
-                  </Card>
-                )}
-
-                {/* Transform Controls */}
-                {uploadedImage && !processedImage && (
-                  <Card className="p-6 bg-gradient-card">
-                    <h3 className="font-semibold mb-4 flex items-center gap-2">
-                      <Wand2 className="w-5 h-5 text-primary" />
-                      {t('trends.controls.title', 'Tùy chỉnh chuyển đổi')}
-                    </h3>
-                    
-                    <div className="space-y-6">
-                      {/* Transform Mode Toggle */}
-                      <div className="space-y-3">
-                        <Label className="text-sm font-medium">
-                          {t('trends.controls.mode', 'Chế độ chuyển đổi')}
-                        </Label>
-                        <ToggleGroup 
-                          type="single" 
-                          value={transformMode} 
-                          onValueChange={(value) => value && setTransformMode(value as "1" | "2")}
-                          className="justify-start gap-2"
-                        >
-                          <ToggleGroupItem value="1" className="flex-1 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
-                            <div className="text-center">
-                              <div className="font-semibold">{t('trends.controls.mode1', 'Mode 1')}</div>
-                              <div className="text-xs mt-1">{t('trends.controls.mode1_desc', 'Giữ nền của bạn')}</div>
-                            </div>
-                          </ToggleGroupItem>
-                          <ToggleGroupItem value="2" className="flex-1 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
-                            <div className="text-center">
-                              <div className="font-semibold">{t('trends.controls.mode2', 'Mode 2')}</div>
-                              <div className="text-xs mt-1">{t('trends.controls.mode2_desc', 'Sử dụng nền mẫu')}</div>
-                            </div>
-                          </ToggleGroupItem>
-                        </ToggleGroup>
-                        <p className="text-xs text-muted-foreground">
-                          {transformMode === "1" 
-                            ? t('trends.controls.mode1_help', 'Giữ nguyên nền từ ảnh của bạn, chỉ thay đổi nhân vật')
-                            : t('trends.controls.mode2_help', 'Thay thế hoàn toàn với nền từ ảnh mẫu')}
-                        </p>
-                      </div>
                     </div>
                   </Card>
                 )}
