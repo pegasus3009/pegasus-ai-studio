@@ -94,7 +94,7 @@ const History = () => {
         .select("*")
         .eq("user_id", user?.id)
         .order("created_at", { ascending: false })
-        .limit(100); // Limit to 100 most recent images
+        .limit(20); // Limit to 20 most recent images
 
       if (imagesError) throw imagesError;
       setImages(imagesData || []);
