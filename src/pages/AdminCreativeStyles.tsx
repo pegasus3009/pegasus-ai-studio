@@ -506,6 +506,7 @@ export default function AdminCreativeStyles() {
           onOpenChange={setTestDialogOpen}
           stylePrompt={testingStyle.prompt}
           styleName={testingStyle.name}
+          styleImageUrl={testingStyle.image_url}
         />
       )}
     </AdminLayout>

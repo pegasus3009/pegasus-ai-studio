@@ -11,9 +11,10 @@ interface TestStyleDialogProps {
   onOpenChange: (open: boolean) => void;
   stylePrompt: string;
   styleName: string;
+  styleImageUrl: string;
 }
 
-export function TestStyleDialog({ open, onOpenChange, stylePrompt, styleName }: TestStyleDialogProps) {
+export function TestStyleDialog({ open, onOpenChange, stylePrompt, styleName, styleImageUrl }: TestStyleDialogProps) {
   const { user } = useAuth();
   const [testImage, setTestImage] = useState<File | null>(null);
   const [testImagePreview, setTestImagePreview] = useState<string>("");
@@ -67,8 +68,13 @@ export function TestStyleDialog({ open, onOpenChange, stylePrompt, styleName }: 
         const { data, error: invokeError } = await supabase.functions.invoke('process-image', {
           body: {
             imageUrl: publicUrl,
-            operation: 'apply-style',
+            referenceImage: styleImageUrl,
+            operation: 'mimic-style',
             prompt: stylePrompt,
+            options: {
+              intensity: 100,
+              transformMode: 2
+            },
             language: 'vi'
           }
         });
