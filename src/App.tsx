@@ -40,6 +40,8 @@ import AdminPayOSTransactions from "./pages/AdminPayOSTransactions";
 import AdminCreativeStyles from "./pages/AdminCreativeStyles";
 import AdminStyleAnalytics from "./pages/AdminStyleAnalytics";
 import PaymentStatus from "./pages/PaymentStatus";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import TermsOfService from "./pages/TermsOfService";
 import { AdminLayout } from "./components/AdminLayout";
 
 const queryClient = new QueryClient();
@@ -88,6 +90,8 @@ const App = () => (
               <Route path="/payment-history" element={<PaymentHistory />} />
               <Route path="/payment-status" element={<PaymentStatus />} />
               <Route path="/my-styles" element={<MyStyles />} />
+              <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+              <Route path="/terms-of-service" element={<TermsOfService />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>
