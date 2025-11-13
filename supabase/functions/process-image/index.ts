@@ -868,32 +868,71 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 
     const transformMode = options?.transformMode || 2;
     const generateDualImages = (operation === 'mimic-style' || operation === 'copy-style') && transformMode === 3;
 
-    // Function to call AI and get image
-    const callAIForImage = async (promptContent: any) => {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 60000);
+    // Function to call AI with retry logic
+    const callAIForImage = async (promptContent: any, retries = 3) => {
+      let lastError;
+      
+      for (let attempt = 0; attempt < retries; attempt++) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 90000); // Increased to 90s
 
-      try {
-        const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${LOVABLE_API_KEY}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            model: aiModel,
-            messages: [{ role: 'user', content: promptContent }],
-            ...(isImageGenerationOp && { modalities: ['image', 'text'] })
-          }),
-          signal: controller.signal
-        });
+        try {
+          console.log(`AI request attempt ${attempt + 1}/${retries}`);
+          
+          const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              model: aiModel,
+              messages: [{ role: 'user', content: promptContent }],
+              ...(isImageGenerationOp && { modalities: ['image', 'text'] })
+            }),
+            signal: controller.signal
+          });
 
-        clearTimeout(timeoutId);
-        return response;
-      } catch (fetchError: any) {
-        clearTimeout(timeoutId);
-        throw fetchError;
+          clearTimeout(timeoutId);
+          
+          // If response is 503/504, retry with backoff
+          if (response.status === 503 || response.status === 504) {
+            lastError = new Error(`AI gateway returned ${response.status}`);
+            console.log(`AI gateway overloaded (${response.status}), attempt ${attempt + 1}/${retries}`);
+            
+            if (attempt < retries - 1) {
+              // Exponential backoff: 2s, 4s, 8s
+              const delay = Math.pow(2, attempt + 1) * 1000;
+              console.log(`Waiting ${delay}ms before retry...`);
+              await new Promise(resolve => setTimeout(resolve, delay));
+              continue;
+            }
+          }
+          
+          // Success or other error
+          return response;
+          
+        } catch (fetchError: any) {
+          clearTimeout(timeoutId);
+          lastError = fetchError;
+          
+          // Don't retry on timeout or abort errors
+          if (fetchError.name === 'AbortError') {
+            throw fetchError;
+          }
+          
+          // Retry on network errors
+          if (attempt < retries - 1) {
+            const delay = Math.pow(2, attempt + 1) * 1000;
+            console.log(`Network error, retrying in ${delay}ms...`);
+            await new Promise(resolve => setTimeout(resolve, delay));
+            continue;
+          }
+        }
       }
+      
+      // All retries failed
+      throw lastError;
     };
 
     // Call AI with proper error handling
@@ -905,10 +944,10 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 
       console.error('AI fetch error:', fetchError);
       
       if (fetchError.name === 'AbortError') {
-        console.error('AI request timeout after 60 seconds');
+        console.error('AI request timeout after 90 seconds');
         return new Response(
           JSON.stringify({ 
-            error: 'Xử lý ảnh quá lâu (timeout 60s). Vui lòng thử lại với ảnh nhỏ hơn hoặc đơn giản hơn.' 
+            error: 'Xử lý ảnh quá lâu (timeout 90s). Ảnh có thể quá phức tạp. Vui lòng thử lại với ảnh đơn giản hơn hoặc giảm style intensity.' 
           }), 
           {
             status: 504,
@@ -979,7 +1018,7 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 
       if (status === 503 || status === 504) {
         return new Response(
           JSON.stringify({ 
-            error: 'Dịch vụ AI tạm thời quá tải hoặc bảo trì. Vui lòng thử lại sau vài phút.' 
+            error: 'Dịch vụ AI đang quá tải. Hệ thống đã thử lại 3 lần nhưng vẫn thất bại. Vui lòng đợi 1-2 phút và thử lại.' 
           }), 
           {
             status: 503,
