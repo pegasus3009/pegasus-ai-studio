@@ -627,57 +627,59 @@ Maintain the subject but apply the artistic style creatively according to the in
       const intensityRaw = typeof options?.intensity === 'number' ? options.intensity : 100;
       const intensity = Math.max(0, Math.min(100, intensityRaw));
       
-      let stylePrompt = `# STYLE TRANSFER TASK
+      let stylePrompt = `STYLE TRANSFER: Transform IMAGE 1's person with IMAGE 2's style
 
-🔴 CRITICAL: Use PERSON from IMAGE 1, STYLE from IMAGE 2
-- IMAGE 1 (FIRST): User's photo - source of PERSON (face, body, identity)
-- IMAGE 2 (SECOND): Style template - source of STYLE (outfit, pose, background, artistic style)
+IMAGES:
+- IMAGE 1 (first): User's photo → USE THIS PERSON (face, body, identity)
+- IMAGE 2 (second): Style template → USE THIS STYLE (outfit, pose, background, lighting)
 
-Mission: Transform IMAGE 1's person to match IMAGE 2's style`;
+MODE ${transformMode}:
+${transformMode === 1 
+  ? '- Keep IMAGE 1 background + lighting\n- Apply IMAGE 2 style to person (outfit, hair, pose)'
+  : '- Use IMAGE 2 background + lighting\n- Apply IMAGE 2 style to person (outfit, hair, pose)'
+}
 
-      if (transformMode === 1) {
-        stylePrompt += `
+CRITICAL RULES:
+1. IMAGE 1's person face → MUST preserve (identity, facial features)
+2. IMAGE 2's style → Apply to IMAGE 1's person (outfit, hair, accessories, pose)
+3. Intensity ${intensity}%: ${intensity}% IMAGE 2 style + ${100-intensity}% IMAGE 1 original
 
-## MODE 1: Keep User's Background
-- Background: 100% from IMAGE 1
-- Person: From IMAGE 1, styled like IMAGE 2 (outfit, hair, pose)
-- Lighting: From IMAGE 1`;
-      } else {
-        stylePrompt += `
-
-## MODE 2: Use Template's Background  
-- Background: 100% from IMAGE 2
-- Person: From IMAGE 1, styled like IMAGE 2 (outfit, hair, pose)
-- Lighting: From IMAGE 2`;
-      }
-
-      stylePrompt += `
-
-## Copy from IMAGE 2:
-- Clothing style and colors
-- Hairstyle and hair color
-- Body pose and positioning
-- Background environment (if Mode 2)
-- Lighting and atmosphere
-- Artistic style (color grading, mood, effects)
-
-## Preserve from IMAGE 1:
-- Person's facial features and identity (MANDATORY)
-- Facial structure and recognizable features
-- Natural body proportions
-
-Style Intensity: ${intensity}%
-- Apply ${intensity}% of IMAGE 2's transformation
-- Preserve ${100 - intensity}% of IMAGE 1's characteristics
-- Always maintain IMAGE 1 person's facial identity`;
+DO NOT change IMAGE 1 person's face or identity.`;
       
       // CRITICAL: Send images in correct order matching the prompt
       // IMAGE 1 = User's photo (imageUrl) - PERSON SOURCE
       // IMAGE 2 = Style template (referenceImage) - STYLE SOURCE
       
+      // Validate that critical instruction is present
+      const hasCharacterNote = prompt && (
+        prompt.includes('GHI CHÚ QUAN TRỌNG') ||
+        prompt.includes('IMAGE 1') ||
+        prompt.includes('khuôn mặt')
+      );
+      
+      if (!hasCharacterNote) {
+        console.warn('⚠️ Missing critical character preservation instruction in user prompt!');
+        // Auto-inject if missing
+        const autoNote = "⚠️ GHI CHÚ QUAN TRỌNG: Lấy khuôn mặt và đặc điểm nhân vật từ IMAGE 1 (ảnh người dùng), áp dụng artistic style, lighting và composition từ IMAGE 2 (ảnh mẫu) một cách hài hòa và tự nhiên.";
+        stylePrompt = `${autoNote}\n\n${stylePrompt}`;
+        console.log('✅ Auto-injected character preservation note');
+      }
+      
       // CRITICAL: Prepend user's custom prompt BEFORE system prompt for priority
       if (prompt && prompt.trim()) {
-        stylePrompt = `${prompt.trim()}\n\n---\n\n${stylePrompt}`;
+        // Wrap user prompt with strong delimiters for AI to prioritize
+        const userInstruction = `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🔴 USER'S PRIORITY INSTRUCTION (FOLLOW THIS FIRST):
+${prompt.trim()}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+System guidelines below (secondary):
+`;
+        stylePrompt = `${userInstruction}${stylePrompt}`;
+        
+        console.log('📝 User prompt (first 200 chars):', prompt.trim().substring(0, 200));
+        console.log('📏 Full prompt length:', stylePrompt.length);
+        console.log('📊 User prompt ratio:', (prompt.trim().length / stylePrompt.length * 100).toFixed(1) + '%');
       }
       
       content = [
