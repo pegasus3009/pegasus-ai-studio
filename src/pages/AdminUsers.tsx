@@ -18,6 +18,9 @@ interface User {
   created_at: string;
   isAdmin?: boolean;
   extra_quota?: number;
+  total_credits?: number;
+  used_credits?: number;
+  available_credits?: number;
 }
 
 export default function AdminUsers() {
@@ -57,7 +60,7 @@ export default function AdminUsers() {
 
       if (rolesError) throw rolesError;
 
-      // Load daily usage for credits
+      // Load daily usage for extra quota
       const { data: quotaData, error: quotaError } = await supabase
         .from('daily_usage')
         .select('user_id, extra_quota')
@@ -65,13 +68,26 @@ export default function AdminUsers() {
 
       if (quotaError) console.error('Error loading quota:', quotaError);
 
+      // Load user credits
+      const { data: creditsData, error: creditsError } = await supabase
+        .from('user_credits')
+        .select('user_id, total_credits, used_credits');
+
+      if (creditsError) console.error('Error loading credits:', creditsError);
+
       // Merge data
-      const usersWithRoles = usersData?.map(user => ({
-        ...user,
-        email: emailsData?.find((e: any) => e.user_id === user.id)?.email || null,
-        isAdmin: rolesData?.some(role => role.user_id === user.id) || false,
-        extra_quota: quotaData?.find((q: any) => q.user_id === user.id)?.extra_quota || 0
-      })) || [];
+      const usersWithRoles = usersData?.map(user => {
+        const credits = creditsData?.find((c: any) => c.user_id === user.id);
+        return {
+          ...user,
+          email: emailsData?.find((e: any) => e.user_id === user.id)?.email || null,
+          isAdmin: rolesData?.some(role => role.user_id === user.id) || false,
+          extra_quota: quotaData?.find((q: any) => q.user_id === user.id)?.extra_quota || 0,
+          total_credits: credits?.total_credits || 0,
+          used_credits: credits?.used_credits || 0,
+          available_credits: (credits?.total_credits || 0) - (credits?.used_credits || 0)
+        };
+      }) || [];
 
       setUsers(usersWithRoles);
     } catch (error) {
@@ -200,7 +216,7 @@ export default function AdminUsers() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="secondary">{userData.extra_quota || 0}</Badge>
+                      <Badge variant="secondary">{userData.available_credits || 0}</Badge>
                     </TableCell>
                     <TableCell className="text-sm">
                       {new Date(userData.created_at).toLocaleDateString()}
