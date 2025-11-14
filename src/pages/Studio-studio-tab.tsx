@@ -34,7 +34,7 @@ type EditMode = 'remix' | 'remove' | 'add' | 'replace' | 'enhance';
 export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
   const [studioFaceImage, setStudioFaceImage] = useState<string | null>(null);
   const [quickPrompt, setQuickPrompt] = useState<string>('');
-  const [viewMode, setViewMode] = useState<'slider' | 'side-by-side'>('slider');
+  const [viewMode, setViewMode] = useState<'slider' | 'side-by-side'>('side-by-side');
   
   // Detailed Description fields
   const [theme, setTheme] = useState<string>('');
@@ -769,7 +769,7 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
               </Button>
             </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className={`grid gap-4 ${viewMode === 'side-by-side' ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-3'}`}>
             {results.map((imageUrl, index) => (
               <div key={index} className="space-y-2">
                 {studioFaceImage && (
