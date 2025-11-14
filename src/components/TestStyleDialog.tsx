@@ -67,9 +67,11 @@ export function TestStyleDialog({ open, onOpenChange, stylePrompt, styleName, st
         .getPublicUrl(fileName);
 
       // Process multiple images if requested
+      const characterNote = "\n\n⚠️ GHI CHÚ QUAN TRỌNG: Lấy khuôn mặt và đặc điểm nhân vật từ IMAGE 1 (ảnh người dùng), áp dụng artistic style, lighting và composition từ IMAGE 2 (ảnh mẫu) một cách hài hòa và tự nhiên.";
+      
       const fullPrompt = extraPrompt 
-        ? `${stylePrompt}\n\nExtra instructions: ${extraPrompt}`
-        : stylePrompt;
+        ? `${stylePrompt}${characterNote}\n\nExtra instructions: ${extraPrompt}`
+        : `${stylePrompt}${characterNote}`;
 
       const processPromises = Array.from({ length: imageCount }, async (_, index) => {
         const { data, error: invokeError } = await supabase.functions.invoke('process-image', {

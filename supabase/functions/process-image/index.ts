@@ -755,9 +755,9 @@ Generate ONE high-quality image with:
       // IMAGE 1 = User's photo (imageUrl) - PERSON SOURCE
       // IMAGE 2 = Style template (referenceImage) - STYLE SOURCE
       
-      // Append user's custom prompt with additional instructions if provided
+      // CRITICAL: Prepend user's custom prompt BEFORE system prompt for priority
       if (prompt && prompt.trim()) {
-        stylePrompt = `${stylePrompt}\n\n${prompt.trim()}`;
+        stylePrompt = `${prompt.trim()}\n\n---\n\n${stylePrompt}`;
       }
       
       content = [
