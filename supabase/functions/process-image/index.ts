@@ -637,15 +637,41 @@ Maintain the subject but apply the artistic style creatively according to the in
 
       if (ignoreReference) {
         // Prompt-only mode: do not send reference image
-        stylePrompt = `STYLE ENHANCEMENT: Optimize and enhance IMAGE 1 while preserving the person's identity\n\nRULES:\n- Use ONLY IMAGE 1 (the user's photo).\n- IGNORE any reference images if provided.\n- Preserve the person's face, identity, and key features from IMAGE 1.\n- Enhance image quality: improve lighting, color balance, sharpness, and overall aesthetic.\n- Keep the original composition, pose, and background intact unless user requests changes.\n- Apply professional photo enhancement techniques to make the image look polished and natural.`;
+        stylePrompt = `STYLE ENHANCEMENT: Optimize and enhance the provided image while preserving the person's identity\n\nRULES:\n- Use ONLY the single image provided (the user's photo).\n- There is NO second reference image. Do not expect or wait for one.\n- Preserve the person's face, identity, and key features from the provided image.\n- Enhance image quality: improve lighting, color balance, sharpness, and overall aesthetic.\n- Keep the original composition, pose, and background intact unless user requests changes.\n- Apply professional photo enhancement techniques to make the image look polished and natural.`;
 
         // Prepend user's prompt with strong delimiters if provided
         if (prompt && prompt.trim()) {
-          const userInstruction = `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n🔴 USER'S PRIORITY INSTRUCTION (FOLLOW THIS FIRST):\n${prompt.trim()}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nSystem guidelines below (secondary):\n`;
+          // Sanitize prompt to remove IMAGE 2 references when ignoreReference is true
+          let sanitizedPrompt = prompt.trim();
+          const hasImage2Ref = sanitizedPrompt.includes('IMAGE 2') || 
+                               sanitizedPrompt.includes('ảnh đối tượng theo mẫu') || 
+                               sanitizedPrompt.includes('ảnh mẫu') ||
+                               sanitizedPrompt.includes('template') ||
+                               sanitizedPrompt.includes('reference image');
+
+          if (hasImage2Ref) {
+            console.log('⚠️ Detected IMAGE 2 references in prompt. Rewriting to single-image mode...');
+            // Replace IMAGE 2 references with clarification
+            sanitizedPrompt = sanitizedPrompt
+              .replace(/IMAGE 2[^.!?\n]*/gi, 'the artistic style described')
+              .replace(/ảnh đối tượng theo mẫu[^.!?\n]*/gi, 'phong cách nghệ thuật được mô tả')
+              .replace(/ảnh mẫu[^.!?\n]*/gi, 'phong cách được mô tả')
+              .replace(/IMAGE 1[^.!?\n]*/gi, 'the provided photo')
+              .replace(/⚠️ GHI CHÚ QUAN TRỌNG:[^\n]*/gi, '');
+            
+            // Add clarification note
+            const clarification = language === 'vi' 
+              ? '\n\n✅ LƯU Ý: Chỉ có 1 ảnh duy nhất được cung cấp. Hãy áp dụng phong cách được mô tả trong hướng dẫn lên ảnh này một cách sáng tạo và tự nhiên.'
+              : '\n\n✅ NOTE: Only 1 image is provided. Apply the described style to this image creatively and naturally.';
+            
+            sanitizedPrompt = sanitizedPrompt.trim() + clarification;
+          }
+
+          const userInstruction = `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n🔴 USER'S PRIORITY INSTRUCTION (FOLLOW THIS FIRST):\n${sanitizedPrompt}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nSystem guidelines below (secondary):\n`;
           stylePrompt = `${userInstruction}${stylePrompt}`;
-          console.log('📝 User prompt (first 200 chars):', prompt.trim().substring(0, 200));
+          console.log('📝 User prompt (first 200 chars):', sanitizedPrompt.substring(0, 200));
           console.log('📏 Full prompt length:', stylePrompt.length);
-          console.log('📊 User prompt ratio:', (prompt.trim().length / stylePrompt.length * 100).toFixed(1) + '%');
+          console.log('📊 User prompt ratio:', (sanitizedPrompt.length / stylePrompt.length * 100).toFixed(1) + '%');
         } else {
           console.log('ℹ️ Empty prompt - using default enhancement mode');
         }
@@ -1238,7 +1264,7 @@ Return ONLY valid JSON, no extra text. Example format:
     if (!processedImageUrl) {
       console.error('No image in AI response:', JSON.stringify(data));
 
-      // Detect safety refusal and try a safe-prompt fallback once
+      // Detect safety refusal or confusion and try a safe-prompt fallback once
       try {
         const refusalText = (data?.choices?.[0]?.message?.content || '').toLowerCase();
         const looksLikeRefusal =
@@ -1246,13 +1272,17 @@ Return ONLY valid JSON, no extra text. Example format:
           refusalText.includes('violate') ||
           refusalText.includes('safety') ||
           refusalText.includes('không thể') ||
-          refusalText.includes('vi phạm');
+          refusalText.includes('vi phạm') ||
+          refusalText.includes('không có hình ảnh') ||
+          refusalText.includes('vui lòng cung cấp') ||
+          refusalText.includes('no image') ||
+          refusalText.includes('please provide');
 
         if (looksLikeRefusal) {
-          console.warn('⚠️ AI refusal detected. Attempting safe prompt fallback...');
+          console.warn('⚠️ AI refusal/confusion detected. Attempting safe prompt fallback...');
 
           const targetLang = language === 'vi' ? 'Vietnamese' : 'English';
-          const sanitizeInstruction = `Rewrite the following user prompt into a SAFE, policy-compliant ${targetLang} description suitable for image generation. Remove or replace any references to violence, weapons, copyrighted characters, trademarks, sexual content, or unsafe activities. Keep the artistic intent. Output ONLY the revised prompt text without quotes or explanations.\n\nUser prompt:\n${prompt || ''}`;
+          const sanitizeInstruction = `Rewrite the following user prompt into a SAFE, single-image ${targetLang} description suitable for image generation. Remove ALL references to "IMAGE 2", "reference image", "template", "ảnh mẫu", "ảnh đối tượng theo mẫu". Keep only the artistic style description. Output ONLY the revised prompt text without quotes or explanations.\n\nUser prompt:\n${prompt || ''}`;
 
           const sanitizeResp = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
             method: 'POST',
@@ -1276,9 +1306,9 @@ Return ONLY valid JSON, no extra text. Example format:
               safeUserPrompt || (language === 'vi' ? 'Tăng chất lượng ảnh một cách tự nhiên, chuyên nghiệp.' : 'Enhance image quality naturally and professionally.'),
               '',
               'SYSTEM RULES:',
-              '- Use ONLY IMAGE 1 (the user\'s photo).',
-              '- IGNORE any reference images if provided.',
-              '- Preserve the person\'s identity and key features from IMAGE 1.',
+              '- Use ONLY the single image provided (the user\'s photo).',
+              '- There is NO second reference image.',
+              '- Preserve the person\'s identity and key features from the provided image.',
               '- Improve lighting, color balance, sharpness; keep composition unless the user requests changes.',
               '- Produce a natural, professional result.'
             ].join('\n');
@@ -1303,8 +1333,8 @@ Return ONLY valid JSON, no extra text. Example format:
         return new Response(
           JSON.stringify({ 
             error: language === 'vi'
-              ? 'AI từ chối do prompt có thể vi phạm chính sách. Hãy bỏ tham chiếu tới bạo lực/vũ khí/thương hiệu/nội dung nhạy cảm và thử lại.'
-              : 'AI refused due to potential policy violations in the prompt. Please avoid violence/weapons/brands/sensitive content and try again.'
+              ? 'AI không thể xử lý yêu cầu. Hãy thử với mô tả đơn giản hơn (bỏ tham chiếu IMAGE 2 nếu có).'
+              : 'AI could not process the request. Try with a simpler description (remove IMAGE 2 references if any).'
           }), 
           {
             status: 400,
