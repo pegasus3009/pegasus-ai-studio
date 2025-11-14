@@ -55,8 +55,9 @@ serve(async (req) => {
       );
     }
 
-    // Additional validation for style copy operations
-    if ((operation === 'mimic-style' || operation === 'copy-style') && !referenceImage) {
+    // Additional validation for style copy operations (allow prompt-only mode)
+    const ignoreReference = options?.ignoreReference === true || !prompt || !prompt.trim();
+    if ((operation === 'mimic-style' || operation === 'copy-style') && !referenceImage && !ignoreReference) {
       console.error('Missing reference image for style copy operation');
       return new Response(
         JSON.stringify({ error: 'Thiếu ảnh tham chiếu cho thao tác sao chép phong cách. Vui lòng tải ảnh tham chiếu.' }),
@@ -66,6 +67,7 @@ serve(async (req) => {
         }
       );
     }
+    console.log('⚙️ Style copy validation:', { ignoreReference, hasReference: !!referenceImage });
 
     // Check API key
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
@@ -621,73 +623,72 @@ Maintain the subject but apply the artistic style creatively according to the in
       }
       
       aiPrompt = enhancePrompt;
-    } else if (operation === 'mimic-style' || operation === 'copy-style') {
       // Optimized Style Transfer with CRITICAL rules
       const transformMode = options?.transformMode || 2;
       const intensityRaw = typeof options?.intensity === 'number' ? options.intensity : 100;
       const intensity = Math.max(0, Math.min(100, intensityRaw));
-      
-      let stylePrompt = `STYLE TRANSFER: Transform IMAGE 1's person with IMAGE 2's style
 
-IMAGES:
-- IMAGE 1 (first): User's photo → USE THIS PERSON (face, body, identity)
-- IMAGE 2 (second): Style template → USE THIS STYLE (outfit, pose, background, lighting)
+      // Determine whether to ignore the reference image
+      const ignoreReference = options?.ignoreReference === true || !prompt || !prompt.trim();
+      console.log('🧭 Style mode:', { transformMode, intensity, ignoreReference });
 
-MODE ${transformMode}:
-${transformMode === 1 
-  ? '- Keep IMAGE 1 background + lighting\n- Apply IMAGE 2 style to person (outfit, hair, pose)'
-  : '- Use IMAGE 2 background + lighting\n- Apply IMAGE 2 style to person (outfit, hair, pose)'
-}
+      let stylePrompt: string;
 
-CRITICAL RULES:
-1. IMAGE 1's person face → MUST preserve (identity, facial features)
-2. IMAGE 2's style → Apply to IMAGE 1's person (outfit, hair, accessories, pose)
-3. Intensity ${intensity}%: ${intensity}% IMAGE 2 style + ${100-intensity}% IMAGE 1 original
+      if (ignoreReference) {
+        // Prompt-only mode: do not send reference image
+        stylePrompt = `PROMPT-ONLY EDIT (IGNORE REFERENCE)\n\nRULES:\n- Use ONLY IMAGE 1.\n- IGNORE any reference images if provided.\n- Preserve face and identity from IMAGE 1.\n- Apply edits strictly according to the user's instructions.`;
 
-DO NOT change IMAGE 1 person's face or identity.`;
-      
-      // CRITICAL: Send images in correct order matching the prompt
-      // IMAGE 1 = User's photo (imageUrl) - PERSON SOURCE
-      // IMAGE 2 = Style template (referenceImage) - STYLE SOURCE
-      
-      // Validate that critical instruction is present
-      const hasCharacterNote = prompt && (
-        prompt.includes('GHI CHÚ QUAN TRỌNG') ||
-        prompt.includes('IMAGE 1') ||
-        prompt.includes('khuôn mặt')
-      );
-      
-      if (!hasCharacterNote) {
-        console.warn('⚠️ Missing critical character preservation instruction in user prompt!');
-        // Auto-inject if missing
-        const autoNote = "⚠️ GHI CHÚ QUAN TRỌNG: Lấy khuôn mặt và đặc điểm nhân vật từ IMAGE 1 (ảnh người dùng), áp dụng artistic style, lighting và composition từ IMAGE 2 (ảnh mẫu) một cách hài hòa và tự nhiên.";
-        stylePrompt = `${autoNote}\n\n${stylePrompt}`;
-        console.log('✅ Auto-injected character preservation note');
+        // Prepend user's prompt with strong delimiters if provided
+        if (prompt && prompt.trim()) {
+          const userInstruction = `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n🔴 USER'S PRIORITY INSTRUCTION (FOLLOW THIS FIRST):\n${prompt.trim()}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nSystem guidelines below (secondary):\n`;
+          stylePrompt = `${userInstruction}${stylePrompt}`;
+          console.log('📝 User prompt (first 200 chars):', prompt.trim().substring(0, 200));
+          console.log('📏 Full prompt length:', stylePrompt.length);
+          console.log('📊 User prompt ratio:', (prompt.trim().length / stylePrompt.length * 100).toFixed(1) + '%');
+        } else {
+          console.log('ℹ️ Empty prompt in ignore-reference mode');
+        }
+
+        content = [
+          { type: 'text', text: stylePrompt },
+          { type: 'image_url', image_url: { url: imageUrl } } // Only IMAGE 1
+        ];
+      } else {
+        // Standard two-image style transfer
+        stylePrompt = `STYLE TRANSFER: Transform IMAGE 1's person with IMAGE 2's style\n\nIMAGES:\n- IMAGE 1 (first): User's photo → USE THIS PERSON (face, body, identity)\n- IMAGE 2 (second): Style template → USE THIS STYLE (outfit, pose, background, lighting)\n\nMODE ${transformMode}:\n${transformMode === 1 
+          ? '- Keep IMAGE 1 background + lighting\\n- Apply IMAGE 2 style to person (outfit, hair, pose)'
+          : '- Use IMAGE 2 background + lighting\\n- Apply IMAGE 2 style to person (outfit, hair, pose)'
+        }\n\nCRITICAL RULES:\n1. IMAGE 1's person face → MUST preserve (identity, facial features)\n2. IMAGE 2's style → Apply to IMAGE 1's person (outfit, hair, accessories, pose)\n3. Intensity ${intensity}%: ${intensity}% IMAGE 2 style + ${100 - intensity}% IMAGE 1 original\n\nDO NOT change IMAGE 1 person's face or identity.`;
+
+        // Validate that critical instruction is present
+        const hasCharacterNote = prompt && (
+          prompt.includes('GHI CHÚ QUAN TRỌNG') ||
+          prompt.includes('IMAGE 1') ||
+          prompt.includes('khuôn mặt')
+        );
+
+        if (!hasCharacterNote) {
+          console.warn('⚠️ Missing critical character preservation instruction in user prompt!');
+          const autoNote = "⚠️ GHI CHÚ QUAN TRỌNG: Lấy khuôn mặt và đặc điểm nhân vật từ IMAGE 1 (ảnh người dùng), áp dụng artistic style, lighting và composition từ IMAGE 2 (ảnh mẫu) một cách hài hòa và tự nhiên.";
+          stylePrompt = `${autoNote}\n\n${stylePrompt}`;
+          console.log('✅ Auto-injected character preservation note');
+        }
+
+        if (prompt && prompt.trim()) {
+          const userInstruction = `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n🔴 USER'S PRIORITY INSTRUCTION (FOLLOW THIS FIRST):\n${prompt.trim()}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nSystem guidelines below (secondary):\n`;
+          stylePrompt = `${userInstruction}${stylePrompt}`;
+          console.log('📝 User prompt (first 200 chars):', prompt.trim().substring(0, 200));
+          console.log('📏 Full prompt length:', stylePrompt.length);
+          console.log('📊 User prompt ratio:', (prompt.trim().length / stylePrompt.length * 100).toFixed(1) + '%');
+        }
+
+        content = [
+          { type: 'text', text: stylePrompt },
+          { type: 'image_url', image_url: { url: imageUrl } },        // IMAGE 1: User's photo
+          { type: 'image_url', image_url: { url: referenceImage } }   // IMAGE 2: Style template
+        ];
       }
-      
-      // CRITICAL: Prepend user's custom prompt BEFORE system prompt for priority
-      if (prompt && prompt.trim()) {
-        // Wrap user prompt with strong delimiters for AI to prioritize
-        const userInstruction = `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-🔴 USER'S PRIORITY INSTRUCTION (FOLLOW THIS FIRST):
-${prompt.trim()}
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-System guidelines below (secondary):
-`;
-        stylePrompt = `${userInstruction}${stylePrompt}`;
-        
-        console.log('📝 User prompt (first 200 chars):', prompt.trim().substring(0, 200));
-        console.log('📏 Full prompt length:', stylePrompt.length);
-        console.log('📊 User prompt ratio:', (prompt.trim().length / stylePrompt.length * 100).toFixed(1) + '%');
-      }
-      
-      content = [
-        { type: 'text', text: stylePrompt },
-        { type: 'image_url', image_url: { url: imageUrl } },        // IMAGE 1: User's photo
-        { type: 'image_url', image_url: { url: referenceImage } }   // IMAGE 2: Style template
-      ];
-      
       aiPrompt = stylePrompt;
     } else if (operation === 'trend') {
       // Trend styles from Trends page or creative styles library
