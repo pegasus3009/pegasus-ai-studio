@@ -820,22 +820,103 @@ export default function Trends() {
 
               <TabsContent value="creative" className="mt-6 space-y-6">
                 {/* Creative Library */}
-                <CreativeStylesLibrary 
-                  onStyleSelect={(prompt, styleId, referenceImage, styleName) => {
-                    setCreativeStyleId(styleId);
-                    setCreativeStyleName(styleName);
-                    setCreativeReferenceUrl(referenceImage);
-                    setCreativeStylePrompt(prompt);
-                    setCreativeExtraPrompt("");
-                    toast.success(`Đã chọn phong cách: ${styleName}`);
-                  }} 
-                />
+                <div className="mb-6">
+                  <h3 className="text-xl font-semibold mb-4">1. Chọn phong cách từ thư viện</h3>
+                  <CreativeStylesLibrary 
+                    onStyleSelect={(prompt, styleId, referenceImage, styleName) => {
+                      setCreativeStyleId(styleId);
+                      setCreativeStyleName(styleName);
+                      setCreativeReferenceUrl(referenceImage);
+                      setCreativeStylePrompt(prompt);
+                      setCreativeExtraPrompt("");
+                      toast.success(`Đã chọn phong cách: ${styleName}`);
+                      
+                      // Scroll to upload section
+                      setTimeout(() => {
+                        const uploadSection = document.getElementById('creative-upload-section');
+                        if (uploadSection) {
+                          uploadSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }
+                      }, 100);
+                    }} 
+                  />
+                </div>
 
-                {/* Prompt Editor Section (only show when a creative style is selected) */}
-                {creativeStyleId && creativeReferenceUrl && (
+                {/* Upload Image Section - Show when style is selected */}
+                {creativeStyleId && (
+                  <div id="creative-upload-section" className="space-y-4">
+                    <h3 className="text-xl font-semibold">2. Tải ảnh của bạn lên</h3>
+                    {!uploadedImage ? (
+                      <Card className="p-8 bg-gradient-card border-2 border-dashed border-primary/30 hover:border-primary/50 transition-all">
+                        <div className="text-center space-y-4">
+                          <div className="flex justify-center">
+                            <div className="p-4 rounded-full bg-primary/10">
+                              <Upload className="w-12 h-12 text-primary" />
+                            </div>
+                          </div>
+                          <div>
+                            <p className="text-muted-foreground mb-4">
+                              Tải ảnh lên để áp dụng phong cách <strong>{creativeStyleName}</strong>
+                            </p>
+                          </div>
+                          <label htmlFor="creative-upload">
+                            <Button 
+                              size="lg"
+                              className="bg-gradient-primary hover:opacity-90 gap-2 cursor-pointer"
+                              asChild
+                            >
+                              <span>
+                                <Upload className="w-5 h-5" />
+                                Chọn ảnh
+                              </span>
+                            </Button>
+                          </label>
+                          <input
+                            id="creative-upload"
+                            type="file"
+                            accept="image/*"
+                            className="sr-only"
+                            onChange={handleImageUpload}
+                          />
+                        </div>
+                      </Card>
+                    ) : (
+                      <Card className="p-6 bg-gradient-card">
+                        <div className="flex items-center justify-between mb-4">
+                          <h4 className="text-lg font-semibold">Ảnh đã tải lên</h4>
+                          <label htmlFor="creative-change-upload">
+                            <Button variant="outline" size="sm" className="gap-2" asChild>
+                              <span className="cursor-pointer">
+                                <ImageIcon className="w-4 h-4" />
+                                Đổi ảnh
+                              </span>
+                            </Button>
+                          </label>
+                          <input
+                            id="creative-change-upload"
+                            type="file"
+                            accept="image/*"
+                            className="sr-only"
+                            onChange={handleImageUpload}
+                          />
+                        </div>
+                        <div className="max-w-md mx-auto">
+                          <img 
+                            src={uploadedImage} 
+                            alt="Uploaded" 
+                            className="w-full rounded-lg shadow-lg"
+                          />
+                        </div>
+                      </Card>
+                    )}
+                  </div>
+                )}
+
+                {/* Prompt Editor Section (only show when image is uploaded) */}
+                {creativeStyleId && creativeReferenceUrl && uploadedImage && (
                   <Card className="p-6 bg-gradient-to-br from-primary/5 to-accent/5 border-2">
                     <h3 className="font-bold text-lg mb-4">
-                      2. Tùy chỉnh phong cách: {creativeStyleName}
+                      3. Tùy chỉnh phong cách: {creativeStyleName}
                     </h3>
                     
                     <div className="space-y-4">
