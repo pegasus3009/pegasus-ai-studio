@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Upload, Wand2, Sparkles, Download, X, Globe, MapPin, Camera, Shirt, Smile, Paintbrush, AlertCircle, Heart, Users, RefreshCw, PlusCircle, Maximize2 } from "lucide-react";
+import { Upload, Wand2, Sparkles, Download, X, Globe, MapPin, Camera, Shirt, Smile, Paintbrush, AlertCircle, Heart, Users, RefreshCw, PlusCircle, Maximize2, SlidersHorizontal, LayoutGrid } from "lucide-react";
 import { toast } from "sonner";
 import { compressImage } from "@/lib/imageUtils";
 import { supabase } from "@/integrations/supabase/client";
@@ -34,6 +34,7 @@ type EditMode = 'remix' | 'remove' | 'add' | 'replace' | 'enhance';
 export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
   const [studioFaceImage, setStudioFaceImage] = useState<string | null>(null);
   const [quickPrompt, setQuickPrompt] = useState<string>('');
+  const [viewMode, setViewMode] = useState<'slider' | 'side-by-side'>('slider');
   
   // Detailed Description fields
   const [theme, setTheme] = useState<string>('');
@@ -747,26 +748,83 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
       {/* Results */}
       {results.length > 0 && (
         <Card className="p-6">
-          <h3 className="text-lg font-semibold mb-4">{t('studio.results')}</h3>
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="text-lg font-semibold">{t('studio.results')}</h3>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                variant={viewMode === 'slider' ? 'default' : 'outline'}
+                onClick={() => setViewMode('slider')}
+              >
+                <SlidersHorizontal className="w-4 h-4 mr-2" />
+                Slider
+              </Button>
+              <Button
+                size="sm"
+                variant={viewMode === 'side-by-side' ? 'default' : 'outline'}
+                onClick={() => setViewMode('side-by-side')}
+              >
+                <LayoutGrid className="w-4 h-4 mr-2" />
+                2 ảnh
+              </Button>
+            </div>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {results.map((imageUrl, index) => (
               <div key={index} className="space-y-2">
                 {studioFaceImage && (
                   <div className="relative group">
-                    <ImageComparisonSlider
-                      beforeImage={studioFaceImage}
-                      afterImage={imageUrl}
-                      beforeLabel={t('studio.original') || "Ảnh gốc"}
-                      afterLabel={t('studio.result') || "Kết quả"}
-                    />
-                    <Button
-                      size="icon"
-                      variant="secondary"
-                      className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
-                      onClick={() => setFullscreenImage(imageUrl)}
-                    >
-                      <Maximize2 className="w-4 h-4" />
-                    </Button>
+                    {viewMode === 'slider' ? (
+                      <>
+                        <ImageComparisonSlider
+                          beforeImage={studioFaceImage}
+                          afterImage={imageUrl}
+                          beforeLabel={t('studio.original') || "Ảnh gốc"}
+                          afterLabel={t('studio.result') || "Kết quả"}
+                        />
+                        <Button
+                          size="icon"
+                          variant="secondary"
+                          className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                          onClick={() => setFullscreenImage(imageUrl)}
+                        >
+                          <Maximize2 className="w-4 h-4" />
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="space-y-2">
+                            <div className="text-xs font-medium text-center text-muted-foreground">
+                              {t('studio.original') || "Ảnh gốc"}
+                            </div>
+                            <img 
+                              src={studioFaceImage} 
+                              alt="Original" 
+                              className="w-full h-auto rounded-lg border border-border"
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <div className="text-xs font-medium text-center text-muted-foreground">
+                              {t('studio.result') || "Kết quả"}
+                            </div>
+                            <img 
+                              src={imageUrl} 
+                              alt="Result" 
+                              className="w-full h-auto rounded-lg border border-border"
+                            />
+                          </div>
+                        </div>
+                        <Button
+                          size="icon"
+                          variant="secondary"
+                          className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                          onClick={() => setFullscreenImage(imageUrl)}
+                        >
+                          <Maximize2 className="w-4 h-4" />
+                        </Button>
+                      </>
+                    )}
                   </div>
                 )}
                 <div className="flex gap-2">
@@ -808,6 +866,26 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
       <Dialog open={!!fullscreenImage} onOpenChange={() => setFullscreenImage(null)}>
         <DialogContent className="max-w-[95vw] max-h-[95vh] w-full h-full p-0">
           <div className="relative w-full h-full flex items-center justify-center bg-black/95">
+            <div className="absolute top-4 right-16 z-50 flex gap-2">
+              <Button
+                size="sm"
+                variant={viewMode === 'slider' ? 'default' : 'outline'}
+                onClick={() => setViewMode('slider')}
+                className="text-white"
+              >
+                <SlidersHorizontal className="w-4 h-4 mr-2" />
+                Slider
+              </Button>
+              <Button
+                size="sm"
+                variant={viewMode === 'side-by-side' ? 'default' : 'outline'}
+                onClick={() => setViewMode('side-by-side')}
+                className="text-white"
+              >
+                <LayoutGrid className="w-4 h-4 mr-2" />
+                2 ảnh
+              </Button>
+            </div>
             <Button
               size="icon"
               variant="ghost"
@@ -818,12 +896,37 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
             </Button>
             {fullscreenImage && studioFaceImage && (
               <div className="w-full h-full p-8">
-                <ImageComparisonSlider
-                  beforeImage={studioFaceImage}
-                  afterImage={fullscreenImage}
-                  beforeLabel={t('studio.original') || "Ảnh gốc"}
-                  afterLabel={t('studio.result') || "Kết quả"}
-                />
+                {viewMode === 'slider' ? (
+                  <ImageComparisonSlider
+                    beforeImage={studioFaceImage}
+                    afterImage={fullscreenImage}
+                    beforeLabel={t('studio.original') || "Ảnh gốc"}
+                    afterLabel={t('studio.result') || "Kết quả"}
+                  />
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 h-full overflow-auto">
+                    <div className="space-y-2">
+                      <div className="text-sm font-medium text-center text-white">
+                        {t('studio.original') || "Ảnh gốc"}
+                      </div>
+                      <img 
+                        src={studioFaceImage} 
+                        alt="Original" 
+                        className="w-full h-auto rounded-lg border border-white/20 object-contain max-h-[80vh]"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <div className="text-sm font-medium text-center text-white">
+                        {t('studio.result') || "Kết quả"}
+                      </div>
+                      <img 
+                        src={fullscreenImage} 
+                        alt="Result" 
+                        className="w-full h-auto rounded-lg border border-white/20 object-contain max-h-[80vh]"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
