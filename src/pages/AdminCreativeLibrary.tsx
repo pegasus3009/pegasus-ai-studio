@@ -55,7 +55,7 @@ const AdminCreativeLibrary = () => {
               imageUrl: base64Image,
               operation: 'analyze-style',
               language,
-              additionalInstructions: '⚠️ GHI CHÚ QUAN TRỌNG: Giữ nguyên nhân vật, khuôn mặt, tư thế và bố cục từ ảnh người dùng. CHỈ áp dụng phong cách nghệ thuật, màu sắc, texture và kỹ thuật từ mẫu này vào ảnh người dùng.'
+              additionalInstructions: '⚠️ GHI CHÚ QUAN TRỌNG: Lấy khuôn mặt và đặc điểm nhân vật từ IMAGE 1 (ảnh người dùng), áp dụng artistic style, lighting và composition từ IMAGE 2 (ảnh mẫu) một cách hài hòa và tự nhiên.'
             },
           });
 

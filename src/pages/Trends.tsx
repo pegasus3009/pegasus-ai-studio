@@ -307,7 +307,7 @@ export default function Trends() {
       }
 
       if (data?.prompt) {
-        const characterNote = "\n\n⚠️ GHI CHÚ QUAN TRỌNG: Giữ nguyên nhân vật, khuôn mặt, tư thế và bố cục từ ảnh gốc. CHỈ áp dụng phong cách nghệ thuật, màu sắc, texture và kỹ thuật từ ảnh tham chiếu này vào ảnh gốc.";
+        const characterNote = "\n\n⚠️ GHI CHÚ QUAN TRỌNG: Lấy khuôn mặt và đặc điểm nhân vật từ IMAGE 1 (ảnh người dùng), áp dụng artistic style, lighting và composition từ IMAGE 2 (ảnh mẫu) một cách hài hòa và tự nhiên.";
         const enhancedPrompt = data.prompt + characterNote;
         setAnalyzedPrompt(enhancedPrompt);
         setCustomPrompt(enhancedPrompt);
@@ -393,7 +393,7 @@ export default function Trends() {
           }
 
           if (data?.prompt) {
-            const characterNote = "\n\n⚠️ GHI CHÚ QUAN TRỌNG: Giữ nguyên nhân vật, khuôn mặt, tư thế và bố cục từ ảnh gốc. CHỈ áp dụng phong cách nghệ thuật, màu sắc, texture và kỹ thuật từ ảnh tham chiếu này vào ảnh gốc.";
+            const characterNote = "\n\n⚠️ GHI CHÚ QUAN TRỌNG: Lấy khuôn mặt và đặc điểm nhân vật từ IMAGE 1 (ảnh người dùng), áp dụng artistic style, lighting và composition từ IMAGE 2 (ảnh mẫu) một cách hài hòa và tự nhiên.";
             const enhancedPrompt = data.prompt + characterNote;
             setAnalyzedPrompt(enhancedPrompt);
             setCustomPrompt(enhancedPrompt);
