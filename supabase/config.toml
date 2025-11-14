@@ -3,6 +3,9 @@ project_id = "dlufwapfmnjasqzwwvkk"
 [functions.hello]
 verify_jwt = false
 
+[functions.send-verification-email]
+verify_jwt = false
+
 [functions.process-image]
 verify_jwt = true
 
