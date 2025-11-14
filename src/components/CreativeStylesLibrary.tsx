@@ -144,7 +144,13 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
         return;
       }
 
-      // Open reference image dialog
+      // If onStyleSelect is provided (from parent like Trends page), use it
+      if (onStyleSelect) {
+        onStyleSelect(style.prompt, style.id, style.image_url, style.name);
+        return;
+      }
+
+      // Otherwise, open the dialog (default behavior)
       setSelectedStyle(style);
       setReferenceDialogOpen(true);
     } catch (error: any) {
