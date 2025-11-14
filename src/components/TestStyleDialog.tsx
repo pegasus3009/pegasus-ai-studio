@@ -22,7 +22,6 @@ export function TestStyleDialog({ open, onOpenChange, stylePrompt, styleName, st
   const [resultImages, setResultImages] = useState<string[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [imageCount, setImageCount] = useState<1 | 3>(1);
-  const [transformMode, setTransformMode] = useState<1 | 2>(2);
   const [extraPrompt, setExtraPrompt] = useState("");
 
   const handleTestImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -67,11 +66,9 @@ export function TestStyleDialog({ open, onOpenChange, stylePrompt, styleName, st
         .getPublicUrl(fileName);
 
       // Process multiple images if requested
-      const characterNote = "\n\n⚠️ GHI CHÚ QUAN TRỌNG: Lấy khuôn mặt và đặc điểm nhân vật từ IMAGE 1 (ảnh người dùng), áp dụng artistic style, lighting và composition từ IMAGE 2 (ảnh mẫu) một cách hài hòa và tự nhiên.";
-      
       const fullPrompt = extraPrompt 
-        ? `${stylePrompt}${characterNote}\n\nExtra instructions: ${extraPrompt}`
-        : `${stylePrompt}${characterNote}`;
+        ? `${stylePrompt}\n\nGhi chú bổ sung: ${extraPrompt.trim()}`
+        : stylePrompt;
 
       const processPromises = Array.from({ length: imageCount }, async (_, index) => {
         const { data, error: invokeError } = await supabase.functions.invoke('process-image', {
@@ -82,7 +79,7 @@ export function TestStyleDialog({ open, onOpenChange, stylePrompt, styleName, st
             prompt: fullPrompt,
             options: {
               intensity: 100,
-              transformMode: transformMode
+              transformMode: 2  // Fixed mode: use template background
             },
             language: 'vi'
           }
@@ -145,7 +142,6 @@ export function TestStyleDialog({ open, onOpenChange, stylePrompt, styleName, st
     setResultImages([]);
     setIsProcessing(false);
     setImageCount(1);
-    setTransformMode(2);
     setExtraPrompt("");
     onOpenChange(false);
   };
@@ -210,38 +206,14 @@ export function TestStyleDialog({ open, onOpenChange, stylePrompt, styleName, st
           {testImagePreview && (
             <>
               <div>
-                <label className="text-sm font-medium mb-2 block">Chế độ Transform</label>
-                <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    variant={transformMode === 1 ? "default" : "outline"}
-                    onClick={() => setTransformMode(1)}
-                    disabled={isProcessing}
-                    className="flex-1"
-                  >
-                    Mode 1: Giữ nền người dùng
-                  </Button>
-                  <Button
-                    type="button"
-                    variant={transformMode === 2 ? "default" : "outline"}
-                    onClick={() => setTransformMode(2)}
-                    disabled={isProcessing}
-                    className="flex-1"
-                  >
-                    Mode 2: Dùng nền mẫu
-                  </Button>
-                </div>
-              </div>
-
-              <div>
                 <label htmlFor="extraPrompt" className="text-sm font-medium mb-2 block">
-                  Hướng dẫn thêm (tùy chọn)
+                  Mô tả bổ sung (tùy chọn)
                 </label>
                 <Textarea
                   id="extraPrompt"
                   value={extraPrompt}
                   onChange={(e) => setExtraPrompt(e.target.value)}
-                  placeholder="Thêm hướng dẫn chi tiết về style, màu sắc, hay các yếu tố khác..."
+                  placeholder="Thêm mô tả chi tiết về style, màu sắc, hay các yếu tố khác bạn muốn tùy biến..."
                   className="min-h-[80px]"
                   disabled={isProcessing}
                 />
