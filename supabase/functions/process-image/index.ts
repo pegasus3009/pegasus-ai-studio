@@ -1362,27 +1362,58 @@ Intensity: ${intensity}% - Apply ${intensity}% of IMAGE 1's style while preservi
         const m = s?.match(/^data:image\/[a-zA-Z]+;base64,(.+)$/);
         return m ? m[1] : null;
       };
-      const toBytes = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-      const hashHex = async (bytes: Uint8Array) => {
-        const h = await crypto.subtle.digest('SHA-256', bytes.buffer as ArrayBuffer);
-        return Array.from(new Uint8Array(h)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      
+      // Fetch and hash URL-based images
+      const fetchAndHash = async (url: string | undefined): Promise<string | null> => {
+        if (!url) return null;
+        try {
+          // Check if it's a base64 string
+          const b64 = getB64(url);
+          if (b64) {
+            const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+            const h = await crypto.subtle.digest('SHA-256', bytes.buffer as ArrayBuffer);
+            return Array.from(new Uint8Array(h)).map((b) => b.toString(16).padStart(2, '0')).join('');
+          }
+          
+          // It's a URL, fetch it
+          if (url.startsWith('http://') || url.startsWith('https://')) {
+            const imgResponse = await fetch(url);
+            if (!imgResponse.ok) {
+              console.warn(`Failed to fetch image from URL: ${url.substring(0, 50)}... (${imgResponse.status})`);
+              return null;
+            }
+            const arrayBuffer = await imgResponse.arrayBuffer();
+            const h = await crypto.subtle.digest('SHA-256', arrayBuffer);
+            return Array.from(new Uint8Array(h)).map((b) => b.toString(16).padStart(2, '0')).join('');
+          }
+          return null;
+        } catch (err) {
+          console.warn('Error fetching/hashing URL:', err);
+          return null;
+        }
       };
-      const pB64 = getB64(processedImageUrl);
-      const iB64 = getB64(imageUrl);
-      const rB64 = getB64(referenceImage);
 
       const [pHash, iHash, rHash] = await Promise.all([
-        pB64 ? hashHex(toBytes(pB64)) : Promise.resolve(null),
-        iB64 ? hashHex(toBytes(iB64)) : Promise.resolve(null),
-        rB64 ? hashHex(toBytes(rB64)) : Promise.resolve(null),
+        fetchAndHash(processedImageUrl),
+        fetchAndHash(imageUrl),
+        fetchAndHash(referenceImage),
       ]);
+
+      console.log('Hash comparison:', { 
+        pHash: pHash?.substring(0, 8), 
+        iHash: iHash?.substring(0, 8), 
+        rHash: rHash?.substring(0, 8),
+        processedIsUrl: processedImageUrl?.startsWith('http'),
+        imageIsUrl: imageUrl?.startsWith('http'),
+        referenceIsUrl: referenceImage?.startsWith('http')
+      });
 
       if (
         (pHash && iHash && pHash === iHash) ||
         (pHash && rHash && pHash === rHash)
       ) {
         identicalToInput = true;
-        console.warn('Detected identical output to one of the inputs via SHA-256 hash. Forcing retry.');
+        console.warn('⚠️ IDENTICAL OUTPUT DETECTED via SHA-256 hash comparison. Will retry with swapped image order.');
       }
     } catch (hashErr) {
       console.error('Hash comparison error:', hashErr);
@@ -1396,18 +1427,20 @@ Intensity: ${intensity}% - Apply ${intensity}% of IMAGE 1's style while preservi
       try {
         const boostRaw = typeof options?.intensity === 'number' ? options.intensity : 100;
         const boosted = Math.max(90, Math.min(100, boostRaw));
-        const retryPrompt = `FORCED TRANSFORMATION MODE
+        const retryPrompt = `FORCED TRANSFORMATION MODE - CRITICAL RETRY
 Result MUST NOT be identical or near-identical to either input image.
 Make visible changes to outfit, background, pose, lighting, and color grade.
-Keep the identity of the person from USER photo.
+Keep the identity of the person from the first input image.
 
-Intensity: ${boosted}% (full style adoption if needed).`;
+Intensity: ${boosted}% (full style adoption to ensure transformation).`;
 
+        // 🔄 ACTUAL IMAGE ORDER SWAP: On retry, swap which image is first
+        // Initial: [user photo, template] → Retry: [template, user photo]
+        console.log('🔄 Swapping image order for retry: template first, user photo second');
         const retryContent = [
           { type: 'text', text: retryPrompt },
-          // Swap order on retry to reduce bias
-          { type: 'image_url', image_url: { url: imageUrl } },
-          { type: 'image_url', image_url: { url: referenceImage } }
+          { type: 'image_url', image_url: { url: referenceImage } },  // Now IMAGE 1: Template
+          { type: 'image_url', image_url: { url: imageUrl } }         // Now IMAGE 2: User photo
         ];
 
         const retryResp = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {

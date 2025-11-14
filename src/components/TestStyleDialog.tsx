@@ -5,6 +5,7 @@ import { Loader2, Upload, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
+import { Textarea } from "@/components/ui/textarea";
 
 interface TestStyleDialogProps {
   open: boolean;
@@ -21,6 +22,8 @@ export function TestStyleDialog({ open, onOpenChange, stylePrompt, styleName, st
   const [resultImages, setResultImages] = useState<string[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [imageCount, setImageCount] = useState<1 | 3>(1);
+  const [transformMode, setTransformMode] = useState<1 | 2>(2);
+  const [extraPrompt, setExtraPrompt] = useState("");
 
   const handleTestImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -64,16 +67,20 @@ export function TestStyleDialog({ open, onOpenChange, stylePrompt, styleName, st
         .getPublicUrl(fileName);
 
       // Process multiple images if requested
+      const fullPrompt = extraPrompt 
+        ? `${stylePrompt}\n\nExtra instructions: ${extraPrompt}`
+        : stylePrompt;
+
       const processPromises = Array.from({ length: imageCount }, async (_, index) => {
         const { data, error: invokeError } = await supabase.functions.invoke('process-image', {
           body: {
             imageUrl: publicUrl,
             referenceImage: styleImageUrl,
             operation: 'mimic-style',
-            prompt: stylePrompt,
+            prompt: fullPrompt,
             options: {
               intensity: 100,
-              transformMode: 2
+              transformMode: transformMode
             },
             language: 'vi'
           }
@@ -136,6 +143,8 @@ export function TestStyleDialog({ open, onOpenChange, stylePrompt, styleName, st
     setResultImages([]);
     setIsProcessing(false);
     setImageCount(1);
+    setTransformMode(2);
+    setExtraPrompt("");
     onOpenChange(false);
   };
 
@@ -194,6 +203,48 @@ export function TestStyleDialog({ open, onOpenChange, stylePrompt, styleName, st
                 </Button>
               </div>
             </div>
+          )}
+
+          {testImagePreview && (
+            <>
+              <div>
+                <label className="text-sm font-medium mb-2 block">Chế độ Transform</label>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant={transformMode === 1 ? "default" : "outline"}
+                    onClick={() => setTransformMode(1)}
+                    disabled={isProcessing}
+                    className="flex-1"
+                  >
+                    Mode 1: Giữ nền người dùng
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={transformMode === 2 ? "default" : "outline"}
+                    onClick={() => setTransformMode(2)}
+                    disabled={isProcessing}
+                    className="flex-1"
+                  >
+                    Mode 2: Dùng nền mẫu
+                  </Button>
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="extraPrompt" className="text-sm font-medium mb-2 block">
+                  Hướng dẫn thêm (tùy chọn)
+                </label>
+                <Textarea
+                  id="extraPrompt"
+                  value={extraPrompt}
+                  onChange={(e) => setExtraPrompt(e.target.value)}
+                  placeholder="Thêm hướng dẫn chi tiết về style, màu sắc, hay các yếu tố khác..."
+                  className="min-h-[80px]"
+                  disabled={isProcessing}
+                />
+              </div>
+            </>
           )}
 
           {testImagePreview && (

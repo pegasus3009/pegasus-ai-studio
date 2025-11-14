@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
-import { Sparkles, TrendingUp, Upload, ImageIcon } from "lucide-react";
+import { Sparkles, TrendingUp, Upload, ImageIcon, Loader2 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -53,6 +53,14 @@ export default function Trends() {
   const [autoAnalyze, setAutoAnalyze] = useState(() => {
     return localStorage.getItem('trends_auto_analyze') !== 'false';
   });
+  
+  // Creative style states (from library selection)
+  const [creativeStyleId, setCreativeStyleId] = useState<string | null>(null);
+  const [creativeStyleName, setCreativeStyleName] = useState<string>("");
+  const [creativeReferenceUrl, setCreativeReferenceUrl] = useState<string | null>(null);
+  const [creativeStylePrompt, setCreativeStylePrompt] = useState("");
+  const [creativeExtraPrompt, setCreativeExtraPrompt] = useState("");
+  const [creativeTransformMode, setCreativeTransformMode] = useState<1 | 2>(2);
   
   // Result states
   const [processedImage, setProcessedImage] = useState<string | null>(null);
@@ -810,20 +818,168 @@ export default function Trends() {
                 </div>
               </TabsContent>
 
-              <TabsContent value="creative" className="mt-6">
+              <TabsContent value="creative" className="mt-6 space-y-6">
+                {/* Creative Library */}
                 <CreativeStylesLibrary 
-                  onStyleSelect={(prompt, styleId) => {
-                    setCustomPrompt(prompt);
-                    // Give a small delay for state to update
-                    setTimeout(() => {
-                      if (uploadedImage) {
-                        handleApplyCustomStyle();
-                      } else {
-                        toast.info("Vui lòng tải lên ảnh gốc để áp dụng phong cách!");
-                      }
-                    }, 100);
+                  onStyleSelect={(prompt, styleId, referenceImage, styleName) => {
+                    setCreativeStyleId(styleId);
+                    setCreativeStyleName(styleName);
+                    setCreativeReferenceUrl(referenceImage);
+                    setCreativeStylePrompt(prompt);
+                    setCreativeExtraPrompt("");
+                    toast.success(`Đã chọn phong cách: ${styleName}`);
                   }} 
                 />
+
+                {/* Prompt Editor Section (only show when a creative style is selected) */}
+                {creativeStyleId && creativeReferenceUrl && (
+                  <Card className="p-6 bg-gradient-to-br from-primary/5 to-accent/5 border-2">
+                    <h3 className="font-bold text-lg mb-4">
+                      2. Tùy chỉnh phong cách: {creativeStyleName}
+                    </h3>
+                    
+                    <div className="space-y-4">
+                      {/* Base Prompt */}
+                      <div>
+                        <Label htmlFor="creativeStylePrompt" className="text-sm font-medium mb-2 block">
+                          Prompt gốc
+                        </Label>
+                        <Textarea
+                          id="creativeStylePrompt"
+                          value={creativeStylePrompt}
+                          onChange={(e) => setCreativeStylePrompt(e.target.value)}
+                          className="min-h-[100px]"
+                          placeholder="Prompt phong cách..."
+                        />
+                      </div>
+
+                      {/* Extra Prompt */}
+                      <div>
+                        <Label htmlFor="creativeExtraPrompt" className="text-sm font-medium mb-2 block">
+                          Hướng dẫn thêm (tùy chọn)
+                        </Label>
+                        <Textarea
+                          id="creativeExtraPrompt"
+                          value={creativeExtraPrompt}
+                          onChange={(e) => setCreativeExtraPrompt(e.target.value)}
+                          className="min-h-[80px]"
+                          placeholder="Thêm chi tiết về màu sắc, style, hoặc yêu cầu đặc biệt..."
+                        />
+                      </div>
+
+                      {/* Transform Mode */}
+                      <div>
+                        <Label className="text-sm font-medium mb-2 block">
+                          Chế độ Transform
+                        </Label>
+                        <div className="flex gap-2">
+                          <Button
+                            type="button"
+                            variant={creativeTransformMode === 1 ? "default" : "outline"}
+                            onClick={() => setCreativeTransformMode(1)}
+                            className="flex-1"
+                          >
+                            Mode 1: Giữ nền người dùng
+                          </Button>
+                          <Button
+                            type="button"
+                            variant={creativeTransformMode === 2 ? "default" : "outline"}
+                            onClick={() => setCreativeTransformMode(2)}
+                            className="flex-1"
+                          >
+                            Mode 2: Dùng nền mẫu
+                          </Button>
+                        </div>
+                      </div>
+
+                      {/* Apply Button */}
+                      <Button
+                        onClick={async () => {
+                          if (!uploadedImage) {
+                            toast.info("Vui lòng tải lên ảnh gốc trước!");
+                            return;
+                          }
+
+                          setIsProcessing(true);
+                          setSelectedStyle("Creative Style");
+                          setProgress(0);
+                          const progressInterval = setInterval(() => {
+                            setProgress(prev => Math.min(prev + 1, 95));
+                          }, 300);
+
+                          try {
+                            const { data: { session } } = await supabase.auth.getSession();
+                            if (!session) {
+                              toast.error("Vui lòng đăng nhập");
+                              return;
+                            }
+
+                            // Combine prompts
+                            const fullPrompt = creativeExtraPrompt
+                              ? `${creativeStylePrompt}\n\nExtra: ${creativeExtraPrompt}`
+                              : creativeStylePrompt;
+
+                            const { data, error } = await supabase.functions.invoke('process-image', {
+                              body: {
+                                imageUrl: uploadedImage,
+                                operation: 'mimic-style',
+                                prompt: fullPrompt,
+                                referenceImage: creativeReferenceUrl,
+                                options: {
+                                  intensity: 100,
+                                  transformMode: creativeTransformMode,
+                                },
+                                language: language,
+                              },
+                              headers: {
+                                Authorization: `Bearer ${session.access_token}`,
+                              },
+                            });
+
+                            if (error || data?.error) {
+                              const errorMsg = data?.error || error?.message || 'Xử lý thất bại';
+                              if (errorMsg.toLowerCase().includes('quota') || errorMsg.toLowerCase().includes('hết quota')) {
+                                setQuotaDialogOpen(true);
+                                return;
+                              }
+                              throw new Error(errorMsg);
+                            }
+
+                            if (!data?.processedImageUrl) {
+                              throw new Error('Không nhận được ảnh kết quả');
+                            }
+
+                            setProcessedImage(data.processedImageUrl);
+                            setLastUsedPrompt(fullPrompt);
+                            toast.success("Áp dụng phong cách thành công!");
+                          } catch (error: any) {
+                            console.error('Error applying creative style:', error);
+                            toast.error(error?.message || 'Có lỗi xảy ra khi xử lý ảnh');
+                          } finally {
+                            clearInterval(progressInterval);
+                            setProgress(100);
+                            setIsProcessing(false);
+                            setSelectedStyle(null);
+                          }
+                        }}
+                        className="w-full bg-gradient-primary hover:opacity-90"
+                        disabled={!uploadedImage || isProcessing}
+                      >
+                        {isProcessing ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Đang xử lý...
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="w-4 h-4 mr-2" />
+                            Áp dụng phong cách
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </Card>
+                )}
               </TabsContent>
             </Tabs>
 
