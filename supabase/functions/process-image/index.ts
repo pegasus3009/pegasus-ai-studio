@@ -1237,15 +1237,81 @@ Return ONLY valid JSON, no extra text. Example format:
 
     if (!processedImageUrl) {
       console.error('No image in AI response:', JSON.stringify(data));
-      return new Response(
-        JSON.stringify({ 
-          error: 'AI không trả về ảnh. Vui lòng thử lại với ảnh khác hoặc mô tả khác.' 
-        }), 
-        {
-          status: 500,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+
+      // Detect safety refusal and try a safe-prompt fallback once
+      try {
+        const refusalText = (data?.choices?.[0]?.message?.content || '').toLowerCase();
+        const looksLikeRefusal =
+          refusalText.includes('cannot fulfill') ||
+          refusalText.includes('violate') ||
+          refusalText.includes('safety') ||
+          refusalText.includes('không thể') ||
+          refusalText.includes('vi phạm');
+
+        if (looksLikeRefusal) {
+          console.warn('⚠️ AI refusal detected. Attempting safe prompt fallback...');
+
+          const targetLang = language === 'vi' ? 'Vietnamese' : 'English';
+          const sanitizeInstruction = `Rewrite the following user prompt into a SAFE, policy-compliant ${targetLang} description suitable for image generation. Remove or replace any references to violence, weapons, copyrighted characters, trademarks, sexual content, or unsafe activities. Keep the artistic intent. Output ONLY the revised prompt text without quotes or explanations.\n\nUser prompt:\n${prompt || ''}`;
+
+          const sanitizeResp = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              model: 'google/gemini-2.5-flash',
+              messages: [{ role: 'user', content: sanitizeInstruction }]
+            })
+          });
+
+          if (sanitizeResp.ok) {
+            const sanitizeData = await sanitizeResp.json();
+            const safeUserPrompt = (sanitizeData.choices?.[0]?.message?.content || '').trim();
+
+            const retryPrompt = [
+              'Follow the user\'s instructions below, ensuring full policy compliance.\n',
+              'USER INSTRUCTIONS (SAFE):',
+              safeUserPrompt || (language === 'vi' ? 'Tăng chất lượng ảnh một cách tự nhiên, chuyên nghiệp.' : 'Enhance image quality naturally and professionally.'),
+              '',
+              'SYSTEM RULES:',
+              '- Use ONLY IMAGE 1 (the user\'s photo).',
+              '- IGNORE any reference images if provided.',
+              '- Preserve the person\'s identity and key features from IMAGE 1.',
+              '- Improve lighting, color balance, sharpness; keep composition unless the user requests changes.',
+              '- Produce a natural, professional result.'
+            ].join('\n');
+
+            const retryContent = [
+              { type: 'text', text: retryPrompt },
+              { type: 'image_url', image_url: { url: imageUrl } }
+            ];
+
+            const retryResp = await callAIForImage(retryContent, 2);
+            if (retryResp.ok) {
+              const retryData = await retryResp.json();
+              processedImageUrl = retryData.choices?.[0]?.message?.images?.[0]?.image_url?.url || null;
+            }
+          }
         }
-      );
+      } catch (fallbackErr) {
+        console.error('Safe prompt fallback failed:', fallbackErr);
+      }
+
+      if (!processedImageUrl) {
+        return new Response(
+          JSON.stringify({ 
+            error: language === 'vi'
+              ? 'AI từ chối do prompt có thể vi phạm chính sách. Hãy bỏ tham chiếu tới bạo lực/vũ khí/thương hiệu/nội dung nhạy cảm và thử lại.'
+              : 'AI refused due to potential policy violations in the prompt. Please avoid violence/weapons/brands/sensitive content and try again.'
+          }), 
+          {
+            status: 400,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        );
+      }
     }
 
     // Generate second image for Mode 3 (dual version)
