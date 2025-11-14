@@ -754,6 +754,12 @@ Generate ONE high-quality image with:
       // CRITICAL: Send images in correct order matching the prompt
       // IMAGE 1 = User's photo (imageUrl) - PERSON SOURCE
       // IMAGE 2 = Style template (referenceImage) - STYLE SOURCE
+      
+      // Append user's custom prompt with additional instructions if provided
+      if (prompt && prompt.trim()) {
+        stylePrompt = `${stylePrompt}\n\n${prompt.trim()}`;
+      }
+      
       content = [
         { type: 'text', text: stylePrompt },
         { type: 'image_url', image_url: { url: imageUrl } },        // IMAGE 1: User's photo
