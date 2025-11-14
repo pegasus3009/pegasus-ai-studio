@@ -636,7 +636,7 @@ Maintain the subject but apply the artistic style creatively according to the in
 
       if (ignoreReference) {
         // Prompt-only mode: do not send reference image
-        stylePrompt = `PROMPT-ONLY EDIT (IGNORE REFERENCE)\n\nRULES:\n- Use ONLY IMAGE 1.\n- IGNORE any reference images if provided.\n- Preserve face and identity from IMAGE 1.\n- Apply edits strictly according to the user's instructions.`;
+        stylePrompt = `STYLE ENHANCEMENT: Optimize and enhance IMAGE 1 while preserving the person's identity\n\nRULES:\n- Use ONLY IMAGE 1 (the user's photo).\n- IGNORE any reference images if provided.\n- Preserve the person's face, identity, and key features from IMAGE 1.\n- Enhance image quality: improve lighting, color balance, sharpness, and overall aesthetic.\n- Keep the original composition, pose, and background intact unless user requests changes.\n- Apply professional photo enhancement techniques to make the image look polished and natural.`;
 
         // Prepend user's prompt with strong delimiters if provided
         if (prompt && prompt.trim()) {
@@ -646,7 +646,7 @@ Maintain the subject but apply the artistic style creatively according to the in
           console.log('📏 Full prompt length:', stylePrompt.length);
           console.log('📊 User prompt ratio:', (prompt.trim().length / stylePrompt.length * 100).toFixed(1) + '%');
         } else {
-          console.log('ℹ️ Empty prompt in ignore-reference mode');
+          console.log('ℹ️ Empty prompt - using default enhancement mode');
         }
 
         content = [
