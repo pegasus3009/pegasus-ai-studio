@@ -821,7 +821,10 @@ export default function Trends() {
               <TabsContent value="creative" className="mt-6 space-y-6">
                 {/* Creative Library */}
                 <div className="mb-6">
-                  <h3 className="text-xl font-semibold mb-4">1. Chọn phong cách từ thư viện</h3>
+                  <h3 className="text-xl font-semibold mb-4 flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-primary" />
+                    1. Chọn phong cách từ thư viện
+                  </h3>
                   <CreativeStylesLibrary 
                     onStyleSelect={(prompt, styleId, referenceImage, styleName) => {
                       setCreativeStyleId(styleId);
@@ -829,23 +832,86 @@ export default function Trends() {
                       setCreativeReferenceUrl(referenceImage);
                       setCreativeStylePrompt(prompt);
                       setCreativeExtraPrompt("");
+                      setProcessedImage(null); // Reset result when selecting new style
                       toast.success(`Đã chọn phong cách: ${styleName}`);
                       
-                      // Scroll to upload section
+                      // Scroll to mode selection
                       setTimeout(() => {
-                        const uploadSection = document.getElementById('creative-upload-section');
-                        if (uploadSection) {
-                          uploadSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        const modeSection = document.getElementById('creative-mode-section');
+                        if (modeSection) {
+                          modeSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
                         }
                       }, 100);
                     }} 
                   />
                 </div>
 
-                {/* Upload Image Section - Show when style is selected */}
-                {creativeStyleId && (
+                {/* Mode Selection - Show when style is selected */}
+                {creativeStyleId && !processedImage && (
+                  <Card id="creative-mode-section" className="p-6 bg-gradient-card border-2 border-primary/50">
+                    <h3 className="text-xl font-semibold mb-4 flex items-center gap-2">
+                      <TrendingUp className="w-5 h-5 text-primary" />
+                      2. Chọn chế độ Transform
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                      <Button
+                        variant={creativeTransformMode === 1 ? "default" : "outline"}
+                        className="h-auto p-6 flex flex-col items-start gap-2 text-left"
+                        onClick={() => {
+                          setCreativeTransformMode(1);
+                          setTimeout(() => {
+                            const uploadSection = document.getElementById('creative-upload-section');
+                            if (uploadSection) {
+                              uploadSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            }
+                          }, 100);
+                        }}
+                      >
+                        <span className="font-bold text-base">Mode 1: Giữ nền người dùng</span>
+                        <span className="text-sm opacity-90 leading-relaxed">
+                          ✨ Giữ nguyên nền và bối cảnh từ ảnh của bạn<br/>
+                          🎨 Áp dụng phong cách lên người/đối tượng chính
+                        </span>
+                      </Button>
+                      <Button
+                        variant={creativeTransformMode === 2 ? "default" : "outline"}
+                        className="h-auto p-6 flex flex-col items-start gap-2 text-left"
+                        onClick={() => {
+                          setCreativeTransformMode(2);
+                          setTimeout(() => {
+                            const uploadSection = document.getElementById('creative-upload-section');
+                            if (uploadSection) {
+                              uploadSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            }
+                          }, 100);
+                        }}
+                      >
+                        <span className="font-bold text-base">Mode 2: Dùng nền mẫu</span>
+                        <span className="text-sm opacity-90 leading-relaxed">
+                          👤 Giữ người/đối tượng từ ảnh của bạn<br/>
+                          🌄 Thay nền và bối cảnh theo phong cách mẫu
+                        </span>
+                      </Button>
+                    </div>
+                    <div className="text-sm text-muted-foreground bg-muted/50 p-4 rounded-lg">
+                      <p className="font-medium mb-1">💡 Đã chọn: Mode {creativeTransformMode}</p>
+                      <p>
+                        {creativeTransformMode === 1 
+                          ? "Phong cách sẽ được áp dụng lên người/đối tượng trong ảnh, giữ nguyên nền của bạn"
+                          : "Người/đối tượng của bạn sẽ được đặt vào bối cảnh và nền của phong cách mẫu"
+                        }
+                      </p>
+                    </div>
+                  </Card>
+                )}
+
+                {/* Upload Image Section - Show after mode is selected */}
+                {creativeStyleId && !processedImage && (
                   <div id="creative-upload-section" className="space-y-4">
-                    <h3 className="text-xl font-semibold">2. Tải ảnh của bạn lên</h3>
+                    <h3 className="text-xl font-semibold flex items-center gap-2">
+                      <Upload className="w-5 h-5 text-primary" />
+                      3. Tải ảnh của bạn lên
+                    </h3>
                     {!uploadedImage ? (
                       <Card className="p-8 bg-gradient-card border-2 border-dashed border-primary/30 hover:border-primary/50 transition-all">
                         <div className="text-center space-y-4">
@@ -855,8 +921,11 @@ export default function Trends() {
                             </div>
                           </div>
                           <div>
-                            <p className="text-muted-foreground mb-4">
+                            <p className="text-muted-foreground mb-2">
                               Tải ảnh lên để áp dụng phong cách <strong>{creativeStyleName}</strong>
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                              (Chế độ: Mode {creativeTransformMode})
                             </p>
                           </div>
                           <label htmlFor="creative-upload">
@@ -881,112 +950,87 @@ export default function Trends() {
                         </div>
                       </Card>
                     ) : (
-                      <Card className="p-6 bg-gradient-card">
-                        <div className="flex items-center justify-between mb-4">
-                          <h4 className="text-lg font-semibold">Ảnh đã tải lên</h4>
-                          <label htmlFor="creative-change-upload">
-                            <Button variant="outline" size="sm" className="gap-2" asChild>
-                              <span className="cursor-pointer">
-                                <ImageIcon className="w-4 h-4" />
-                                Đổi ảnh
-                              </span>
-                            </Button>
-                          </label>
-                          <input
-                            id="creative-change-upload"
-                            type="file"
-                            accept="image/*"
-                            className="sr-only"
-                            onChange={handleImageUpload}
-                          />
-                        </div>
-                        <div className="max-w-md mx-auto">
+                      <Card className="p-4 bg-gradient-card">
+                        <div className="flex items-center gap-4">
                           <img 
                             src={uploadedImage} 
                             alt="Uploaded" 
-                            className="w-full rounded-lg shadow-lg"
+                            className="w-24 h-24 object-cover rounded-lg border-2 border-primary/30"
                           />
+                          <div className="flex-1">
+                            <p className="font-medium">Ảnh đã tải lên ✓</p>
+                            <p className="text-sm text-muted-foreground">Sẵn sàng áp dụng phong cách</p>
+                          </div>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setUploadedImage(null)}
+                          >
+                            Đổi ảnh
+                          </Button>
                         </div>
                       </Card>
                     )}
                   </div>
                 )}
 
-                {/* Prompt Editor Section (only show when image is uploaded) */}
-                {creativeStyleId && creativeReferenceUrl && uploadedImage && (
-                  <Card className="p-6 bg-gradient-to-br from-primary/5 to-accent/5 border-2">
-                    <h3 className="font-bold text-lg mb-4">
-                      3. Tùy chỉnh phong cách: {creativeStyleName}
+                {/* Customize Section - Show when image is uploaded */}
+                {creativeStyleId && uploadedImage && !processedImage && (
+                  <Card className="p-6 bg-gradient-card border-2 border-primary/50">
+                    <h3 className="text-xl font-semibold mb-4 flex items-center gap-2">
+                      <ImageIcon className="w-5 h-5 text-primary" />
+                      4. Tùy chỉnh prompt
                     </h3>
                     
                     <div className="space-y-4">
-                      {/* Base Prompt */}
+                      {/* Prompt Customization */}
                       <div>
-                        <Label htmlFor="creativeStylePrompt" className="text-sm font-medium mb-2 block">
-                          Prompt gốc
+                        <Label htmlFor="creative-prompt" className="text-sm font-medium mb-2 block">
+                          Prompt đã điều chỉnh
                         </Label>
                         <Textarea
-                          id="creativeStylePrompt"
+                          id="creative-prompt"
                           value={creativeStylePrompt}
                           onChange={(e) => setCreativeStylePrompt(e.target.value)}
-                          className="min-h-[100px]"
-                          placeholder="Prompt phong cách..."
+                          className="min-h-[120px] font-mono text-sm"
+                          placeholder="Chỉnh sửa prompt..."
                         />
+                        <p className="text-xs text-muted-foreground mt-1">
+                          💡 Chỉnh sửa prompt để điều chỉnh phong cách theo ý muốn
+                        </p>
                       </div>
 
                       {/* Extra Prompt */}
                       <div>
-                        <Label htmlFor="creativeExtraPrompt" className="text-sm font-medium mb-2 block">
-                          Hướng dẫn thêm (tùy chọn)
+                        <Label htmlFor="creative-extra" className="text-sm font-medium mb-2 block">
+                          Ghi chú thêm (Tùy chọn)
                         </Label>
                         <Textarea
-                          id="creativeExtraPrompt"
+                          id="creative-extra"
                           value={creativeExtraPrompt}
                           onChange={(e) => setCreativeExtraPrompt(e.target.value)}
                           className="min-h-[80px]"
-                          placeholder="Thêm chi tiết về màu sắc, style, hoặc yêu cầu đặc biệt..."
+                          placeholder="Thêm yêu cầu đặc biệt: màu sắc, ánh sáng, góc chụp..."
                         />
-                      </div>
-
-                      {/* Transform Mode */}
-                      <div>
-                        <Label className="text-sm font-medium mb-2 block">
-                          Chế độ Transform
-                        </Label>
-                        <div className="flex gap-2">
-                          <Button
-                            type="button"
-                            variant={creativeTransformMode === 1 ? "default" : "outline"}
-                            onClick={() => setCreativeTransformMode(1)}
-                            className="flex-1"
-                          >
-                            Mode 1: Giữ nền người dùng
-                          </Button>
-                          <Button
-                            type="button"
-                            variant={creativeTransformMode === 2 ? "default" : "outline"}
-                            onClick={() => setCreativeTransformMode(2)}
-                            className="flex-1"
-                          >
-                            Mode 2: Dùng nền mẫu
-                          </Button>
-                        </div>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          ✨ Ví dụ: "more vibrant colors", "golden hour lighting", "close-up shot"
+                        </p>
                       </div>
 
                       {/* Apply Button */}
                       <Button
+                        size="lg"
                         onClick={async () => {
-                          if (!uploadedImage) {
-                            toast.info("Vui lòng tải lên ảnh gốc trước!");
+                          if (!uploadedImage || !creativeReferenceUrl) {
+                            toast.error("Thiếu thông tin để xử lý");
                             return;
                           }
 
                           setIsProcessing(true);
-                          setSelectedStyle("Creative Style");
                           setProgress(0);
                           const progressInterval = setInterval(() => {
-                            setProgress(prev => Math.min(prev + 1, 95));
-                          }, 300);
+                            setProgress((prev) => Math.min(prev + 10, 90));
+                          }, 500);
 
                           try {
                             const { data: { session } } = await supabase.auth.getSession();
@@ -995,8 +1039,17 @@ export default function Trends() {
                               return;
                             }
 
-                            // Combine prompts
-                            const fullPrompt = creativeExtraPrompt
+                            console.log('🎨 Applying creative style:', {
+                              styleId: creativeStyleId,
+                              styleName: creativeStyleName,
+                              transformMode: creativeTransformMode,
+                              hasImage: !!uploadedImage,
+                              hasReference: !!creativeReferenceUrl,
+                              promptLength: creativeStylePrompt.length,
+                              extraPromptLength: creativeExtraPrompt.length,
+                            });
+
+                            const fullPrompt = creativeExtraPrompt.trim()
                               ? `${creativeStylePrompt}\n\nExtra: ${creativeExtraPrompt}`
                               : creativeStylePrompt;
 
@@ -1017,6 +1070,13 @@ export default function Trends() {
                               },
                             });
 
+                            console.log('🎨 Creative style result:', { 
+                              hasData: !!data, 
+                              hasError: !!error,
+                              hasProcessedImage: !!data?.processedImageUrl,
+                              errorMessage: error?.message || data?.error
+                            });
+
                             if (error || data?.error) {
                               const errorMsg = data?.error || error?.message || 'Xử lý thất bại';
                               if (errorMsg.toLowerCase().includes('quota') || errorMsg.toLowerCase().includes('hết quota')) {
@@ -1032,13 +1092,31 @@ export default function Trends() {
 
                             setProcessedImage(data.processedImageUrl);
                             setLastUsedPrompt(fullPrompt);
-                            toast.success("Áp dụng phong cách thành công!");
+                            
+                            // Show success with quota info
+                            if (data.remainingQuota !== null && data.remainingQuota !== undefined) {
+                              toast.success(`Áp dụng phong cách thành công! Còn lại ${data.remainingQuota}/5 ảnh hôm nay.`);
+                            } else if (data.isPremium) {
+                              toast.success("Áp dụng phong cách thành công! (Premium - Không giới hạn)");
+                            } else {
+                              toast.success("Áp dụng phong cách thành công!");
+                            }
+                            
+                            // Scroll to result
+                            setTimeout(() => {
+                              const resultSection = document.getElementById('creative-result-section');
+                              if (resultSection) {
+                                resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                              }
+                            }, 100);
                           } catch (error: any) {
-                            console.error('Error applying creative style:', error);
-                            toast.error(error?.message || 'Có lỗi xảy ra khi xử lý ảnh');
+                            console.error('❌ Error applying creative style:', error);
+                            const errorMsg = error?.message || 'Có lỗi xảy ra khi xử lý ảnh';
+                            toast.error(errorMsg);
                           } finally {
                             clearInterval(progressInterval);
                             setProgress(100);
+                            setTimeout(() => setProgress(0), 1000);
                             setIsProcessing(false);
                             setSelectedStyle(null);
                           }
@@ -1058,6 +1136,55 @@ export default function Trends() {
                           </>
                         )}
                       </Button>
+                    </div>
+                  </Card>
+                )}
+
+                {/* Result Section - Show processed image */}
+                {processedImage && (
+                  <Card id="creative-result-section" className="p-6 bg-gradient-card border-2 border-accent/50 animate-slide-up">
+                    <h3 className="text-xl font-semibold mb-4 flex items-center gap-2">
+                      <Sparkles className="w-5 h-5 text-accent" />
+                      Kết quả - {creativeStyleName}
+                    </h3>
+                    <div className="space-y-4">
+                      <div className="relative rounded-lg overflow-hidden border-2 border-accent/30">
+                        <img
+                          src={processedImage}
+                          alt="Result"
+                          className="w-full h-auto"
+                        />
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          onClick={() => {
+                            const link = document.createElement('a');
+                            link.href = processedImage;
+                            link.download = `creative-${Date.now()}.png`;
+                            link.click();
+                            toast.success("Đang tải xuống...");
+                          }}
+                          className="bg-gradient-primary hover:opacity-90"
+                        >
+                          <Upload className="w-4 h-4 mr-2" />
+                          Tải xuống
+                        </Button>
+                        <Button
+                          variant="outline"
+                          onClick={() => {
+                            setProcessedImage(null);
+                            setLastUsedPrompt("");
+                          }}
+                        >
+                          Chọn phong cách khác
+                        </Button>
+                        <Button
+                          variant="outline"
+                          onClick={() => navigate("/history")}
+                        >
+                          Xem lịch sử
+                        </Button>
+                      </div>
                     </div>
                   </Card>
                 )}
