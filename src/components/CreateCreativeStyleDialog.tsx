@@ -230,7 +230,7 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
         .getPublicUrl(fileName);
 
       // Append important instruction to prompt
-      const finalPrompt = `${prompt.trim()}\n\n⚠️ GHI CHÚ QUAN TRỌNG: Giữ nguyên bối cảnh cơ bản, thay nhân vật trong mẫu bằng nhân vật trong ảnh tham chiếu với tư thế và bố cục từ ảnh gốc hài hòa, phù hợp.`;
+      const finalPrompt = `${prompt.trim()}\n\n⚠️ GHI CHÚ QUAN TRỌNG: Giữ nguyên nhân vật, khuôn mặt, tư thế và bố cục từ ảnh người dùng. CHỈ áp dụng phong cách nghệ thuật, màu sắc, texture và kỹ thuật từ mẫu này vào ảnh người dùng.`;
 
       // Save to database
       const { data: styleData, error: dbError } = await supabase
