@@ -25,6 +25,9 @@ export default function Auth() {
   const [isResetLoading, setIsResetLoading] = useState(false);
   const [referralCode, setReferralCode] = useState<string | null>(null);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [honeypot, setHoneypot] = useState('');
+  const [formStartTime, setFormStartTime] = useState<number>(0);
+  const [pendingVerification, setPendingVerification] = useState(false);
 
   // Check for referral code in URL
   useEffect(() => {
@@ -34,6 +37,11 @@ export default function Auth() {
       toast.success(`Mã giới thiệu đã được áp dụng: ${refCode}. Bạn sẽ nhận 5 ảnh miễn phí khi đăng ký!`);
     }
   }, [searchParams]);
+
+  // Set form start time for bot detection
+  useEffect(() => {
+    setFormStartTime(Date.now());
+  }, []);
 
   // Redirect if already authenticated
   useEffect(() => {
@@ -55,6 +63,21 @@ export default function Auth() {
   const handleEmailSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    // Bot detection: honeypot field
+    if (honeypot) {
+      console.log('Bot detected: honeypot filled');
+      toast.error('Đã xảy ra lỗi. Vui lòng thử lại.');
+      return;
+    }
+
+    // Bot detection: time-based check (must take at least 3 seconds)
+    const timeTaken = Date.now() - formStartTime;
+    if (timeTaken < 3000) {
+      console.log('Bot detected: form submitted too quickly');
+      toast.error('Vui lòng điền form cẩn thận hơn.');
+      return;
+    }
+    
     if (!acceptedTerms) {
       toast.error('Bạn phải đồng ý với Điều khoản dịch vụ và Chính sách bảo mật để đăng ký');
       return;
@@ -63,6 +86,18 @@ export default function Auth() {
     setIsLoading(true);
     try {
       const result = await signUp(email, password);
+      
+      // Check if email confirmation is required
+      if (result?.data?.user && !result.data.session) {
+        setPendingVerification(true);
+        toast.success('Vui lòng kiểm tra email để xác nhận tài khoản!', {
+          duration: 6000,
+        });
+        setEmail('');
+        setPassword('');
+        setIsLoading(false);
+        return;
+      }
       
       // Process referral bonus if there's a referral code and user was created
       if (result?.data?.user && referralCode) {
@@ -257,6 +292,17 @@ export default function Auth() {
           </TabsContent>
 
           <TabsContent value="signup" className="space-y-4">
+            {pendingVerification && (
+              <div className="bg-accent/10 border border-accent/20 p-4 rounded-lg">
+                <p className="font-semibold text-accent">📧 Xác nhận email</p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Chúng tôi đã gửi email xác nhận đến địa chỉ của bạn. Vui lòng kiểm tra hộp thư và nhấp vào liên kết để kích hoạt tài khoản.
+                </p>
+                <p className="text-xs text-muted-foreground mt-2">
+                  Không nhận được email? Kiểm tra thư mục spam hoặc thử đăng ký lại.
+                </p>
+              </div>
+            )}
             {referralCode && (
               <div className="bg-primary/10 border border-primary/20 p-3 rounded-lg text-sm">
                 <p className="font-semibold text-primary">🎁 Mã giới thiệu: {referralCode}</p>
@@ -264,6 +310,18 @@ export default function Auth() {
               </div>
             )}
             <form onSubmit={handleEmailSignUp} className="space-y-4">
+              {/* Honeypot field - hidden from users */}
+              <div style={{ position: 'absolute', left: '-9999px' }} aria-hidden="true">
+                <Input
+                  type="text"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                />
+              </div>
+              
               <div className="space-y-2">
                 <Label htmlFor="signup-email">Email</Label>
                 <Input
