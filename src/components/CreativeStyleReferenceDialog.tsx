@@ -391,8 +391,6 @@ export function CreativeStyleReferenceDialog({
                     />
                     <p className="text-xs text-muted-foreground">{t('creative_dialog.prompt_note', 'Ghi chú sẽ được gửi kèm prompt của phong cách để AI xử lý.')}</p>
                   </div>
-                  </div>
-                </>
               )}
 
               <div className="flex gap-2 pt-2">
