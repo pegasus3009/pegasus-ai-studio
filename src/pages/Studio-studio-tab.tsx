@@ -335,6 +335,90 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
     toast.success(t('studio.resetSuccess'));
   };
 
+  const handleCreateImagesDirectly = async (count: 1 | 3) => {
+    if (!studioFaceImage) {
+      toast.error(t('studio.uploadFaceFirst'));
+      return;
+    }
+    
+    setIsGeneratingPrompt(true);
+    setIsCreatingImages(true);
+    
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.error("Vui lòng đăng nhập");
+        return;
+      }
+
+      // Step 1: Generate prompt
+      const metadata = {
+        quickPrompt,
+        theme,
+        context,
+        location,
+        action,
+        outfit,
+        emotion,
+        removeObjects,
+        additionalObjects,
+        replaceInstructions,
+        preserveFace,
+        editMode
+      };
+
+      const { data: promptData, error: promptError } = await supabase.functions.invoke('process-image', {
+        body: { 
+          imageUrl: studioFaceImage,
+          operation: 'generate-studio-prompt',
+          metadata,
+          language
+        },
+        headers: { Authorization: `Bearer ${session.access_token}` }
+      });
+
+      if (promptError || promptData?.error) {
+        throw new Error(promptData?.error || promptError?.message || 'Failed to generate prompt');
+      }
+
+      const generatedPromptText = promptData.prompt;
+      setGeneratedPrompt(generatedPromptText);
+      
+      setIsGeneratingPrompt(false);
+
+      // Step 2: Create images with the generated prompt
+      const { data: imagesData, error: imagesError } = await supabase.functions.invoke('process-image', {
+        body: { 
+          imageUrl: studioFaceImage,
+          operation: 'create-studio-images',
+          prompt: generatedPromptText,
+          count,
+          language,
+          metadata: {
+            preserveFace,
+            editMode,
+            replaceInstructions
+          }
+        },
+        headers: { Authorization: `Bearer ${session.access_token}` }
+      });
+
+      if (imagesError || imagesData?.error) {
+        throw new Error(imagesData?.error || imagesError?.message || 'Failed to create images');
+      }
+
+      setResults(imagesData.images);
+      toast.success(t('studio.imagesCreated').replace('{count}', count.toString()));
+      await credits.refetch();
+    } catch (error: any) {
+      console.error('Create images directly error:', error);
+      toast.error(error.message || t('studio.imageCreationFailed'));
+    } finally {
+      setIsGeneratingPrompt(false);
+      setIsCreatingImages(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header with Language Selector */}
@@ -691,57 +775,28 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
                 </div>
               )}
             </div>
-          </Card>
 
-          {/* Section 3: Generate Final Prompt */}
-          <Card className="p-6">
-            <h3 className="text-lg font-semibold mb-4">{t('studio.finalPromptSection')}</h3>
-            <div className="space-y-4">
-              <Button 
-                onClick={handleGeneratePrompt} 
-                disabled={!studioFaceImage || isGeneratingPrompt}
-                className="w-full btn-glow-purple btn-hover-lift"
+            {/* Create Image Button */}
+            <div className="mt-6">
+              <Button
+                onClick={() => handleCreateImagesDirectly(1)}
+                disabled={!studioFaceImage || isGeneratingPrompt || isCreatingImages}
                 size="lg"
+                className="w-full bg-cta text-cta-foreground hover:bg-cta/90 shadow-glow font-semibold text-base py-6"
               >
                 {isGeneratingPrompt ? (
                   <>{t('studio.generating')}</>
+                ) : isCreatingImages ? (
+                  <>{t('studio.creating')}</>
                 ) : (
                   <>
-                    <Wand2 className="w-4 h-4 mr-2" />
-                    {t('studio.generatePrompt')}
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    {t('studio.createImage')}
                   </>
                 )}
               </Button>
-              
-              <div>
-                <label className="text-sm font-medium mb-2 block">{t('studio.generatedPrompt')}</label>
-                <Textarea
-                  value={generatedPrompt}
-                  onChange={(e) => setGeneratedPrompt(e.target.value)}
-                  placeholder={t('studio.generatedPromptPlaceholder')}
-                  rows={8}
-                  className="form-input-glow"
-                />
-              </div>
             </div>
           </Card>
-
-          {/* Action Button */}
-          <Button
-            onClick={() => handleCreateImages(1)}
-            disabled={!generatedPrompt || isCreatingImages}
-            size="lg"
-            className="w-full bg-cta text-cta-foreground hover:bg-cta/90 shadow-glow font-semibold text-base py-6"
-          >
-            {isCreatingImages ? (
-              <>{t('studio.creating')}</>
-            ) : (
-              <>
-                <Sparkles className="w-4 h-4 mr-2" />
-                {t('studio.create1Image')}
-              </>
-            )}
-          </Button>
         </>
       )}
 
