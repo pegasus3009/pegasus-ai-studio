@@ -623,6 +623,7 @@ Maintain the subject but apply the artistic style creatively according to the in
       }
       
       aiPrompt = enhancePrompt;
+    } else if (operation === 'mimic-style' || operation === 'copy-style') {
       // Optimized Style Transfer with CRITICAL rules
       const transformMode = options?.transformMode || 2;
       const intensityRaw = typeof options?.intensity === 'number' ? options.intensity : 100;
@@ -875,6 +876,18 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 
 
         try {
           console.log(`AI request attempt ${attempt + 1}/${retries}`);
+          
+          // Log the content being sent (text parts only, not full images)
+          if (Array.isArray(promptContent)) {
+            console.log('🔍 Content structure:', promptContent.map((item: any) => ({
+              type: item.type,
+              textLength: item.type === 'text' ? item.text?.length : undefined,
+              textPreview: item.type === 'text' ? item.text?.substring(0, 150) : undefined,
+              hasImageUrl: item.type === 'image_url' ? !!item.image_url?.url : undefined
+            })));
+          } else if (typeof promptContent === 'string') {
+            console.log('🔍 Text prompt length:', promptContent.length, 'preview:', promptContent.substring(0, 150));
+          }
           
           const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
             method: 'POST',
