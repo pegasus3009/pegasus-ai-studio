@@ -56,7 +56,7 @@ serve(async (req) => {
     }
 
     // Additional validation for style copy operations (allow prompt-only mode)
-    const ignoreReference = options?.ignoreReference === true || !prompt || !prompt.trim();
+    const ignoreReference = true; // Forced: algorithm ignores reference images globally
     if ((operation === 'mimic-style' || operation === 'copy-style') && !referenceImage && !ignoreReference) {
       console.error('Missing reference image for style copy operation');
       return new Response(
@@ -630,7 +630,7 @@ Maintain the subject but apply the artistic style creatively according to the in
       const intensity = Math.max(0, Math.min(100, intensityRaw));
 
       // Determine whether to ignore the reference image
-      const ignoreReference = options?.ignoreReference === true || !prompt || !prompt.trim();
+      const ignoreReference = true; // Forced: always ignore reference image in style transfer
       console.log('🧭 Style mode:', { transformMode, intensity, ignoreReference });
 
       let stylePrompt: string;
@@ -864,7 +864,7 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 
 
     // Check if we need to generate 2 images (Mode 3)
     const transformMode = options?.transformMode || 2;
-    const generateDualImages = (operation === 'mimic-style' || operation === 'copy-style') && transformMode === 3;
+    const generateDualImages = (operation === 'mimic-style' || operation === 'copy-style') && transformMode === 3 && !ignoreReference;
 
     // Function to call AI with retry logic
     const callAIForImage = async (promptContent: any, retries = 3) => {
@@ -1369,45 +1369,83 @@ Intensity: ${intensity}% - Apply ${intensity}% of IMAGE 1's style while preservi
       try {
         const boostRaw = typeof options?.intensity === 'number' ? options.intensity : 100;
         const boosted = Math.max(90, Math.min(100, boostRaw));
-        const retryPrompt = `FORCED TRANSFORMATION MODE - CRITICAL RETRY
+
+        if (ignoreReference) {
+          const retryPrompt = `FORCED TRANSFORMATION MODE - CRITICAL RETRY
+Result MUST NOT be identical to the input image.
+Make visible changes to color grading, lighting, background ambience, and stylization while preserving the person's identity from IMAGE 1.
+
+Intensity: ${boosted}% (strong stylization while keeping identity).`;
+
+          const retryContent = [
+            { type: 'text', text: retryPrompt },
+            { type: 'image_url', image_url: { url: imageUrl } }
+          ];
+
+          const retryResp = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              model: 'google/gemini-2.5-flash-image-preview',
+              messages: [{ role: 'user', content: retryContent }],
+              modalities: ['image', 'text']
+            })
+          });
+
+          if (retryResp.ok) {
+            const retryData = await retryResp.json();
+            const retryUrl = retryData.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+            if (retryUrl && retryUrl !== imageUrl) {
+              processedImageUrl = retryUrl;
+            } else {
+              console.warn('Retry (prompt-only) also produced identical image.');
+            }
+          } else {
+            console.error('Retry request failed:', await retryResp.text());
+          }
+        } else {
+          const retryPrompt = `FORCED TRANSFORMATION MODE - CRITICAL RETRY
 Result MUST NOT be identical or near-identical to either input image.
 Make visible changes to outfit, background, pose, lighting, and color grade.
 Keep the identity of the person from the first input image.
 
 Intensity: ${boosted}% (full style adoption to ensure transformation).`;
 
-        // 🔄 ACTUAL IMAGE ORDER SWAP: On retry, swap which image is first
-        // Initial: [user photo, template] → Retry: [template, user photo]
-        console.log('🔄 Swapping image order for retry: template first, user photo second');
-        const retryContent = [
-          { type: 'text', text: retryPrompt },
-          { type: 'image_url', image_url: { url: referenceImage } },  // Now IMAGE 1: Template
-          { type: 'image_url', image_url: { url: imageUrl } }         // Now IMAGE 2: User photo
-        ];
+          // 🔄 ACTUAL IMAGE ORDER SWAP: On retry, swap which image is first
+          console.log('🔄 Swapping image order for retry: template first, user photo second');
+          const retryContent = [
+            { type: 'text', text: retryPrompt },
+            { type: 'image_url', image_url: { url: referenceImage } },  // Now IMAGE 1: Template
+            { type: 'image_url', image_url: { url: imageUrl } }         // Now IMAGE 2: User photo
+          ];
 
-        const retryResp = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${LOVABLE_API_KEY}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            model: 'google/gemini-2.5-flash-image-preview',
-            messages: [{ role: 'user', content: retryContent }],
-            modalities: ['image', 'text']
-          })
-        });
+          const retryResp = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              model: 'google/gemini-2.5-flash-image-preview',
+              messages: [{ role: 'user', content: retryContent }],
+              modalities: ['image', 'text']
+            })
+          });
 
-        if (retryResp.ok) {
-          const retryData = await retryResp.json();
-          const retryUrl = retryData.choices?.[0]?.message?.images?.[0]?.image_url?.url;
-          if (retryUrl && retryUrl !== imageUrl && retryUrl !== referenceImage) {
-            processedImageUrl = retryUrl;
+          if (retryResp.ok) {
+            const retryData = await retryResp.json();
+            const retryUrl = retryData.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+            if (retryUrl && retryUrl !== imageUrl && retryUrl !== referenceImage) {
+              processedImageUrl = retryUrl;
+            } else {
+              console.warn('Retry also produced identical image.');
+            }
           } else {
-            console.warn('Retry also produced identical image.');
+            console.error('Retry request failed:', await retryResp.text());
           }
-        } else {
-          console.error('Retry request failed:', await retryResp.text());
         }
       } catch (retryErr) {
         console.error('Retry error:', retryErr);
