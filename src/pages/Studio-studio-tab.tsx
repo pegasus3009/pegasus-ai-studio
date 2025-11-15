@@ -785,9 +785,17 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
                 className="w-full bg-cta text-cta-foreground hover:bg-cta/90 shadow-glow font-semibold text-base py-6"
               >
                 {isGeneratingPrompt ? (
-                  <>{t('studio.generating')}</>
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 animate-pulse" />
+                    <span>{t('studio.generating')}</span>
+                    <span className="text-sm opacity-80">(~5-10s)</span>
+                  </div>
                 ) : isCreatingImages ? (
-                  <>{t('studio.creating')}</>
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 animate-pulse" />
+                    <span>{t('studio.creating')}</span>
+                    <span className="text-sm opacity-80">(~30-60s)</span>
+                  </div>
                 ) : (
                   <>
                     <Sparkles className="w-4 h-4 mr-2" />
@@ -804,9 +812,17 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
                 className="w-full font-semibold text-base py-6"
               >
                 {isGeneratingPrompt ? (
-                  <>{t('studio.generating')}</>
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-4 h-4 animate-pulse" />
+                    <span>{t('studio.generating')}</span>
+                    <span className="text-sm opacity-70">(~5-10s)</span>
+                  </div>
                 ) : isCreatingImages ? (
-                  <>{t('studio.creating')}</>
+                  <div className="flex items-center gap-2">
+                    <LayoutGrid className="w-4 h-4 animate-pulse" />
+                    <span>{t('studio.creating')}</span>
+                    <span className="text-sm opacity-70">(~90-180s)</span>
+                  </div>
                 ) : (
                   <>
                     <LayoutGrid className="w-4 h-4 mr-2" />
