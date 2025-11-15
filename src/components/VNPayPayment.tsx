@@ -56,6 +56,8 @@ export const VNPayPayment = ({
       if (txError) throw txError;
 
       // Call VNPay edge function to create payment link
+      const returnUrl = `${window.location.origin}/payment-history?status=success`;
+      
       const { data: vnpayData, error: vnpayError } = await supabase.functions.invoke(
         'create-vnpay-payment',
         {
@@ -63,6 +65,7 @@ export const VNPayPayment = ({
             transactionId: transaction.id,
             amount: amountVND,
             packageName: `${packageName} (${credits} credits)`,
+            returnUrl: returnUrl, // Pass frontend's return URL for custom domain support
           }
         }
       );
