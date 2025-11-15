@@ -47,14 +47,15 @@ export const Hero = () => {
           {/* CTA Buttons */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
             <Link to="/studio">
-              <Button size="lg" className="bg-cta hover:bg-cta/90 text-cta-foreground shadow-lg hover:shadow-xl transition-all group">
+              <Button size="lg" className="bg-gradient-to-r from-[hsl(var(--feature-remix))] to-[hsl(var(--feature-trends))] hover:from-[hsl(var(--feature-remix))]/90 hover:to-[hsl(var(--feature-trends))]/90 text-white shadow-lg hover:shadow-[0_0_32px_hsl(var(--feature-remix)/0.6)] transition-all group">
                 {t('home.hero.cta_start')}
                 <ArrowRight className="ml-2 w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </Button>
             </Link>
             <Link to="/trends">
-              <Button size="lg" variant="outline" className="border-primary/30 hover:bg-primary/5">
+              <Button size="lg" className="bg-[hsl(var(--feature-trends))] hover:bg-[hsl(var(--feature-trends))]/90 text-white shadow-lg hover:shadow-[0_0_24px_hsl(var(--feature-trends)/0.5)] transition-all group">
                 {t('home.hero.cta_explore')}
+                <Sparkles className="ml-2 w-4 h-4 group-hover:rotate-12 transition-transform" />
               </Button>
             </Link>
           </div>
