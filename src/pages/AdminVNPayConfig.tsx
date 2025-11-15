@@ -7,19 +7,22 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { toast } from "sonner";
-import { Save, CreditCard, Eye, EyeOff } from "lucide-react";
+import { Save, CreditCard, Eye, EyeOff, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface VNPayConfig {
   tmn_code?: string;
   hash_secret?: string;
   encrypted_tmn_code?: string;
   encrypted_hash_secret?: string;
+  environment?: 'sandbox' | 'production';
 }
 
 export default function AdminVNPayConfig() {
   const { isAdmin, loading: adminLoading } = useAdminCheck();
   const [loading, setLoading] = useState(false);
-  const [config, setConfig] = useState<VNPayConfig>({});
+  const [config, setConfig] = useState<VNPayConfig>({ environment: 'sandbox' });
   const [showTmnCode, setShowTmnCode] = useState(false);
   const [showHashSecret, setShowHashSecret] = useState(false);
 
@@ -67,6 +70,7 @@ export default function AdminVNPayConfig() {
             hash_secret: decryptedData.hash_secret,
             encrypted_tmn_code: vnpayConfig.encrypted_tmn_code,
             encrypted_hash_secret: vnpayConfig.encrypted_hash_secret,
+            environment: vnpayConfig.environment || 'sandbox',
           });
         }
       }
@@ -107,6 +111,7 @@ export default function AdminVNPayConfig() {
           setting_value: {
             encrypted_tmn_code: encryptedData.encrypted_tmn_code,
             encrypted_hash_secret: encryptedData.encrypted_hash_secret,
+            environment: config.environment || 'sandbox',
           },
         });
 
@@ -146,50 +151,105 @@ export default function AdminVNPayConfig() {
               Cấu hình TMN Code và Hash Secret từ VNPay Dashboard
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="tmn_code">TMN Code</Label>
-              <div className="relative">
-                <Input
-                  id="tmn_code"
-                  type={showTmnCode ? "text" : "password"}
-                  value={config.tmn_code || ""}
-                  onChange={(e) => setConfig({ ...config, tmn_code: e.target.value })}
-                  placeholder="Nhập VNPay TMN Code"
-                  className="pr-10"
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="absolute right-0 top-0 h-full px-3"
-                  onClick={() => setShowTmnCode(!showTmnCode)}
-                >
-                  {showTmnCode ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </Button>
-              </div>
-            </div>
+          <CardContent className="space-y-6">
+            <Alert>
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>
+                <div className="space-y-2 text-sm">
+                  <p className="font-semibold">Lưu ý quan trọng:</p>
+                  <ul className="list-disc list-inside space-y-1 ml-2">
+                    <li>Credentials phải khớp với môi trường (Sandbox/Production)</li>
+                    <li>TMN Code: Thường là 8 ký tự</li>
+                    <li>Hash Secret: Chuỗi dài không có khoảng trắng</li>
+                    <li>Tài khoản sandbox VNPay phải còn active</li>
+                    <li>Kiểm tra thông tin tại: <a href="https://sandbox.vnpayment.vn/merchantv2/" target="_blank" rel="noopener noreferrer" className="text-primary underline">VNPay Sandbox</a></li>
+                  </ul>
+                </div>
+              </AlertDescription>
+            </Alert>
 
-            <div className="space-y-2">
-              <Label htmlFor="hash_secret">Hash Secret</Label>
-              <div className="relative">
-                <Input
-                  id="hash_secret"
-                  type={showHashSecret ? "text" : "password"}
-                  value={config.hash_secret || ""}
-                  onChange={(e) => setConfig({ ...config, hash_secret: e.target.value })}
-                  placeholder="Nhập VNPay Hash Secret"
-                  className="pr-10"
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="absolute right-0 top-0 h-full px-3"
-                  onClick={() => setShowHashSecret(!showHashSecret)}
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="environment">Môi trường</Label>
+                <Select
+                  value={config.environment || 'sandbox'}
+                  onValueChange={(value: 'sandbox' | 'production') => 
+                    setConfig({ ...config, environment: value })
+                  }
                 >
-                  {showHashSecret ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </Button>
+                  <SelectTrigger id="environment">
+                    <SelectValue placeholder="Chọn môi trường" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="sandbox">
+                      <div className="flex flex-col items-start">
+                        <span>Sandbox (Test)</span>
+                        <span className="text-xs text-muted-foreground">
+                          https://sandbox.vnpayment.vn
+                        </span>
+                      </div>
+                    </SelectItem>
+                    <SelectItem value="production">
+                      <div className="flex flex-col items-start">
+                        <span>Production (Live)</span>
+                        <span className="text-xs text-muted-foreground">
+                          https://vnpayment.vn
+                        </span>
+                      </div>
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-sm text-muted-foreground">
+                  {config.environment === 'sandbox' 
+                    ? '⚠️ Dùng để test - không thu tiền thật'
+                    : '🔴 Môi trường thật - sẽ thu tiền thực tế'}
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="tmn_code">TMN Code</Label>
+                <div className="relative">
+                  <Input
+                    id="tmn_code"
+                    type={showTmnCode ? "text" : "password"}
+                    value={config.tmn_code || ""}
+                    onChange={(e) => setConfig({ ...config, tmn_code: e.target.value })}
+                    placeholder="Nhập VNPay TMN Code"
+                    className="pr-10"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-0 top-0 h-full px-3"
+                    onClick={() => setShowTmnCode(!showTmnCode)}
+                  >
+                    {showTmnCode ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </Button>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="hash_secret">Hash Secret</Label>
+                <div className="relative">
+                  <Input
+                    id="hash_secret"
+                    type={showHashSecret ? "text" : "password"}
+                    value={config.hash_secret || ""}
+                    onChange={(e) => setConfig({ ...config, hash_secret: e.target.value })}
+                    placeholder="Nhập VNPay Hash Secret"
+                    className="pr-10"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-0 top-0 h-full px-3"
+                    onClick={() => setShowHashSecret(!showHashSecret)}
+                  >
+                    {showHashSecret ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </Button>
+                </div>
               </div>
             </div>
 
