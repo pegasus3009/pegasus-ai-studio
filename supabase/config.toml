@@ -1,39 +1,80 @@
 project_id = "dlufwapfmnjasqzwwvkk"
 
-[functions.hello]
-verify_jwt = false
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
 
-[functions.initialize-welcome-credits]
-verify_jwt = true
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 15
 
-[functions.payos-webhook]
-verify_jwt = false
+[db.pooler]
+enabled = false
+port = 54329
+pool_mode = "transaction"
+default_pool_size = 20
+max_client_conn = 100
 
-[functions.send-verification-email]
-verify_jwt = false
+[realtime]
+enabled = true
+ip_version = "ipv4"
+port = 54323
+max_connections = 100
+max_channels_per_client = 100
+max_joins_per_second = 100
+max_events_per_second = 100
 
-[functions.process-image]
-verify_jwt = true
+[studio]
+enabled = true
+port = 54324
+api_url = "http://127.0.0.1"
+openapi_port = 54321
 
-[functions.translate-content]
-verify_jwt = true
+[inbucket]
+enabled = true
+port = 54325
+smtp_port = 54326
+pop3_port = 54327
 
-[functions.translate-batch]
-verify_jwt = true
+[storage]
+enabled = true
+file_size_limit = "50MiB"
 
-[functions.create-crypto-payment]
-verify_jwt = true
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3000"
+additional_redirect_urls = ["https://127.0.0.1:3000"]
+jwt_expiry = 3600
+enable_signup = true
+enable_anonymous_sign_ins = false
+minimum_password_length = 6
 
-[functions.crypto-webhook]
-verify_jwt = false
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = false
+template_confirm = ""
+template_invite = ""
+template_magic_link = ""
+template_change_email = ""
+template_reset = ""
 
-[functions.purchase-credits]
-verify_jwt = false
+[auth.sms]
+enable_signup = false
+enable_confirmations = false
 
-[functions.vietqr-webhook]
-verify_jwt = false
+[edge_runtime]
+enabled = true
+port = 54321
 
 [functions.admin-refund]
+verify_jwt = true
+
+[functions.detect-fraud]
 verify_jwt = true
 
 [functions.get-crypto-min]

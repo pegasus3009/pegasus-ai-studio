@@ -42,6 +42,7 @@ export function AdminSidebar() {
     { titleKey: "admin.payment_config", url: "/admin/payment-config", icon: QrCode },
     { titleKey: "admin.vietqr_logs", url: "/admin/vietqr-logs", icon: FileCheck },
     { titleKey: "admin.nowpayments", url: "/admin/nowpayments", icon: Wallet },
+    { titleKey: "admin.fraud_alerts", url: "/admin/fraud-alerts", icon: Shield },
     { titleKey: "admin.credits", url: "/admin/credits", icon: CreditCard },
     { titleKey: "admin.credit_codes", url: "/admin/credit-codes", icon: Gift },
     { titleKey: "admin.revenue", url: "/admin/revenue", icon: TrendingUp },
