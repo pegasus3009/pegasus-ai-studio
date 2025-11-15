@@ -48,7 +48,7 @@ export const CardPayment = ({
           subscription_plan: packageName,
           status: 'pending',
           transaction_type: 'credit_purchase',
-          quota_package_id: packageId,
+          credit_package_id: packageId,
         })
         .select()
         .single();

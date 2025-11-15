@@ -552,6 +552,7 @@ export type Database = {
           amount: number
           bank_info: Json | null
           created_at: string
+          credit_package_id: string | null
           credits_added: number | null
           currency: string
           expires_at: string | null
@@ -575,6 +576,7 @@ export type Database = {
           amount: number
           bank_info?: Json | null
           created_at?: string
+          credit_package_id?: string | null
           credits_added?: number | null
           currency?: string
           expires_at?: string | null
@@ -598,6 +600,7 @@ export type Database = {
           amount?: number
           bank_info?: Json | null
           created_at?: string
+          credit_package_id?: string | null
           credits_added?: number | null
           currency?: string
           expires_at?: string | null
@@ -617,6 +620,13 @@ export type Database = {
           wallet_address?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "payment_transactions_credit_package_id_fkey"
+            columns: ["credit_package_id"]
+            isOneToOne: false
+            referencedRelation: "credit_packages"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "payment_transactions_quota_package_id_fkey"
             columns: ["quota_package_id"]
