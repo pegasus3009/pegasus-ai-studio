@@ -182,66 +182,6 @@ const meetsMinimum = amountUSD >= (minUsd ?? 10);
           </p>
         </div>
 
-        {/* Manual Payment Option */}
-        <div className="relative">
-          <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t" />
-          </div>
-          <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-background px-2 text-muted-foreground">
-              {t('crypto.or_manual', 'Hoặc chuyển thủ công')}
-            </span>
-          </div>
-        </div>
-
-        <div className="space-y-3">
-          <div>
-            <Label>{t('crypto.select_crypto', 'Chọn loại Crypto')}</Label>
-            <Select value={selectedCrypto} onValueChange={setSelectedCrypto}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {CRYPTO_OPTIONS.map((crypto) => (
-                  <SelectItem key={crypto.id} value={crypto.id}>
-                    {crypto.name} ({crypto.network})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="bg-muted p-3 rounded-lg">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm text-muted-foreground">{t('crypto.amount', 'Số tiền')}:</span>
-              <span className="font-bold">${amountUSD}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Network:</span>
-              <span className="text-sm font-medium">{selectedCryptoInfo?.network}</span>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label>{t('crypto.wallet_address', 'Địa chỉ ví')} {selectedCrypto}</Label>
-            <div className="flex items-center gap-2">
-              <Input value={walletAddress} readOnly className="font-mono text-xs" />
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={handleCopyAddress}
-              >
-                <Copy className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-
-          <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-3">
-            <p className="text-xs text-blue-700 dark:text-blue-400">
-              💡 <strong>{t('crypto.note', 'Lưu ý')}:</strong> {t('crypto.manual_note', `Vui lòng chuyển đúng network và số tiền tương đương $${amountUSD} USD. Sau khi chuyển, chụp ảnh giao dịch (Transaction Hash) và upload bên dưới.`)}
-            </p>
-          </div>
-        </div>
       </div>
     </Card>
   );
