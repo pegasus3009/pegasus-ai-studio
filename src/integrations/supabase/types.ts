@@ -94,6 +94,57 @@ export type Database = {
         }
         Relationships: []
       }
+      credit_audit_log: {
+        Row: {
+          action: string
+          admin_user_id: string | null
+          amount: number
+          balance_after: number | null
+          balance_before: number | null
+          created_at: string | null
+          id: string
+          ip_address: string | null
+          metadata: Json | null
+          reference_id: string | null
+          source: string
+          transaction_type: string | null
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          action: string
+          admin_user_id?: string | null
+          amount: number
+          balance_after?: number | null
+          balance_before?: number | null
+          created_at?: string | null
+          id?: string
+          ip_address?: string | null
+          metadata?: Json | null
+          reference_id?: string | null
+          source: string
+          transaction_type?: string | null
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          action?: string
+          admin_user_id?: string | null
+          amount?: number
+          balance_after?: number | null
+          balance_before?: number | null
+          created_at?: string | null
+          id?: string
+          ip_address?: string | null
+          metadata?: Json | null
+          reference_id?: string | null
+          source?: string
+          transaction_type?: string | null
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       credit_code_redemptions: {
         Row: {
           code_id: string
@@ -462,10 +513,13 @@ export type Database = {
           amount: number
           bank_info: Json | null
           created_at: string
+          credits_added: number | null
           currency: string
           expires_at: string | null
           id: string
           payment_method: string
+          processed_at: string | null
+          processing_lock_id: string | null
           quota_package_id: string | null
           status: string
           subscription_plan: string
@@ -480,10 +534,13 @@ export type Database = {
           amount: number
           bank_info?: Json | null
           created_at?: string
+          credits_added?: number | null
           currency?: string
           expires_at?: string | null
           id?: string
           payment_method: string
+          processed_at?: string | null
+          processing_lock_id?: string | null
           quota_package_id?: string | null
           status?: string
           subscription_plan: string
@@ -498,10 +555,13 @@ export type Database = {
           amount?: number
           bank_info?: Json | null
           created_at?: string
+          credits_added?: number | null
           currency?: string
           expires_at?: string | null
           id?: string
           payment_method?: string
+          processed_at?: string | null
+          processing_lock_id?: string | null
           quota_package_id?: string | null
           status?: string
           subscription_plan?: string
@@ -1011,6 +1071,10 @@ export type Database = {
           _type?: string
         }
         Returns: undefined
+      }
+      process_payment_transaction: {
+        Args: { _credits_to_add: number; _transaction_id: string }
+        Returns: Json
       }
       process_referral_bonus: {
         Args: { _referral_code: string; _referred_user_id: string }

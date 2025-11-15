@@ -100,43 +100,18 @@ Deno.serve(async (req) => {
 
       if (updateError) throw updateError;
 
-      // Process credit purchase
+      // Process credit purchase via unified function (IDEMPOTENT)
       if (matchedPendingTx.transaction_type === 'credit_purchase') {
-        console.log('Processing credit purchase for transaction:', matchedPendingTx.id);
+        console.log('[vietqr-webhook] Processing credit purchase for transaction:', matchedPendingTx.id);
         
-        const { data: creditPackage } = await supabaseClient
-          .from('credit_packages')
-          .select('credits, bonus_percentage')
-          .eq('name', matchedPendingTx.subscription_plan)
-          .single();
+        const { data: purchaseResult, error: purchaseError } = await supabaseClient.functions.invoke('purchase-credits', {
+          body: { transactionId: matchedPendingTx.id }
+        });
 
-        if (creditPackage) {
-          const baseCredits = creditPackage.credits;
-          const bonusCredits = Math.floor(baseCredits * (creditPackage.bonus_percentage / 100));
-          const totalCredits = baseCredits + bonusCredits;
-
-          const { error: creditError } = await supabaseClient.rpc('add_credits', {
-            _user_id: matchedPendingTx.user_id,
-            _amount: totalCredits,
-            _transaction_type: 'purchase',
-            _description: `Mua gói ${matchedPendingTx.subscription_plan} (${baseCredits} + ${bonusCredits} bonus)`,
-            _reference_id: matchedPendingTx.id
-          });
-
-          if (creditError) {
-            console.error('Error adding credits:', creditError);
-          } else {
-            console.log(`✅ Successfully added ${totalCredits} credits to user ${matchedPendingTx.user_id}`);
-            
-            // Notify admins about the successful payment
-            await supabaseClient.rpc('notify_admins', {
-              _title: '💰 Thanh toán VietQR mới',
-              _message: `User đã nạp ${totalCredits} credits (${matchedPendingTx.subscription_plan} - ${matchedPendingTx.amount.toLocaleString()} VND)`,
-              _type: 'success',
-              _reference_type: 'payment_transaction',
-              _reference_id: matchedPendingTx.id
-            });
-          }
+        if (purchaseError) {
+          console.error('[vietqr-webhook] Purchase-credits error:', purchaseError);
+        } else {
+          console.log(`[vietqr-webhook] ✅ Successfully processed credits:`, purchaseResult);
         }
       }
 

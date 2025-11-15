@@ -106,47 +106,27 @@ export default function AdminPayOSTransactions() {
 
     setRefundLoading(true);
     try {
-      // Update transaction status to refunded
-      const { error } = await supabase
-        .from("payment_transactions")
-        .update({
-          status: "refunded",
-          admin_note: refundNote,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", selectedTransaction.id);
+      // Call admin-refund edge function with service_role access
+      const { data, error } = await supabase.functions.invoke("admin-refund", {
+        body: {
+          transactionId: selectedTransaction.id,
+          refundNote: refundNote,
+        },
+      });
 
       if (error) throw error;
 
-      // If transaction was completed, deduct credits back
-      if (selectedTransaction.status === "completed") {
-        const { data: creditPackage } = await supabase
-          .from("credit_packages")
-          .select("*")
-          .eq("name", selectedTransaction.subscription_plan)
-          .single();
-
-        if (creditPackage) {
-          const totalCredits =
-            creditPackage.credits +
-            Math.floor(creditPackage.credits * (creditPackage.bonus_percentage / 100));
-
-          // Deduct credits using RPC function
-          await supabase.rpc("deduct_credit", {
-            _user_id: selectedTransaction.user_id,
-            _amount: totalCredits,
-            _reference_id: selectedTransaction.id,
-          });
-        }
+      if (!data?.success) {
+        throw new Error(data?.error || "Refund failed");
       }
 
-      toast.success("Đã hoàn tiền thành công");
+      toast.success(`Đã hoàn tiền thành công - Trừ ${data.creditsRefunded} credits`);
       setRefundDialogOpen(false);
       setRefundNote("");
       fetchTransactions();
     } catch (error) {
       console.error("Error refunding:", error);
-      toast.error("Lỗi khi hoàn tiền");
+      toast.error(error instanceof Error ? error.message : "Lỗi khi hoàn tiền");
     } finally {
       setRefundLoading(false);
     }
