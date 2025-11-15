@@ -70,7 +70,7 @@ serve(async (req) => {
       vnp_OrderType: 'other',
       vnp_ReturnUrl: returnUrl, // Use frontend's return URL (supports custom domains)
       vnp_TxnRef: orderId,
-      vnp_ExpireDate: new Date(Date.now() + 15 * 60 * 1000).toISOString().replace(/[-:T.]/g, '').slice(0, 14), // 15 minutes
+      vnp_ExpireDate: new Date(Date.now() + 30 * 60 * 1000).toISOString().replace(/[-:T.]/g, '').slice(0, 14), // 30 minutes
     };
 
     console.log('Creating VNPay payment:', { orderId, amount, packageName });
