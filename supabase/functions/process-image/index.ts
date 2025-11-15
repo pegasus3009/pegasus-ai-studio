@@ -1600,6 +1600,40 @@ Intensity: ${boosted}% (full style adoption to ensure transformation).`;
       console.error('Failed to deduct credit');
     }
 
+    // Track creative style usage if a style ID was provided
+    if (requestBody.styleId) {
+      const { error: usageError } = await supabaseClient
+        .from('creative_style_usage')
+        .insert({
+          user_id: user.id,
+          style_id: requestBody.styleId
+        });
+      
+      if (usageError) {
+        console.error('Failed to track style usage:', usageError);
+      } else {
+        // Increment the usage count on the creative_styles table
+        const { data: currentStyle } = await supabaseClient
+          .from('creative_styles')
+          .select('usage_count')
+          .eq('id', requestBody.styleId)
+          .single();
+        
+        if (currentStyle) {
+          const { error: incrementError } = await supabaseClient
+            .from('creative_styles')
+            .update({ usage_count: (currentStyle.usage_count || 0) + 1 })
+            .eq('id', requestBody.styleId);
+          
+          if (incrementError) {
+            console.error('Failed to increment usage count:', incrementError);
+          } else {
+            console.log(`✅ Style usage tracked for style ${requestBody.styleId}`);
+          }
+        }
+      }
+    }
+
     // Get updated credit balance
     const { data: newBalance } = await supabaseClient.rpc('get_user_credit_balance', {
       _user_id: user.id
