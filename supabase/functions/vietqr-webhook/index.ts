@@ -23,6 +23,18 @@ Deno.serve(async (req) => {
   try {
     console.log('🔔 VietQR Webhook received from IP:', req.headers.get('x-forwarded-for') || req.headers.get('cf-connecting-ip'));
 
+    // Verify webhook secret token
+    const webhookSecret = Deno.env.get('VIETQR_WEBHOOK_SECRET');
+    const providedSecret = req.headers.get('x-webhook-secret');
+
+    if (!webhookSecret || !providedSecret || webhookSecret !== providedSecret) {
+      console.error('❌ Webhook authentication failed');
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
+    }
+
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
