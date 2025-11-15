@@ -21,26 +21,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    // SECURITY: Verify webhook secret token
-    const VIETQR_WEBHOOK_SECRET = Deno.env.get('VIETQR_WEBHOOK_SECRET');
-    const authHeader = req.headers.get('Authorization');
-    const urlParams = new URL(req.url).searchParams;
-    const tokenParam = urlParams.get('token');
-
-    // Check if secret is configured and verify it
-    if (VIETQR_WEBHOOK_SECRET) {
-      const providedToken = authHeader?.replace('Bearer ', '') || tokenParam;
-      
-      if (providedToken !== VIETQR_WEBHOOK_SECRET) {
-        console.error('Invalid webhook secret');
-        return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-          status: 401,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        });
-      }
-    } else {
-      console.warn('⚠️ VIETQR_WEBHOOK_SECRET not configured - webhook is not secured!');
-    }
+    console.log('🔔 VietQR Webhook received from IP:', req.headers.get('x-forwarded-for') || req.headers.get('cf-connecting-ip'));
 
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
