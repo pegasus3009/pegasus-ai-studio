@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PaymentQRCode } from "@/components/PaymentQRCode";
 import { CryptoPayment } from "@/components/CryptoPayment";
 import { PiCoinPayment } from "@/components/PiCoinPayment";
+import { CardPayment } from "@/components/CardPayment";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -100,15 +101,31 @@ useEffect(() => {
 
   const detectIPLocation = async () => {
     try {
-      // Use timezone as fallback for IP detection to avoid rate limits
+      // Try API first
+      const response = await fetch('https://ipapi.co/json/', {
+        signal: AbortSignal.timeout(3000)
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        const isVN = data.country_code === 'VN';
+        setIsVietnamIP(isVN);
+        setDefaultPaymentMethod(isVN ? 'bank_transfer' : 'card');
+        return;
+      }
+    } catch (error) {
+      console.log('IP detection failed, using timezone fallback');
+    }
+
+    // Fallback to timezone
+    try {
       const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
       const isVN = timezone.includes('Asia/Ho_Chi_Minh') || timezone.includes('Asia/Saigon');
       setIsVietnamIP(isVN);
-      setDefaultPaymentMethod(isVN ? 'bank_transfer' : 'crypto');
+      setDefaultPaymentMethod(isVN ? 'bank_transfer' : 'card');
     } catch (error) {
       console.error('Error detecting location:', error);
-      // Default to bank_transfer for Vietnamese users
-      setDefaultPaymentMethod('bank_transfer');
+      setDefaultPaymentMethod('card');
     }
   };
 
@@ -203,14 +220,22 @@ useEffect(() => {
           </div>
         </div>
 
-        <Tabs defaultValue="qr_code" className="w-full">
-          <TabsList className="grid w-full max-w-md mx-auto grid-cols-2 mb-8 bg-muted p-1">
+        <Tabs defaultValue={defaultPaymentMethod === 'bank_transfer' ? 'qr_code' : 'card'} className="w-full">
+          <TabsList className={`grid w-full max-w-md mx-auto mb-8 bg-muted p-1 ${isVietnamIP ? 'grid-cols-3' : 'grid-cols-2'}`}>
             <TabsTrigger 
-              value="qr_code"
+              value="card"
               className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all"
             >
-              🏦 {t('premium.qr_payment', 'Thanh toán QR')}
+              💳 {t('premium.card_payment', 'Thanh toán thẻ')}
             </TabsTrigger>
+            {isVietnamIP && (
+              <TabsTrigger 
+                value="qr_code"
+                className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all"
+              >
+                🏦 {t('premium.qr_payment', 'QR VN')}
+              </TabsTrigger>
+            )}
             <TabsTrigger 
               value="crypto"
               className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all"
@@ -219,8 +244,74 @@ useEffect(() => {
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="qr_code">
-            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <TabsContent value="card">
+            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+              {packages.map((pkg) => (
+                <Card 
+                  key={pkg.id}
+                  className={`relative transition-all hover:scale-105 ${
+                    pkg.is_popular ? 'border-primary shadow-lg shadow-primary/20' : ''
+                  }`}
+                >
+                  {pkg.is_popular && (
+                    <div className="absolute -top-4 left-1/2 -translate-x-1/2">
+                      <span className="bg-gradient-to-r from-primary to-purple-600 text-white px-4 py-1 rounded-full text-sm font-semibold">
+                        {t('premium.most_popular', 'Phổ Biến Nhất')}
+                      </span>
+                    </div>
+                  )}
+                  {pkg.bonus_percentage > 0 && (
+                    <div className="absolute -top-3 -right-3">
+                      <div className="bg-yellow-500 text-white text-xs font-bold px-2 py-1 rounded-full">
+                        +{pkg.bonus_percentage}%
+                      </div>
+                    </div>
+                  )}
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-2xl">
+                      <Coins className="w-6 h-6 text-primary" />
+                      {pkg.credits}
+                    </CardTitle>
+                    <CardDescription className="text-lg font-semibold">
+                      {pkg.price_vnd.toLocaleString('vi-VN')}đ
+                    </CardDescription>
+                    <p className="text-xs text-muted-foreground">
+                      ~${pkg.price_usd.toFixed(1)} • {(pkg.price_vnd / pkg.credits).toLocaleString('vi-VN')}đ/ảnh
+                    </p>
+                  </CardHeader>
+                  <CardContent>
+                    <Button 
+                      className="w-full" 
+                      variant={pkg.is_popular ? "default" : "outline"}
+                      onClick={() => setSelectedPackage(pkg)}
+                      disabled={loading && selectedPackage?.id === pkg.id}
+                    >
+                      {loading && selectedPackage?.id === pkg.id ? t('premium.processing', 'Đang xử lý...') : t('premium.select_package', 'Chọn Gói')}
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            {selectedPackage && (
+              <Card className="max-w-md mx-auto">
+                <CardPayment
+                  packageId={selectedPackage.id}
+                  packageName={selectedPackage.name}
+                  amountUSD={Number(selectedPackage.price_usd)}
+                  amountVND={Number(selectedPackage.price_vnd)}
+                  credits={selectedPackage.credits}
+                  onSuccess={(transactionId) => {
+                    setCurrentTransactionId(transactionId);
+                  }}
+                />
+              </Card>
+            )}
+          </TabsContent>
+
+          {isVietnamIP && (
+            <TabsContent value="qr_code">
+              <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
               {packages.map((pkg) => (
                 <Card 
                   key={pkg.id}
@@ -272,7 +363,8 @@ useEffect(() => {
                 </Card>
               ))}
             </div>
-          </TabsContent>
+            </TabsContent>
+          )}
 
           <TabsContent value="crypto">
             <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
