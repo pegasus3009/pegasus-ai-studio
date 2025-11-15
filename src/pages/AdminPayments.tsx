@@ -65,23 +65,27 @@ export default function AdminPayments() {
       return;
     }
 
-    // Fetch profile names separately
+    // Fetch profile names separately with error handling
     const transactionsWithProfiles = await Promise.all(
       (data || []).map(async (transaction) => {
-        const { data: profile } = await supabase
+        const { data: profile, error: profileError } = await supabase
           .from("profiles")
           .select("full_name")
           .eq("id", transaction.user_id)
-          .single();
+          .maybeSingle();
+        
+        if (profileError) {
+          console.error("Error fetching profile:", profileError);
+        }
         
         return {
           ...transaction,
-          profiles: profile
+          profiles: profile || { full_name: null }
         };
       })
     );
 
-    setTransactions(transactionsWithProfiles as any);
+    setTransactions(transactionsWithProfiles);
   };
 
   const handleVerifyTransaction = async (transactionId: string) => {
