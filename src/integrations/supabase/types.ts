@@ -1002,6 +1002,16 @@ export type Database = {
       }
       increment_daily_usage: { Args: { _user_id: string }; Returns: number }
       is_vietnamese_text: { Args: { text_input: string }; Returns: boolean }
+      notify_admins: {
+        Args: {
+          _message: string
+          _reference_id?: string
+          _reference_type?: string
+          _title: string
+          _type?: string
+        }
+        Returns: undefined
+      }
       process_referral_bonus: {
         Args: { _referral_code: string; _referred_user_id: string }
         Returns: undefined

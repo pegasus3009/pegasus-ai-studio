@@ -62,6 +62,15 @@ serve(async (req) => {
 
     console.log(`Successfully added ${totalCredits} credits to user ${transaction.user_id}`);
 
+    // Notify admins about the successful payment
+    await supabase.rpc('notify_admins', {
+      _title: '💰 Thanh toán mới',
+      _message: `User đã nạp ${totalCredits} credits (${transaction.subscription_plan} - ${transaction.currency === 'VND' ? transaction.amount.toLocaleString() + ' VND' : '$' + transaction.amount})`,
+      _type: 'success',
+      _reference_type: 'payment_transaction',
+      _reference_id: transactionId
+    });
+
     return new Response(
       JSON.stringify({ 
         success: true, 

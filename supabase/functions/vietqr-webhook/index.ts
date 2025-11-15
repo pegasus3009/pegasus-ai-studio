@@ -21,10 +21,47 @@ Deno.serve(async (req) => {
   }
 
   try {
+    // SECURITY: Verify webhook secret token
+    const VIETQR_WEBHOOK_SECRET = Deno.env.get('VIETQR_WEBHOOK_SECRET');
+    const authHeader = req.headers.get('Authorization');
+    const urlParams = new URL(req.url).searchParams;
+    const tokenParam = urlParams.get('token');
+
+    // Check if secret is configured and verify it
+    if (VIETQR_WEBHOOK_SECRET) {
+      const providedToken = authHeader?.replace('Bearer ', '') || tokenParam;
+      
+      if (providedToken !== VIETQR_WEBHOOK_SECRET) {
+        console.error('Invalid webhook secret');
+        return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+          status: 401,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        });
+      }
+    } else {
+      console.warn('⚠️ VIETQR_WEBHOOK_SECRET not configured - webhook is not secured!');
+    }
+
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
+
+    // Rate limiting check - max 50 requests per minute
+    const oneMinuteAgo = new Date(Date.now() - 60000).toISOString();
+    const { count } = await supabaseClient
+      .from('vietqr_transaction_logs')
+      .select('*', { count: 'exact', head: true })
+      .eq('check_type', 'webhook')
+      .gte('created_at', oneMinuteAgo);
+
+    if (count && count > 50) {
+      console.error('Rate limit exceeded');
+      return new Response(JSON.stringify({ error: 'Rate limit exceeded' }), {
+        status: 429,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
+    }
 
     const payload: VietQRWebhookPayload = await req.json();
     
@@ -109,6 +146,15 @@ Deno.serve(async (req) => {
             console.error('Error adding credits:', creditError);
           } else {
             console.log(`✅ Successfully added ${totalCredits} credits to user ${matchedPendingTx.user_id}`);
+            
+            // Notify admins about the successful payment
+            await supabaseClient.rpc('notify_admins', {
+              _title: '💰 Thanh toán VietQR mới',
+              _message: `User đã nạp ${totalCredits} credits (${matchedPendingTx.subscription_plan} - ${matchedPendingTx.amount.toLocaleString()} VND)`,
+              _type: 'success',
+              _reference_type: 'payment_transaction',
+              _reference_id: matchedPendingTx.id
+            });
           }
         }
       }

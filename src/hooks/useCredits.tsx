@@ -64,15 +64,15 @@ export const useCredits = () => {
 
       if (error) {
         console.error('Error fetching credits:', error);
-        // If user doesn't have credit record yet, create one with welcome credits
+        // If user doesn't have credit record yet, initialize with welcome credits via edge function
         if (error.code === 'PGRST116') {
-          await supabase.rpc('add_credits', {
-            _user_id: user.id,
-            _amount: 5,
-            _transaction_type: 'welcome',
-            _description: 'Welcome credits'
-          });
-          fetchCredits(); // Refetch after creating
+          const { error: initError } = await supabase.functions.invoke('initialize-welcome-credits');
+          if (initError) {
+            console.error('Error initializing welcome credits:', initError);
+          } else {
+            fetchCredits(); // Refetch after creating
+            return;
+          }
         }
         setCredits({ total_credits: 0, used_credits: 0, available_credits: 0 });
       } else if (data) {
