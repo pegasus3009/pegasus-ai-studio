@@ -85,34 +85,22 @@ export default function Auth() {
     
     setIsLoading(true);
     try {
-      const result = await signUp(email, password);
+      // Pass referral code to signUp function to store in user metadata
+      const result = await signUp(email, password, referralCode || undefined);
       
       // Check if email confirmation is required
       if (result?.data?.user && !result.data.session) {
         setPendingVerification(true);
-        toast.success('Vui lòng kiểm tra email để xác nhận tài khoản!', {
-          duration: 6000,
+        const message = referralCode 
+          ? 'Vui lòng kiểm tra email để xác nhận tài khoản! Sau khi xác nhận, bạn sẽ nhận 5 ảnh miễn phí từ giới thiệu.'
+          : 'Vui lòng kiểm tra email để xác nhận tài khoản!';
+        toast.success(message, {
+          duration: 8000,
         });
         setEmail('');
         setPassword('');
         setIsLoading(false);
         return;
-      }
-      
-      // Process referral bonus if there's a referral code and user was created
-      if (result?.data?.user && referralCode) {
-        try {
-          // Wait a moment for the profile to be created by trigger
-          setTimeout(async () => {
-            await supabase.rpc('process_referral_bonus', {
-              _referred_user_id: result.data.user!.id,
-              _referral_code: referralCode
-            });
-            toast.success('Chúc mừng! Bạn đã nhận 5 ảnh miễn phí từ giới thiệu!');
-          }, 2000);
-        } catch (error) {
-          console.error('Error processing referral:', error);
-        }
       }
       
       setEmail('');
