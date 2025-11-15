@@ -40,6 +40,7 @@ export function AdminSidebar() {
     { titleKey: "admin.users", url: "/admin/users", icon: Users },
     { titleKey: "admin.payments", url: "/admin/payments", icon: DollarSign },
     { titleKey: "admin.payment_config", url: "/admin/payment-config", icon: QrCode },
+    { titleKey: "admin.vnpay_config", url: "/admin/vnpay-config", icon: CreditCard },
     { titleKey: "admin.vietqr_logs", url: "/admin/vietqr-logs", icon: FileCheck },
     { titleKey: "admin.nowpayments", url: "/admin/nowpayments", icon: Wallet },
     { titleKey: "admin.fraud_alerts", url: "/admin/fraud-alerts", icon: Shield },
