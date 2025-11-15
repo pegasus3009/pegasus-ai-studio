@@ -8,37 +8,29 @@ const AuthCallback = () => {
   const [isProcessing, setIsProcessing] = useState(true);
 
   useEffect(() => {
-    const handleCallback = async () => {
-      try {
-        // Wait for Supabase to process the OAuth callback
-        const { data: { session }, error } = await supabase.auth.getSession();
-        
-        if (error) {
-          console.error('Auth callback error:', error);
-          toast.error('Đăng nhập thất bại');
-          navigate('/auth');
-          return;
-        }
-
-        if (session) {
-          // Session established successfully
-          console.log('✅ OAuth session established');
-          navigate('/');
-        } else {
-          // No session yet, wait a bit more
-          setTimeout(() => {
-            navigate('/');
-          }, 500);
-        }
-      } catch (err) {
-        console.error('Callback processing error:', err);
-        navigate('/auth');
-      } finally {
-        setIsProcessing(false);
+    const sub = supabase.auth.onAuthStateChange((event, session) => {
+      console.log('[AuthCallback] event:', event, 'user:', session?.user?.id);
+      if (event === 'SIGNED_IN' && session) {
+        toast.success('Đăng nhập thành công!');
+        navigate('/');
       }
-    };
+    });
 
-    handleCallback();
+    // Also try to resolve immediately if session already exists
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) {
+        console.log('[AuthCallback] session ready, redirecting');
+        navigate('/');
+      }
+    });
+
+    // Safety: after 5s, go home even if no event (Supabase may have finished silently)
+    const safety = setTimeout(() => navigate('/'), 5000);
+
+    return () => {
+      sub.data.subscription.unsubscribe();
+      clearTimeout(safety);
+    };
   }, [navigate]);
 
   return (
