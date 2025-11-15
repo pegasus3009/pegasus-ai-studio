@@ -22,17 +22,39 @@ serve(async (req) => {
       throw new Error('Transaction ID is required');
     }
 
+    console.log(`[purchase-credits] Processing transaction: ${transactionId}`);
+
     // Get transaction details
     const { data: transaction, error: txError } = await supabase
       .from('payment_transactions')
-      .select('*, credit_packages(credits)')
+      .select('*')
       .eq('id', transactionId)
       .single();
 
-    if (txError) throw txError;
+    if (txError) {
+      console.error('[purchase-credits] Transaction fetch error:', txError);
+      throw txError;
+    }
+
+    // Check if already processed (IDEMPOTENCY CHECK)
+    if (transaction.processed_at) {
+      console.log(`[purchase-credits] Transaction already processed at ${transaction.processed_at}`);
+      return new Response(
+        JSON.stringify({ 
+          success: true,
+          message: 'Transaction already processed',
+          creditsAdded: transaction.credits_added,
+          processedAt: transaction.processed_at
+        }),
+        { 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 200 
+        }
+      );
+    }
 
     if (transaction.status !== 'completed') {
-      throw new Error('Transaction is not completed yet');
+      throw new Error(`Transaction status is ${transaction.status}, not completed`);
     }
 
     // Get credit package details
@@ -42,27 +64,47 @@ serve(async (req) => {
       .eq('name', transaction.subscription_plan)
       .single();
 
-    if (pkgError) throw pkgError;
+    if (pkgError) {
+      console.error('[purchase-credits] Package fetch error:', pkgError);
+      throw pkgError;
+    }
 
     // Calculate total credits with bonus
     const baseCredits = creditPackage.credits;
     const bonusCredits = Math.floor(baseCredits * (creditPackage.bonus_percentage / 100));
     const totalCredits = baseCredits + bonusCredits;
 
-    // Add credits to user
-    const { error: creditError } = await supabase.rpc('add_credits', {
-      _user_id: transaction.user_id,
-      _amount: totalCredits,
-      _transaction_type: 'purchase',
-      _description: `Purchased ${transaction.subscription_plan} package (${baseCredits} credits + ${bonusCredits} bonus)`,
-      _reference_id: transactionId
+    console.log(`[purchase-credits] Adding ${totalCredits} credits (${baseCredits} + ${bonusCredits} bonus)`);
+
+    // IDEMPOTENT PROCESSING with database-level locking
+    const { data: processResult, error: processError } = await supabase.rpc('process_payment_transaction', {
+      _transaction_id: transactionId,
+      _credits_to_add: totalCredits
     });
 
-    if (creditError) throw creditError;
+    if (processError) {
+      console.error('[purchase-credits] Process error:', processError);
+      throw processError;
+    }
 
-    console.log(`Successfully added ${totalCredits} credits to user ${transaction.user_id}`);
+    if (!processResult.success) {
+      console.warn('[purchase-credits] Process failed:', processResult.error);
+      return new Response(
+        JSON.stringify({ 
+          success: false,
+          error: processResult.error,
+          details: processResult
+        }),
+        { 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 400 
+        }
+      );
+    }
 
-    // Notify admins about the successful payment
+    console.log(`[purchase-credits] Successfully added ${totalCredits} credits to user ${transaction.user_id}`);
+
+    // Notify admins about successful payment
     await supabase.rpc('notify_admins', {
       _title: '💰 Thanh toán mới',
       _message: `User đã nạp ${totalCredits} credits (${transaction.subscription_plan} - ${transaction.currency === 'VND' ? transaction.amount.toLocaleString() + ' VND' : '$' + transaction.amount})`,
@@ -76,7 +118,8 @@ serve(async (req) => {
         success: true, 
         creditsAdded: totalCredits,
         baseCredits,
-        bonusCredits
+        bonusCredits,
+        userId: transaction.user_id
       }),
       { 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -85,9 +128,12 @@ serve(async (req) => {
     );
 
   } catch (error) {
-    console.error('Error in purchase-credits:', error);
+    console.error('[purchase-credits] Fatal error:', error);
     return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }),
+      JSON.stringify({ 
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error' 
+      }),
       { 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 400 

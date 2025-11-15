@@ -82,48 +82,9 @@ serve(async (req) => {
     console.log('Found transaction:', transaction.id);
 
     if (status === 'PAID' && transaction.status === 'pending') {
-      console.log('Payment successful, processing credits...');
+      console.log('[payos-webhook] Payment successful, updating transaction...');
 
-      // Get credit package details
-      const { data: creditPackage } = await supabaseAdmin
-        .from('credit_packages')
-        .select('*')
-        .eq('name', transaction.subscription_plan)
-        .single();
-
-      if (!creditPackage) {
-        console.error('Credit package not found:', transaction.subscription_plan);
-        return new Response(JSON.stringify({ error: 'Package not found' }), {
-          status: 404,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
-      }
-
-      // Calculate total credits with bonus
-      const baseCredits = creditPackage.credits;
-      const bonusCredits = Math.floor(baseCredits * (creditPackage.bonus_percentage / 100));
-      const totalCredits = baseCredits + bonusCredits;
-
-      console.log(`Awarding ${totalCredits} credits (${baseCredits} + ${bonusCredits} bonus)`);
-
-      // Add credits to user
-      const { error: creditError } = await supabaseAdmin.rpc('add_credits', {
-        _user_id: transaction.user_id,
-        _amount: totalCredits,
-        _transaction_type: 'credit_purchase',
-        _description: `PayOS payment for ${transaction.subscription_plan} package`,
-        _reference_id: transaction.id,
-      });
-
-      if (creditError) {
-        console.error('Error adding credits:', creditError);
-        return new Response(JSON.stringify({ error: 'Failed to add credits' }), {
-          status: 500,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
-      }
-
-      // Update transaction status
+      // Update transaction to completed first
       const { error: updateError } = await supabaseAdmin
         .from('payment_transactions')
         .update({
@@ -138,16 +99,36 @@ serve(async (req) => {
         .eq('id', transaction.id);
 
       if (updateError) {
-        console.error('Error updating transaction:', updateError);
+        console.error('[payos-webhook] Failed to update transaction:', updateError);
+        return new Response(JSON.stringify({ error: 'Update failed' }), {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
       }
 
-      console.log('Payment processed successfully');
-      return new Response(
-        JSON.stringify({ success: true, message: 'Payment processed' }),
-        {
+      // Process credits via unified function (IDEMPOTENT)
+      console.log('[payos-webhook] Calling purchase-credits function...');
+      const { data: purchaseResult, error: purchaseError } = await supabaseAdmin.functions.invoke('purchase-credits', {
+        body: { transactionId: transaction.id }
+      });
+
+      if (purchaseError) {
+        console.error('[payos-webhook] Purchase-credits error:', purchaseError);
+        return new Response(JSON.stringify({ error: 'Credit processing failed', details: purchaseError }), {
+          status: 500,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        }
-      );
+        });
+      }
+
+      console.log(`[payos-webhook] Successfully processed payment for transaction ${transaction.id}`);
+      return new Response(JSON.stringify({ 
+        success: true, 
+        message: 'Payment processed',
+        result: purchaseResult
+      }), {
+        status: 200,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     } else if (status === 'CANCELLED') {
       console.log('Payment cancelled');
       
