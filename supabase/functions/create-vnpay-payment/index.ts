@@ -39,12 +39,57 @@ serve(async (req) => {
       });
     }
 
-    const VNPAY_TMN_CODE = Deno.env.get('VNPAY_TMN_CODE');
-    const VNPAY_HASH_SECRET = Deno.env.get('VNPAY_HASH_SECRET');
-    const VNPAY_URL = 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html'; // Use production URL when ready
+    // Get VNPay configuration from system_settings
+    const { data: configData, error: configError } = await supabaseClient
+      .from('system_settings')
+      .select('setting_value')
+      .eq('setting_key', 'vnpay_config')
+      .maybeSingle();
+
+    if (configError || !configData) {
+      console.error('VNPay config not found:', configError);
+      return new Response(JSON.stringify({ error: 'VNPay not configured in system settings' }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const vnpayConfig = configData.setting_value as any;
+    const environment = vnpayConfig.environment || 'sandbox';
+    
+    // Decrypt credentials
+    const { data: decryptedData, error: decryptError } = await supabaseClient.functions.invoke(
+      'decrypt-vnpay-credentials',
+      {
+        body: {
+          encrypted_tmn_code: vnpayConfig.encrypted_tmn_code,
+          encrypted_hash_secret: vnpayConfig.encrypted_hash_secret,
+        },
+      }
+    );
+
+    if (decryptError || !decryptedData) {
+      console.error('Failed to decrypt VNPay credentials:', decryptError);
+      return new Response(JSON.stringify({ error: 'Failed to decrypt VNPay credentials' }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const VNPAY_TMN_CODE = decryptedData.tmn_code;
+    const VNPAY_HASH_SECRET = decryptedData.hash_secret;
+    
+    // Select URL based on environment
+    const VNPAY_URL = environment === 'production' 
+      ? 'https://vnpayment.vn/paymentv2/vpcpay.html'
+      : 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html';
+
+    console.log('VNPay Environment:', environment);
+    console.log('VNPay URL:', VNPAY_URL);
+    console.log('TMN Code length:', VNPAY_TMN_CODE?.length);
 
     if (!VNPAY_TMN_CODE || !VNPAY_HASH_SECRET) {
-      return new Response(JSON.stringify({ error: 'VNPay not configured' }), {
+      return new Response(JSON.stringify({ error: 'VNPay credentials not configured' }), {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
@@ -73,7 +118,13 @@ serve(async (req) => {
       vnp_ExpireDate: new Date(Date.now() + 30 * 60 * 1000).toISOString().replace(/[-:T.]/g, '').slice(0, 14), // 30 minutes
     };
 
-    console.log('Creating VNPay payment:', { orderId, amount, packageName });
+    console.log('Creating VNPay payment:', { 
+      orderId, 
+      amount, 
+      packageName,
+      environment,
+      tmnCodePrefix: VNPAY_TMN_CODE.substring(0, 4) + '****'
+    });
 
     // Sort parameters and create query string for signature
     const sortedParams = Object.keys(vnpParams).sort();
@@ -124,6 +175,7 @@ serve(async (req) => {
     }
 
     console.log('VNPay payment URL created successfully');
+    console.log('Signature (first 20 chars):', signed.substring(0, 20) + '...');
 
     return new Response(
       JSON.stringify({
