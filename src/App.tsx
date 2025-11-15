@@ -41,6 +41,7 @@ import AdminCreativeStyles from "./pages/AdminCreativeStyles";
 import AdminStyleAnalytics from "./pages/AdminStyleAnalytics";
 import AdminCreativeLibrary from "./pages/AdminCreativeLibrary";
 import AdminImageHistory from "./pages/AdminImageHistory";
+import AdminFraudAlerts from "./pages/AdminFraudAlerts";
 import PaymentStatus from "./pages/PaymentStatus";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
@@ -78,6 +79,7 @@ const App = () => (
               <Route path="/admin/payment-config" element={<AdminLayout><AdminPaymentConfig /></AdminLayout>} />
               <Route path="/admin/vietqr-logs" element={<AdminLayout><AdminVietQRLogs /></AdminLayout>} />
               <Route path="/admin/nowpayments" element={<AdminLayout><AdminNowPayments /></AdminLayout>} />
+              <Route path="/admin/fraud-alerts" element={<AdminLayout><AdminFraudAlerts /></AdminLayout>} />
               <Route path="/admin/payos-transactions" element={<AdminLayout><AdminPayOSTransactions /></AdminLayout>} />
               <Route path="/admin/domain" element={<AdminLayout><AdminDomain /></AdminLayout>} />
               <Route path="/admin/trends" element={<AdminLayout><AdminTrends /></AdminLayout>} />

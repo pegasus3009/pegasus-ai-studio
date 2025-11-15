@@ -438,6 +438,45 @@ export type Database = {
         }
         Relationships: []
       }
+      fraud_alerts: {
+        Row: {
+          alert_type: string
+          created_at: string | null
+          description: string
+          id: string
+          is_resolved: boolean | null
+          metadata: Json | null
+          resolved_at: string | null
+          resolved_by: string | null
+          severity: string
+          user_ids: string[]
+        }
+        Insert: {
+          alert_type: string
+          created_at?: string | null
+          description: string
+          id?: string
+          is_resolved?: boolean | null
+          metadata?: Json | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          severity?: string
+          user_ids: string[]
+        }
+        Update: {
+          alert_type?: string
+          created_at?: string | null
+          description?: string
+          id?: string
+          is_resolved?: boolean | null
+          metadata?: Json | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          severity?: string
+          user_ids?: string[]
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           created_at: string
@@ -517,6 +556,7 @@ export type Database = {
           currency: string
           expires_at: string | null
           id: string
+          ip_address: string | null
           payment_method: string
           processed_at: string | null
           processing_lock_id: string | null
@@ -526,6 +566,7 @@ export type Database = {
           transaction_proof: string | null
           transaction_type: string | null
           updated_at: string
+          user_agent: string | null
           user_id: string
           wallet_address: string | null
         }
@@ -538,6 +579,7 @@ export type Database = {
           currency?: string
           expires_at?: string | null
           id?: string
+          ip_address?: string | null
           payment_method: string
           processed_at?: string | null
           processing_lock_id?: string | null
@@ -547,6 +589,7 @@ export type Database = {
           transaction_proof?: string | null
           transaction_type?: string | null
           updated_at?: string
+          user_agent?: string | null
           user_id: string
           wallet_address?: string | null
         }
@@ -559,6 +602,7 @@ export type Database = {
           currency?: string
           expires_at?: string | null
           id?: string
+          ip_address?: string | null
           payment_method?: string
           processed_at?: string | null
           processing_lock_id?: string | null
@@ -568,6 +612,7 @@ export type Database = {
           transaction_proof?: string | null
           transaction_type?: string | null
           updated_at?: string
+          user_agent?: string | null
           user_id?: string
           wallet_address?: string | null
         }
@@ -1043,6 +1088,45 @@ export type Database = {
         Args: { _amount: number; _reference_id?: string; _user_id: string }
         Returns: boolean
       }
+      detect_abnormal_usage: {
+        Args: never
+        Returns: {
+          account_age_hours: number
+          credits_used: number
+          usage_rate: number
+          user_id: string
+        }[]
+      }
+      detect_duplicate_ip_signups: {
+        Args: never
+        Returns: {
+          first_seen: string
+          ip_address: string
+          last_seen: string
+          user_count: number
+          user_ids: string[]
+        }[]
+      }
+      detect_rapid_purchases: {
+        Args: never
+        Returns: {
+          first_purchase: string
+          last_purchase: string
+          purchase_count: number
+          total_amount: number
+          user_id: string
+        }[]
+      }
+      detect_suspicious_refunds: {
+        Args: never
+        Returns: {
+          first_refund: string
+          last_refund: string
+          refund_count: number
+          total_refunded: number
+          user_id: string
+        }[]
+      }
       generate_referral_code: { Args: never; Returns: string }
       get_daily_usage: { Args: { _user_id: string }; Returns: number }
       get_user_credit_balance: { Args: { _user_id: string }; Returns: number }
@@ -1081,6 +1165,7 @@ export type Database = {
         Returns: undefined
       }
       redeem_credit_code: { Args: { p_code: string }; Returns: Json }
+      run_fraud_detection: { Args: never; Returns: Json }
       send_notification: {
         Args: {
           _message: string
