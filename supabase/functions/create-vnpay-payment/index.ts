@@ -30,9 +30,9 @@ serve(async (req) => {
       });
     }
 
-    const { transactionId, amount, packageName } = await req.json();
+    const { transactionId, amount, packageName, returnUrl } = await req.json();
 
-    if (!transactionId || !amount) {
+    if (!transactionId || !amount || !returnUrl) {
       return new Response(JSON.stringify({ error: 'Missing required fields' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -68,7 +68,7 @@ serve(async (req) => {
       vnp_Locale: 'vn',
       vnp_OrderInfo: `${packageName} - ${transactionId.substring(0, 8)}`,
       vnp_OrderType: 'other',
-      vnp_ReturnUrl: `${baseUrl}/payment-history?status=success`,
+      vnp_ReturnUrl: returnUrl, // Use frontend's return URL (supports custom domains)
       vnp_TxnRef: orderId,
       vnp_ExpireDate: new Date(Date.now() + 15 * 60 * 1000).toISOString().replace(/[-:T.]/g, '').slice(0, 14), // 15 minutes
     };

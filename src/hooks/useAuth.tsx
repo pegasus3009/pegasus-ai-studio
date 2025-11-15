@@ -52,42 +52,26 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const signInWithGoogle = async () => {
     try {
-      // Generate and store CSRF state
-      const state = crypto.randomUUID();
-      sessionStorage.setItem('oauth_state', state);
-
+      // Use current origin (works with custom domains)
       const redirectUrl = `${window.location.origin}/auth/callback`;
 
-      const { data, error } = await supabase.auth.signInWithOAuth({
+      const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
           redirectTo: redirectUrl,
           queryParams: {
             access_type: 'offline',
             prompt: 'consent',
-            state: state, // Add CSRF protection
           },
-          // Avoid redirecting inside the iframe — we will manually redirect the top window
-          skipBrowserRedirect: true,
-        } as any,
+          // Redirect in same window for proper state handling
+          skipBrowserRedirect: false,
+        },
       });
 
       if (error) throw error;
-
-      const url = data?.url;
-      if (url) {
-        // Open Google OAuth in a new tab to avoid iframe/top-navigation restrictions
-        const opened = window.open(url, '_blank', 'noopener,noreferrer');
-        if (!opened) {
-          // Fallback: navigate current frame
-          window.location.href = url;
-        }
-      } else {
-        toast.error('Không lấy được URL đăng nhập Google.');
-      }
     } catch (error: any) {
-      toast.error(error.message || 'Failed to sign in with Google');
-      console.error('Sign in error:', error);
+      toast.error(error.message || 'Đăng nhập Google thất bại');
+      console.error('Google sign in error:', error);
     }
   };
 
