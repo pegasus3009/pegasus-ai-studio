@@ -14,6 +14,7 @@ import { PaymentQRCode } from "@/components/PaymentQRCode";
 import { CryptoPayment } from "@/components/CryptoPayment";
 import { PiCoinPayment } from "@/components/PiCoinPayment";
 import { CardPayment } from "@/components/CardPayment";
+import { VNPayPayment } from "@/components/VNPayPayment";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -297,7 +298,7 @@ useEffect(() => {
 
             {selectedPackage && (
               <Card className="max-w-md mx-auto">
-                <CardPayment
+                <VNPayPayment
                   packageId={selectedPackage.id}
                   packageName={selectedPackage.name}
                   amountUSD={Number(selectedPackage.price_usd)}
