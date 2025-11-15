@@ -15,6 +15,26 @@ interface LanguageContextType {
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
+const detectLanguageFromIP = async (): Promise<Language> => {
+  try {
+    // Try to detect country from IP using free geolocation API
+    const response = await fetch('https://ipapi.co/json/', {
+      signal: AbortSignal.timeout(3000) // 3 second timeout
+    });
+    
+    if (response.ok) {
+      const data = await response.json();
+      // If Vietnam, use Vietnamese, otherwise use English
+      return data.country_code === 'VN' ? 'vi' : 'en';
+    }
+  } catch (error) {
+    console.log('Could not detect location, using default language');
+  }
+  
+  // Fallback to Vietnamese as default
+  return 'vi';
+};
+
 export const LanguageProvider = ({ children }: { children: ReactNode }) => {
   const [language, setLanguageState] = useState<Language>(() => {
     const saved = localStorage.getItem('language');
@@ -23,6 +43,25 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
   const [translations, setTranslations] = useState<Record<string, string>>({});
   const [dynamicTranslations, setDynamicTranslations] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(true);
+  const [hasAutoDetected, setHasAutoDetected] = useState(false);
+
+  // Auto-detect language on first visit
+  useEffect(() => {
+    const autoDetectLanguage = async () => {
+      const saved = localStorage.getItem('language');
+      
+      // Only auto-detect if no language preference is saved
+      if (!saved && !hasAutoDetected) {
+        setHasAutoDetected(true);
+        const detectedLang = await detectLanguageFromIP();
+        setLanguageState(detectedLang);
+        localStorage.setItem('language', detectedLang);
+        console.log(`Auto-detected language: ${detectedLang}`);
+      }
+    };
+
+    autoDetectLanguage();
+  }, [hasAutoDetected]);
 
   useEffect(() => {
     loadTranslations();
