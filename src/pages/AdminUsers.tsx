@@ -29,7 +29,7 @@ export default function AdminUsers() {
   const [users, setUsers] = useState<User[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(true);
   const [editingUser, setEditingUser] = useState<User | null>(null);
-  const [editForm, setEditForm] = useState({ full_name: '', extra_quota: 0 });
+  const [editForm, setEditForm] = useState({ full_name: '', credit_adjustment: 0 });
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
 
   useEffect(() => {
@@ -129,7 +129,7 @@ export default function AdminUsers() {
     setEditingUser(userData);
     setEditForm({
       full_name: userData.full_name || '',
-      extra_quota: userData.extra_quota || 0
+      credit_adjustment: 0
     });
     setIsEditDialogOpen(true);
   };
@@ -138,34 +138,45 @@ export default function AdminUsers() {
     if (!editingUser) return;
 
     try {
-      // Update profile
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .update({ full_name: editForm.full_name })
-        .eq('id', editingUser.id);
+      // Update profile name
+      if (editForm.full_name !== editingUser.full_name) {
+        const { error: profileError } = await supabase
+          .from('profiles')
+          .update({ full_name: editForm.full_name })
+          .eq('id', editingUser.id);
 
-      if (profileError) throw profileError;
+        if (profileError) throw profileError;
+      }
 
-      // Update or insert daily usage for credits
-      const { error: quotaError } = await supabase
-        .from('daily_usage')
-        .upsert({
-          user_id: editingUser.id,
-          usage_date: new Date().toISOString().split('T')[0],
-          extra_quota: editForm.extra_quota,
-          images_processed: 0
-        }, {
-          onConflict: 'user_id,usage_date'
-        });
+      // Adjust credits if there's a change
+      if (editForm.credit_adjustment !== 0) {
+        if (editForm.credit_adjustment > 0) {
+          // Add credits
+          const { error: creditError } = await supabase.rpc('add_credits', {
+            _user_id: editingUser.id,
+            _amount: editForm.credit_adjustment,
+            _transaction_type: 'admin_adjustment',
+            _description: 'Admin credit adjustment'
+          });
 
-      if (quotaError) throw quotaError;
+          if (creditError) throw creditError;
+        } else {
+          // Deduct credits
+          const { error: creditError } = await supabase.rpc('deduct_credit', {
+            _user_id: editingUser.id,
+            _amount: Math.abs(editForm.credit_adjustment)
+          });
+
+          if (creditError) throw creditError;
+        }
+      }
 
       toast.success('Đã cập nhật thông tin user');
       setIsEditDialogOpen(false);
       await loadUsers();
     } catch (error) {
       console.error('Error updating user:', error);
-      toast.error('Không thể cập nhật user');
+      toast.error('Không thể cập nhật user: ' + (error as Error).message);
     }
   };
 
@@ -253,13 +264,19 @@ export default function AdminUsers() {
                                 />
                               </div>
                               <div className="space-y-2">
-                                <label className="text-sm font-medium">{t('admin.users.extra_credits', 'Extra Credits')}</label>
+                                <label className="text-sm font-medium">{t('admin.users.credit_adjustment', 'Credit Adjustment')}</label>
                                 <Input
                                   type="number"
-                                  value={editForm.extra_quota}
-                                  onChange={(e) => setEditForm({ ...editForm, extra_quota: parseInt(e.target.value) || 0 })}
-                                  placeholder={t('admin.users.extra_credits', 'Extra Credits')}
+                                  value={editForm.credit_adjustment}
+                                  onChange={(e) => setEditForm({ ...editForm, credit_adjustment: parseInt(e.target.value) || 0 })}
+                                  placeholder="0"
                                 />
+                                <p className="text-xs text-muted-foreground">
+                                  {t('admin.users.credit_help', 'Enter positive number to add credits, negative to deduct')}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                  {t('admin.users.current_credits', 'Current available credits')}: <span className="font-semibold">{userData.available_credits}</span>
+                                </p>
                               </div>
                               <div className="space-y-2">
                                 <label className="text-sm font-medium text-muted-foreground">{t('admin.users.email', 'Email')} (read-only)</label>
