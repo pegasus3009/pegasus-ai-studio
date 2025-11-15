@@ -47,6 +47,7 @@ import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
 import Contact from "./pages/Contact";
 import FAQ from "./pages/FAQ";
+import AuthCallback from "./pages/AuthCallback";
 import { AdminLayout } from "./components/AdminLayout";
 
 const queryClient = new QueryClient();
@@ -89,6 +90,7 @@ const App = () => (
               <Route path="/admin/image-history" element={<AdminLayout><AdminImageHistory /></AdminLayout>} />
               
               <Route path="/auth" element={<Auth />} />
+              <Route path="/auth/callback" element={<AuthCallback />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/premium" element={<Premium />} />
               <Route path="/pricing" element={<PricingComparison />} />

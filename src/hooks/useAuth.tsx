@@ -52,7 +52,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const signInWithGoogle = async () => {
     try {
-      const redirectUrl = `${window.location.origin}/`;
+      // Generate and store CSRF state
+      const state = crypto.randomUUID();
+      sessionStorage.setItem('oauth_state', state);
+
+      const redirectUrl = `${window.location.origin}/auth/callback`;
 
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -61,6 +65,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           queryParams: {
             access_type: 'offline',
             prompt: 'consent',
+            state: state, // Add CSRF protection
           },
           // Avoid redirecting inside the iframe — we will manually redirect the top window
           skipBrowserRedirect: true,
