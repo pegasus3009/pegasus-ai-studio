@@ -776,8 +776,8 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
               )}
             </div>
 
-            {/* Create Image Button */}
-            <div className="mt-6">
+            {/* Create Image Buttons */}
+            <div className="mt-6 space-y-3">
               <Button
                 onClick={() => handleCreateImagesDirectly(1)}
                 disabled={!studioFaceImage || isGeneratingPrompt || isCreatingImages}
@@ -792,6 +792,25 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
                   <>
                     <Sparkles className="w-4 h-4 mr-2" />
                     {t('studio.createImage')}
+                  </>
+                )}
+              </Button>
+              
+              <Button
+                onClick={() => handleCreateImagesDirectly(3)}
+                disabled={!studioFaceImage || isGeneratingPrompt || isCreatingImages}
+                size="lg"
+                variant="outline"
+                className="w-full font-semibold text-base py-6"
+              >
+                {isGeneratingPrompt ? (
+                  <>{t('studio.generating')}</>
+                ) : isCreatingImages ? (
+                  <>{t('studio.creating')}</>
+                ) : (
+                  <>
+                    <LayoutGrid className="w-4 h-4 mr-2" />
+                    Tạo 3 ảnh cùng lúc
                   </>
                 )}
               </Button>
