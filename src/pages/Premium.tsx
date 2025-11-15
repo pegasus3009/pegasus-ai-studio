@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useCredits } from "@/hooks/useCredits";
+import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -40,6 +41,7 @@ const Premium = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { credits } = useCredits();
+  const { isAdmin } = useAdminCheck();
   const { t } = useLanguage();
   const [packages, setPackages] = useState<CreditPackage[]>([]);
   const [selectedPackage, setSelectedPackage] = useState<CreditPackage | null>(null);
@@ -221,19 +223,19 @@ useEffect(() => {
         </div>
 
         <Tabs defaultValue={defaultPaymentMethod === 'bank_transfer' ? 'qr_code' : 'card'} className="w-full">
-          <TabsList className={`grid w-full max-w-md mx-auto mb-8 bg-muted p-1 ${isVietnamIP ? 'grid-cols-3' : 'grid-cols-2'}`}>
+          <TabsList className={`grid w-full max-w-md mx-auto mb-8 bg-muted p-1 ${(isVietnamIP || isAdmin) ? 'grid-cols-3' : 'grid-cols-2'}`}>
             <TabsTrigger 
               value="card"
               className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all"
             >
               💳 {t('premium.card_payment', 'Thanh toán thẻ')}
             </TabsTrigger>
-            {isVietnamIP && (
+            {(isVietnamIP || isAdmin) && (
               <TabsTrigger 
                 value="qr_code"
                 className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg transition-all"
               >
-                🏦 {t('premium.qr_payment', 'QR VN')}
+                🏦 {t('premium.qr_payment', 'QR VN')} {isAdmin && !isVietnamIP && <span className="text-xs opacity-70">(Admin)</span>}
               </TabsTrigger>
             )}
             <TabsTrigger 
@@ -309,7 +311,7 @@ useEffect(() => {
             )}
           </TabsContent>
 
-          {isVietnamIP && (
+          {(isVietnamIP || isAdmin) && (
             <TabsContent value="qr_code">
               <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
               {packages.map((pkg) => (
