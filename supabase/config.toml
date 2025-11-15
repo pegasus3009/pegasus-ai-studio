@@ -3,6 +3,12 @@ project_id = "dlufwapfmnjasqzwwvkk"
 [functions.hello]
 verify_jwt = false
 
+[functions.initialize-welcome-credits]
+verify_jwt = true
+
+[functions.payos-webhook]
+verify_jwt = false
+
 [functions.send-verification-email]
 verify_jwt = false
 
