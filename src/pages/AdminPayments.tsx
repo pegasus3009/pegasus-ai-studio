@@ -140,21 +140,6 @@ export default function AdminPayments() {
             } else {
               console.log(`Credits added for transaction ${transactionId}`);
             }
-          } else {
-            // Handle old subscription logic
-            const planDuration = transaction.subscription_plan === 'premium' ? 30 : 90;
-            const currentPeriodEnd = new Date();
-            currentPeriodEnd.setDate(currentPeriodEnd.getDate() + planDuration);
-
-            await supabase
-              .from('subscriptions')
-              .upsert({
-                user_id: transaction.user_id,
-                plan: transaction.subscription_plan,
-                status: 'active',
-                current_period_start: new Date().toISOString(),
-                current_period_end: currentPeriodEnd.toISOString()
-              }, { onConflict: 'user_id' });
           }
         }
       }

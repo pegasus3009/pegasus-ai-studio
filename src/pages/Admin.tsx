@@ -92,10 +92,9 @@ export default function Admin() {
   };
 
   const fetchStats = async () => {
-    const [usersRes, imagesRes, subsRes, revenueRes] = await Promise.all([
+    const [usersRes, imagesRes, revenueRes] = await Promise.all([
       supabase.from("profiles").select("id", { count: "exact", head: true }),
       supabase.from("processed_images").select("id", { count: "exact", head: true }),
-      supabase.from("subscriptions").select("id", { count: "exact", head: true }).eq("status", "active").neq("plan", "free"),
       supabase.from("payment_transactions").select("amount").eq("status", "completed")
     ]);
 
@@ -104,7 +103,7 @@ export default function Admin() {
     setStats({
       totalUsers: usersRes.count || 0,
       imagesProcessed: imagesRes.count || 0,
-      activeSubscriptions: subsRes.count || 0,
+      activeSubscriptions: 0, // No longer tracking subscriptions
       revenue
     });
   };

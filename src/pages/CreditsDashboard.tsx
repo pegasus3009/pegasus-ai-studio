@@ -27,42 +27,13 @@ export default function CreditsDashboard() {
   }, [user, navigate]);
 
   const checkDailyClaim = async () => {
-    if (!user) return;
-    
-    const { data } = await supabase
-      .from('daily_free_credits')
-      .select('*')
-      .eq('user_id', user.id)
-      .eq('claim_date', new Date().toISOString().split('T')[0])
-      .single();
-    
-    setCanClaimDaily(!data);
+    // Daily credits feature removed - no longer needed
+    setCanClaimDaily(false);
   };
 
   const handleClaimDaily = async () => {
-    setClaiming(true);
-    try {
-      const { data, error } = await supabase.rpc('claim_daily_credits', {
-        _user_id: user?.id
-      });
-
-      if (error) throw error;
-
-      const result = data as any;
-      if (result?.success) {
-        toast.success(
-          t('credits.claimed_success', 'Đã nhận credits hôm nay!').replace('{amount}', result.credits_added || '5')
-        );
-        setCanClaimDaily(false);
-        refetch();
-      } else {
-        toast.error(result?.message || t('credits.already_claimed', 'Đã nhận credits hôm nay rồi'));
-      }
-    } catch (error) {
-      console.error('Error claiming daily credits:', error);
-      toast.error(t('credits.error', 'Có lỗi xảy ra'));
-    }
-    setClaiming(false);
+    // Daily credits feature removed
+    toast.info(t('credits.feature_removed', 'Daily free credits feature has been removed'));
   };
 
   return (
