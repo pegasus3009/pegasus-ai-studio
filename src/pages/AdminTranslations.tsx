@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TranslationChecker } from "@/components/TranslationChecker";
+import { TranslationScanner } from "@/components/TranslationScanner";
 
 interface Translation {
   id: string;
@@ -346,6 +347,9 @@ const AdminTranslations = () => {
             <TabsTrigger value="checker">
               {language === 'vi' ? 'Kiểm tra' : 'Checker'}
             </TabsTrigger>
+            <TabsTrigger value="scanner">
+              {language === 'vi' ? 'Quét Hardcoded' : 'Scanner'}
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="ui" className="space-y-6">
@@ -521,6 +525,10 @@ const AdminTranslations = () => {
 
           <TabsContent value="checker">
             <TranslationChecker />
+          </TabsContent>
+
+          <TabsContent value="scanner">
+            <TranslationScanner />
           </TabsContent>
         </Tabs>
     </div>
