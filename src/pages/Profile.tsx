@@ -6,22 +6,13 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { User, Key, CreditCard, Image, Trash2, Eye, EyeOff, Crown, Gift } from "lucide-react";
+import { User, CreditCard, Crown, Gift } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router-dom";
 import { useLanguage } from "@/contexts/LanguageContext";
-
-interface ApiKey {
-  id: string;
-  provider: string;
-  quota_used: number;
-  quota_limit: number;
-  is_active: boolean;
-  api_key_encrypted: string;
-}
 
 interface Subscription {
   plan: string;
@@ -33,119 +24,8 @@ export default function Profile() {
   const { user } = useAuth();
   const { subscription, isPremium } = useSubscription();
   const { tDynamic } = useLanguage();
-  const [apiKeys, setApiKeys] = useState<ApiKey[]>([]);
-  const [newApiKey, setNewApiKey] = useState({ provider: '', key: '' });
-  const [showKey, setShowKey] = useState<Record<string, boolean>>({});
-  const [decryptedKeys, setDecryptedKeys] = useState<Record<string, string>>({});
   const [creditCode, setCreditCode] = useState('');
   const [redeemingCode, setRedeemingCode] = useState(false);
-
-  useEffect(() => {
-    if (user) {
-      fetchApiKeys();
-    }
-  }, [user]);
-
-  const fetchApiKeys = async () => {
-    const { data, error } = await supabase
-      .from('user_api_keys')
-      .select('*')
-      .eq('user_id', user?.id);
-
-    if (error) {
-      console.error('Error fetching API keys:', error);
-      return;
-    }
-
-    setApiKeys(data || []);
-  };
-
-  const handleAddApiKey = async () => {
-    if (!newApiKey.provider || !newApiKey.key) {
-      toast.error(tDynamic('profile', 'error_fill_fields', 'text', 'Please fill in all fields'));
-      return;
-    }
-
-    try {
-      // Encrypt the API key before storing
-      const { data: encryptData, error: encryptError } = await supabase.functions.invoke(
-        'encrypt-api-key',
-        {
-          body: { apiKey: newApiKey.key },
-        }
-      );
-
-      if (encryptError || !encryptData?.encrypted) {
-        throw new Error('Failed to encrypt API key');
-      }
-
-      const { error } = await supabase
-        .from('user_api_keys')
-        .insert({
-          user_id: user?.id,
-          provider: newApiKey.provider,
-          api_key_encrypted: encryptData.encrypted,
-        });
-
-      if (error) {
-        toast.error(tDynamic('profile', 'error_add_key', 'text', 'Failed to add API key'));
-        console.error(error);
-        return;
-      }
-
-      toast.success(tDynamic('profile', 'success_add_key', 'text', 'API key added successfully'));
-      setNewApiKey({ provider: '', key: '' });
-      fetchApiKeys();
-    } catch (error: any) {
-      console.error('Error adding API key:', error);
-      toast.error(tDynamic('profile', 'error_add_key', 'text', 'Failed to add API key'));
-    }
-  };
-
-  const handleDeleteApiKey = async (id: string) => {
-    const { error } = await supabase
-      .from('user_api_keys')
-      .delete()
-      .eq('id', id);
-
-    if (error) {
-      toast.error(tDynamic('profile', 'error_delete_key', 'text', 'Failed to delete API key'));
-      return;
-    }
-
-    toast.success(tDynamic('profile', 'success_delete_key', 'text', 'API key deleted'));
-    fetchApiKeys();
-  };
-
-  const toggleShowKey = async (keyId: string, encryptedKey: string) => {
-    // If currently showing, just hide it
-    if (showKey[keyId]) {
-      setShowKey({ ...showKey, [keyId]: false });
-      return;
-    }
-
-    // If not in cache, decrypt it
-    if (!decryptedKeys[keyId]) {
-      try {
-        const { data, error } = await supabase.functions.invoke('decrypt-api-key', {
-          body: { encrypted: encryptedKey }
-        });
-
-        if (error || !data?.apiKey) {
-          toast.error(tDynamic('profile', 'error_decrypt', 'text', 'Failed to decrypt API key'));
-          return;
-        }
-
-        setDecryptedKeys({ ...decryptedKeys, [keyId]: data.apiKey });
-      } catch (error) {
-        console.error('Error decrypting key:', error);
-        toast.error(tDynamic('profile', 'error_decrypt', 'text', 'Failed to decrypt API key'));
-        return;
-      }
-    }
-
-    setShowKey({ ...showKey, [keyId]: true });
-  };
 
   const handleRedeemCode = async () => {
     if (!creditCode.trim()) {
@@ -189,7 +69,7 @@ export default function Profile() {
           </div>
 
             <Tabs defaultValue="account" className="space-y-6">
-            <TabsList className="grid w-full max-w-2xl grid-cols-4">
+            <TabsList className="grid w-full max-w-2xl grid-cols-3">
               <TabsTrigger value="account">
                 <User className="w-4 h-4 mr-2" />
                 {tDynamic('profile', 'tab_account', 'text', 'Account')}
@@ -197,10 +77,6 @@ export default function Profile() {
               <TabsTrigger value="credits">
                 <Gift className="w-4 h-4 mr-2" />
                 {tDynamic('profile', 'tab_credits', 'text', 'Credit Code')}
-              </TabsTrigger>
-              <TabsTrigger value="api">
-                <Key className="w-4 h-4 mr-2" />
-                {tDynamic('profile', 'tab_api', 'text', 'API Keys')}
               </TabsTrigger>
               <TabsTrigger value="subscription">
                 <CreditCard className="w-4 h-4 mr-2" />
@@ -281,100 +157,6 @@ export default function Profile() {
                     <li>{tDynamic('profile', 'note_quota', 'text', 'Credits are added to your daily quota')}</li>
                     <li>{tDynamic('profile', 'note_expiry', 'text', 'Check expiration date on credit code')}</li>
                   </ul>
-                </div>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="api" className="animate-fade-in">
-              <Card className="p-6 space-y-6">
-                <div>
-                  <h2 className="text-xl font-semibold mb-2">{tDynamic('profile', 'api_title', 'text', 'API Keys')}</h2>
-                  <p className="text-sm text-muted-foreground mb-4">
-                    {tDynamic('profile', 'api_subtitle', 'text', 'Add your own API keys to use external AI services with your quota')}
-                  </p>
-                </div>
-
-                {/* Add New API Key */}
-                <div className="space-y-4 p-4 border border-border rounded-lg bg-muted/30">
-                  <h3 className="font-medium">{tDynamic('profile', 'add_new_key', 'text', 'Add New API Key')}</h3>
-                  
-                  <div className="grid gap-4">
-                    <div>
-                      <Label htmlFor="provider">{tDynamic('profile', 'provider_label', 'text', 'Provider')}</Label>
-                      <Input
-                        id="provider"
-                        placeholder={tDynamic('profile', 'provider_placeholder', 'text', 'e.g., OpenAI, Stable Diffusion')}
-                        value={newApiKey.provider}
-                        onChange={(e) => setNewApiKey({ ...newApiKey, provider: e.target.value })}
-                      />
-                    </div>
-                    
-                    <div>
-                      <Label htmlFor="apiKey">API Key</Label>
-                      <Input
-                        id="apiKey"
-                        type="password"
-                        placeholder="sk-..."
-                        value={newApiKey.key}
-                        onChange={(e) => setNewApiKey({ ...newApiKey, key: e.target.value })}
-                      />
-                    </div>
-
-                    <Button onClick={handleAddApiKey} className="bg-gradient-primary">
-                      {tDynamic('profile', 'add_new_key', 'text', 'Add API Key')}
-                    </Button>
-                  </div>
-                </div>
-
-                {/* Existing API Keys */}
-                <div className="space-y-3">
-                  <h3 className="font-medium">{tDynamic('profile', 'your_api_keys', 'text', 'Your API Keys')}</h3>
-                  
-                  {apiKeys.length === 0 ? (
-                    <p className="text-sm text-muted-foreground py-4">
-                      {tDynamic('profile', 'no_keys', 'text', 'No API keys added yet')}
-                    </p>
-                  ) : (
-                    apiKeys.map((key) => (
-                      <div
-                        key={key.id}
-                        className="flex items-center justify-between p-4 border border-border rounded-lg"
-                      >
-                        <div className="flex-1 space-y-2">
-                          <p className="font-medium capitalize">{key.provider}</p>
-                          <div className="flex items-center gap-2">
-                            <code className="text-xs bg-muted px-2 py-1 rounded font-mono">
-                              {showKey[key.id] && decryptedKeys[key.id] 
-                                ? decryptedKeys[key.id] 
-                                : '••••••••••••••••••••'}
-                            </code>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => toggleShowKey(key.id, key.api_key_encrypted)}
-                            >
-                              {showKey[key.id] ? (
-                                <EyeOff className="w-4 h-4" />
-                              ) : (
-                                <Eye className="w-4 h-4" />
-                              )}
-                            </Button>
-                          </div>
-                          <p className="text-sm text-muted-foreground">
-                            {tDynamic('profile', 'quota_label', 'text', 'Quota')}: {key.quota_used} / {key.quota_limit}
-                          </p>
-                        </div>
-                        
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleDeleteApiKey(key.id)}
-                        >
-                          <Trash2 className="w-4 h-4 text-destructive" />
-                        </Button>
-                      </div>
-                    ))
-                  )}
                 </div>
               </Card>
             </TabsContent>
