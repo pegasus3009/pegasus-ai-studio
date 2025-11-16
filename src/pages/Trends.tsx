@@ -953,10 +953,10 @@ export default function Trends() {
                            {trend.preview_image_url && (
                              <Tooltip>
                                <TooltipTrigger asChild>
-                                 <div className="mb-4 overflow-hidden rounded-lg relative cursor-help">
-                                   <img 
-                                     src={trend.preview_image_url} 
-                                     alt={trend.title}
+                                  <div className="mb-4 overflow-hidden rounded-lg relative cursor-help">
+                                    <img 
+                                      src={trend.preview_image_url} 
+                                      alt={tDynamic('trend_template', trend.id, 'title', trend.title)}
                                      className={`w-full h-40 object-cover transition-transform duration-300 ${
                                        uploadedImage && !isProcessing ? 'group-hover:scale-105' : ''
                                      }`}

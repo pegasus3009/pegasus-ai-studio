@@ -11,6 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { toast } from "sonner";
 import { Plus, Edit, Trash2, TrendingUp, Languages, Loader2 } from "lucide-react";
 import { saveBilingualTranslations } from "@/lib/translationUtils";
@@ -47,6 +48,7 @@ export default function AdminTrends() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { isAdmin, loading: adminLoading } = useAdminCheck();
+  const { tDynamic, language } = useLanguage();
   const [loading, setLoading] = useState(true);
   const [trends, setTrends] = useState<TrendTemplate[]>([]);
   const [editingTrend, setEditingTrend] = useState<TrendTemplate | null>(null);
@@ -580,15 +582,15 @@ export default function AdminTrends() {
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-2">
-                      <h3 className="text-xl font-bold">{trend.title}</h3>
+                      <h3 className="text-xl font-bold">{tDynamic('trend_template', trend.id, 'title', trend.title)}</h3>
                       <Badge className="bg-primary/90">{trend.tag}</Badge>
                       {!trend.is_active && <Badge variant="secondary">Ẩn</Badge>}
                     </div>
-                    <p className="text-muted-foreground mb-3">{trend.description}</p>
+                    <p className="text-muted-foreground mb-3">{tDynamic('trend_template', trend.id, 'description', trend.description)}</p>
                     {trend.preview_image_url && (
                       <img 
                         src={trend.preview_image_url} 
-                        alt={trend.title}
+                        alt={tDynamic('trend_template', trend.id, 'title', trend.title)}
                         className="w-full h-32 object-cover rounded border mb-3"
                       />
                     )}
