@@ -38,6 +38,18 @@ interface PaymentSettings {
   instructions: string | null;
 }
 
+interface SubscriptionPlan {
+  id: string;
+  name: string;
+  display_name: string;
+  price_usd: number;
+  price_vnd: number;
+  daily_credits: number;
+  features: string[];
+  is_active: boolean;
+  display_order: number;
+}
+
 const Premium = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -45,6 +57,8 @@ const Premium = () => {
   const { isAdmin } = useAdminCheck();
   const { t } = useLanguage();
   const [packages, setPackages] = useState<CreditPackage[]>([]);
+  const [subscriptionPlans, setSubscriptionPlans] = useState<SubscriptionPlan[]>([]);
+  const [currentSubscription, setCurrentSubscription] = useState<string | null>(null);
   const [selectedPackage, setSelectedPackage] = useState<CreditPackage | null>(null);
   const [paymentSettings, setPaymentSettings] = useState<PaymentSettings[]>([]);
   const [loading, setLoading] = useState(false);
@@ -53,6 +67,7 @@ const Premium = () => {
 const [payosPaymentUrl, setPayosPaymentUrl] = useState<string | null>(null);
 const [currentTransactionId, setCurrentTransactionId] = useState<string | null>(null);
 const [minCryptoUSD, setMinCryptoUSD] = useState<number | null>(null);
+const [activeTab, setActiveTab] = useState<'subscription' | 'credits'>('subscription');
 
   useEffect(() => {
     if (!user) {
@@ -62,6 +77,8 @@ const [minCryptoUSD, setMinCryptoUSD] = useState<number | null>(null);
 detectIPLocation();
 fetchCreditPackages();
 fetchPaymentSettings();
+fetchSubscriptionPlans();
+fetchCurrentSubscription();
 }, [user, navigate]);
 
 // Fetch dynamic crypto minimum
@@ -159,6 +176,39 @@ useEffect(() => {
     }
 
     setPaymentSettings(data || []);
+  };
+
+  const fetchSubscriptionPlans = async () => {
+    const { data, error } = await supabase
+      .from('subscription_plans')
+      .select('*')
+      .eq('is_active', true)
+      .order('display_order');
+
+    if (error) {
+      console.error('Error fetching subscription plans:', error);
+      toast.error('Không thể tải gói đăng ký');
+    } else {
+      const formattedPlans = (data || []).map(plan => ({
+        ...plan,
+        features: Array.isArray(plan.features) ? plan.features as string[] : []
+      }));
+      setSubscriptionPlans(formattedPlans as SubscriptionPlan[]);
+    }
+  };
+
+  const fetchCurrentSubscription = async () => {
+    if (!user) return;
+
+    const { data } = await supabase
+      .from('subscriptions')
+      .select('plan, status')
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    if (data && data.status === 'active') {
+      setCurrentSubscription(data.plan);
+    }
   };
 
 
