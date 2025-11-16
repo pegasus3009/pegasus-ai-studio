@@ -3,10 +3,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Star, TrendingUp, Clock, Users } from "lucide-react";
+import { Loader2, Star, TrendingUp, Clock, Users, FolderPlus } from "lucide-react";
 import { toast } from "sonner";
 import { CreateCreativeStyleDialog } from "./CreateCreativeStyleDialog";
 import { CreativeStyleReferenceDialog } from "./CreativeStyleReferenceDialog";
+import { AddToCollectionDialog } from "./AddToCollectionDialog";
 import { useLanguage } from "@/contexts/LanguageContext";
 import {
   Select,
@@ -60,21 +61,69 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
   const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState<'featured' | 'usage' | 'latest' | 'hot'>('featured');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedCollection, setSelectedCollection] = useState<string>('all');
+  const [collections, setCollections] = useState<Array<{id: string; name: string}>>([]);
   const [hoveredStyle, setHoveredStyle] = useState<string | null>(null);
   const [referenceDialogOpen, setReferenceDialogOpen] = useState(false);
   const [selectedStyle, setSelectedStyle] = useState<CreativeStyle | null>(null);
+  const [addToCollectionOpen, setAddToCollectionOpen] = useState(false);
+  const [styleToAdd, setStyleToAdd] = useState<{id: string; name: string} | null>(null);
+
+  useEffect(() => {
+    fetchCollections();
+  }, []);
 
   useEffect(() => {
     fetchStyles();
-  }, [sortBy, selectedCategory]);
+  }, [sortBy, selectedCategory, selectedCollection]);
+
+  const fetchCollections = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('collections')
+        .select('id, name')
+        .eq('is_active', true)
+        .order('display_order', { ascending: true });
+
+      if (error) throw error;
+      setCollections(data || []);
+    } catch (error) {
+      console.error('Error fetching collections:', error);
+    }
+  };
 
   const fetchStyles = async () => {
     setLoading(true);
     try {
+      let styleIds: string[] | null = null;
+
+      // If filtering by collection, get style IDs from collection_items first
+      if (selectedCollection !== 'all') {
+        const { data: collectionItems, error: collectionError } = await supabase
+          .from('collection_items')
+          .select('style_id')
+          .eq('collection_id', selectedCollection);
+
+        if (collectionError) throw collectionError;
+        styleIds = collectionItems?.map(item => item.style_id) || [];
+        
+        // If collection is empty, return empty results
+        if (styleIds.length === 0) {
+          setStyles([]);
+          setLoading(false);
+          return;
+        }
+      }
+
       let query = supabase
         .from('creative_styles')
         .select('*')
         .eq('is_approved', true);
+
+      // Apply collection filter
+      if (styleIds && styleIds.length > 0) {
+        query = query.in('id', styleIds);
+      }
 
       // Apply category filter
       if (selectedCategory !== 'all') {
@@ -175,6 +224,19 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
               ))}
             </SelectContent>
           </Select>
+          
+          <Select value={selectedCollection} onValueChange={setSelectedCollection}>
+            <SelectTrigger className="w-[180px]">
+              <SelectValue placeholder={t('creative_library.collection', 'Collection')} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t('creative_library.all_collections', 'All Collections')}</SelectItem>
+              {collections.map(col => (
+                <SelectItem key={col.id} value={col.id}>{col.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
           <Select value={sortBy} onValueChange={(value: any) => setSortBy(value)}>
             <SelectTrigger className="w-[180px]">
               <SelectValue />
@@ -327,6 +389,19 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
                   <span>{t('creative_library.by', 'By')}: {style.profiles?.full_name || "Anonymous"}</span>
                   <span>{style.usage_count} {t('creative_library.uses', 'uses')}</span>
                 </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="w-full mt-2"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setStyleToAdd({ id: style.id, name: style.name });
+                    setAddToCollectionOpen(true);
+                  }}
+                >
+                  <FolderPlus className="w-4 h-4 mr-2" />
+                  {t('creative_library.add_to_collection', 'Add to Collection')}
+                </Button>
               </CardContent>
             </Card>
           );
@@ -348,6 +423,15 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
           stylePrompt={selectedStyle.prompt}
           styleImageUrl={selectedStyle.image_url || ''}
           styleId={selectedStyle.id}
+        />
+      )}
+
+      {styleToAdd && (
+        <AddToCollectionDialog
+          open={addToCollectionOpen}
+          onOpenChange={setAddToCollectionOpen}
+          styleId={styleToAdd.id}
+          styleName={styleToAdd.name}
         />
       )}
     </div>
