@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { compressImage, autoResizeIfNeeded } from "@/lib/imageUtils";
+import { ImageCompressionProgress } from "@/components/ImageCompressionProgress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { z } from "zod";
@@ -62,6 +63,9 @@ export function TrendsFeature() {
   const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
   const [errorDialogOpen, setErrorDialogOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [compressionProgress, setCompressionProgress] = useState(0);
+  const [isCompressing, setIsCompressing] = useState(false);
+  const [compressingFileName, setCompressingFileName] = useState("");
   
   // Transform options
   const [transformMode, setTransformMode] = useState<"1" | "2">("1");
@@ -126,16 +130,18 @@ export function TrendsFeature() {
       try {
         const fileSizeMB = file.size / (1024 * 1024);
         if (fileSizeMB > 10) {
-          toast.loading(`Đang tối ưu ảnh (${fileSizeMB.toFixed(1)}MB)...`, { id: 'resize-trends-feature' });
+          setIsCompressing(true);
+          setCompressingFileName(file.name);
+          setCompressionProgress(0);
         }
-        const imageData = await autoResizeIfNeeded(file);
-        if (fileSizeMB > 10) {
-          toast.success("Đã tối ưu ảnh thành công!", { id: 'resize-trends-feature' });
-        }
+        const imageData = await autoResizeIfNeeded(file, (progress) => {
+          setCompressionProgress(progress);
+        });
+        setIsCompressing(false);
         setUploadedImage(imageData);
         toast.success("Ảnh đã được tải lên thành công! Chọn phong cách để áp dụng.");
       } catch (error) {
-        toast.dismiss('resize-trends-feature');
+        setIsCompressing(false);
         toast.error("Không thể xử lý ảnh. Vui lòng thử lại.");
       }
     }
@@ -659,6 +665,16 @@ STEP-BY-STEP INSTRUCTIONS:
               Đã hiểu
             </Button>
           </div>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Image Compression Progress */}
+      <Dialog open={isCompressing} onOpenChange={() => {}}>
+        <DialogContent className="sm:max-w-md">
+          <ImageCompressionProgress 
+            progress={compressionProgress} 
+            fileName={compressingFileName}
+          />
         </DialogContent>
       </Dialog>
     </>

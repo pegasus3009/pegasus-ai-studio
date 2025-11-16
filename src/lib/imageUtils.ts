@@ -8,18 +8,33 @@
 /**
  * Automatically resize image if over 10MB
  * @param file - File object to check and resize
+ * @param onProgress - Optional callback for progress updates (0-100)
  * @returns Resized file as base64 or original if under 10MB
  */
-export const autoResizeIfNeeded = async (file: File): Promise<string> => {
+export const autoResizeIfNeeded = async (
+  file: File, 
+  onProgress?: (progress: number) => void
+): Promise<string> => {
   const fileSizeMB = file.size / (1024 * 1024);
   
   if (fileSizeMB > 10) {
     console.log(`Image size ${fileSizeMB.toFixed(2)}MB exceeds 10MB, auto-resizing...`);
+    onProgress?.(10); // Reading file
     const reader = new FileReader();
     return new Promise((resolve, reject) => {
       reader.onload = async (e) => {
         try {
-          const compressed = await compressImage(e.target?.result as string, 9.5, 2048);
+          onProgress?.(30); // File loaded, starting compression
+          const compressed = await compressImage(
+            e.target?.result as string, 
+            9.5, 
+            2048,
+            (progress) => {
+              // Map compression progress (0-100) to remaining progress (30-100)
+              onProgress?.(30 + (progress * 0.7));
+            }
+          );
+          onProgress?.(100);
           resolve(compressed);
         } catch (error) {
           reject(error);
@@ -31,9 +46,13 @@ export const autoResizeIfNeeded = async (file: File): Promise<string> => {
   }
   
   // Under 10MB, return as-is
+  onProgress?.(50);
   const reader = new FileReader();
   return new Promise((resolve, reject) => {
-    reader.onload = (e) => resolve(e.target?.result as string);
+    reader.onload = (e) => {
+      onProgress?.(100);
+      resolve(e.target?.result as string);
+    };
     reader.onerror = reject;
     reader.readAsDataURL(file);
   });
@@ -42,13 +61,15 @@ export const autoResizeIfNeeded = async (file: File): Promise<string> => {
 export const compressImage = async (
   imageUrl: string,
   maxSizeMB: number = 2,
-  maxWidthOrHeight: number = 2048
+  maxWidthOrHeight: number = 2048,
+  onProgress?: (progress: number) => void
 ): Promise<string> => {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     
     img.onload = () => {
+      onProgress?.(20); // Image loaded
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
       
@@ -75,18 +96,27 @@ export const compressImage = async (
 
       canvas.width = width;
       canvas.height = height;
+      onProgress?.(40); // Canvas prepared
       ctx.drawImage(img, 0, 0, width, height);
+      onProgress?.(60); // Image drawn
 
       // Try different quality levels to meet size requirement
       let quality = 0.9;
       const maxBytes = maxSizeMB * 1024 * 1024;
+      let attempts = 0;
+      const maxAttempts = 5;
       
       const tryCompress = () => {
+        attempts++;
+        const progressPercent = 60 + (attempts / maxAttempts) * 30;
+        onProgress?.(progressPercent);
+        
         const dataUrl = canvas.toDataURL('image/jpeg', quality);
         const sizeInBytes = (dataUrl.length * 3) / 4;
         
         if (sizeInBytes <= maxBytes || quality <= 0.5) {
           console.log(`Image compressed: ${(sizeInBytes / 1024 / 1024).toFixed(2)}MB at ${Math.round(quality * 100)}% quality`);
+          onProgress?.(100);
           resolve(dataUrl);
         } else {
           quality -= 0.1;

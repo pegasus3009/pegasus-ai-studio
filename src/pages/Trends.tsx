@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { compressImage, autoResizeIfNeeded } from "@/lib/imageUtils";
+import { ImageCompressionProgress } from "@/components/ImageCompressionProgress";
 import { ProcessingProgress } from "@/components/ProcessingProgress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -52,6 +53,9 @@ export default function Trends() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [selectedStyle, setSelectedStyle] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
+  const [compressionProgress, setCompressionProgress] = useState(0);
+  const [isCompressing, setIsCompressing] = useState(false);
+  const [compressingFileName, setCompressingFileName] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [trends, setTrends] = useState<TrendTemplate[]>([]);
   const [loadingTrends, setLoadingTrends] = useState(true);
@@ -205,16 +209,18 @@ export default function Trends() {
       try {
         const fileSizeMB = file.size / (1024 * 1024);
         if (fileSizeMB > 10) {
-          toast.loading(`Đang tối ưu ảnh (${fileSizeMB.toFixed(1)}MB)...`, { id: 'resize-trends' });
+          setIsCompressing(true);
+          setCompressingFileName(file.name);
+          setCompressionProgress(0);
         }
-        const imageData = await autoResizeIfNeeded(file);
-        if (fileSizeMB > 10) {
-          toast.success("Đã tối ưu ảnh thành công!", { id: 'resize-trends' });
-        }
+        const imageData = await autoResizeIfNeeded(file, (progress) => {
+          setCompressionProgress(progress);
+        });
+        setIsCompressing(false);
         setUploadedImage(imageData);
         toast.success("Ảnh đã được tải lên thành công! Chọn phong cách để áp dụng.");
       } catch (error) {
-        toast.dismiss('resize-trends');
+        setIsCompressing(false);
         toast.error("Không thể xử lý ảnh. Vui lòng thử lại.");
       }
     }
@@ -1541,6 +1547,16 @@ export default function Trends() {
               {t('trends.quota_dialog.description')}
             </DialogDescription>
           </DialogHeader>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Image Compression Progress */}
+      <Dialog open={isCompressing} onOpenChange={() => {}}>
+        <DialogContent className="sm:max-w-md">
+          <ImageCompressionProgress 
+            progress={compressionProgress} 
+            fileName={compressingFileName}
+          />
         </DialogContent>
       </Dialog>
     </div>

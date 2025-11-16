@@ -18,6 +18,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { cropAndResizeImage, compressImage, autoResizeIfNeeded } from "@/lib/imageUtils";
+import { ImageCompressionProgress } from "@/components/ImageCompressionProgress";
 import { AddCustomStyleDialog } from "@/components/AddCustomStyleDialog";
 import { ProcessingProgress } from "@/components/ProcessingProgress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -56,6 +57,9 @@ export default function Studio() {
   });
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [compressionProgress, setCompressionProgress] = useState(0);
+  const [isCompressing, setIsCompressing] = useState(false);
+  const [compressingFileName, setCompressingFileName] = useState("");
   const [customPrompt, setCustomPrompt] = useState(() => {
     return sessionStorage.getItem('studio_prompt') || "";
   });
@@ -440,17 +444,19 @@ export default function Studio() {
       try {
         const fileSizeMB = file.size / (1024 * 1024);
         if (fileSizeMB > 10) {
-          toast.loading(`Đang tối ưu ảnh (${fileSizeMB.toFixed(1)}MB)...`, { id: 'resize-base' });
+          setIsCompressing(true);
+          setCompressingFileName(file.name);
+          setCompressionProgress(0);
         }
-        const imageData = await autoResizeIfNeeded(file);
-        if (fileSizeMB > 10) {
-          toast.success("Đã tối ưu ảnh thành công!", { id: 'resize-base' });
-        }
+        const imageData = await autoResizeIfNeeded(file, (progress) => {
+          setCompressionProgress(progress);
+        });
+        setIsCompressing(false);
         setBaseImage(imageData);
         setMimicResult(null);
         toast.success("Ảnh gốc đã được tải lên!");
       } catch (error) {
-        toast.dismiss('resize-base');
+        setIsCompressing(false);
         toast.error("Không thể xử lý ảnh. Vui lòng thử lại.");
       }
     }
@@ -467,17 +473,19 @@ export default function Studio() {
       try {
         const fileSizeMB = file.size / (1024 * 1024);
         if (fileSizeMB > 10) {
-          toast.loading(`Đang tối ưu ảnh (${fileSizeMB.toFixed(1)}MB)...`, { id: 'resize-ref' });
+          setIsCompressing(true);
+          setCompressingFileName(file.name);
+          setCompressionProgress(0);
         }
-        const imageData = await autoResizeIfNeeded(file);
-        if (fileSizeMB > 10) {
-          toast.success("Đã tối ưu ảnh thành công!", { id: 'resize-ref' });
-        }
+        const imageData = await autoResizeIfNeeded(file, (progress) => {
+          setCompressionProgress(progress);
+        });
+        setIsCompressing(false);
         setReferenceImage(imageData);
-        setSelectedStylePreset(null); // Clear preset when uploading custom image
+        setSelectedStylePreset(null);
         toast.success("Ảnh tham chiếu đã được tải lên!");
       } catch (error) {
-        toast.dismiss('resize-ref');
+        setIsCompressing(false);
         toast.error("Không thể xử lý ảnh. Vui lòng thử lại.");
       }
     }
@@ -1496,6 +1504,16 @@ export default function Studio() {
                 {t('editor.quota_dialog.description')}
               </DialogDescription>
             </DialogHeader>
+          </DialogContent>
+        </Dialog>
+        
+        {/* Image Compression Progress */}
+        <Dialog open={isCompressing} onOpenChange={() => {}}>
+          <DialogContent className="sm:max-w-md">
+            <ImageCompressionProgress 
+              progress={compressionProgress} 
+              fileName={compressingFileName}
+            />
           </DialogContent>
         </Dialog>
       </div>
