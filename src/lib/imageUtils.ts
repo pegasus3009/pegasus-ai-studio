@@ -5,6 +5,40 @@
  * @param maxWidthOrHeight - Maximum width or height in pixels (default 2048)
  * @returns Compressed image as base64 string
  */
+/**
+ * Automatically resize image if over 10MB
+ * @param file - File object to check and resize
+ * @returns Resized file as base64 or original if under 10MB
+ */
+export const autoResizeIfNeeded = async (file: File): Promise<string> => {
+  const fileSizeMB = file.size / (1024 * 1024);
+  
+  if (fileSizeMB > 10) {
+    console.log(`Image size ${fileSizeMB.toFixed(2)}MB exceeds 10MB, auto-resizing...`);
+    const reader = new FileReader();
+    return new Promise((resolve, reject) => {
+      reader.onload = async (e) => {
+        try {
+          const compressed = await compressImage(e.target?.result as string, 9.5, 2048);
+          resolve(compressed);
+        } catch (error) {
+          reject(error);
+        }
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+  
+  // Under 10MB, return as-is
+  const reader = new FileReader();
+  return new Promise((resolve, reject) => {
+    reader.onload = (e) => resolve(e.target?.result as string);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+};
+
 export const compressImage = async (
   imageUrl: string,
   maxSizeMB: number = 2,

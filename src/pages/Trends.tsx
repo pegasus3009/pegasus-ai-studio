@@ -14,7 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { compressImage } from "@/lib/imageUtils";
+import { compressImage, autoResizeIfNeeded } from "@/lib/imageUtils";
 import { ProcessingProgress } from "@/components/ProcessingProgress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -192,7 +192,7 @@ export default function Trends() {
     setLoadingTrends(false);
   };
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       // Validate file type
@@ -202,19 +202,13 @@ export default function Trends() {
         return;
       }
 
-      // Validate file size (10MB max)
-      const maxSize = 10 * 1024 * 1024; // 10MB in bytes
-      if (file.size > maxSize) {
-        toast.error("Kích thước file quá lớn! Vui lòng chọn ảnh nhỏ hơn 10MB.");
-        return;
-      }
-
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setUploadedImage(event.target?.result as string);
+      try {
+        const imageData = await autoResizeIfNeeded(file);
+        setUploadedImage(imageData);
         toast.success("Ảnh đã được tải lên thành công! Chọn phong cách để áp dụng.");
-      };
-      reader.readAsDataURL(file);
+      } catch (error) {
+        toast.error("Không thể xử lý ảnh. Vui lòng thử lại.");
+      }
     }
   };
 
