@@ -107,8 +107,12 @@ export function CreativeStyleReferenceDialog({
 
       setProgress(40);
 
-      console.log('Sending to edge function:', {
+      console.log('🎨 Creative Style Processing:', {
         operation: 'mimic-style',
+        userImage: compressedReference?.substring(0, 50) + '...',
+        styleTemplate: styleImageUrl?.substring(0, 50) + '...',
+        stylePrompt: stylePrompt.substring(0, 100) + '...',
+        transformMode: 2,
         hasPrompt: !!stylePrompt,
         promptLength: stylePrompt?.length,
         hasReference: !!compressedReference,
