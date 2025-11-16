@@ -40,11 +40,40 @@ export const Header = () => {
   const { t, language } = useLanguage();
   const [isAdmin, setIsAdmin] = useState(false);
   const [mobileCreateMenuOpen, setMobileCreateMenuOpen] = useState(false);
+  const [touchStart, setTouchStart] = useState<number | null>(null);
+  const [touchEnd, setTouchEnd] = useState<number | null>(null);
   const [workInProgress, setWorkInProgress] = useState({
     studio: false,
     restoration: false,
     trends: false
   });
+
+  // Swipe gesture detection
+  const minSwipeDistance = 50;
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    setTouchEnd(null);
+    setTouchStart(e.targetTouches[0].clientX);
+  };
+
+  const onTouchMove = (e: React.TouchEvent) => {
+    setTouchEnd(e.targetTouches[0].clientX);
+  };
+
+  const onTouchEnd = () => {
+    if (!touchStart || !touchEnd) return;
+    
+    const distance = touchStart - touchEnd;
+    const isLeftSwipe = distance > minSwipeDistance;
+    const isRightSwipe = distance < -minSwipeDistance;
+    
+    // Right swipe opens menu, left swipe closes it
+    if (isRightSwipe && !mobileMenuOpen) {
+      setMobileMenuOpen(true);
+    } else if (isLeftSwipe && mobileMenuOpen) {
+      setMobileMenuOpen(false);
+    }
+  };
 
   const megaMenuContent = {
     studio: {
@@ -113,7 +142,12 @@ export const Header = () => {
   }, [user]);
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border">
+    <header 
+      className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-lg border-b border-border"
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+    >
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
@@ -333,8 +367,11 @@ export const Header = () => {
                       <Link 
                         key={idx} 
                         to={feature.link}
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="flex items-start gap-3 p-3 ml-4 rounded-lg hover:bg-muted/50 transition-all border border-transparent hover:shadow-md"
+                        onClick={() => {
+                          setMobileMenuOpen(false);
+                          setMobileCreateMenuOpen(false);
+                        }}
+                        className="flex items-center gap-3 p-3 ml-4 rounded-lg hover:bg-muted/50 transition-all border border-transparent hover:shadow-md"
                         style={{
                           '--feature-color': colorVar,
                         } as React.CSSProperties}
@@ -356,10 +393,7 @@ export const Header = () => {
                             style={{ color: colorVar }}
                           />
                         </div>
-                        <div className="flex-1">
-                          <p className="font-medium text-sm mb-0.5">{feature.name}</p>
-                          <p className="text-xs text-muted-foreground leading-relaxed">{feature.desc}</p>
-                        </div>
+                        <p className="font-medium text-sm">{feature.name}</p>
                       </Link>
                     );
                   })}
