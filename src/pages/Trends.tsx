@@ -261,10 +261,19 @@ export default function Trends() {
       const finalIntensity = customOptions?.intensity || 70;
       const finalOperation = customOptions?.operation || 'apply-style';
 
+      // Clean prompt: Remove any "IMAGE 1", "IMAGE 2" references that confuse the AI
+      // These references are meant for multi-image prompts but we only send one image
+      let cleanedPrompt = trendPrompt
+        .replace(/IMAGE\s+2/gi, 'the image')
+        .replace(/IMAGE\s+1/gi, 'this image')
+        .replace(/image\s+2/gi, 'the image')
+        .replace(/image\s+1/gi, 'this image');
+
       console.log('Calling process-image with:', { 
         operation: finalOperation, 
         transformMode: finalTransformMode,
-        intensity: finalIntensity 
+        intensity: finalIntensity,
+        promptCleaned: cleanedPrompt !== trendPrompt
       });
       setProgress(30);
       
@@ -272,7 +281,7 @@ export default function Trends() {
         body: { 
           imageUrl: compressedImage,
           operation: finalOperation,
-          prompt: trendPrompt,
+          prompt: cleanedPrompt,
           options: {
             transformMode: finalTransformMode,
             intensity: finalIntensity
