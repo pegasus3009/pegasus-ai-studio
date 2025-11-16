@@ -6,6 +6,26 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Free Google Translate function using web API
+async function translateText(text: string, sourceLang: string, targetLang: string): Promise<string> {
+  const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sourceLang}&tl=${targetLang}&dt=t&q=${encodeURIComponent(text)}`;
+  
+  const response = await fetch(url);
+  
+  if (!response.ok) {
+    throw new Error(`Translation failed: ${response.status}`);
+  }
+  
+  const data = await response.json();
+  
+  // The response format is: [[[translated_text, original_text, null, null, 0]], null, source_lang]
+  if (data && data[0] && Array.isArray(data[0])) {
+    return data[0].map((item: any) => item[0]).join('');
+  }
+  
+  throw new Error('Invalid translation response format');
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -20,33 +40,9 @@ serve(async (req) => {
 
     let translatedText = '';
 
-    if (provider === 'google') {
-      const googleApiKey = Deno.env.get('GOOGLE_TRANSLATE_API_KEY');
-      if (!googleApiKey) {
-        throw new Error('Google Translate API key not configured');
-      }
-
-      const response = await fetch(
-        `https://translation.googleapis.com/language/translate/v2?key=${googleApiKey}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            q: text,
-            source: sourceLang,
-            target: targetLang,
-            format: 'text'
-          })
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error(`Google Translate API error: ${response.status}`);
-      }
-
-      const data = await response.json();
-      translatedText = data.data.translations[0].translatedText;
-
+    if (provider === 'google' || !provider) {
+      // Use free Google Translate web API
+      translatedText = await translateText(text, sourceLang, targetLang);
     } else if (provider === 'deepl') {
       const deeplApiKey = Deno.env.get('DEEPL_API_KEY');
       if (!deeplApiKey) {
@@ -72,7 +68,6 @@ serve(async (req) => {
 
       const data = await response.json();
       translatedText = data.translations[0].text;
-
     } else {
       throw new Error('Invalid translation provider');
     }
