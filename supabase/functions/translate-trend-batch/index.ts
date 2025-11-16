@@ -18,18 +18,16 @@ serve(async (req) => {
       throw new Error('No authorization header');
     }
 
+    // Extract the JWT token
+    const token = authHeader.replace('Bearer ', '');
+
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
-      {
-        global: {
-          headers: { Authorization: authHeader },
-        },
-      }
+      Deno.env.get('SUPABASE_ANON_KEY') ?? ''
     );
 
-    // Verify user authentication
-    const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
+    // Verify user authentication by passing the token explicitly
+    const { data: { user }, error: userError } = await supabaseClient.auth.getUser(token);
     
     if (userError || !user) {
       console.error('Auth error:', userError);
