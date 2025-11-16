@@ -8,6 +8,7 @@ import { Loader2, X, Plus, Upload, Image as ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
+import { saveBilingualTranslations } from "@/lib/translationUtils";
 
 interface EditCreativeStyleDialogProps {
   style: any;
@@ -179,6 +180,26 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
         .eq('id', style.id);
 
       if (error) throw error;
+
+      // Auto-translate and save bilingual versions
+      try {
+        const translationFields: Record<string, string> = {
+          name: name.trim(),
+          description: description.trim(),
+          prompt: prompt.trim()
+        };
+        
+        // Add tags as comma-separated string if present
+        if (tags.length > 0) {
+          translationFields.tags = tags.join(', ');
+        }
+        
+        await saveBilingualTranslations('creative_style', style.id, translationFields);
+        console.log('✓ Bilingual translations updated for creative style');
+      } catch (error) {
+        console.error('Translation error:', error);
+        // Don't fail the whole operation if translation fails
+      }
 
       toast.success("Đã cập nhật phong cách!");
       onOpenChange(false);

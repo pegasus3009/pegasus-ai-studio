@@ -249,10 +249,18 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
       // Auto-translate and save bilingual versions
       if (styleData?.id) {
         try {
-          await saveBilingualTranslations('creative_style', styleData.id, {
+          const translationFields: Record<string, string> = {
             name: name.trim(),
-            description: description.trim()
-          });
+            description: description.trim(),
+            prompt: prompt.trim()
+          };
+          
+          // Add tags as comma-separated string if present
+          if (tags.length > 0) {
+            translationFields.tags = tags.join(', ');
+          }
+          
+          await saveBilingualTranslations('creative_style', styleData.id, translationFields);
           console.log('✓ Bilingual translations saved for creative style');
         } catch (error) {
           console.error('Translation error:', error);

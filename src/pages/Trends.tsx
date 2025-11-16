@@ -770,24 +770,27 @@ export default function Trends() {
                             size="sm"
                             onClick={() => {
                               setSelectedCustomOption(null);
-                              setEditedPrompt(selectedTrendForPreview.base_prompt);
+                              setEditedPrompt(tDynamic('trend_template', selectedTrendForPreview.id, 'base_prompt', selectedTrendForPreview.base_prompt));
                             }}
                           >
                             Prompt gốc (Mode 1)
                           </Button>
-                          {selectedTrendForPreview.custom_prompts.map((customPrompt, index) => (
-                            <Button
-                              key={index}
-                              variant={selectedCustomOption === customPrompt ? "default" : "outline"}
-                              size="sm"
-                              onClick={() => {
-                                setSelectedCustomOption(customPrompt);
-                                setEditedPrompt(customPrompt.prompt);
-                              }}
-                            >
-                              Option {index + 1} (Mode {customPrompt.transformMode || 1})
-                            </Button>
-                          ))}
+                          {selectedTrendForPreview.custom_prompts.map((customPrompt, index) => {
+                            const translatedPrompt = tDynamic('trend_template', selectedTrendForPreview.id, `custom_prompt_${index}`, customPrompt.prompt);
+                            return (
+                              <Button
+                                key={index}
+                                variant={selectedCustomOption === customPrompt ? "default" : "outline"}
+                                size="sm"
+                                onClick={() => {
+                                  setSelectedCustomOption(customPrompt);
+                                  setEditedPrompt(translatedPrompt);
+                                }}
+                              >
+                                Option {index + 1} (Mode {customPrompt.transformMode || 1})
+                              </Button>
+                            );
+                          })}
                         </div>
                         
                         {/* Show selected option details */}
@@ -929,10 +932,12 @@ export default function Trends() {
                             // Default to Option 2 if available (index 1), otherwise use base prompt
                             if (trend.custom_prompts && trend.custom_prompts.length >= 2 && trend.custom_prompts[1].prompt) {
                               setSelectedCustomOption(trend.custom_prompts[1]); // Option 2
-                              setEditedPrompt(trend.custom_prompts[1].prompt);
+                              const translatedPrompt = tDynamic('trend_template', trend.id, 'custom_prompt_1', trend.custom_prompts[1].prompt);
+                              setEditedPrompt(translatedPrompt);
                             } else {
                               setSelectedCustomOption(null);
-                              setEditedPrompt(trend.base_prompt);
+                              const translatedBasePrompt = tDynamic('trend_template', trend.id, 'base_prompt', trend.base_prompt);
+                              setEditedPrompt(translatedBasePrompt);
                             }
                             
                             // Scroll to Section 2 after a short delay
@@ -962,36 +967,36 @@ export default function Trends() {
                                    />
                                  </div>
                                </TooltipTrigger>
-                               <TooltipContent side="top" className="max-w-xs">
-                                 <div className="space-y-1">
-                                   <p className="font-semibold">{trend.title}</p>
-                                   <p className="text-sm text-muted-foreground">{trend.description}</p>
-                                   {trend.custom_prompts && trend.custom_prompts.length > 0 && (
-                                     <p className="text-xs text-primary mt-2">
-                                       {trend.custom_prompts.length} biến thể có sẵn
-                                     </p>
-                                   )}
-                                 </div>
-                               </TooltipContent>
+                                <TooltipContent side="top" className="max-w-xs">
+                                  <div className="space-y-1">
+                                    <p className="font-semibold">{tDynamic('trend_template', trend.id, 'title', trend.title)}</p>
+                                    <p className="text-sm text-muted-foreground">{tDynamic('trend_template', trend.id, 'description', trend.description)}</p>
+                                    {trend.custom_prompts && trend.custom_prompts.length > 0 && (
+                                      <p className="text-xs text-primary mt-2">
+                                        {trend.custom_prompts.length} biến thể có sẵn
+                                      </p>
+                                    )}
+                                  </div>
+                                </TooltipContent>
                              </Tooltip>
                            )}
-                         <div className="flex items-start justify-between mb-3">
-                          <div>
-                            <div className="flex items-center gap-2 mb-2">
-                              <Badge className="bg-primary/90 text-primary-foreground">
-                                {trend.tag}
-                              </Badge>
-                              {trend.is_vip && (
-                                <Badge className="bg-gradient-primary text-primary-foreground">
-                                  <Crown className="w-3 h-3 mr-1" />
-                                  VIP
-                                </Badge>
-                              )}
-                            </div>
-                            <h3 className="font-bold text-lg mb-2">{trend.title}</h3>
-                          </div>
-                        </div>
-                        <p className="text-sm text-muted-foreground mb-4 line-clamp-2">{trend.description}</p>
+                          <div className="flex items-start justify-between mb-3">
+                           <div>
+                             <div className="flex items-center gap-2 mb-2">
+                               <Badge className="bg-primary/90 text-primary-foreground">
+                                 {tDynamic('trend_template', trend.id, 'tag', trend.tag)}
+                               </Badge>
+                               {trend.is_vip && (
+                                 <Badge className="bg-gradient-primary text-primary-foreground">
+                                   <Crown className="w-3 h-3 mr-1" />
+                                   VIP
+                                 </Badge>
+                               )}
+                             </div>
+                             <h3 className="font-bold text-lg mb-2">{tDynamic('trend_template', trend.id, 'title', trend.title)}</h3>
+                           </div>
+                         </div>
+                         <p className="text-sm text-muted-foreground mb-4 line-clamp-2">{tDynamic('trend_template', trend.id, 'description', trend.description)}</p>
                         
                         <Tooltip>
                           <TooltipTrigger asChild>
