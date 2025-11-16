@@ -19,6 +19,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+} from "@/components/ui/navigation-menu";
 
 export const Header = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -26,7 +34,6 @@ export const Header = () => {
   const { usage, remaining, dailyLimit, extraQuota, loading: quotaLoading } = useDailyQuota();
   const { t, language } = useLanguage();
   const [isAdmin, setIsAdmin] = useState(false);
-  const [hoveredMenu, setHoveredMenu] = useState<string | null>(null);
   const [workInProgress, setWorkInProgress] = useState({
     studio: false,
     restoration: false,
@@ -120,81 +127,65 @@ export const Header = () => {
 
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center gap-1">
-            {/* Sáng tạo với AI */}
-            <div 
-              className="relative"
-              onMouseEnter={() => setHoveredMenu('studio')}
-              onMouseLeave={() => setHoveredMenu(null)}
-            >
-              <button 
-                className="px-3 py-2 text-sm font-medium text-foreground hover:text-[hsl(var(--feature-enhance))] transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50 relative"
-              >
-                <Wand2 className="w-4 h-4" />
-                {t('nav.create_with_ai', 'Create with AI')}
-                {workInProgress.studio && (
-                  <span className="absolute top-1 right-1 w-2 h-2 bg-[hsl(var(--feature-enhance))] rounded-full animate-pulse" />
-                )}
-              </button>
-              
-              {/* Mega Menu */}
-              {hoveredMenu === 'studio' && (
-                <div 
-                  className="absolute top-full left-0 mt-2 w-[480px] z-[100] animate-fade-in"
-                  onMouseEnter={() => setHoveredMenu('studio')}
-                  onMouseLeave={() => setHoveredMenu(null)}
-                >
-                  <Card className="p-6 shadow-2xl border-2 border-[hsl(var(--feature-enhance))]/20 bg-background">
-                    <div className="flex gap-4 mb-4">
-                      <div className="p-3 rounded-xl bg-[hsl(var(--feature-enhance))]/10">
-                        <Wand2 className="w-8 h-8 text-[hsl(var(--feature-enhance))]" />
+            {/* Create with AI - Using NavigationMenu for better UX */}
+            <NavigationMenu>
+              <NavigationMenuList>
+                <NavigationMenuItem>
+                  <NavigationMenuTrigger className="px-3 py-2 text-sm font-medium bg-transparent hover:bg-muted/50 data-[state=open]:bg-muted/50">
+                    <Wand2 className="w-4 h-4 mr-2" />
+                    {t('nav.create_with_ai', 'Create with AI')}
+                    {workInProgress.studio && (
+                      <span className="absolute top-1 right-1 w-2 h-2 bg-[hsl(var(--feature-enhance))] rounded-full animate-pulse" />
+                    )}
+                  </NavigationMenuTrigger>
+                  <NavigationMenuContent className="w-[480px] p-0">
+                    <Card className="p-6 shadow-2xl border-2 border-[hsl(var(--feature-enhance))]/20 bg-background">
+                      <div className="flex gap-4 mb-4">
+                        <div className="p-3 rounded-xl bg-[hsl(var(--feature-enhance))]/10">
+                          <Wand2 className="w-8 h-8 text-[hsl(var(--feature-enhance))]" />
+                        </div>
+                        <div>
+                          <h3 className="font-bold text-lg mb-1">{megaMenuContent.studio.title}</h3>
+                          <p className="text-sm text-muted-foreground">{megaMenuContent.studio.description}</p>
+                        </div>
                       </div>
-                      <div>
-                        <h3 className="font-bold text-lg mb-1">{megaMenuContent.studio.title}</h3>
-                        <p className="text-sm text-muted-foreground">{megaMenuContent.studio.description}</p>
+                      <div className="grid gap-3">
+                        {megaMenuContent.studio.features.map((feature, idx) => {
+                          const colorVar = `hsl(var(--${feature.color}))`;
+                          return (
+                            <NavigationMenuLink key={idx} asChild>
+                              <Link 
+                                to={feature.link}
+                                className="flex items-start gap-3 p-3 rounded-lg hover:bg-muted/50 transition-all cursor-pointer group border border-transparent hover:shadow-md hover:border-[color:var(--feature-color)]"
+                                style={{
+                                  '--feature-color': colorVar,
+                                } as React.CSSProperties}
+                              >
+                                <div 
+                                  className="p-2 rounded-md transition-colors"
+                                  style={{
+                                    backgroundColor: `${colorVar.replace(')', ' / 0.1)')}`
+                                  }}
+                                >
+                                  <feature.icon 
+                                    className="w-5 h-5" 
+                                    style={{ color: colorVar }}
+                                  />
+                                </div>
+                                <div className="flex-1">
+                                  <p className="font-medium text-sm mb-0.5">{feature.name}</p>
+                                  <p className="text-xs text-muted-foreground leading-relaxed">{feature.desc}</p>
+                                </div>
+                              </Link>
+                            </NavigationMenuLink>
+                          );
+                        })}
                       </div>
-                    </div>
-                    <div className="grid gap-3">
-                      {megaMenuContent.studio.features.map((feature, idx) => {
-                        const colorVar = `hsl(var(--${feature.color}))`;
-                        return (
-                          <Link 
-                            key={idx} 
-                            to={feature.link}
-                            className="flex items-start gap-3 p-3 rounded-lg hover:bg-muted/50 transition-all cursor-pointer group border border-transparent hover:shadow-md"
-                            style={{
-                              borderColor: 'transparent',
-                            }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.borderColor = colorVar;
-                              e.currentTarget.style.borderWidth = '1px';
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.borderColor = 'transparent';
-                            }}
-                          >
-                            <div 
-                              className="p-2 rounded-md transition-colors"
-                              style={{
-                                backgroundColor: `${colorVar.replace(')', ' / 0.1)')}`
-                              }}
-                            >
-                              <feature.icon 
-                                className="w-5 h-5" 
-                                style={{ color: colorVar }}
-                              />
-                            </div>
-                            <div className="flex-1">
-                              <p className="font-medium text-sm mb-0.5">{feature.name}</p>
-                              <p className="text-xs text-muted-foreground leading-relaxed">{feature.desc}</p>
-                            </div>
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  </Card>
-                </div>
-              )}
-            </div>
+                    </Card>
+                  </NavigationMenuContent>
+                </NavigationMenuItem>
+              </NavigationMenuList>
+            </NavigationMenu>
 
             {/* Other menu items */}
             <Link to="/history" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
