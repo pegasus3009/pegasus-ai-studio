@@ -92,7 +92,7 @@ export default function AdminUsers() {
       setUsers(usersWithRoles);
     } catch (error) {
       console.error('Error loading users:', error);
-      toast.error('Không thể tải danh sách users');
+      toast.error(t('admin.users.error_loading', 'Không thể tải danh sách users'));
     } finally {
       setLoadingUsers(false);
     }

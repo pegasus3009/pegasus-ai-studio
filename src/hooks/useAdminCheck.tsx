@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from 'sonner';
 
 export const useAdminCheck = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -28,7 +30,7 @@ export const useAdminCheck = () => {
         if (error) throw error;
 
         if (!data) {
-          toast.error('Bạn không có quyền truy cập trang này');
+          toast.error(t('admin.no_access', 'Bạn không có quyền truy cập trang này'));
           navigate('/');
           return;
         }
@@ -36,7 +38,7 @@ export const useAdminCheck = () => {
         setIsAdmin(true);
       } catch (error) {
         console.error('Error checking admin status:', error);
-        toast.error('Lỗi kiểm tra quyền truy cập');
+        toast.error(t('admin.error_check', 'Lỗi kiểm tra quyền truy cập'));
         navigate('/');
       } finally {
         setLoading(false);
