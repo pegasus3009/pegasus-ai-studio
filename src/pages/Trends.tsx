@@ -74,6 +74,7 @@ export default function Trends() {
   const [selectedTrendForPreview, setSelectedTrendForPreview] = useState<{
     title: string;
     base_prompt: string;
+    custom_prompts: string[];
   } | null>(null);
   const [editedPrompt, setEditedPrompt] = useState("");
   const [extraPrompt, setExtraPrompt] = useState("");
@@ -680,6 +681,33 @@ export default function Trends() {
                       <ImageIcon className="w-5 h-5 text-primary" />
                       2. Prompt tùy chỉnh - {selectedTrendForPreview.title}
                     </h3>
+                    
+                    {/* Custom prompt options */}
+                    {selectedTrendForPreview.custom_prompts && selectedTrendForPreview.custom_prompts.length > 0 && (
+                      <div className="mb-4">
+                        <p className="text-sm font-medium mb-2">Chọn phiên bản prompt:</p>
+                        <div className="flex flex-wrap gap-2">
+                          <Button
+                            variant={editedPrompt === selectedTrendForPreview.base_prompt ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => setEditedPrompt(selectedTrendForPreview.base_prompt)}
+                          >
+                            Prompt gốc
+                          </Button>
+                          {selectedTrendForPreview.custom_prompts.map((customPrompt, index) => (
+                            <Button
+                              key={index}
+                              variant={editedPrompt === customPrompt ? "default" : "outline"}
+                              size="sm"
+                              onClick={() => setEditedPrompt(customPrompt)}
+                            >
+                              Option {index + 1}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    
                     <Textarea
                       value={editedPrompt}
                       onChange={(e) => setEditedPrompt(e.target.value)}
@@ -775,6 +803,7 @@ export default function Trends() {
                             const trendInfo = {
                               title: trend.title,
                               base_prompt: trend.base_prompt,
+                              custom_prompts: trend.custom_prompts || [],
                             };
                             setSelectedTrendForPreview(trendInfo);
                             setEditedPrompt(trend.base_prompt);
