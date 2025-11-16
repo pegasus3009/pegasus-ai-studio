@@ -771,6 +771,42 @@ export type Database = {
         }
         Relationships: []
       }
+      prompt_cache: {
+        Row: {
+          cached_prompt: string
+          created_at: string | null
+          expires_at: string | null
+          hit_count: number | null
+          id: string
+          metadata: Json | null
+          operation: string
+          prompt_hash: string
+          updated_at: string | null
+        }
+        Insert: {
+          cached_prompt: string
+          created_at?: string | null
+          expires_at?: string | null
+          hit_count?: number | null
+          id?: string
+          metadata?: Json | null
+          operation: string
+          prompt_hash: string
+          updated_at?: string | null
+        }
+        Update: {
+          cached_prompt?: string
+          created_at?: string | null
+          expires_at?: string | null
+          hit_count?: number | null
+          id?: string
+          metadata?: Json | null
+          operation?: string
+          prompt_hash?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       quota_audit_log: {
         Row: {
           change_type: string
@@ -1213,6 +1249,7 @@ export type Database = {
         Returns: undefined
       }
       claim_daily_credits: { Args: { _user_id: string }; Returns: Json }
+      clean_expired_prompt_cache: { Args: never; Returns: undefined }
       cleanup_old_processed_images: { Args: never; Returns: undefined }
       deduct_credit: {
         Args: { _amount: number; _reference_id?: string; _user_id: string }

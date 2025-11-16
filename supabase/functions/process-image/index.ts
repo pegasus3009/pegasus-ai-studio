@@ -7,6 +7,72 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Helper function to create hash from prompt parameters
+async function createPromptHash(params: any): Promise<string> {
+  const hashInput = JSON.stringify({
+    operation: params.operation,
+    prompt: params.prompt?.substring(0, 200), // Use first 200 chars for uniqueness
+    language: params.language,
+    options: params.options
+  });
+  
+  const encoder = new TextEncoder();
+  const data = encoder.encode(hashInput);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('').substring(0, 32);
+}
+
+// Helper function to check prompt cache
+async function checkPromptCache(supabase: any, hash: string, operation: string) {
+  try {
+    const { data, error } = await supabase
+      .from('prompt_cache')
+      .select('*')
+      .eq('prompt_hash', hash)
+      .eq('operation', operation)
+      .gt('expires_at', new Date().toISOString())
+      .single();
+
+    if (!error && data) {
+      // Update hit count (using service role to bypass RLS)
+      await supabase
+        .from('prompt_cache')
+        .update({ hit_count: data.hit_count + 1 })
+        .eq('id', data.id);
+      
+      console.log(`✅ Cache hit for ${operation}: ${hash}`);
+      return data.cached_prompt;
+    }
+  } catch (error) {
+    console.log('Cache check failed:', error);
+  }
+  return null;
+}
+
+// Helper function to save to cache
+async function saveToCache(supabase: any, hash: string, operation: string, prompt: string, metadata: any = {}) {
+  try {
+    // Use upsert to handle duplicates
+    await supabase
+      .from('prompt_cache')
+      .upsert({
+        prompt_hash: hash,
+        operation,
+        cached_prompt: prompt,
+        metadata,
+        hit_count: 0,
+        expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() // 7 days
+      }, {
+        onConflict: 'prompt_hash,operation'
+      });
+    
+    console.log(`💾 Saved to cache for ${operation}: ${hash}`);
+  } catch (error) {
+    console.log('Cache save failed:', error);
+  }
+}
+
 serve(async (req) => {
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
@@ -218,6 +284,29 @@ serve(async (req) => {
       const targetLang = language === 'vi' ? 'Vietnamese' : 'English';
       const { gender, framing, backgroundFocus, hairstyle, body, quickPrompt, theme, context, location, action, outfit, emotion, style, additionalObjects } = requestBody.metadata || {};
       
+      // Create cache hash from parameters
+      const cacheHash = await createPromptHash({
+        operation: 'generate-studio-suggestion',
+        prompt: quickPrompt,
+        language: targetLang,
+        options: { gender, framing, theme, context, style }
+      });
+
+      // Check cache first
+      const cachedPrompt = await checkPromptCache(supabaseClient, cacheHash, operation);
+      if (cachedPrompt) {
+        // Return cached result without deducting credit
+        const { data: currentBalance } = await supabaseClient.rpc('get_user_credit_balance', { _user_id: user.id });
+        return new Response(
+          JSON.stringify({ 
+            prompt: cachedPrompt, 
+            creditsRemaining: currentBalance || 0,
+            fromCache: true 
+          }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      
       aiPrompt = `You are a professional photography prompt generator. Based on this user input, create a detailed, vivid prompt in ${targetLang} (150-250 words) for generating a beautiful portrait image.
 
 User Input: "${quickPrompt || ''}"
@@ -268,12 +357,18 @@ Make it creative, professional, and suitable for AI image generation. Write in $
       const suggestionData = await suggestionResponse.json();
       const prompt = suggestionData.choices?.[0]?.message?.content?.trim() || '';
 
+      // Save to cache for future use
+      await saveToCache(supabaseClient, cacheHash, operation, prompt, { 
+        language: targetLang,
+        metadata: { gender, framing, theme, context, style }
+      });
+
       // Deduct 1 credit
       await supabaseClient.rpc('deduct_credit', { _user_id: user.id, _amount: 1 });
       const { data: newBalance } = await supabaseClient.rpc('get_user_credit_balance', { _user_id: user.id });
 
       return new Response(
-        JSON.stringify({ prompt, creditsRemaining: newBalance || 0 }),
+        JSON.stringify({ prompt, creditsRemaining: newBalance || 0, fromCache: false }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
