@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { saveBilingualTranslations } from "@/lib/translationUtils";
 import { validateImageForAI, formatFileSize, truncatePrompt } from "@/lib/imageValidation";
+import { optimizeImage, formatBytes } from "@/lib/imageOptimization";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface EditCreativeStyleDialogProps {
@@ -52,6 +53,7 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSynthesizing, setIsSynthesizing] = useState(false);
   const [imageValidation, setImageValidation] = useState<{ warning?: string; size?: number; format?: string } | null>(null);
+  const [isOptimizing, setIsOptimizing] = useState(false);
 
   useEffect(() => {
     if (style) {
@@ -460,10 +462,11 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
             <div className="flex gap-2">
               <input
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/jpg,image/png,image/webp"
                 onChange={handleImageFileSelect}
                 className="hidden"
                 id="style-image-upload"
+                disabled={isOptimizing}
               />
               <label htmlFor="style-image-upload" className="flex-1">
                 <Button
@@ -471,6 +474,7 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
                   variant="outline"
                   className="w-full"
                   asChild
+                  disabled={isOptimizing}
                 >
                   <span>
                     <Upload className="w-4 h-4 mr-2" />
@@ -479,9 +483,15 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
                 </Button>
               </label>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Tải lên ảnh mới để ghi đè ảnh minh họa phong cách hiện tại. Định dạng: JPG, PNG. Tối đa 10MB.
-            </p>
+            {isOptimizing ? (
+              <p className="text-xs text-muted-foreground">
+                ⏳ Đang tối ưu hóa ảnh...
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Tải lên ảnh mới để ghi đè ảnh minh họa phong cách hiện tại. Định dạng: JPG, PNG, WEBP. Tối đa 10MB. Ảnh sẽ tự động tối ưu.
+              </p>
+            )}
           </div>
 
           {/* Example Images */}

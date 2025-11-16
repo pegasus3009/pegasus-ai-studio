@@ -5,6 +5,7 @@ export interface ImageValidationResult {
   size?: number;
   format?: string;
   isDataUrl?: boolean;
+  formatUnsupported?: boolean;
 }
 
 export const validateImageForAI = (file: File | null, imageUrl?: string): ImageValidationResult => {
@@ -18,12 +19,24 @@ export const validateImageForAI = (file: File | null, imageUrl?: string): ImageV
 
   // Validate file if provided
   if (file) {
+    // Check for unsupported formats that need conversion
+    const unsupportedFormats = ['image/heic', 'image/heif', 'image/bmp', 'image/tiff', 'image/tif'];
+    if (unsupportedFormats.includes(file.type.toLowerCase())) {
+      return {
+        valid: false,
+        error: `Định dạng ${file.type.split('/')[1].toUpperCase()} không được hỗ trợ. Vui lòng chuyển đổi sang JPG, PNG hoặc WEBP.`,
+        format: file.type,
+        formatUnsupported: true
+      };
+    }
+
     // Check file type
     const validFormats = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
     if (!validFormats.includes(file.type)) {
       return {
         valid: false,
-        error: 'Định dạng ảnh không hợp lệ. Chỉ chấp nhận JPG, PNG, WEBP'
+        error: 'Định dạng ảnh không hợp lệ. Chỉ chấp nhận JPG, PNG, WEBP',
+        format: file.type
       };
     }
 

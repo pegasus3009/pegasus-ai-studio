@@ -13,6 +13,7 @@ import { saveBilingualTranslations } from "@/lib/translationUtils";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CollectionManagement } from "@/components/CollectionManagement";
 import { validateImageForAI, formatFileSize, truncatePrompt } from "@/lib/imageValidation";
+import { optimizeImage, isFormatUnsupported, formatBytes } from "@/lib/imageOptimization";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 const AdminCreativeLibrary = () => {
@@ -33,103 +34,126 @@ const AdminCreativeLibrary = () => {
   const [analyzedPrompt, setAnalyzedPrompt] = useState("");
   const [isSynthesizing, setIsSynthesizing] = useState(false);
   const [imageValidation, setImageValidation] = useState<{ warning?: string; size?: number; format?: string } | null>(null);
+  const [isOptimizing, setIsOptimizing] = useState(false);
 
   const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      // Validate image before proceeding
-      const validation = validateImageForAI(file);
-      
-      if (!validation.valid) {
+    if (!file) return;
+
+    // Validate image before proceeding
+    const validation = validateImageForAI(file);
+    
+    if (!validation.valid) {
+      if (validation.formatUnsupported) {
+        toast({
+          variant: "destructive",
+          title: language === "vi" ? "Định dạng không hỗ trợ" : "Unsupported format",
+          description: validation.error,
+        });
+      } else {
         toast({
           variant: "destructive",
           title: language === "vi" ? "Lỗi" : "Error",
           description: validation.error,
         });
-        return;
+      }
+      return;
+    }
+
+    // Store validation info for display
+    setImageValidation(validation.warning ? {
+      warning: validation.warning,
+      size: validation.size,
+      format: validation.format
+    } : null);
+
+    // Optimize image if it's large
+    setIsOptimizing(true);
+    try {
+      const optimizationResult = await optimizeImage(file, {
+        maxWidth: 1920,
+        maxHeight: 1920,
+        quality: 0.85,
+        maxSizeMB: 5
+      });
+
+      if (optimizationResult.wasOptimized) {
+        const savedBytes = optimizationResult.originalSize - optimizationResult.optimizedSize;
+        const savedPercent = Math.round((savedBytes / optimizationResult.originalSize) * 100);
+        toast({
+          title: language === 'vi' ? '✅ Đã tối ưu ảnh' : '✅ Image optimized',
+          description: `${formatBytes(savedBytes)} (${savedPercent}%) - ${formatBytes(optimizationResult.originalSize)} → ${formatBytes(optimizationResult.optimizedSize)}`
+        });
       }
 
-      // Store validation info for display
-      setImageValidation(validation.warning ? {
-        warning: validation.warning,
-        size: validation.size,
-        format: validation.format
-      } : null);
+      // Create optimized file
+      const optimizedFile = new File(
+        [optimizationResult.blob],
+        file.name,
+        { type: optimizationResult.blob.type }
+      );
 
-      setSelectedImage(file);
-      const previewUrl = URL.createObjectURL(file);
+      setSelectedImage(optimizedFile);
+      const previewUrl = URL.createObjectURL(optimizedFile);
       setPreviewUrl(previewUrl);
       
       // Auto-analyze after image selection
       setIsAnalyzing(true);
-      try {
-        const reader = new FileReader();
-        reader.readAsDataURL(file);
-        
-        reader.onload = async () => {
-          const base64Image = reader.result as string;
+      const base64Image = optimizationResult.dataUrl;
 
-          const { data, error } = await supabase.functions.invoke("process-image", {
-            body: { 
-              imageUrl: base64Image,
-              operation: 'analyze-style',
-              language
-            },
-          });
+      const { data, error } = await supabase.functions.invoke("process-image", {
+        body: { 
+          imageUrl: base64Image,
+          operation: 'analyze-style',
+          language
+        },
+      });
 
-          if (error) throw error;
+      if (error) throw error;
 
-          if (data?.prompt) {
-            const { data: suggestData, error: suggestError } = await supabase.functions.invoke('process-image', {
-              body: {
-                operation: 'suggest-metadata',
-                prompt: data.prompt,
-                language
-              }
-            });
-
-            if (suggestError) {
-              console.error('Metadata suggestion error:', suggestError);
-            }
-
-            setAnalyzedPrompt(data.prompt);
-            setFormData(prev => ({
-              ...prev,
-              name: suggestData?.name || data.name || prev.name,
-              prompt: data.prompt,
-              promptInstructions: "",
-              description: suggestData?.description || data.description || prev.description,
-              tags: suggestData?.tags?.join(", ") || data.tags?.join(", ") || prev.tags,
-              category: suggestData?.category || data.category || prev.category,
-            }));
-
-            toast({
-              title: language === "vi" ? "Thành công" : "Success",
-              description: language === "vi" 
-                ? "Đã phân tích ảnh và tạo prompt tự động" 
-                : "Image analyzed and prompt generated automatically",
-            });
+      if (data?.prompt) {
+        const { data: suggestData, error: suggestError } = await supabase.functions.invoke('process-image', {
+          body: {
+            operation: 'suggest-metadata',
+            prompt: data.prompt,
+            language
           }
-          setIsAnalyzing(false);
-        };
-
-        reader.onerror = () => {
-          throw new Error("Failed to read image");
-        };
-      } catch (error: any) {
-        console.error("Error analyzing image:", error);
-        toast({
-          variant: "destructive",
-          title: language === "vi" ? "Lỗi" : "Error",
-          description: error.message || (language === "vi" 
-            ? "Không thể phân tích ảnh" 
-            : "Failed to analyze image"),
         });
-        setIsAnalyzing(false);
+
+        if (suggestError) {
+          console.error('Metadata suggestion error:', suggestError);
+        }
+
+        setAnalyzedPrompt(data.prompt);
+        setFormData(prev => ({
+          ...prev,
+          name: suggestData?.name || data.name || prev.name,
+          prompt: data.prompt,
+          promptInstructions: "",
+          description: suggestData?.description || data.description || prev.description,
+          tags: suggestData?.tags?.join(", ") || data.tags?.join(", ") || prev.tags,
+          category: suggestData?.category || data.category || prev.category,
+        }));
+
+        toast({
+          title: language === "vi" ? "Thành công" : "Success",
+          description: language === "vi" 
+            ? "Đã phân tích ảnh và tạo prompt tự động" 
+            : "Image analyzed and prompt generated automatically",
+        });
       }
+    } catch (error: any) {
+      console.error('Image optimization or analysis error:', error);
+      toast({
+        variant: "destructive",
+        title: language === "vi" ? "Lỗi" : "Error",
+        description: language === "vi" ? "Không thể tối ưu hoặc phân tích ảnh" : "Failed to optimize or analyze image",
+      });
+    } finally {
+      setIsAnalyzing(false);
+      setIsOptimizing(false);
     }
   };
-
 
   const handleTruncatePrompt = () => {
     const { truncated, wasTruncated } = truncatePrompt(formData.prompt, 1000);
@@ -391,15 +415,32 @@ const AdminCreativeLibrary = () => {
               <div>
                 <Input
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/jpg,image/png,image/webp"
                   onChange={handleImageSelect}
                   className="cursor-pointer"
+                  disabled={isOptimizing || isAnalyzing}
                 />
-                <p className="text-xs text-muted-foreground mt-1">
-                  {language === "vi" 
-                    ? "JPG, PNG, WEBP. Tối đa 10MB" 
-                    : "JPG, PNG, WEBP. Max 10MB"}
-                </p>
+                {isOptimizing && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {language === 'vi' ? '⏳ Đang tối ưu hóa ảnh...' : '⏳ Optimizing image...'}
+                  </p>
+                )}
+                {!isOptimizing && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {language === "vi" 
+                      ? "JPG, PNG, WEBP. Tối đa 10MB. Ảnh sẽ tự động tối ưu." 
+                      : "JPG, PNG, WEBP. Max 10MB. Images will be auto-optimized."}
+                  </p>
+                )}
+                {imageValidation?.warning && (
+                  <Alert variant="default" className="border-yellow-500/50 bg-yellow-500/10 mt-2">
+                    <AlertTriangle className="h-4 w-4 text-yellow-600" />
+                    <AlertDescription>
+                      {imageValidation.warning}
+                      {imageValidation.size && ` (${formatFileSize(imageValidation.size)})`}
+                    </AlertDescription>
+                  </Alert>
+                )}
               </div>
 
               {previewUrl && (
