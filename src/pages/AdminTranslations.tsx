@@ -58,10 +58,13 @@ const AdminTranslations = () => {
   const [untranslatedTrends, setUntranslatedTrends] = useState<any[]>([]);
   const [isTrendTranslating, setIsTrendTranslating] = useState(false);
   const [trendTranslationProgress, setTrendTranslationProgress] = useState({ current: 0, total: 0 });
+  const [untranslatedStyles, setUntranslatedStyles] = useState<any[]>([]);
+  const [isStyleTranslating, setIsStyleTranslating] = useState(false);
+  const [styleTranslationProgress, setStyleTranslationProgress] = useState({ current: 0, total: 0 });
 
   useEffect(() => {
     if (!adminLoading && isAdmin && user) {
-      Promise.all([fetchTranslations(), fetchDynamicTranslations(), fetchUntranslatedTrends()]).then(() => {
+      Promise.all([fetchTranslations(), fetchDynamicTranslations(), fetchUntranslatedTrends(), fetchUntranslatedCreativeStyles()]).then(() => {
         setIsLoading(false);
       });
     }
@@ -134,6 +137,86 @@ const AdminTranslations = () => {
       setUntranslatedTrends(untranslated);
     } catch (error) {
       console.error('Error fetching untranslated trends:', error);
+    }
+  };
+
+  const fetchUntranslatedCreativeStyles = async () => {
+    try {
+      // Fetch all approved creative styles
+      const { data: styles, error: stylesError } = await supabase
+        .from('creative_styles')
+        .select('id, name, description, prompt')
+        .eq('is_approved', true);
+
+      if (stylesError) throw stylesError;
+
+      // Fetch all creative style translations
+      const { data: translations, error: translationsError } = await supabase
+        .from('dynamic_content_translations')
+        .select('content_id, field_name, language')
+        .eq('content_type', 'creative_style');
+
+      if (translationsError) throw translationsError;
+
+      // Find styles missing translations
+      const untranslated = styles?.filter(style => {
+        const styleTranslations = translations?.filter(t => t.content_id === style.id);
+        const hasVietnamese = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(
+          (style.name || '') + (style.description || '') + (style.prompt || '')
+        );
+        const targetLang = hasVietnamese ? 'en' : 'vi';
+        
+        // Check if all fields (name, description, prompt) have translations
+        const hasAllFields = ['name', 'description', 'prompt'].every(field => 
+          styleTranslations?.some(t => t.field_name === field && t.language === targetLang)
+        );
+        
+        return !hasAllFields;
+      }) || [];
+
+      setUntranslatedStyles(untranslated);
+    } catch (error) {
+      console.error('Error fetching untranslated creative styles:', error);
+    }
+  };
+
+  const translateAllCreativeStyles = async () => {
+    if (untranslatedStyles.length === 0) {
+      toast.info("Tất cả phong cách sáng tạo đã được dịch");
+      return;
+    }
+
+    setIsStyleTranslating(true);
+    setStyleTranslationProgress({ current: 0, total: untranslatedStyles.length });
+
+    try {
+      const styleIds = untranslatedStyles.map(s => s.id);
+      
+      const { data, error } = await supabase.functions.invoke('translate-creative-styles-batch', {
+        body: { styleIds }
+      });
+
+      if (error) throw error;
+
+      const { summary, results } = data;
+      
+      toast.success(`Đã dịch ${summary.succeeded}/${summary.total} phong cách thành công`);
+      
+      if (summary.failed > 0) {
+        const failedStyles = results.filter((r: any) => !r.success);
+        console.error('Failed translations:', failedStyles);
+        toast.warning(`${summary.failed} phong cách không thể dịch`);
+      }
+
+      await fetchUntranslatedCreativeStyles();
+      await fetchDynamicTranslations();
+      
+    } catch (error) {
+      console.error('Creative style translation error:', error);
+      toast.error("Không thể dịch phong cách sáng tạo");
+    } finally {
+      setIsStyleTranslating(false);
+      setStyleTranslationProgress({ current: 0, total: 0 });
     }
   };
 
@@ -612,6 +695,107 @@ const AdminTranslations = () => {
           </TabsContent>
 
           <TabsContent value="trends" className="space-y-6">
+            {/* Creative Styles Translation Card */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Sparkles className="h-5 w-5 text-primary" />
+                  {language === 'vi' ? 'Dịch Thư viện Phong cách Sáng tạo' : 'Translate Creative Styles Library'}
+                </CardTitle>
+                <p className="text-sm text-muted-foreground">
+                  {language === 'vi'
+                    ? 'Tự động dịch hàng loạt các phong cách sáng tạo chưa có bản dịch song ngữ'
+                    : 'Automatically translate creative styles missing bilingual translations'}
+                </p>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
+                  <div>
+                    <p className="font-semibold">
+                      {language === 'vi' ? 'Trạng thái dịch' : 'Translation Status'}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {language === 'vi'
+                        ? `${untranslatedStyles.length} phong cách chưa được dịch`
+                        : `${untranslatedStyles.length} styles need translation`}
+                    </p>
+                  </div>
+                  <Button
+                    onClick={translateAllCreativeStyles}
+                    disabled={isStyleTranslating || untranslatedStyles.length === 0}
+                    size="lg"
+                  >
+                    {isStyleTranslating ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        {language === 'vi' ? 'Đang dịch...' : 'Translating...'}
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="mr-2 h-4 w-4" />
+                        {language === 'vi' ? 'Dịch tất cả' : 'Translate All'}
+                      </>
+                    )}
+                  </Button>
+                </div>
+
+                {isStyleTranslating && styleTranslationProgress.total > 0 && (
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span>{language === 'vi' ? 'Tiến trình' : 'Progress'}</span>
+                      <span>
+                        {styleTranslationProgress.current}/{styleTranslationProgress.total}
+                      </span>
+                    </div>
+                    <div className="w-full bg-muted rounded-full h-2">
+                      <div
+                        className="bg-primary h-2 rounded-full transition-all"
+                        style={{
+                          width: `${(styleTranslationProgress.current / styleTranslationProgress.total) * 100}%`
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {untranslatedStyles.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="font-semibold text-sm">
+                      {language === 'vi' ? 'Phong cách cần dịch:' : 'Styles to translate:'}
+                    </p>
+                    <div className="space-y-2 max-h-96 overflow-y-auto">
+                      {untranslatedStyles.map((style) => (
+                        <div
+                          key={style.id}
+                          className="p-3 bg-background border rounded-lg"
+                        >
+                          <p className="font-medium">{style.name}</p>
+                          <p className="text-sm text-muted-foreground line-clamp-2">
+                            {style.description}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {untranslatedStyles.length === 0 && !isStyleTranslating && (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <Sparkles className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                    <p className="text-lg font-medium">
+                      {language === 'vi' ? 'Tất cả phong cách đã được dịch!' : 'All styles are translated!'}
+                    </p>
+                    <p className="text-sm">
+                      {language === 'vi'
+                        ? 'Các phong cách sáng tạo đã có đầy đủ bản dịch song ngữ'
+                        : 'All creative styles have bilingual translations'}
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Trend Templates Translation Card */}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
