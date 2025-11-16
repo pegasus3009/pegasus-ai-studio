@@ -202,7 +202,7 @@ export default function Trends() {
       // Validate file type
       const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
       if (!validTypes.includes(file.type)) {
-        toast.error("Định dạng không hỗ trợ! Vui lòng chọn file JPG, PNG, WEBP hoặc GIF.");
+        toast.error(t('trends.errors.invalid_format', 'Định dạng không hỗ trợ! Vui lòng chọn file JPG, PNG, WEBP hoặc GIF.'));
         return;
       }
 
@@ -218,10 +218,10 @@ export default function Trends() {
         });
         setIsCompressing(false);
         setUploadedImage(imageData);
-        toast.success("Ảnh đã được tải lên thành công! Chọn phong cách để áp dụng.");
+        toast.success(t('trends.upload.success', 'Ảnh đã được tải lên thành công! Chọn phong cách để áp dụng.'));
       } catch (error) {
         setIsCompressing(false);
-        toast.error("Không thể xử lý ảnh. Vui lòng thử lại.");
+        toast.error(t('trends.errors.process_failed', 'Không thể xử lý ảnh. Vui lòng thử lại.'));
       }
     }
   };
@@ -241,7 +241,7 @@ export default function Trends() {
   ) => {
     const imageToUse = imageData || uploadedImage;
     if (!imageToUse) {
-      toast.error("Vui lòng tải ảnh lên trước!");
+      toast.error(t('trends.errors.upload_first', 'Vui lòng tải ảnh lên trước!'));
       return;
     }
 
@@ -250,7 +250,7 @@ export default function Trends() {
     setIsProcessing(true);
     setSelectedStyle(trendTitle);
     setProgress(0);
-    toast.info(`Đang áp dụng ${trendTitle}...`);
+    toast.info(t('trends.applying.processing', `Đang áp dụng ${trendTitle}...`));
 
     try {
       // Compress image before sending to AI
@@ -306,11 +306,11 @@ export default function Trends() {
 
       if (error) {
         console.error('Edge function error:', error);
-        throw new Error(error.message || 'Xử lý ảnh thất bại');
+        throw new Error(error.message || t('trends.errors.processing_failed', 'Xử lý ảnh thất bại'));
       }
 
       if (!data) {
-        throw new Error('Không nhận được phản hồi từ server');
+        throw new Error(t('trends.errors.no_response', 'Không nhận được phản hồi từ server'));
       }
 
       if (data.error) {
@@ -322,7 +322,7 @@ export default function Trends() {
       if (data.processedImageUrl) {
         // Validate image data before setting state
         if (typeof data.processedImageUrl !== 'string' || data.processedImageUrl.length === 0) {
-          throw new Error("Dữ liệu ảnh không hợp lệ");
+          throw new Error(t('trends.errors.invalid_data', 'Dữ liệu ảnh không hợp lệ'));
         }
 
         // Safely update state
@@ -349,18 +349,18 @@ export default function Trends() {
           
           // Show success message with remaining quota for free users
           if (data.remainingQuota !== null && data.remainingQuota !== undefined) {
-            toast.success(`Áp dụng phong cách thành công! Còn lại ${data.remainingQuota}/5 ảnh hôm nay.`);
+            toast.success(t('trends.success.with_quota', `Áp dụng phong cách thành công! Còn lại ${data.remainingQuota}/5 ảnh hôm nay.`));
           } else if (data.isPremium) {
-            toast.success("Áp dụng phong cách thành công! (Premium - Không giới hạn)");
+            toast.success(t('trends.success.premium', 'Áp dụng phong cách thành công! (Premium - Không giới hạn)'));
           } else {
-            toast.success("Áp dụng phong cách thành công!");
+            toast.success(t('trends.success.general', 'Áp dụng phong cách thành công!'));
           }
         } catch (stateError: any) {
           console.error('Error updating state:', stateError);
-          throw new Error("Lỗi hiển thị ảnh. Vui lòng thử lại.");
+          throw new Error(t('trends.errors.display_failed', 'Lỗi hiển thị ảnh. Vui lòng thử lại.'));
         }
       } else {
-        throw new Error("Không nhận được ảnh đã xử lý");
+        throw new Error(t('trends.errors.no_processed', 'Không nhận được ảnh đã xử lý'));
       }
     } catch (error: any) {
       console.error('Style application error:', error);
@@ -371,19 +371,19 @@ export default function Trends() {
       
       // Handle specific error cases
       if (lower.includes('network') || lower.includes('connection')) {
-        toast.error("Mất kết nối mạng. Vui lòng kiểm tra kết nối và thử lại.");
+        toast.error(t('trends.errors.network', 'Mất kết nối mạng. Vui lòng kiểm tra kết nối và thử lại.'));
       } else if (lower.includes('quota') || lower.includes('hết quota')) {
         setQuotaDialogOpen(true);
       } else if (lower.includes('giới hạn') && lower.includes('ảnh/ngày')) {
         toast.error(errorMsg);
       } else if (lower.includes('rate limit') || lower.includes('429')) {
-        toast.error("Đã vượt quá giới hạn AI. Vui lòng thử lại sau.");
+        toast.error(t('trends.errors.rate_limit', 'Đã vượt quá giới hạn AI. Vui lòng thử lại sau.'));
       } else if (lower.includes('credits') || lower.includes('402')) {
-        toast.error("Hết credit AI. Vui lòng nâng cấp gói Premium.");
+        toast.error(t('trends.errors.quota_limit', 'Hết credit AI. Vui lòng nâng cấp gói Premium.'));
       } else if (lower.includes('timeout')) {
-        toast.error("Xử lý ảnh quá lâu. Vui lòng thử lại với ảnh nhỏ hơn.");
+        toast.error(t('trends.errors.timeout', 'Xử lý ảnh quá lâu. Vui lòng thử lại với ảnh nhỏ hơn.'));
       } else {
-        toast.error(errorMsg || "Không thể áp dụng phong cách. Vui lòng thử lại.");
+        toast.error(errorMsg || t('trends.errors.apply_failed', 'Không thể áp dụng phong cách. Vui lòng thử lại.'));
       }
     } finally {
       setIsProcessing(false);
@@ -394,7 +394,7 @@ export default function Trends() {
 
   const handleAnalyzeImage = async () => {
     if (!referenceImage) {
-      toast.error("Vui lòng tải ảnh tham chiếu lên!");
+      toast.error(t('trends.errors.reference_required', 'Vui lòng tải ảnh tham chiếu lên!'));
       return;
     }
 
@@ -446,12 +446,12 @@ export default function Trends() {
     const imageToProcess = uploadedImage || referenceImage;
     
     if (!imageToProcess) {
-      toast.error("Vui lòng tải ảnh lên (phần trên hoặc ảnh tham chiếu)!");
+      toast.error(t('trends.errors.upload_any', 'Vui lòng tải ảnh lên (phần trên hoặc ảnh tham chiếu)!'));
       return;
     }
 
     if (!customPrompt.trim()) {
-      toast.error("Vui lòng nhập hoặc phân tích prompt!");
+      toast.error(t('trends.errors.prompt_or_analyze', 'Vui lòng nhập hoặc phân tích prompt!'));
       return;
     }
 
@@ -473,16 +473,16 @@ export default function Trends() {
         
         // Tự động phân tích ảnh nếu được bật
         if (!autoAnalyze) {
-          toast.success("Ảnh tham chiếu đã được tải lên!");
+          toast.success(t('trends.reference.uploaded', 'Ảnh tham chiếu đã được tải lên!'));
           return;
         }
         
-        toast.success("Ảnh tham chiếu đã được tải lên! Đang phân tích...");
+        toast.success(t('trends.reference.analyzing', 'Ảnh tham chiếu đã được tải lên! Đang phân tích...'));
         setIsAnalyzing(true);
         try {
           const { data: { session } } = await supabase.auth.getSession();
           if (!session) {
-            toast.error("Vui lòng đăng nhập");
+            toast.error(t('trends.errors.login_required', 'Vui lòng đăng nhập'));
             setIsAnalyzing(false);
             return;
           }
@@ -804,7 +804,7 @@ export default function Trends() {
                         {/* Show selected option details */}
                         {selectedCustomOption && (
                           <div className="p-3 bg-muted/50 rounded-md border border-border">
-                            <p className="text-sm font-semibold mb-1">Thuật toán đã chọn:</p>
+                            <p className="text-sm font-semibold mb-1">{t('trends.prompt.algorithm_selected', 'Thuật toán đã chọn:')}</p>
                             <div className="flex flex-wrap gap-3 text-xs">
                               <Badge variant="secondary">
                                 Transform Mode: {selectedCustomOption.transformMode}
@@ -825,10 +825,10 @@ export default function Trends() {
                       value={editedPrompt}
                       onChange={(e) => setEditedPrompt(e.target.value)}
                       className="min-h-[150px] mb-4 font-mono text-sm"
-                      placeholder="Chỉnh sửa prompt tại đây..."
+                      placeholder={t('trends.prompt.edit_placeholder', 'Chỉnh sửa prompt tại đây...')}
                     />
                     <p className="text-xs text-muted-foreground mb-4">
-                      💡 Bạn có thể chỉnh sửa prompt để điều chỉnh phong cách theo ý muốn
+                      {t('trends.prompt.edit_hint', '💡 Bạn có thể chỉnh sửa prompt để điều chỉnh phong cách theo ý muốn')}
                     </p>
                   </Card>
                 )}
@@ -841,21 +841,21 @@ export default function Trends() {
                   >
                     <h3 className="font-semibold mb-4 flex items-center gap-2">
                       <Sparkles className="w-5 h-5 text-primary" />
-                      3. Ghi chú prompt thêm (Tùy chọn)
+                      {t('trends.prompt.extra_notes_title', '3. Ghi chú prompt thêm (Tùy chọn)')}
                     </h3>
                     <Textarea
                       value={extraPrompt}
                       onChange={(e) => setExtraPrompt(e.target.value)}
                       className="min-h-[100px] mb-4"
-                      placeholder="Thêm ghi chú hoặc yêu cầu đặc biệt (tùy chọn)..."
+                      placeholder={t('trends.prompt.extra_notes_placeholder', 'Thêm ghi chú hoặc yêu cầu đặc biệt (tùy chọn)...')}
                     />
                     <p className="text-xs text-muted-foreground mb-4">
-                      ✨ Thêm các chi tiết bổ sung như: màu sắc, ánh sáng, góc chụp, v.v.
+                      {t('trends.prompt.extra_notes_hint', '✨ Thêm các chi tiết bổ sung như: màu sắc, ánh sáng, góc chụp, v.v.')}
                     </p>
                     <Button 
                       onClick={() => {
                         if (!editedPrompt.trim()) {
-                          toast.error("Vui lòng nhập prompt!");
+                          toast.error(t('trends.errors.prompt_required', 'Vui lòng nhập prompt!'));
                           return;
                         }
                         const finalPrompt = extraPrompt.trim() 
@@ -1201,7 +1201,7 @@ export default function Trends() {
                             size="sm"
                             onClick={() => setUploadedImage(null)}
                           >
-                            Đổi ảnh
+                            {t('trends.uploaded.change', 'Đổi ảnh')}
                           </Button>
                         </div>
                       </Card>
@@ -1214,7 +1214,7 @@ export default function Trends() {
                   <Card className="p-6 bg-gradient-card border-2 border-primary/50">
                     <h3 className="text-xl font-semibold mb-4 flex items-center gap-2">
                       <ImageIcon className="w-5 h-5 text-primary" />
-                      4. Tùy chỉnh prompt
+                      {t('trends.creative.customize_title', '4. Tùy chỉnh prompt')}
                       <Badge variant="secondary" className="ml-2">Premium</Badge>
                     </h3>
                     
@@ -1222,34 +1222,34 @@ export default function Trends() {
                       {/* Prompt Customization */}
                       <div>
                         <Label htmlFor="creative-prompt" className="text-sm font-medium mb-2 block">
-                          Prompt đã điều chỉnh
+                          {t('trends.creative.adjusted_prompt', 'Prompt đã điều chỉnh')}
                         </Label>
                         <Textarea
                           id="creative-prompt"
                           value={creativeStylePrompt}
                           onChange={(e) => setCreativeStylePrompt(e.target.value)}
                           className="min-h-[120px] font-mono text-sm"
-                          placeholder="Chỉnh sửa prompt..."
+                          placeholder={t('trends.prompt.edit_placeholder', 'Chỉnh sửa prompt...')}
                         />
                         <p className="text-xs text-muted-foreground mt-1">
-                          💡 Chỉnh sửa prompt để điều chỉnh phong cách theo ý muốn
+                          {t('trends.prompt.edit_hint', '💡 Chỉnh sửa prompt để điều chỉnh phong cách theo ý muốn')}
                         </p>
                       </div>
 
                       {/* Extra Prompt */}
                       <div>
                         <Label htmlFor="creative-extra" className="text-sm font-medium mb-2 block">
-                          Ghi chú thêm (Tùy chọn)
+                          {t('trends.prompt.extra_notes_title', 'Ghi chú thêm (Tùy chọn)')}
                         </Label>
                         <Textarea
                           id="creative-extra"
                           value={creativeExtraPrompt}
                           onChange={(e) => setCreativeExtraPrompt(e.target.value)}
                           className="min-h-[80px]"
-                          placeholder="Thêm yêu cầu đặc biệt: màu sắc, ánh sáng, góc chụp..."
+                          placeholder={t('trends.creative.extra_placeholder', 'Thêm yêu cầu đặc biệt: màu sắc, ánh sáng, góc chụp...')}
                         />
                         <p className="text-xs text-muted-foreground mt-1">
-                          ✨ Ví dụ: "more vibrant colors", "golden hour lighting", "close-up shot"
+                          {t('trends.creative.extra_hint', '✨ Ví dụ: "more vibrant colors", "golden hour lighting", "close-up shot"')}
                         </p>
                       </div>
 
@@ -1258,7 +1258,7 @@ export default function Trends() {
                         size="lg"
                         onClick={async () => {
                           if (!uploadedImage || !creativeReferenceUrl) {
-                            toast.error("Thiếu thông tin để xử lý");
+                            toast.error(t('trends.errors.missing_info', 'Thiếu thông tin để xử lý'));
                             return;
                           }
 
@@ -1271,7 +1271,7 @@ export default function Trends() {
                           try {
                             const { data: { session } } = await supabase.auth.getSession();
                             if (!session) {
-                              toast.error("Vui lòng đăng nhập");
+                              toast.error(t('trends.errors.login_required', 'Vui lòng đăng nhập'));
                               return;
                             }
 
