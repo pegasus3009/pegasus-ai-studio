@@ -348,7 +348,11 @@ export default function AdminTrends() {
                       onChange={(e) => setFormData({ ...formData, base_prompt: e.target.value })}
                       placeholder="Prompt cơ bản để AI xử lý ảnh..."
                       rows={4}
+                      className="font-mono text-sm"
                     />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      ⚠️ Không sử dụng "IMAGE 1", "IMAGE 2" trong prompt. Chỉ mô tả phong cách muốn áp dụng.
+                    </p>
                   </div>
 
                   <div>
@@ -374,6 +378,9 @@ export default function AdminTrends() {
 
                   <div>
                     <Label>3 Mẫu Prompt Tùy Chỉnh (Biến thể với chế độ xử lý khác nhau)</Label>
+                    <p className="text-xs text-muted-foreground mb-2">
+                      ⚠️ Không sử dụng "IMAGE 1", "IMAGE 2" trong prompt. Mỗi option có thuật toán riêng.
+                    </p>
                     {formData.custom_prompts.map((promptOption, index) => (
                       <div key={index} className="space-y-2 mt-3 p-3 border rounded">
                         <div className="flex items-center gap-2 mb-2">
