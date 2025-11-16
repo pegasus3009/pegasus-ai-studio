@@ -68,10 +68,13 @@ export default function Trends() {
   // Result states
   const [processedImage, setProcessedImage] = useState<string | null>(null);
   const [lastUsedPrompt, setLastUsedPrompt] = useState<string>("");
+  const [lastUsedTrendId, setLastUsedTrendId] = useState<string | null>(null);
+  const [lastUsedStyleId, setLastUsedStyleId] = useState<string | null>(null);
   const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
   
   // Preset trends preview states
   const [selectedTrendForPreview, setSelectedTrendForPreview] = useState<{
+    id: string;
     title: string;
     base_prompt: string;
     custom_prompts: string[];
@@ -190,7 +193,14 @@ export default function Trends() {
     }
   };
 
-  const handleApplyStyle = async (trendTitle: string, trendPrompt: string, previewImageUrl: string | null, imageData?: string) => {
+  const handleApplyStyle = async (
+    trendTitle: string, 
+    trendPrompt: string, 
+    previewImageUrl: string | null, 
+    imageData?: string,
+    trendId?: string,
+    styleId?: string
+  ) => {
     const imageToUse = imageData || uploadedImage;
     if (!imageToUse) {
       toast.error("Vui lòng tải ảnh lên trước!");
@@ -263,7 +273,21 @@ export default function Trends() {
           setProgress(95);
           setProcessedImage(data.processedImageUrl);
           setLastUsedPrompt(trendPrompt);
+          setLastUsedTrendId(trendId || null);
+          setLastUsedStyleId(styleId || null);
           setProgress(100);
+          
+          // Track usage after successful processing
+          if (trendId) {
+            // Track trend template usage
+            await supabase.rpc('increment_trend_usage', { trend_id: trendId });
+          } else if (styleId && user) {
+            // Track creative style usage
+            await supabase.rpc('track_creative_style_usage', { 
+              p_style_id: styleId,
+              p_user_id: user.id
+            });
+          }
           
           // Show success message with remaining quota for free users
           if (data.remainingQuota !== null && data.remainingQuota !== undefined) {
@@ -628,7 +652,14 @@ export default function Trends() {
                     {!isProcessing && processedImage && (
                       <div className="flex flex-wrap gap-3 justify-center">
                         <Button 
-                          onClick={() => handleApplyStyle(selectedStyle || "Custom Style", lastUsedPrompt, null)}
+                          onClick={() => handleApplyStyle(
+                            selectedStyle || "Custom Style", 
+                            lastUsedPrompt, 
+                            null,
+                            undefined,
+                            lastUsedTrendId || undefined,
+                            lastUsedStyleId || undefined
+                          )}
                           disabled={isProcessing}
                           className="bg-gradient-primary"
                         >
@@ -748,7 +779,13 @@ export default function Trends() {
                         const finalPrompt = extraPrompt.trim() 
                           ? `${editedPrompt}\n\n${extraPrompt}` 
                           : editedPrompt;
-                        handleApplyStyle(selectedTrendForPreview.title, finalPrompt, null);
+                        handleApplyStyle(
+                          selectedTrendForPreview.title, 
+                          finalPrompt, 
+                          null,
+                          undefined,
+                          selectedTrendForPreview.id
+                        );
                       }}
                       disabled={isProcessing}
                       className="w-full bg-gradient-primary hover:opacity-90 gap-2"
@@ -801,6 +838,7 @@ export default function Trends() {
                         onClick={() => {
                           if (uploadedImage && !isProcessing) {
                             const trendInfo = {
+                              id: trend.id,
                               title: trend.title,
                               base_prompt: trend.base_prompt,
                               custom_prompts: trend.custom_prompts || [],
@@ -858,7 +896,13 @@ export default function Trends() {
                               onClick={(e) => {
                                 e.stopPropagation(); // Prevent card click
                                 if (uploadedImage) {
-                                  handleApplyStyle(trend.title, trend.base_prompt, null);
+                                  handleApplyStyle(
+                                    trend.title, 
+                                    trend.base_prompt, 
+                                    null,
+                                    undefined,
+                                    trend.id
+                                  );
                                 }
                               }}
                               disabled={!uploadedImage || isProcessing}
@@ -1165,6 +1209,16 @@ export default function Trends() {
 
                             setProcessedImage(data.processedImageUrl);
                             setLastUsedPrompt(fullPrompt);
+                            setLastUsedTrendId(null);
+                            setLastUsedStyleId(creativeStyleId);
+                            
+                            // Track creative style usage
+                            if (creativeStyleId && user) {
+                              await supabase.rpc('track_creative_style_usage', {
+                                p_style_id: creativeStyleId,
+                                p_user_id: user.id
+                              });
+                            }
                             
                             // Show success with quota info
                             if (data.remainingQuota !== null && data.remainingQuota !== undefined) {
