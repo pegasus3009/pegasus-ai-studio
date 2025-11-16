@@ -806,6 +806,41 @@ Maintain the subject but apply the artistic style creatively according to the in
         if (prompt && prompt.trim()) {
           // Sanitize prompt to remove IMAGE 2 references when ignoreReference is true
           let sanitizedPrompt = prompt.trim();
+
+          // Truncate extremely long prompts to avoid AI model errors
+          const MAX_PROMPT_LENGTH = 1000; // Maximum characters for user prompt
+          if (sanitizedPrompt.length > MAX_PROMPT_LENGTH) {
+            console.log(`⚠️ Prompt too long (${sanitizedPrompt.length} chars). Truncating to ${MAX_PROMPT_LENGTH} chars...`);
+            
+            // Try to extract key information intelligently
+            const lines = sanitizedPrompt.split('\n');
+            let truncated = '';
+            let currentLength = 0;
+            
+            // Prioritize lines with important keywords
+            const importantKeywords = ['style', 'color', 'lighting', 'composition', 'aesthetic', 'phong cách', 'màu sắc', 'ánh sáng'];
+            const importantLines: string[] = [];
+            const regularLines: string[] = [];
+            
+            for (const line of lines) {
+              const lowerLine = line.toLowerCase();
+              if (importantKeywords.some(keyword => lowerLine.includes(keyword))) {
+                importantLines.push(line);
+              } else {
+                regularLines.push(line);
+              }
+            }
+            
+            // Build truncated prompt with important lines first
+            for (const line of [...importantLines, ...regularLines]) {
+              if (currentLength + line.length + 1 > MAX_PROMPT_LENGTH) break;
+              truncated += line + '\n';
+              currentLength += line.length + 1;
+            }
+            
+            sanitizedPrompt = truncated.trim() || sanitizedPrompt.substring(0, MAX_PROMPT_LENGTH);
+            console.log(`✂️ Truncated prompt to ${sanitizedPrompt.length} chars`);
+          }
           const hasImage2Ref = sanitizedPrompt.includes('IMAGE 2') || 
                                sanitizedPrompt.includes('ảnh đối tượng theo mẫu') || 
                                sanitizedPrompt.includes('ảnh mẫu') ||
