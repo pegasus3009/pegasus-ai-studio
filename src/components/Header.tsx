@@ -117,27 +117,27 @@ export const Header = () => {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-56 bg-background/95 backdrop-blur-lg border-border z-50">
-                <DropdownMenuItem asChild className="cursor-pointer transition-colors">
+                <DropdownMenuItem asChild className="cursor-pointer transition-colors group">
                   <Link to="/studio" className="flex items-center">
-                    <Wand2 className="w-4 h-4 mr-2" />
+                    <Wand2 className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12" />
                     {t('nav.remix_image', 'Remix ảnh')}
                   </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem asChild className="cursor-pointer transition-colors">
+                <DropdownMenuItem asChild className="cursor-pointer transition-colors group">
                   <Link to="/studio?tab=restoration" className="flex items-center">
-                    <Sparkles className="w-4 h-4 mr-2" />
+                    <Sparkles className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12" />
                     {t('nav.restoration', 'Phục hồi ảnh')}
                   </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem asChild className="cursor-pointer transition-colors">
+                <DropdownMenuItem asChild className="cursor-pointer transition-colors group">
                   <Link to="/trends" className="flex items-center">
-                    <TrendingUp className="w-4 h-4 mr-2" />
+                    <TrendingUp className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:scale-110 group-hover:translate-y-[-2px]" />
                     {t('nav.trends', 'Xu hướng hot')}
                   </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem asChild className="cursor-pointer transition-colors">
+                <DropdownMenuItem asChild className="cursor-pointer transition-colors group">
                   <Link to="/studio?tab=id-photo" className="flex items-center">
-                    <ImageIcon className="w-4 h-4 mr-2" />
+                    <ImageIcon className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-[-6deg]" />
                     {t('nav.id_photo', 'Tạo ảnh thẻ')}
                   </Link>
                 </DropdownMenuItem>
@@ -205,14 +205,14 @@ export const Header = () => {
                   <DropdownMenuItem asChild className="cursor-pointer transition-colors">
                     <Link to="/my-styles" className="flex items-center">
                       <Palette className="w-4 h-4 mr-2" />
-                      Phong cách của tôi
+                      {t('menu.my_styles', 'Phong cách của tôi')}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild className="cursor-pointer transition-colors">
                     <Link to="/transaction-history" className="flex items-center">
                       <Receipt className="w-4 h-4 mr-2" />
-                      Lịch sử giao dịch
+                      {t('menu.transaction_history', 'Lịch sử giao dịch')}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
@@ -294,33 +294,33 @@ export const Header = () => {
                 <Link 
                   to="/studio" 
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 pl-6 rounded-md hover:bg-muted/50"
+                  className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 pl-6 rounded-md hover:bg-muted/50 group"
                 >
-                  <Wand2 className="w-4 h-4" />
+                  <Wand2 className="w-4 h-4 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12" />
                   {t('nav.remix_image', 'Remix ảnh')}
                 </Link>
                 <Link 
                   to="/studio?tab=restoration" 
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 pl-6 rounded-md hover:bg-muted/50"
+                  className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 pl-6 rounded-md hover:bg-muted/50 group"
                 >
-                  <Sparkles className="w-4 h-4" />
+                  <Sparkles className="w-4 h-4 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12" />
                   {t('nav.restoration', 'Phục hồi ảnh')}
                 </Link>
                 <Link 
                   to="/trends" 
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 pl-6 rounded-md hover:bg-muted/50"
+                  className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 pl-6 rounded-md hover:bg-muted/50 group"
                 >
-                  <TrendingUp className="w-4 h-4" />
+                  <TrendingUp className="w-4 h-4 transition-transform duration-300 group-hover:scale-110 group-hover:translate-y-[-2px]" />
                   {t('nav.trends', 'Xu hướng hot')}
                 </Link>
                 <Link 
                   to="/studio?tab=id-photo" 
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 pl-6 rounded-md hover:bg-muted/50"
+                  className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 pl-6 rounded-md hover:bg-muted/50 group"
                 >
-                  <ImageIcon className="w-4 h-4" />
+                  <ImageIcon className="w-4 h-4 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-[-6deg]" />
                   {t('nav.id_photo', 'Tạo ảnh thẻ')}
                 </Link>
               </div>
