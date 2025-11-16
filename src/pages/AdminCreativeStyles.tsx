@@ -19,6 +19,8 @@ import {
 import { EditCreativeStyleDialog } from "@/components/EditCreativeStyleDialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TestStyleDialog } from "@/components/TestStyleDialog";
+import { saveBilingualTranslations } from "@/lib/translationUtils";
+import { Languages } from "lucide-react";
 
 interface CreativeStyle {
   id: string;
@@ -51,6 +53,7 @@ export default function AdminCreativeStyles() {
   const [bulkActionLoading, setBulkActionLoading] = useState(false);
   const [testingStyle, setTestingStyle] = useState<CreativeStyle | null>(null);
   const [testDialogOpen, setTestDialogOpen] = useState(false);
+  const [batchTranslating, setBatchTranslating] = useState(false);
 
   useEffect(() => {
     if (!adminLoading && !isAdmin) {
@@ -257,6 +260,62 @@ export default function AdminCreativeStyles() {
     }
   };
 
+  const handleBatchTranslate = async () => {
+    setBatchTranslating(true);
+    let successCount = 0;
+    let errorCount = 0;
+
+    try {
+      toast.info("Bắt đầu dịch hàng loạt...");
+
+      for (const style of styles) {
+        try {
+          // Check if translations already exist
+          const { data: existingTranslations } = await supabase
+            .from('dynamic_content_translations')
+            .select('field_name')
+            .eq('content_type', 'creative_style')
+            .eq('content_id', style.id);
+
+          const existingFields = new Set(existingTranslations?.map(t => t.field_name) || []);
+          
+          // Prepare fields to translate
+          const fieldsToTranslate: Record<string, string> = {};
+          
+          if (!existingFields.has('name') && style.name) {
+            fieldsToTranslate.name = style.name;
+          }
+          if (!existingFields.has('description') && style.description) {
+            fieldsToTranslate.description = style.description;
+          }
+          if (!existingFields.has('prompt') && style.prompt) {
+            fieldsToTranslate.prompt = style.prompt;
+          }
+          if (!existingFields.has('tags') && style.tags && style.tags.length > 0) {
+            fieldsToTranslate.tags = style.tags.join(', ');
+          }
+
+          // Only translate if there are missing fields
+          if (Object.keys(fieldsToTranslate).length > 0) {
+            await saveBilingualTranslations('creative_style', style.id, fieldsToTranslate);
+            successCount++;
+            toast.success(`✓ ${style.name}`, { duration: 1000 });
+          }
+        } catch (error) {
+          console.error(`Error translating style ${style.id}:`, error);
+          errorCount++;
+        }
+      }
+
+      toast.success(`✅ Hoàn thành! Dịch: ${successCount}, Lỗi: ${errorCount}`);
+    } catch (error) {
+      console.error('Batch translation error:', error);
+      toast.error("Có lỗi trong quá trình dịch hàng loạt");
+    } finally {
+      setBatchTranslating(false);
+    }
+  };
+
   const handleBulkDelete = async () => {
     if (selectedIds.size === 0) {
       toast.error("Vui lòng chọn ít nhất 1 phong cách");
@@ -304,6 +363,27 @@ export default function AdminCreativeStyles() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {/* Batch Translation Button */}
+          <div className="mb-4 flex justify-end">
+            <Button
+              variant="outline"
+              onClick={handleBatchTranslate}
+              disabled={batchTranslating || styles.length === 0}
+            >
+              {batchTranslating ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  Đang dịch...
+                </>
+              ) : (
+                <>
+                  <Languages className="w-4 h-4 mr-2" />
+                  Dịch hàng loạt song ngữ
+                </>
+              )}
+            </Button>
+          </div>
+
           {/* Bulk Actions */}
           {selectedIds.size > 0 && (
             <div className="mb-4 flex items-center gap-2 p-4 bg-muted rounded-lg">

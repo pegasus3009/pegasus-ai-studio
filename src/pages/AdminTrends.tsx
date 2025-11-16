@@ -12,7 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { toast } from "sonner";
-import { Plus, Edit, Trash2, TrendingUp } from "lucide-react";
+import { Plus, Edit, Trash2, TrendingUp, Languages, Loader2 } from "lucide-react";
 import { saveBilingualTranslations } from "@/lib/translationUtils";
 import {
   Dialog,
@@ -75,6 +75,7 @@ export default function AdminTrends() {
     display_order: 0
   });
   const [uploadingPreview, setUploadingPreview] = useState(false);
+  const [batchTranslating, setBatchTranslating] = useState(false);
 
   useEffect(() => {
     if (!adminLoading && isAdmin && user) {
@@ -256,6 +257,70 @@ export default function AdminTrends() {
     fetchTrends();
   };
 
+  const handleBatchTranslate = async () => {
+    setBatchTranslating(true);
+    let successCount = 0;
+    let errorCount = 0;
+
+    try {
+      toast.info("Bắt đầu dịch hàng loạt xu hướng...");
+
+      for (const trend of trends) {
+        try {
+          // Check if translations already exist
+          const { data: existingTranslations } = await supabase
+            .from('dynamic_content_translations')
+            .select('field_name')
+            .eq('content_type', 'trend_template')
+            .eq('content_id', trend.id);
+
+          const existingFields = new Set(existingTranslations?.map(t => t.field_name) || []);
+          
+          // Prepare fields to translate
+          const fieldsToTranslate: Record<string, string> = {};
+          
+          if (!existingFields.has('title') && trend.title) {
+            fieldsToTranslate.title = trend.title;
+          }
+          if (!existingFields.has('description') && trend.description) {
+            fieldsToTranslate.description = trend.description;
+          }
+          if (!existingFields.has('tag') && trend.tag) {
+            fieldsToTranslate.tag = trend.tag;
+          }
+          if (!existingFields.has('base_prompt') && trend.base_prompt) {
+            fieldsToTranslate.base_prompt = trend.base_prompt;
+          }
+
+          // Translate custom prompts
+          trend.custom_prompts.forEach((customPrompt, index) => {
+            const fieldName = `custom_prompt_${index}`;
+            if (!existingFields.has(fieldName) && customPrompt.prompt && customPrompt.prompt.trim()) {
+              fieldsToTranslate[fieldName] = customPrompt.prompt;
+            }
+          });
+
+          // Only translate if there are missing fields
+          if (Object.keys(fieldsToTranslate).length > 0) {
+            await saveBilingualTranslations('trend_template', trend.id, fieldsToTranslate);
+            successCount++;
+            toast.success(`✓ ${trend.title}`, { duration: 1000 });
+          }
+        } catch (error) {
+          console.error(`Error translating trend ${trend.id}:`, error);
+          errorCount++;
+        }
+      }
+
+      toast.success(`✅ Hoàn thành! Dịch: ${successCount}, Lỗi: ${errorCount}`);
+    } catch (error) {
+      console.error('Batch translation error:', error);
+      toast.error("Có lỗi trong quá trình dịch hàng loạt");
+    } finally {
+      setBatchTranslating(false);
+    }
+  };
+
   const resetForm = () => {
     setEditingTrend(null);
     setFormData({
@@ -301,16 +366,34 @@ export default function AdminTrends() {
               </h1>
               <p className="text-muted-foreground">Cấu hình các phong cách AI cho người dùng</p>
             </div>
-            <Dialog open={dialogOpen} onOpenChange={(open) => {
-              setDialogOpen(open);
-              if (!open) resetForm();
-            }}>
-              <DialogTrigger asChild>
-                <Button className="bg-gradient-primary">
-                  <Plus className="w-4 h-4 mr-2" />
-                  Thêm Trend
-                </Button>
-              </DialogTrigger>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                onClick={handleBatchTranslate}
+                disabled={batchTranslating || trends.length === 0}
+              >
+                {batchTranslating ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                    Đang dịch...
+                  </>
+                ) : (
+                  <>
+                    <Languages className="w-4 h-4 mr-2" />
+                    Dịch hàng loạt
+                  </>
+                )}
+              </Button>
+              <Dialog open={dialogOpen} onOpenChange={(open) => {
+                setDialogOpen(open);
+                if (!open) resetForm();
+              }}>
+                <DialogTrigger asChild>
+                  <Button className="bg-gradient-primary">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Thêm Trend
+                  </Button>
+                </DialogTrigger>
               <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>{editingTrend ? "Chỉnh sửa" : "Thêm"} Trend</DialogTitle>
@@ -488,6 +571,7 @@ export default function AdminTrends() {
                 </div>
               </DialogContent>
             </Dialog>
+            </div>
           </div>
 
           <div className="grid gap-4">
