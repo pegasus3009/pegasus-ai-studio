@@ -9,6 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { toast } from "sonner";
 import { Globe, Save, Info } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -17,6 +18,7 @@ export default function AdminDomain() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { isAdmin, loading: adminLoading } = useAdminCheck();
+  const { t } = useLanguage();
   const [customDomain, setCustomDomain] = useState("");
   const [enabled, setEnabled] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -44,7 +46,7 @@ export default function AdminDomain() {
       setEnabled(setting?.enabled || false);
     } catch (error) {
       console.error("Error fetching custom domain:", error);
-      toast.error("Không thể tải cấu hình domain");
+      toast.error(t('admin.domain.error_load', 'Không thể tải cấu hình domain'));
     } finally {
       setLoading(false);
     }
@@ -66,10 +68,10 @@ export default function AdminDomain() {
 
       if (error) throw error;
 
-      toast.success("Đã lưu cấu hình custom domain!");
+      toast.success(t('admin.domain.success_save', 'Đã lưu cấu hình custom domain!'));
     } catch (error) {
       console.error("Error saving custom domain:", error);
-      toast.error("Không thể lưu cấu hình");
+      toast.error(t('admin.domain.error_save', 'Không thể lưu cấu hình'));
     } finally {
       setSaving(false);
     }
@@ -80,7 +82,7 @@ export default function AdminDomain() {
       <div className="min-h-screen bg-background">
         <Header />
         <main className="container mx-auto px-4 py-8">
-          <div className="text-center">Đang tải...</div>
+          <div className="text-center">{t('admin.domain.loading', 'Đang tải...')}</div>
         </main>
       </div>
     );
@@ -93,10 +95,10 @@ export default function AdminDomain() {
         <div className="mb-8">
           <h1 className="text-4xl font-bold mb-2 flex items-center gap-3">
             <Globe className="h-10 w-10 text-primary" />
-            Cấu hình Custom Domain
+            {t('admin.domain.title', 'Cấu hình Custom Domain')}
           </h1>
           <p className="text-muted-foreground">
-            Thiết lập domain riêng cho referral links
+            {t('admin.domain.subtitle', 'Thiết lập domain riêng cho referral links')}
           </p>
         </div>
 
@@ -104,8 +106,7 @@ export default function AdminDomain() {
           <Alert className="mb-6">
             <Info className="h-4 w-4" />
             <AlertDescription>
-              Khi bật custom domain, tất cả referral links sẽ sử dụng domain này thay vì domain mặc định.
-              Hãy đảm bảo domain của bạn đã được cấu hình chính xác và đang hoạt động.
+              {t('admin.domain.info', 'Khi bật custom domain, tất cả referral links sẽ sử dụng domain này thay vì domain mặc định. Hãy đảm bảo domain của bạn đã được cấu hình chính xác và đang hoạt động.')}
             </AlertDescription>
           </Alert>
 
@@ -113,7 +114,7 @@ export default function AdminDomain() {
             <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
               <div>
                 <Label htmlFor="enable-domain" className="text-base font-semibold">
-                  Bật Custom Domain
+                  {t('admin.domain.enable', 'Bật Custom Domain')}
                 </Label>
                 <p className="text-sm text-muted-foreground mt-1">
                   Sử dụng domain riêng cho referral links
@@ -158,21 +159,21 @@ export default function AdminDomain() {
                 variant="outline"
                 onClick={() => navigate("/admin")}
               >
-                Hủy
+                {t('common.cancel', 'Hủy')}
               </Button>
               <Button
                 onClick={handleSave}
                 disabled={saving || (enabled && !customDomain)}
               >
                 <Save className="mr-2 h-4 w-4" />
-                {saving ? "Đang lưu..." : "Lưu cấu hình"}
+                {saving ? t('common.saving', 'Đang lưu...') : t('common.save', 'Lưu cấu hình')}
               </Button>
             </div>
           </div>
         </Card>
 
         <Card className="p-6">
-          <h2 className="text-xl font-bold mb-4">Hướng dẫn cấu hình DNS</h2>
+          <h2 className="text-xl font-bold mb-4">{t('admin.domain.dns_title', 'Hướng dẫn cấu hình DNS')}</h2>
           <div className="space-y-4 text-sm">
             <div>
               <h3 className="font-semibold mb-2">1. Trỏ domain về server:</h3>

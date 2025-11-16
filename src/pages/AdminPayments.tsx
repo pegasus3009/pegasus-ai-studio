@@ -41,7 +41,7 @@ export default function AdminPayments() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { isAdmin, loading: adminLoading } = useAdminCheck();
-  const { tDynamic, language } = useLanguage();
+  const { t, tDynamic, language } = useLanguage();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [adminNote, setAdminNote] = useState("");
@@ -98,15 +98,15 @@ export default function AdminPayments() {
       if (error) throw error;
 
       if (data.verified) {
-        toast.success("Giao dịch đã được xác minh tự động!");
+        toast.success(t('admin.payments.verify_success', 'Giao dịch đã được xác minh tự động!'));
         fetchTransactions();
         setSelectedTransaction(null);
       } else {
-        toast.error(data.message || "Không thể xác minh giao dịch");
+        toast.error(data.message || t('admin.payments.verify_error', 'Không thể xác minh giao dịch'));
       }
     } catch (error) {
       console.error("Error verifying transaction:", error);
-      toast.error("Lỗi khi xác minh giao dịch");
+      toast.error(t('admin.payments.verify_error_msg', 'Lỗi khi xác minh giao dịch'));
     } finally {
       setLoading(false);
     }
