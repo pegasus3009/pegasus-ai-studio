@@ -28,7 +28,7 @@ serve(async (req) => {
       );
     }
 
-    const { imageUrl, operation, prompt, options, referenceImage, language, styleIntensity, additionalInstructions } = requestBody;
+    const { imageUrl, operation, prompt, options, referenceImage, language, styleIntensity, additionalInstructions, promptNotes } = requestBody;
     console.log('Processing image:', { 
       operation, 
       hasPrompt: !!prompt, 
@@ -37,7 +37,8 @@ serve(async (req) => {
       intensity: options?.intensity || styleIntensity, 
       transformMode: options?.transformMode || 2,
       blendStyles: options?.blendStyles,
-      language: language || 'en'
+      language: language || 'en',
+      hasPromptNotes: !!promptNotes
     });
 
     // Validate required fields - imageUrl is optional for text-only operations
@@ -545,6 +546,11 @@ CRITICAL: Keep the person's facial identity from the reference image. Transform 
         aiPrompt = `Professional photo restoration: Analyze this old or damaged photo and comprehensively restore it. Remove scratches, tears, dust, stains. Fix fading and color degradation. If black and white, add realistic natural colors using historical context. Enhance contrast, sharpness and clarity. Smooth noise while preserving texture. Make faces clear and vibrant. Restore background naturally. Keep original composition but transform quality to professional modern standard.`;
       } else {
         aiPrompt = `Professional photo restoration with specific enhancements: ${tasks.join('. ')}. Maintain the original composition, subjects, and historical accuracy. Apply these improvements to achieve professional quality with natural, authentic results.`;
+      }
+      
+      // Add user's prompt notes if provided
+      if (promptNotes && promptNotes.trim()) {
+        aiPrompt += `\n\nAdditional context and instructions from user: ${promptNotes.trim()}`;
       }
       
       content = [

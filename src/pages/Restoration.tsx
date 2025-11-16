@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Upload, Wand2, Download, ImageIcon, Sparkles, Share2 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
@@ -42,6 +43,9 @@ export default function Restoration() {
       enhanceContext: true
     };
   });
+  const [promptNotes, setPromptNotes] = useState<string>(() => {
+    return sessionStorage.getItem('restoration_prompt_notes') || '';
+  });
   const [showCropDialog, setShowCropDialog] = useState(false);
   const [tempUploadedImage, setTempUploadedImage] = useState<string | null>(null);
   const [adjustedVersions, setAdjustedVersions] = useState<Array<{ id: string; imageUrl: string; params: AdjustmentParams }>>([]);
@@ -67,6 +71,10 @@ export default function Restoration() {
   useEffect(() => {
     sessionStorage.setItem('restoration_options', JSON.stringify(restoreOptions));
   }, [restoreOptions]);
+
+  useEffect(() => {
+    sessionStorage.setItem('restoration_prompt_notes', promptNotes);
+  }, [promptNotes]);
 
   useEffect(() => {
     if (!user) {
@@ -223,7 +231,8 @@ export default function Restoration() {
         body: { 
           imageUrl: compressedImage,
           operation: 'restore',
-          options: restoreOptions
+          options: restoreOptions,
+          promptNotes: promptNotes.trim() || undefined
         },
         headers: {
           Authorization: `Bearer ${session.access_token}`
@@ -406,6 +415,24 @@ export default function Restoration() {
                       {t('restoration.options.enhance_context')}
                     </Label>
                   </div>
+                </div>
+
+                {/* Prompt Notes */}
+                <div className="mt-4 space-y-2">
+                  <Label htmlFor="promptNotes" className="text-sm font-medium">
+                    {t('restoration.prompt_notes.label')}
+                  </Label>
+                  <Textarea
+                    id="promptNotes"
+                    placeholder={t('restoration.prompt_notes.placeholder')}
+                    value={promptNotes}
+                    onChange={(e) => setPromptNotes(e.target.value)}
+                    className="min-h-[80px] resize-none"
+                    maxLength={500}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {t('restoration.prompt_notes.hint')}
+                  </p>
                 </div>
               </Card>
 
