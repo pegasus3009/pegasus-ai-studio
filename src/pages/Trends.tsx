@@ -929,8 +929,15 @@ export default function Trends() {
                               custom_prompts: trend.custom_prompts || [],
                             };
                             setSelectedTrendForPreview(trendInfo);
-                            setEditedPrompt(trend.base_prompt);
-                            setSelectedCustomOption(null); // Reset custom option selection
+                            
+                            // Default to Option 2 if available (index 1), otherwise use base prompt
+                            if (trend.custom_prompts && trend.custom_prompts.length >= 2 && trend.custom_prompts[1].prompt) {
+                              setSelectedCustomOption(trend.custom_prompts[1]); // Option 2
+                              setEditedPrompt(trend.custom_prompts[1].prompt);
+                            } else {
+                              setSelectedCustomOption(null);
+                              setEditedPrompt(trend.base_prompt);
+                            }
                             
                             // Scroll to Section 2 after a short delay
                             setTimeout(() => {
@@ -944,19 +951,35 @@ export default function Trends() {
                             }, 100);
                           }
                         }}
-                      >
-                        {trend.preview_image_url && (
-                          <div className="mb-4 overflow-hidden rounded-lg">
-                            <img 
-                              src={trend.preview_image_url} 
-                              alt={trend.title}
-                              className={`w-full h-40 object-cover transition-transform duration-300 ${
-                                uploadedImage && !isProcessing ? 'group-hover:scale-105' : ''
-                              }`}
-                            />
-                          </div>
-                        )}
-                        <div className="flex items-start justify-between mb-3">
+                       >
+                         <TooltipProvider>
+                           {trend.preview_image_url && (
+                             <Tooltip>
+                               <TooltipTrigger asChild>
+                                 <div className="mb-4 overflow-hidden rounded-lg relative cursor-help">
+                                   <img 
+                                     src={trend.preview_image_url} 
+                                     alt={trend.title}
+                                     className={`w-full h-40 object-cover transition-transform duration-300 ${
+                                       uploadedImage && !isProcessing ? 'group-hover:scale-105' : ''
+                                     }`}
+                                   />
+                                 </div>
+                               </TooltipTrigger>
+                               <TooltipContent side="top" className="max-w-xs">
+                                 <div className="space-y-1">
+                                   <p className="font-semibold">{trend.title}</p>
+                                   <p className="text-sm text-muted-foreground">{trend.description}</p>
+                                   {trend.custom_prompts && trend.custom_prompts.length > 0 && (
+                                     <p className="text-xs text-primary mt-2">
+                                       {trend.custom_prompts.length} biến thể có sẵn
+                                     </p>
+                                   )}
+                                 </div>
+                               </TooltipContent>
+                             </Tooltip>
+                           )}
+                         <div className="flex items-start justify-between mb-3">
                           <div>
                             <div className="flex items-center gap-2 mb-2">
                               <Badge className="bg-primary/90 text-primary-foreground">
@@ -1010,10 +1033,11 @@ export default function Trends() {
                           {isProcessing && (
                             <TooltipContent>
                               <p>{t('trends.custom.processing')}</p>
-                            </TooltipContent>
-                          )}
-                        </Tooltip>
-                      </Card>
+                             </TooltipContent>
+                           )}
+                         </Tooltip>
+                         </TooltipProvider>
+                       </Card>
                     ))
                   )}
                 </div>
