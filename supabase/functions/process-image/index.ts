@@ -38,9 +38,9 @@ serve(async (req) => {
         'generate-studio-suggestion', 'generate-studio-prompt',
         'create-studio-images', 'apply-style', 'trend', 'detect-gender', 'analyze-style'
       ]),
-      prompt: z.string().max(1000).optional(),
+      prompt: z.string().max(5000).optional(), // Support longer AI-generated prompts
       referenceImage: z.string().max(10000000).optional(), // Support base64 images
-      promptNotes: z.string().max(500).optional(),
+      promptNotes: z.string().max(2000).optional(), // Support detailed notes
       language: z.string().max(10).optional(),
       styleIntensity: z.number().min(0).max(100).optional(),
       additionalInstructions: z.string().max(1000).optional(),
