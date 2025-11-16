@@ -8,17 +8,46 @@ const corsHeaders = {
 
 const encryptionKey = Deno.env.get("API_KEY_ENCRYPTION_SECRET");
 
-// Simple XOR decryption (matching encryption)
-function simpleDecrypt(encrypted: string, key: string): string {
-  const keyBytes = new TextEncoder().encode(key);
-  const encryptedBytes = Uint8Array.from(atob(encrypted), c => c.charCodeAt(0));
+// AES-GCM decryption (matching encryption)
+async function decryptAESGCM(encryptedBase64: string, keyString: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
   
-  const decrypted = new Uint8Array(encryptedBytes.length);
-  for (let i = 0; i < encryptedBytes.length; i++) {
-    decrypted[i] = encryptedBytes[i] ^ keyBytes[i % keyBytes.length];
-  }
+  // Derive the same key
+  const keyMaterial = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(keyString.padEnd(32, '0').slice(0, 32)),
+    "PBKDF2",
+    false,
+    ["deriveKey"]
+  );
   
-  return new TextDecoder().decode(decrypted);
+  const key = await crypto.subtle.deriveKey(
+    {
+      name: "PBKDF2",
+      salt: encoder.encode("supabase-encryption-salt"),
+      iterations: 100000,
+      hash: "SHA-256",
+    },
+    keyMaterial,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["decrypt"]
+  );
+  
+  // Decode base64 and split IV and encrypted data
+  const combined = Uint8Array.from(atob(encryptedBase64), c => c.charCodeAt(0));
+  const iv = combined.slice(0, 12);
+  const encryptedData = combined.slice(12);
+  
+  // Decrypt
+  const decryptedData = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv },
+    key,
+    encryptedData
+  );
+  
+  return decoder.decode(decryptedData);
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -63,7 +92,7 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
-    const decrypted = simpleDecrypt(encrypted, encryptionKey);
+    const decrypted = await decryptAESGCM(encrypted, encryptionKey);
 
     return new Response(
       JSON.stringify({ apiKey: decrypted }),

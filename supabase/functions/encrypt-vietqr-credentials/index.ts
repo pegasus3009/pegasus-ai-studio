@@ -8,18 +8,43 @@ const corsHeaders = {
 
 const encryptionKey = Deno.env.get("API_KEY_ENCRYPTION_SECRET");
 
-// Simple XOR encryption
-function simpleEncrypt(text: string, key: string): string {
+// AES-GCM encryption (industry standard)
+async function encryptAESGCM(plaintext: string, keyString: string): Promise<string> {
   const encoder = new TextEncoder();
-  const textBytes = encoder.encode(text);
-  const keyBytes = encoder.encode(key);
   
-  const encrypted = new Uint8Array(textBytes.length);
-  for (let i = 0; i < textBytes.length; i++) {
-    encrypted[i] = textBytes[i] ^ keyBytes[i % keyBytes.length];
-  }
+  const keyMaterial = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(keyString.padEnd(32, '0').slice(0, 32)),
+    "PBKDF2",
+    false,
+    ["deriveKey"]
+  );
   
-  return btoa(String.fromCharCode(...encrypted));
+  const key = await crypto.subtle.deriveKey(
+    {
+      name: "PBKDF2",
+      salt: encoder.encode("supabase-encryption-salt"),
+      iterations: 100000,
+      hash: "SHA-256",
+    },
+    keyMaterial,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt"]
+  );
+  
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encryptedData = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    key,
+    encoder.encode(plaintext)
+  );
+  
+  const combined = new Uint8Array(iv.length + encryptedData.byteLength);
+  combined.set(iv, 0);
+  combined.set(new Uint8Array(encryptedData), iv.length);
+  
+  return btoa(String.fromCharCode(...combined));
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -79,8 +104,8 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
-    const encryptedClientId = simpleEncrypt(clientId, encryptionKey);
-    const encryptedApiKey = simpleEncrypt(apiKey, encryptionKey);
+    const encryptedClientId = await encryptAESGCM(clientId, encryptionKey);
+    const encryptedApiKey = await encryptAESGCM(apiKey, encryptionKey);
 
     return new Response(
       JSON.stringify({ 

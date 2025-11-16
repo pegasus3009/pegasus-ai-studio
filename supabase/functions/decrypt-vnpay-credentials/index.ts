@@ -8,20 +8,43 @@ const corsHeaders = {
 
 const encryptionKey = Deno.env.get("API_KEY_ENCRYPTION_SECRET");
 
-// Simple XOR decryption
-function simpleDecrypt(encrypted: string, key: string): string {
-  const decoder = new TextDecoder();
+// AES-GCM decryption (matching encryption)
+async function decryptAESGCM(encryptedBase64: string, keyString: string): Promise<string> {
   const encoder = new TextEncoder();
-  const keyBytes = encoder.encode(key);
+  const decoder = new TextDecoder();
   
-  const encryptedBytes = Uint8Array.from(atob(encrypted), c => c.charCodeAt(0));
-  const decrypted = new Uint8Array(encryptedBytes.length);
+  const keyMaterial = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(keyString.padEnd(32, '0').slice(0, 32)),
+    "PBKDF2",
+    false,
+    ["deriveKey"]
+  );
   
-  for (let i = 0; i < encryptedBytes.length; i++) {
-    decrypted[i] = encryptedBytes[i] ^ keyBytes[i % keyBytes.length];
-  }
+  const key = await crypto.subtle.deriveKey(
+    {
+      name: "PBKDF2",
+      salt: encoder.encode("supabase-encryption-salt"),
+      iterations: 100000,
+      hash: "SHA-256",
+    },
+    keyMaterial,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["decrypt"]
+  );
   
-  return decoder.decode(decrypted);
+  const combined = Uint8Array.from(atob(encryptedBase64), c => c.charCodeAt(0));
+  const iv = combined.slice(0, 12);
+  const encryptedData = combined.slice(12);
+  
+  const decryptedData = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv },
+    key,
+    encryptedData
+  );
+  
+  return decoder.decode(decryptedData);
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -81,14 +104,11 @@ const handler = async (req: Request): Promise<Response> => {
       );
     }
 
-    const decryptedTmnCode = simpleDecrypt(encrypted_tmn_code, encryptionKey);
-    const decryptedHashSecret = simpleDecrypt(encrypted_hash_secret, encryptionKey);
+    const tmnCode = await decryptAESGCM(encrypted_tmn_code, encryptionKey);
+    const hashSecret = await decryptAESGCM(encrypted_hash_secret, encryptionKey);
 
     return new Response(
-      JSON.stringify({ 
-        tmn_code: decryptedTmnCode,
-        hash_secret: decryptedHashSecret
-      }),
+      JSON.stringify({ tmnCode, hashSecret }),
       { 
         status: 200, 
         headers: { ...corsHeaders, "Content-Type": "application/json" } 
