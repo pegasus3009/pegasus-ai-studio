@@ -55,10 +55,13 @@ const AdminTranslations = () => {
   const [translationProvider, setTranslationProvider] = useState<'google' | 'deepl'>('google');
   const [missingTranslations, setMissingTranslations] = useState<{key: string, value: string, language: string}[]>([]);
   const [editingValues, setEditingValues] = useState<Record<string, string>>({});
+  const [untranslatedTrends, setUntranslatedTrends] = useState<any[]>([]);
+  const [isTrendTranslating, setIsTrendTranslating] = useState(false);
+  const [trendTranslationProgress, setTrendTranslationProgress] = useState({ current: 0, total: 0 });
 
   useEffect(() => {
     if (!adminLoading && isAdmin && user) {
-      Promise.all([fetchTranslations(), fetchDynamicTranslations()]).then(() => {
+      Promise.all([fetchTranslations(), fetchDynamicTranslations(), fetchUntranslatedTrends()]).then(() => {
         setIsLoading(false);
       });
     }
@@ -90,6 +93,88 @@ const AdminTranslations = () => {
     }
 
     setDynamicTranslations(data || []);
+  };
+
+  const fetchUntranslatedTrends = async () => {
+    try {
+      // Fetch all active trends
+      const { data: trends, error: trendsError } = await supabase
+        .from('trend_templates')
+        .select('id, title, description')
+        .eq('is_active', true);
+
+      if (trendsError) throw trendsError;
+
+      // Fetch all trend translations
+      const { data: translations, error: translationsError } = await supabase
+        .from('dynamic_content_translations')
+        .select('content_id, field_name, language')
+        .eq('content_type', 'trend_template');
+
+      if (translationsError) throw translationsError;
+
+      // Find trends missing translations
+      const untranslated = trends?.filter(trend => {
+        const trendTranslations = translations?.filter(t => t.content_id === trend.id);
+        const hasTitle = trendTranslations?.some(t => t.field_name === 'title');
+        const hasDescription = trendTranslations?.some(t => t.field_name === 'description');
+        const hasVietnamese = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(
+          trend.title + trend.description
+        );
+        const targetLang = hasVietnamese ? 'en' : 'vi';
+        const hasBothFields = trendTranslations?.some(t => 
+          t.field_name === 'title' && t.language === targetLang
+        ) && trendTranslations?.some(t => 
+          t.field_name === 'description' && t.language === targetLang
+        );
+        
+        return !hasBothFields;
+      }) || [];
+
+      setUntranslatedTrends(untranslated);
+    } catch (error) {
+      console.error('Error fetching untranslated trends:', error);
+    }
+  };
+
+  const translateAllTrends = async () => {
+    if (untranslatedTrends.length === 0) {
+      toast.info("Tất cả trends đã được dịch");
+      return;
+    }
+
+    setIsTrendTranslating(true);
+    setTrendTranslationProgress({ current: 0, total: untranslatedTrends.length });
+
+    try {
+      const trendIds = untranslatedTrends.map(t => t.id);
+      
+      const { data, error } = await supabase.functions.invoke('translate-trend-batch', {
+        body: { trendIds }
+      });
+
+      if (error) throw error;
+
+      const { summary, results } = data;
+      
+      toast.success(`Đã dịch ${summary.succeeded}/${summary.total} trends thành công`);
+      
+      if (summary.failed > 0) {
+        const failedTrends = results.filter((r: any) => !r.success);
+        console.error('Failed translations:', failedTrends);
+        toast.warning(`${summary.failed} trends không thể dịch`);
+      }
+
+      await fetchUntranslatedTrends();
+      await fetchDynamicTranslations();
+      
+    } catch (error) {
+      console.error('Trend translation error:', error);
+      toast.error("Không thể dịch trends");
+    } finally {
+      setIsTrendTranslating(false);
+      setTrendTranslationProgress({ current: 0, total: 0 });
+    }
   };
 
   const addTranslation = async () => {
@@ -344,6 +429,9 @@ const AdminTranslations = () => {
             <TabsTrigger value="dynamic">
               {language === 'vi' ? 'Nội dung động' : 'Dynamic Content'}
             </TabsTrigger>
+            <TabsTrigger value="trends">
+              {language === 'vi' ? 'Thư viện Xu hướng' : 'Trend Templates'}
+            </TabsTrigger>
             <TabsTrigger value="checker">
               {language === 'vi' ? 'Kiểm tra' : 'Checker'}
             </TabsTrigger>
@@ -519,6 +607,104 @@ const AdminTranslations = () => {
                     ? `Bản dịch nội dung động được quản lý tự động khi tạo nội dung. Tổng: ${dynamicTranslations.length} bản dịch`
                     : `Dynamic content translations are managed automatically when content is created. Total: ${dynamicTranslations.length} translations`}
                 </p>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="trends" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Sparkles className="h-5 w-5 text-primary" />
+                  {language === 'vi' ? 'Dịch Thư viện Xu hướng' : 'Translate Trend Templates'}
+                </CardTitle>
+                <p className="text-sm text-muted-foreground">
+                  {language === 'vi'
+                    ? 'Tự động dịch hàng loạt các mẫu xu hướng chưa có bản dịch song ngữ'
+                    : 'Automatically translate trend templates missing bilingual translations'}
+                </p>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
+                  <div>
+                    <p className="font-semibold">
+                      {language === 'vi' ? 'Trạng thái dịch' : 'Translation Status'}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {language === 'vi'
+                        ? `${untranslatedTrends.length} mẫu chưa được dịch`
+                        : `${untranslatedTrends.length} templates need translation`}
+                    </p>
+                  </div>
+                  <Button
+                    onClick={translateAllTrends}
+                    disabled={isTrendTranslating || untranslatedTrends.length === 0}
+                    size="lg"
+                  >
+                    {isTrendTranslating ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        {language === 'vi' ? 'Đang dịch...' : 'Translating...'}
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="mr-2 h-4 w-4" />
+                        {language === 'vi' ? 'Dịch tất cả' : 'Translate All'}
+                      </>
+                    )}
+                  </Button>
+                </div>
+
+                {isTrendTranslating && trendTranslationProgress.total > 0 && (
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span>{language === 'vi' ? 'Tiến trình' : 'Progress'}</span>
+                      <span>
+                        {trendTranslationProgress.current}/{trendTranslationProgress.total}
+                      </span>
+                    </div>
+                    <div className="w-full bg-muted rounded-full h-2">
+                      <div
+                        className="bg-primary h-2 rounded-full transition-all"
+                        style={{
+                          width: `${(trendTranslationProgress.current / trendTranslationProgress.total) * 100}%`
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {untranslatedTrends.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="font-semibold text-sm">
+                      {language === 'vi' ? 'Mẫu cần dịch:' : 'Templates to translate:'}
+                    </p>
+                    <div className="space-y-2 max-h-96 overflow-y-auto">
+                      {untranslatedTrends.map((trend) => (
+                        <div
+                          key={trend.id}
+                          className="p-3 bg-background border rounded-lg"
+                        >
+                          <p className="font-medium">{trend.title}</p>
+                          <p className="text-sm text-muted-foreground line-clamp-2">
+                            {trend.description}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {untranslatedTrends.length === 0 && !isTrendTranslating && (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <Sparkles className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                    <p>
+                      {language === 'vi'
+                        ? 'Tất cả mẫu xu hướng đã được dịch song ngữ!'
+                        : 'All trend templates are fully translated!'}
+                    </p>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
