@@ -7,6 +7,26 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Free Google Translate function using web API
+async function translateText(text: string, sourceLang: string, targetLang: string): Promise<string> {
+  const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sourceLang}&tl=${targetLang}&dt=t&q=${encodeURIComponent(text)}`;
+  
+  const response = await fetch(url);
+  
+  if (!response.ok) {
+    throw new Error(`Translation failed: ${response.status}`);
+  }
+  
+  const data = await response.json();
+  
+  // The response format is: [[[translated_text, original_text, null, null, 0]], null, source_lang]
+  if (data && data[0] && Array.isArray(data[0])) {
+    return data[0].map((item: any) => item[0]).join('');
+  }
+  
+  throw new Error('Invalid translation response format');
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -41,59 +61,9 @@ serve(async (req) => {
     const sourceLang = isVietnamese ? 'vi' : 'en';
     const targetLang = isVietnamese ? 'en' : 'vi';
 
-    // Translate title and message
-    const googleApiKey = Deno.env.get('GOOGLE_TRANSLATE_API_KEY');
-    if (!googleApiKey) {
-      console.log('Google Translate API key not configured, skipping translation');
-      return new Response(
-        JSON.stringify({ success: true, translated: false }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    // Translate title
-    const titleResponse = await fetch(
-      `https://translation.googleapis.com/language/translate/v2?key=${googleApiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          q: notification.title,
-          source: sourceLang,
-          target: targetLang,
-          format: 'text'
-        })
-      }
-    );
-
-    if (!titleResponse.ok) {
-      throw new Error(`Translation API error: ${titleResponse.status}`);
-    }
-
-    const titleData = await titleResponse.json();
-    const translatedTitle = titleData.data.translations[0].translatedText;
-
-    // Translate message
-    const messageResponse = await fetch(
-      `https://translation.googleapis.com/language/translate/v2?key=${googleApiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          q: notification.message,
-          source: sourceLang,
-          target: targetLang,
-          format: 'text'
-        })
-      }
-    );
-
-    if (!messageResponse.ok) {
-      throw new Error(`Translation API error: ${messageResponse.status}`);
-    }
-
-    const messageData = await messageResponse.json();
-    const translatedMessage = messageData.data.translations[0].translatedText;
+    // Translate title and message using free Google Translate
+    const translatedTitle = await translateText(notification.title, sourceLang, targetLang);
+    const translatedMessage = await translateText(notification.message, sourceLang, targetLang);
 
     // Save translations to dynamic_content_translations
     const translations = [
