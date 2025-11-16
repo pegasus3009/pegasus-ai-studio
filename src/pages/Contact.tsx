@@ -12,15 +12,23 @@ import { supabase } from "@/integrations/supabase/client";
 import { z } from "zod";
 import { Mail, MessageSquare, Send, Phone } from "lucide-react";
 
-const contactSchema = z.object({
-  name: z.string().trim().min(1, { message: "Vui lòng nhập tên" }).max(100, { message: "Tên không được quá 100 ký tự" }),
-  email: z.string().trim().email({ message: "Email không hợp lệ" }).max(255, { message: "Email không được quá 255 ký tự" }),
-  subject: z.string().trim().min(1, { message: "Vui lòng nhập tiêu đề" }).max(200, { message: "Tiêu đề không được quá 200 ký tự" }),
-  message: z.string().trim().min(10, { message: "Tin nhắn phải có ít nhất 10 ký tự" }).max(2000, { message: "Tin nhắn không được quá 2000 ký tự" })
+const getContactSchema = (t: (key: string, fallback: string) => string) => z.object({
+  name: z.string().trim()
+    .min(1, { message: t('contact.validation.name_required', 'Please enter your name') })
+    .max(100, { message: t('contact.validation.name_max', 'Name must not exceed 100 characters') }),
+  email: z.string().trim()
+    .email({ message: t('contact.validation.email_invalid', 'Invalid email address') })
+    .max(255, { message: t('contact.validation.email_max', 'Email must not exceed 255 characters') }),
+  subject: z.string().trim()
+    .min(1, { message: t('contact.validation.subject_required', 'Please enter a subject') })
+    .max(200, { message: t('contact.validation.subject_max', 'Subject must not exceed 200 characters') }),
+  message: z.string().trim()
+    .min(10, { message: t('contact.validation.message_min', 'Message must be at least 10 characters') })
+    .max(2000, { message: t('contact.validation.message_max', 'Message must not exceed 2000 characters') })
 });
 
 const Contact = () => {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
@@ -35,6 +43,7 @@ const Contact = () => {
 
     try {
       // Validate form data
+      const contactSchema = getContactSchema(t);
       const validatedData = contactSchema.parse(formData);
 
       // Call edge function to send email
@@ -44,11 +53,7 @@ const Contact = () => {
 
       if (error) throw error;
 
-      toast.success(
-        language === 'vi' 
-          ? 'Tin nhắn đã được gửi thành công! Chúng tôi sẽ liên hệ lại với bạn sớm.' 
-          : 'Message sent successfully! We will get back to you soon.'
-      );
+      toast.success(t('contact.success', 'Message sent successfully! We will get back to you soon.'));
       
       // Reset form
       setFormData({ name: '', email: '', subject: '', message: '' });
@@ -56,11 +61,7 @@ const Contact = () => {
       if (error instanceof z.ZodError) {
         toast.error(error.errors[0].message);
       } else {
-        toast.error(
-          language === 'vi' 
-            ? 'Có lỗi xảy ra khi gửi tin nhắn. Vui lòng thử lại.' 
-            : 'An error occurred while sending the message. Please try again.'
-        );
+        toast.error(t('contact.error', 'An error occurred while sending the message. Please try again.'));
       }
     } finally {
       setIsSubmitting(false);
@@ -75,12 +76,10 @@ const Contact = () => {
           <CardHeader>
             <CardTitle className="text-3xl font-bold flex items-center gap-2">
               <MessageSquare className="w-8 h-8 text-primary" />
-              {language === 'vi' ? 'Liên Hệ' : 'Contact Us'}
+              {t('contact.page_title', 'Contact Us')}
             </CardTitle>
             <CardDescription>
-              {language === 'vi' 
-                ? 'Có câu hỏi hoặc cần hỗ trợ? Gửi tin nhắn cho chúng tôi và chúng tôi sẽ phản hồi sớm nhất có thể.' 
-                : 'Have questions or need support? Send us a message and we will respond as soon as possible.'}
+              {t('contact.page_desc', 'Have questions or need support? Send us a message and we will respond as soon as possible.')}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -88,7 +87,7 @@ const Contact = () => {
               <div className="grid gap-6 md:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="name">
-                    {language === 'vi' ? 'Họ và tên' : 'Full Name'} <span className="text-destructive">*</span>
+                    {t('contact.full_name', 'Full Name')} <span className="text-destructive">*</span>
                   </Label>
                   <Input
                     id="name"
@@ -103,7 +102,7 @@ const Contact = () => {
 
                 <div className="space-y-2">
                   <Label htmlFor="email">
-                    Email <span className="text-destructive">*</span>
+                    {t('auth.email', 'Email')} <span className="text-destructive">*</span>
                   </Label>
                   <Input
                     id="email"
@@ -119,7 +118,7 @@ const Contact = () => {
 
               <div className="space-y-2">
                 <Label htmlFor="subject">
-                  {language === 'vi' ? 'Tiêu đề' : 'Subject'} <span className="text-destructive">*</span>
+                  {t('contact.subject', 'Subject')} <span className="text-destructive">*</span>
                 </Label>
                 <Input
                   id="subject"
@@ -134,7 +133,7 @@ const Contact = () => {
 
               <div className="space-y-2">
                 <Label htmlFor="message">
-                  {language === 'vi' ? 'Tin nhắn' : 'Message'} <span className="text-destructive">*</span>
+                  {t('contact.message', 'Message')} <span className="text-destructive">*</span>
                 </Label>
                 <Textarea
                   id="message"
@@ -157,11 +156,11 @@ const Contact = () => {
                 disabled={isSubmitting}
               >
                 {isSubmitting ? (
-                  language === 'vi' ? 'Đang gửi...' : 'Sending...'
+                  t('contact.sending', 'Sending...')
                 ) : (
                   <>
                     <Send className="w-4 h-4 mr-2" />
-                    {language === 'vi' ? 'Gửi tin nhắn' : 'Send Message'}
+                    {t('contact.send_message', 'Send Message')}
                   </>
                 )}
               </Button>
