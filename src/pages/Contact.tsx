@@ -10,7 +10,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { z } from "zod";
-import { Mail, MessageSquare, Send } from "lucide-react";
+import { Mail, MessageSquare, Send, Phone } from "lucide-react";
 
 const contactSchema = z.object({
   name: z.string().trim().min(1, { message: "Vui lòng nhập tên" }).max(100, { message: "Tên không được quá 100 ký tự" }),
@@ -168,13 +168,24 @@ const Contact = () => {
             </form>
 
             <div className="mt-8 pt-8 border-t border-border">
-              <div className="flex items-start gap-3 text-sm text-muted-foreground">
-                <Mail className="w-5 h-5 mt-0.5 text-primary" />
-                <div>
-                  <p className="font-medium text-foreground mb-1">
-                    {language === 'vi' ? 'Email hỗ trợ' : 'Support Email'}
-                  </p>
-                  <p>support@pegasus-ai.com</p>
+              <div className="grid gap-6 md:grid-cols-2">
+                <div className="flex items-start gap-3 text-sm text-muted-foreground">
+                  <Mail className="w-5 h-5 mt-0.5 text-primary" />
+                  <div>
+                    <p className="font-medium text-foreground mb-1">
+                      {language === 'vi' ? 'Email hỗ trợ' : 'Support Email'}
+                    </p>
+                    <p>support@pegasus-ai.com</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3 text-sm text-muted-foreground">
+                  <Phone className="w-5 h-5 mt-0.5 text-primary" />
+                  <div>
+                    <p className="font-medium text-foreground mb-1">
+                      {language === 'vi' ? 'Hỗ trợ Zalo' : 'Zalo Support'}
+                    </p>
+                    <p>0909300982</p>
+                  </div>
                 </div>
               </div>
             </div>
