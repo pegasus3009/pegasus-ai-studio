@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,6 +16,7 @@ import { toast } from "sonner";
 
 export default function Auth() {
   const { signInWithGoogle, signIn, signUp, resetPassword, user } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [email, setEmail] = useState('');
@@ -34,9 +36,9 @@ export default function Auth() {
     const refCode = searchParams.get('ref');
     if (refCode) {
       setReferralCode(refCode);
-      toast.success(`Mã giới thiệu đã được áp dụng: ${refCode}. Bạn sẽ nhận 5 ảnh miễn phí khi đăng ký!`);
+      toast.success(t('auth.referral_applied', 'Referral code applied: {code}').replace('{code}', refCode));
     }
-  }, [searchParams]);
+  }, [searchParams, t]);
 
   // Set form start time for bot detection
   useEffect(() => {
@@ -66,7 +68,7 @@ export default function Auth() {
     // Bot detection: honeypot field
     if (honeypot) {
       console.log('Bot detected: honeypot filled');
-      toast.error('Đã xảy ra lỗi. Vui lòng thử lại.');
+      toast.error(t('auth.error_occurred', 'An error occurred. Please try again.'));
       return;
     }
 
@@ -74,12 +76,12 @@ export default function Auth() {
     const timeTaken = Date.now() - formStartTime;
     if (timeTaken < 3000) {
       console.log('Bot detected: form submitted too quickly');
-      toast.error('Vui lòng điền form cẩn thận hơn.');
+      toast.error(t('auth.fill_carefully', 'Please fill out the form more carefully.'));
       return;
     }
     
     if (!acceptedTerms) {
-      toast.error('Bạn phải đồng ý với Điều khoản dịch vụ và Chính sách bảo mật để đăng ký');
+      toast.error(t('auth.must_accept_terms', 'You must agree to the Terms of Service and Privacy Policy to sign up'));
       return;
     }
     
@@ -92,8 +94,8 @@ export default function Auth() {
       if (result?.data?.user && !result.data.session) {
         setPendingVerification(true);
         const message = referralCode 
-          ? 'Vui lòng kiểm tra email để xác nhận tài khoản! Sau khi xác nhận, bạn sẽ nhận 5 ảnh miễn phí từ giới thiệu.'
-          : 'Vui lòng kiểm tra email để xác nhận tài khoản!';
+          ? t('auth.verify_email_referral', 'Please check your email to verify your account!')
+          : t('auth.verify_email', 'Please check your email to verify your account!');
         toast.success(message, {
           duration: 8000,
         });
