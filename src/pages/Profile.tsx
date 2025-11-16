@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
+import { useCredits } from "@/hooks/useCredits";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -23,6 +24,7 @@ interface Subscription {
 export default function Profile() {
   const { user } = useAuth();
   const { subscription, isPremium } = useSubscription();
+  const { refetch: refetchCredits } = useCredits();
   const { tDynamic } = useLanguage();
   const [creditCode, setCreditCode] = useState('');
   const [redeemingCode, setRedeemingCode] = useState(false);
@@ -46,6 +48,8 @@ export default function Profile() {
       if (result.success) {
         toast.success(result.message);
         setCreditCode('');
+        // Refresh credit balance
+        refetchCredits();
       } else {
         toast.error(result.message);
       }
