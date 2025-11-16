@@ -21,6 +21,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { useLanguage } from "@/contexts/LanguageContext";
 import { CreativeStylesLibrary } from "@/components/CreativeStylesLibrary";
 
+interface CustomPromptOption {
+  prompt: string;
+  transformMode?: 1 | 2 | 3;
+  intensity?: number;
+  operation?: 'apply-style' | 'mimic-style';
+  options?: any;
+}
+
 interface TrendTemplate {
   id: string;
   title: string;
@@ -28,7 +36,7 @@ interface TrendTemplate {
   tag: string;
   base_prompt: string;
   preview_image_url: string | null;
-  custom_prompts: string[];
+  custom_prompts: CustomPromptOption[];
   is_vip: boolean;
 }
 
@@ -77,10 +85,16 @@ export default function Trends() {
     id: string;
     title: string;
     base_prompt: string;
-    custom_prompts: string[];
+    custom_prompts: CustomPromptOption[];
   } | null>(null);
   const [editedPrompt, setEditedPrompt] = useState("");
   const [extraPrompt, setExtraPrompt] = useState("");
+  const [selectedCustomOption, setSelectedCustomOption] = useState<CustomPromptOption | null>(null);
+  const [lastUsedCustomOptions, setLastUsedCustomOptions] = useState<{
+    transformMode?: 1 | 2 | 3;
+    intensity?: number;
+    operation?: 'apply-style' | 'mimic-style';
+  } | undefined>(undefined);
   
   // Transform options - set default to mode 1
   const transformMode = "1";
@@ -158,10 +172,21 @@ export default function Trends() {
     if (error) {
       console.error("Error fetching trends:", error);
     } else {
-      const formattedData = (data || []).map(trend => ({
-        ...trend,
-        custom_prompts: Array.isArray(trend.custom_prompts) ? trend.custom_prompts as string[] : []
-      }));
+      const formattedData = (data || []).map(trend => {
+        let customPrompts: CustomPromptOption[] = [];
+        if (Array.isArray(trend.custom_prompts)) {
+          customPrompts = (trend.custom_prompts as any[]).map(p => {
+            if (typeof p === 'string') {
+              return { prompt: p, transformMode: 1 as 1 | 2 | 3, intensity: 70, operation: 'apply-style' as const };
+            }
+            return p as CustomPromptOption;
+          });
+        }
+        return {
+          ...trend,
+          custom_prompts: customPrompts
+        };
+      });
       setTrends(formattedData);
     }
     setLoadingTrends(false);
@@ -199,7 +224,12 @@ export default function Trends() {
     previewImageUrl: string | null, 
     imageData?: string,
     trendId?: string,
-    styleId?: string
+    styleId?: string,
+    customOptions?: {
+      transformMode?: 1 | 2 | 3;
+      intensity?: number;
+      operation?: 'apply-style' | 'mimic-style';
+    }
   ) => {
     const imageToUse = imageData || uploadedImage;
     if (!imageToUse) {
@@ -226,16 +256,26 @@ export default function Trends() {
         return;
       }
 
-      console.log('Calling process-image with:', { operation: 'apply-style', transformMode });
+      // Use custom options if provided, otherwise use defaults
+      const finalTransformMode = customOptions?.transformMode || 1;
+      const finalIntensity = customOptions?.intensity || 70;
+      const finalOperation = customOptions?.operation || 'apply-style';
+
+      console.log('Calling process-image with:', { 
+        operation: finalOperation, 
+        transformMode: finalTransformMode,
+        intensity: finalIntensity 
+      });
       setProgress(30);
       
       const { data, error } = await supabase.functions.invoke('process-image', {
         body: { 
           imageUrl: compressedImage,
-          operation: 'apply-style',
+          operation: finalOperation,
           prompt: trendPrompt,
           options: {
-            transformMode: 1
+            transformMode: finalTransformMode,
+            intensity: finalIntensity
           },
           language: language
         },
@@ -275,6 +315,7 @@ export default function Trends() {
           setLastUsedPrompt(trendPrompt);
           setLastUsedTrendId(trendId || null);
           setLastUsedStyleId(styleId || null);
+          setLastUsedCustomOptions(customOptions); // Save custom options for regeneration
           setProgress(100);
           
           // Track usage after successful processing
@@ -658,7 +699,8 @@ export default function Trends() {
                             null,
                             undefined,
                             lastUsedTrendId || undefined,
-                            lastUsedStyleId || undefined
+                            lastUsedStyleId || undefined,
+                            lastUsedCustomOptions
                           )}
                           disabled={isProcessing}
                           className="bg-gradient-primary"
@@ -715,27 +757,51 @@ export default function Trends() {
                     
                     {/* Custom prompt options */}
                     {selectedTrendForPreview.custom_prompts && selectedTrendForPreview.custom_prompts.length > 0 && (
-                      <div className="mb-4">
+                      <div className="mb-4 space-y-3">
                         <p className="text-sm font-medium mb-2">Chọn phiên bản prompt:</p>
                         <div className="flex flex-wrap gap-2">
                           <Button
-                            variant={editedPrompt === selectedTrendForPreview.base_prompt ? "default" : "outline"}
+                            variant={!selectedCustomOption ? "default" : "outline"}
                             size="sm"
-                            onClick={() => setEditedPrompt(selectedTrendForPreview.base_prompt)}
+                            onClick={() => {
+                              setSelectedCustomOption(null);
+                              setEditedPrompt(selectedTrendForPreview.base_prompt);
+                            }}
                           >
-                            Prompt gốc
+                            Prompt gốc (Mode 1)
                           </Button>
                           {selectedTrendForPreview.custom_prompts.map((customPrompt, index) => (
                             <Button
                               key={index}
-                              variant={editedPrompt === customPrompt ? "default" : "outline"}
+                              variant={selectedCustomOption === customPrompt ? "default" : "outline"}
                               size="sm"
-                              onClick={() => setEditedPrompt(customPrompt)}
+                              onClick={() => {
+                                setSelectedCustomOption(customPrompt);
+                                setEditedPrompt(customPrompt.prompt);
+                              }}
                             >
-                              Option {index + 1}
+                              Option {index + 1} (Mode {customPrompt.transformMode || 1})
                             </Button>
                           ))}
                         </div>
+                        
+                        {/* Show selected option details */}
+                        {selectedCustomOption && (
+                          <div className="p-3 bg-muted/50 rounded-md border border-border">
+                            <p className="text-sm font-semibold mb-1">Thuật toán đã chọn:</p>
+                            <div className="flex flex-wrap gap-3 text-xs">
+                              <Badge variant="secondary">
+                                Transform Mode: {selectedCustomOption.transformMode}
+                              </Badge>
+                              <Badge variant="secondary">
+                                Intensity: {selectedCustomOption.intensity}%
+                              </Badge>
+                              <Badge variant="secondary">
+                                Operation: {selectedCustomOption.operation}
+                              </Badge>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     )}
                     
@@ -779,12 +845,22 @@ export default function Trends() {
                         const finalPrompt = extraPrompt.trim() 
                           ? `${editedPrompt}\n\n${extraPrompt}` 
                           : editedPrompt;
+                        
+                        // Use custom options if an option is selected
+                        const customOptions = selectedCustomOption ? {
+                          transformMode: selectedCustomOption.transformMode,
+                          intensity: selectedCustomOption.intensity,
+                          operation: selectedCustomOption.operation
+                        } : undefined;
+                        
                         handleApplyStyle(
                           selectedTrendForPreview.title, 
                           finalPrompt, 
                           null,
                           undefined,
-                          selectedTrendForPreview.id
+                          selectedTrendForPreview.id,
+                          undefined,
+                          customOptions
                         );
                       }}
                       disabled={isProcessing}
@@ -845,6 +921,7 @@ export default function Trends() {
                             };
                             setSelectedTrendForPreview(trendInfo);
                             setEditedPrompt(trend.base_prompt);
+                            setSelectedCustomOption(null); // Reset custom option selection
                             
                             // Scroll to Section 2 after a short delay
                             setTimeout(() => {
