@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -21,6 +22,7 @@ interface UserCredit {
 
 export default function AdminCredits() {
   const { loading: adminLoading } = useAdminCheck();
+  const { t } = useLanguage();
   const [users, setUsers] = useState<UserCredit[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -76,7 +78,7 @@ export default function AdminCredits() {
       setUsers(combined);
     } catch (error) {
       console.error('Error fetching users:', error);
-      toast.error('Không thể tải danh sách người dùng');
+      toast.error(t('admin.error_occurred', 'Unable to load user list'));
     } finally {
       setLoading(false);
     }
@@ -107,13 +109,16 @@ export default function AdminCredits() {
 
       if (updateError) throw updateError;
 
-      toast.success(`Đã ${amount > 0 ? 'thêm' : 'trừ'} ${Math.abs(amount)} credit`);
+      const action = amount > 0 ? t('admin.credits_added', 'added') : t('admin.credits_deducted', 'deducted');
+      toast.success(t('admin.credits_adjusted', '{action} {amount} credits')
+        .replace('{action}', action)
+        .replace('{amount}', Math.abs(amount).toString()));
       fetchUsers();
       setSelectedUser(null);
       setCreditAmount('');
     } catch (error) {
       console.error('Error adjusting credit:', error);
-      toast.error('Không thể cập nhật credit');
+      toast.error(t('admin.error_occurred', 'Unable to update credit'));
     }
   };
 
@@ -127,7 +132,7 @@ export default function AdminCredits() {
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
           <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-4" />
-          <p>Đang tải...</p>
+          <p>{t('admin.loading', 'Loading...')}</p>
         </div>
       </div>
     );
@@ -140,19 +145,19 @@ export default function AdminCredits() {
       <main className="pt-24 pb-12 px-4">
         <div className="container mx-auto max-w-6xl">
           <div className="mb-8">
-            <h1 className="text-4xl font-bold mb-2">Quản lý Credit</h1>
-            <p className="text-muted-foreground">Điều chỉnh credit cho người dùng</p>
+            <h1 className="text-4xl font-bold mb-2">{t('admin.credits_management', 'Credits Management')}</h1>
+            <p className="text-muted-foreground">{t('admin.manage_credits', 'Manage credits')}</p>
           </div>
 
           <Card className="p-6 mb-6">
             <div className="flex gap-4 items-center">
               <div className="flex-1">
-                <Label htmlFor="search">Tìm kiếm người dùng</Label>
+                <Label htmlFor="search">{t('admin.search_user', 'Search User')}</Label>
                 <div className="relative">
                   <Search className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
                   <Input
                     id="search"
-                    placeholder="Tìm theo email hoặc tên..."
+                    placeholder={t('admin.search_placeholder', 'Search email or name...')}
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className="pl-10"
@@ -161,7 +166,7 @@ export default function AdminCredits() {
               </div>
               <Button onClick={fetchUsers} variant="outline">
                 <RefreshCw className="w-4 h-4 mr-2" />
-                Làm mới
+                {t('common.filter', 'Refresh')}
               </Button>
             </div>
           </Card>
@@ -177,7 +182,7 @@ export default function AdminCredits() {
                     </div>
                     <div className="text-sm text-muted-foreground">
                       <span className="mr-4">Credit: {user.extra_quota}</span>
-                      <span>Đã dùng: {user.images_processed}</span>
+                      <span>{t('admin.used_credits', 'Used')}: {user.images_processed}</span>
                     </div>
                   </div>
 
@@ -185,7 +190,7 @@ export default function AdminCredits() {
                     <div className="flex gap-2 items-center">
                       <Input
                         type="number"
-                        placeholder="Số credit"
+                        placeholder={t('admin.credit_amount', 'Credit Amount')}
                         value={creditAmount}
                         onChange={(e) => setCreditAmount(e.target.value)}
                         className="w-32"
@@ -196,7 +201,7 @@ export default function AdminCredits() {
                         disabled={!creditAmount || parseInt(creditAmount) === 0}
                       >
                         <Plus className="w-4 h-4 mr-1" />
-                        Thêm
+                        {t('admin.add_credits', 'Add')}
                       </Button>
                       <Button
                         size="sm"
@@ -205,7 +210,7 @@ export default function AdminCredits() {
                         disabled={!creditAmount || parseInt(creditAmount) === 0}
                       >
                         <Minus className="w-4 h-4 mr-1" />
-                        Trừ
+                        {t('admin.deduct_credits', 'Deduct')}
                       </Button>
                       <Button
                         size="sm"
@@ -215,7 +220,7 @@ export default function AdminCredits() {
                           setCreditAmount('');
                         }}
                       >
-                        Hủy
+                        {t('admin.cancel', 'Cancel')}
                       </Button>
                     </div>
                   ) : (
@@ -224,7 +229,7 @@ export default function AdminCredits() {
                       variant="outline"
                       onClick={() => setSelectedUser(user)}
                     >
-                      Chỉnh sửa Credit
+                      {t('admin.adjust_credits', 'Adjust Credits')}
                     </Button>
                   )}
                 </div>
