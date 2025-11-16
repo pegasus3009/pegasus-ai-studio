@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Sparkles, Menu, User, LogOut, Coins, Zap, Users, Shield, Wand2, History, Copy, Image as ImageIcon, Receipt, TrendingUp, Palette } from "lucide-react";
+import { Sparkles, Menu, User, LogOut, Coins, Zap, Users, Shield, Wand2, History, Copy, Image as ImageIcon, Receipt, TrendingUp, Palette, ChevronDown } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useDailyQuota } from "@/hooks/useDailyQuota";
@@ -27,6 +27,11 @@ import {
   NavigationMenuList,
   NavigationMenuTrigger,
 } from "@/components/ui/navigation-menu";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 
 export const Header = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -34,6 +39,7 @@ export const Header = () => {
   const { usage, remaining, dailyLimit, extraQuota, loading: quotaLoading } = useDailyQuota();
   const { t, language } = useLanguage();
   const [isAdmin, setIsAdmin] = useState(false);
+  const [mobileCreateMenuOpen, setMobileCreateMenuOpen] = useState(false);
   const [workInProgress, setWorkInProgress] = useState({
     studio: false,
     restoration: false,
@@ -229,12 +235,12 @@ export const Header = () => {
             {user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm" className="gap-2">
+                  <Button variant="ghost" size="sm" className="gap-2 transition-all hover:scale-105">
                     {user.user_metadata?.avatar_url ? (
                       <img
                         src={user.user_metadata.avatar_url}
                         alt="Avatar"
-                        className="w-6 h-6 rounded-full"
+                        className="w-6 h-6 rounded-full transition-transform group-hover:scale-110"
                       />
                     ) : (
                       <User className="w-4 h-4" />
@@ -244,36 +250,36 @@ export const Header = () => {
                     </span>
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuItem asChild>
-                    <Link to="/my-styles" className="cursor-pointer">
+                <DropdownMenuContent align="end" className="w-56 animate-in slide-in-from-top-2 duration-200">
+                  <DropdownMenuItem asChild className="cursor-pointer transition-colors">
+                    <Link to="/my-styles" className="flex items-center">
                       <Palette className="w-4 h-4 mr-2" />
                       Phong cách của tôi
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link to="/transaction-history" className="cursor-pointer">
+                  <DropdownMenuItem asChild className="cursor-pointer transition-colors">
+                    <Link to="/transaction-history" className="flex items-center">
                       <Receipt className="w-4 h-4 mr-2" />
                       Lịch sử giao dịch
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link to="/referral" className="cursor-pointer">
+                  <DropdownMenuItem asChild className="cursor-pointer transition-colors">
+                    <Link to="/referral" className="flex items-center">
                       <Users className="w-4 h-4 mr-2" />
                       {t('menu.refer_friends', 'Refer Friends')}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link to="/profile" className="cursor-pointer">
+                  <DropdownMenuItem asChild className="cursor-pointer transition-colors">
+                    <Link to="/profile" className="flex items-center">
                       <User className="w-4 h-4 mr-2" />
                       {t('menu.profile_settings', 'Profile Settings')}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={signOut} className="cursor-pointer text-destructive">
+                  <DropdownMenuItem onClick={signOut} className="cursor-pointer text-destructive transition-colors hover:bg-destructive/10">
                     <LogOut className="w-4 h-4 mr-2" />
                     {t('nav.sign_out', 'Sign Out')}
                   </DropdownMenuItem>
@@ -306,26 +312,83 @@ export const Header = () => {
 
         {/* Mobile Menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden py-4 border-t border-border animate-fade-in">
-            <nav className="flex flex-col gap-3">
-              <Link to="/studio" className="text-sm font-medium text-foreground hover:text-[hsl(var(--feature-enhance))] transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50 relative">
-                <Wand2 className="w-4 h-4" />
-                {t('nav.create_with_ai', 'Create with AI')}
-                {(workInProgress.studio || workInProgress.restoration || workInProgress.trends) && (
-                  <span className="absolute top-1 right-1 w-2 h-2 bg-[hsl(var(--feature-enhance))] rounded-full animate-pulse" />
-                )}
-              </Link>
-              <Link to="/history" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50">
+          <div className="md:hidden py-4 border-t border-border animate-in slide-in-from-top-4 duration-300">
+            <nav className="flex flex-col gap-2">
+              {/* Mobile Mega Menu for Create with AI */}
+              <Collapsible open={mobileCreateMenuOpen} onOpenChange={setMobileCreateMenuOpen}>
+                <CollapsibleTrigger className="w-full text-sm font-medium text-foreground hover:text-[hsl(var(--feature-enhance))] transition-all flex items-center justify-between gap-2 p-3 rounded-md hover:bg-muted/50 relative group">
+                  <div className="flex items-center gap-2">
+                    <Wand2 className="w-4 h-4" />
+                    {t('nav.create_with_ai', 'Create with AI')}
+                    {(workInProgress.studio || workInProgress.restoration || workInProgress.trends) && (
+                      <span className="w-2 h-2 bg-[hsl(var(--feature-enhance))] rounded-full animate-pulse" />
+                    )}
+                  </div>
+                  <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${mobileCreateMenuOpen ? 'rotate-180' : ''}`} />
+                </CollapsibleTrigger>
+                <CollapsibleContent className="space-y-1 pt-2 animate-in slide-in-from-top-2 duration-200">
+                  {megaMenuContent.studio.features.map((feature, idx) => {
+                    const colorVar = `hsl(var(--${feature.color}))`;
+                    return (
+                      <Link 
+                        key={idx} 
+                        to={feature.link}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex items-start gap-3 p-3 ml-4 rounded-lg hover:bg-muted/50 transition-all border border-transparent hover:shadow-md"
+                        style={{
+                          '--feature-color': colorVar,
+                        } as React.CSSProperties}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.borderColor = colorVar;
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.borderColor = 'transparent';
+                        }}
+                      >
+                        <div 
+                          className="p-2 rounded-md transition-colors"
+                          style={{
+                            backgroundColor: `${colorVar.replace(')', ' / 0.1)')}`
+                          }}
+                        >
+                          <feature.icon 
+                            className="w-4 h-4" 
+                            style={{ color: colorVar }}
+                          />
+                        </div>
+                        <div className="flex-1">
+                          <p className="font-medium text-sm mb-0.5">{feature.name}</p>
+                          <p className="text-xs text-muted-foreground leading-relaxed">{feature.desc}</p>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </CollapsibleContent>
+              </Collapsible>
+
+              <Link 
+                to="/history" 
+                onClick={() => setMobileMenuOpen(false)}
+                className="text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 rounded-md hover:bg-muted/50 hover:scale-[1.02]"
+              >
                 <History className="w-4 h-4" />
                 {t('nav.history', 'History')}
               </Link>
               {user && (
                 <>
-                  <Link to="/credits-dashboard" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50">
+                  <Link 
+                    to="/credits-dashboard" 
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 rounded-md hover:bg-muted/50 hover:scale-[1.02]"
+                  >
                     <Coins className="w-4 h-4" />
                     {t('nav.credits', 'Credits')}
                   </Link>
-                  <Link to="/referral" className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 p-2 rounded-md hover:bg-muted/50">
+                  <Link 
+                    to="/referral" 
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 rounded-md hover:bg-muted/50 hover:scale-[1.02]"
+                  >
                     <Users className="w-4 h-4" />
                     {t('nav.referral', 'Referral')}
                   </Link>
