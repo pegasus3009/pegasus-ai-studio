@@ -12,6 +12,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Textarea } from "@/components/ui/textarea";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
 
 interface CreativeStyleReferenceDialogProps {
   open: boolean;
@@ -41,6 +43,7 @@ export function CreativeStyleReferenceDialog({
   const [processedImage2, setProcessedImage2] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [extraPrompt, setExtraPrompt] = useState("");
+  const [transformOption, setTransformOption] = useState<'artistic' | 'full'>('full');
 
   const handleReferenceImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -119,19 +122,28 @@ export function CreativeStyleReferenceDialog({
         hasStyleImage: !!styleImageUrl
       });
 
-      // Call edge function using mimic-style (to pass style template image)
-      const { data, error: invokeError } = await supabase.functions.invoke('process-image', {
-        body: {
-          imageUrl: compressedReference,          // User's photo
-          referenceImage: styleImageUrl,          // Style template image
-          operation: 'mimic-style',
-          prompt: extraPrompt?.trim() ? `${stylePrompt}\n\nGhi chú bổ sung: ${extraPrompt.trim()}` : stylePrompt,
-          options: {
-            intensity: 100,
-            transformMode: 2  // Fixed mode: use template background
-          },
-          language: 'vi'
+      // Conditional body based on option
+      const requestBody: any = {
+        imageUrl: compressedReference,          // User's photo
+        operation: 'mimic-style',
+        prompt: extraPrompt?.trim() 
+          ? `${stylePrompt}\n\nGhi chú bổ sung: ${extraPrompt.trim()}` 
+          : stylePrompt,
+        options: {
+          intensity: 100,
+          transformMode: 2
         },
+        language: 'vi'
+      };
+
+      // Only send referenceImage for FULL transformation
+      if (transformOption === 'full') {
+        requestBody.referenceImage = styleImageUrl;  // Style template image
+      }
+
+      // Call edge function using mimic-style
+      const { data, error: invokeError } = await supabase.functions.invoke('process-image', {
+        body: requestBody,
         headers: {
           Authorization: `Bearer ${session.access_token}`
         }
@@ -363,6 +375,44 @@ export function CreativeStyleReferenceDialog({
                   {t('creative_dialog.ai_description', 'AI sẽ áp dụng phong cách')} "<strong>{tDynamic('creative_style', styleId, 'name', styleName)}</strong>" {t('creative_dialog.quality_tip', 'lên ảnh của bạn. Hãy chọn ảnh rõ nét và có ánh sáng tốt để có kết quả đẹp nhất.')}
                 </AlertDescription>
               </Alert>
+
+              {referenceImage && (
+                <div className="space-y-4 pt-4 border-t">
+                  <Label className="text-base font-semibold">Chế độ chuyển đổi:</Label>
+                  <RadioGroup 
+                    value={transformOption} 
+                    onValueChange={(v) => setTransformOption(v as 'artistic' | 'full')}
+                  >
+                    {/* Option 2: Full Transformation (Default) */}
+                    <div className="flex items-start space-x-3 p-4 border rounded-lg hover:bg-accent/50 cursor-pointer">
+                      <RadioGroupItem value="full" id="full" />
+                      <div className="space-y-1 flex-1">
+                        <Label htmlFor="full" className="cursor-pointer font-medium flex items-center gap-2">
+                          ✨ Chuyển đổi hoàn toàn <Badge variant="secondary">Mặc định</Badge>
+                        </Label>
+                        <p className="text-sm text-muted-foreground">
+                          Giữ nguyên <strong>khuôn mặt</strong> của bạn, nhưng thay đổi <strong>trang phục, tư thế, 
+                          ánh sáng, màu sắc và background</strong> theo phong cách mẫu.
+                        </p>
+                      </div>
+                    </div>
+                    
+                    {/* Option 1: Artistic Effects Only */}
+                    <div className="flex items-start space-x-3 p-4 border rounded-lg hover:bg-accent/50 cursor-pointer">
+                      <RadioGroupItem value="artistic" id="artistic" />
+                      <div className="space-y-1 flex-1">
+                        <Label htmlFor="artistic" className="cursor-pointer font-medium">
+                          🎨 Hiệu ứng nghệ thuật
+                        </Label>
+                        <p className="text-sm text-muted-foreground">
+                          Giữ nguyên <strong>100% người</strong> của bạn (mặt, body, trang phục, tư thế). 
+                          Chỉ thay đổi <strong>ánh sáng, màu sắc và background</strong>.
+                        </p>
+                      </div>
+                    </div>
+                  </RadioGroup>
+                </div>
+              )}
 
               {referenceImage && (
                 <div className="space-y-2 p-4 bg-muted/30 rounded-lg border">
