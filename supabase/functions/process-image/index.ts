@@ -687,20 +687,6 @@ Maintain the subject but apply the artistic style creatively according to the in
           : '- Use IMAGE 2 background + lighting\\n- Apply IMAGE 2 style to person (outfit, hair, pose)'
         }\n\nCRITICAL RULES:\n1. IMAGE 1's person face → MUST preserve (identity, facial features)\n2. IMAGE 2's style → Apply to IMAGE 1's person (outfit, hair, accessories, pose)\n3. Intensity ${intensity}%: ${intensity}% IMAGE 2 style + ${100 - intensity}% IMAGE 1 original\n\nDO NOT change IMAGE 1 person's face or identity.`;
 
-        // Validate that critical instruction is present
-        const hasCharacterNote = prompt && (
-          prompt.includes('GHI CHÚ QUAN TRỌNG') ||
-          prompt.includes('IMAGE 1') ||
-          prompt.includes('khuôn mặt')
-        );
-
-        if (!hasCharacterNote) {
-          console.warn('⚠️ Missing critical character preservation instruction in user prompt!');
-          const autoNote = "⚠️ GHI CHÚ QUAN TRỌNG: Lấy khuôn mặt và đặc điểm nhân vật từ IMAGE 1 (ảnh người dùng), áp dụng artistic style, lighting và composition từ IMAGE 2 (ảnh mẫu) một cách hài hòa và tự nhiên.";
-          stylePrompt = `${autoNote}\n\n${stylePrompt}`;
-          console.log('✅ Auto-injected character preservation note');
-        }
-
         if (prompt && prompt.trim()) {
           const userInstruction = `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n🔴 USER'S PRIORITY INSTRUCTION (FOLLOW THIS FIRST):\n${prompt.trim()}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nSystem guidelines below (secondary):\n`;
           stylePrompt = `${userInstruction}${stylePrompt}`;

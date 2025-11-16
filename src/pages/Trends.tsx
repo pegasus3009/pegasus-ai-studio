@@ -416,11 +416,9 @@ export default function Trends() {
       }
 
       if (data?.prompt) {
-        const characterNote = "\n\n⚠️ GHI CHÚ QUAN TRỌNG: Lấy khuôn mặt và đặc điểm nhân vật từ IMAGE 1 (ảnh người dùng), áp dụng artistic style, lighting và composition từ IMAGE 2 (ảnh mẫu) một cách hài hòa và tự nhiên.";
-        const enhancedPrompt = data.prompt + characterNote;
-        setAnalyzedPrompt(enhancedPrompt);
-        setCustomPrompt(enhancedPrompt);
-        toast.success("Đã phân tích ảnh thành công! Lưu ý: Sẽ giữ nguyên nhân vật từ ảnh gốc.");
+        setAnalyzedPrompt(data.prompt);
+        setCustomPrompt(data.prompt);
+        toast.success("Đã phân tích ảnh thành công!");
       }
     } catch (error: any) {
       console.error('Analysis error:', error);
@@ -502,11 +500,9 @@ export default function Trends() {
           }
 
           if (data?.prompt) {
-            const characterNote = "\n\n⚠️ GHI CHÚ QUAN TRỌNG: Lấy khuôn mặt và đặc điểm nhân vật từ IMAGE 1 (ảnh người dùng), áp dụng artistic style, lighting và composition từ IMAGE 2 (ảnh mẫu) một cách hài hòa và tự nhiên.";
-            const enhancedPrompt = data.prompt + characterNote;
-            setAnalyzedPrompt(enhancedPrompt);
-            setCustomPrompt(enhancedPrompt);
-            toast.success("Đã phân tích ảnh thành công! Lưu ý: Sẽ giữ nguyên nhân vật từ ảnh gốc.");
+            setAnalyzedPrompt(data.prompt);
+            setCustomPrompt(data.prompt);
+            toast.success("Đã phân tích ảnh thành công!");
           }
         } catch (error: any) {
           console.error('Analysis error:', error);
