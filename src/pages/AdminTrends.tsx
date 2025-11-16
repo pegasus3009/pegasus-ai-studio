@@ -23,6 +23,14 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
+interface CustomPromptOption {
+  prompt: string;
+  transformMode?: 1 | 2 | 3;
+  intensity?: number;
+  operation?: 'apply-style' | 'mimic-style';
+  options?: any;
+}
+
 interface TrendTemplate {
   id: string;
   title: string;
@@ -30,7 +38,7 @@ interface TrendTemplate {
   tag: string;
   preview_image_url: string | null;
   base_prompt: string;
-  custom_prompts: string[];
+  custom_prompts: CustomPromptOption[];
   is_active: boolean;
   display_order: number;
 }
@@ -43,13 +51,26 @@ export default function AdminTrends() {
   const [trends, setTrends] = useState<TrendTemplate[]>([]);
   const [editingTrend, setEditingTrend] = useState<TrendTemplate | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{
+    title: string;
+    description: string;
+    tag: string;
+    base_prompt: string;
+    preview_image_url: string;
+    custom_prompts: CustomPromptOption[];
+    is_active: boolean;
+    display_order: number;
+  }>({
     title: "",
     description: "",
     tag: "New",
     base_prompt: "",
     preview_image_url: "",
-    custom_prompts: ["", "", ""],
+    custom_prompts: [
+      { prompt: "", transformMode: 1, intensity: 70, operation: 'apply-style' },
+      { prompt: "", transformMode: 2, intensity: 70, operation: 'apply-style' },
+      { prompt: "", transformMode: 3, intensity: 70, operation: 'apply-style' }
+    ],
     is_active: true,
     display_order: 0
   });
@@ -74,10 +95,21 @@ export default function AdminTrends() {
       return;
     }
 
-    const formattedData = (data || []).map(trend => ({
-      ...trend,
-      custom_prompts: Array.isArray(trend.custom_prompts) ? trend.custom_prompts as string[] : []
-    }));
+    const formattedData = (data || []).map(trend => {
+      let customPrompts: CustomPromptOption[] = [];
+      if (Array.isArray(trend.custom_prompts)) {
+        customPrompts = (trend.custom_prompts as any[]).map(p => {
+          if (typeof p === 'string') {
+            return { prompt: p, transformMode: 1 as 1, intensity: 70, operation: 'apply-style' as const };
+          }
+          return p as CustomPromptOption;
+        });
+      }
+      return {
+        ...trend,
+        custom_prompts: customPrompts
+      };
+    });
 
     setTrends(formattedData);
   };
@@ -117,7 +149,7 @@ export default function AdminTrends() {
       return;
     }
 
-    const filteredPrompts = formData.custom_prompts.filter(p => p.trim() !== "");
+    const filteredPrompts = formData.custom_prompts.filter(p => p.prompt.trim() !== "");
     
     const trendData = {
       title: formData.title,
@@ -125,7 +157,7 @@ export default function AdminTrends() {
       tag: formData.tag,
       base_prompt: formData.base_prompt,
       preview_image_url: formData.preview_image_url || null,
-      custom_prompts: filteredPrompts,
+      custom_prompts: filteredPrompts as any, // Cast to Json for Supabase
       is_active: formData.is_active,
       display_order: formData.display_order
     };
@@ -178,13 +210,20 @@ export default function AdminTrends() {
 
   const handleEdit = (trend: TrendTemplate) => {
     setEditingTrend(trend);
+    const paddedPrompts: CustomPromptOption[] = [
+      ...trend.custom_prompts,
+      { prompt: "", transformMode: 1 as 1 | 2 | 3, intensity: 70, operation: 'apply-style' as 'apply-style' | 'mimic-style' },
+      { prompt: "", transformMode: 2 as 1 | 2 | 3, intensity: 70, operation: 'apply-style' as 'apply-style' | 'mimic-style' },
+      { prompt: "", transformMode: 3 as 1 | 2 | 3, intensity: 70, operation: 'apply-style' as 'apply-style' | 'mimic-style' }
+    ].slice(0, 3);
+    
     setFormData({
       title: trend.title,
       description: trend.description,
       tag: trend.tag,
       base_prompt: trend.base_prompt,
       preview_image_url: trend.preview_image_url || "",
-      custom_prompts: [...trend.custom_prompts, "", ""].slice(0, 3),
+      custom_prompts: paddedPrompts,
       is_active: trend.is_active,
       display_order: trend.display_order
     });
@@ -216,7 +255,11 @@ export default function AdminTrends() {
       tag: "New",
       base_prompt: "",
       preview_image_url: "",
-      custom_prompts: ["", "", ""],
+      custom_prompts: [
+        { prompt: "", transformMode: 1, intensity: 70, operation: 'apply-style' },
+        { prompt: "", transformMode: 2, intensity: 70, operation: 'apply-style' },
+        { prompt: "", transformMode: 3, intensity: 70, operation: 'apply-style' }
+      ],
       is_active: true,
       display_order: 0
     });
@@ -330,19 +373,77 @@ export default function AdminTrends() {
                   </div>
 
                   <div>
-                    <Label>3 Mẫu Prompt Tùy Chỉnh (Biến thể)</Label>
-                    {formData.custom_prompts.map((prompt, index) => (
-                      <Input
-                        key={index}
-                        value={prompt}
-                        onChange={(e) => {
-                          const newPrompts = [...formData.custom_prompts];
-                          newPrompts[index] = e.target.value;
-                          setFormData({ ...formData, custom_prompts: newPrompts });
-                        }}
-                        placeholder={`Mẫu ${index + 1}: VD: "màu sắc ấm áp", "hiệu ứng tuyết rơi"...`}
-                        className="mt-2"
-                      />
+                    <Label>3 Mẫu Prompt Tùy Chỉnh (Biến thể với chế độ xử lý khác nhau)</Label>
+                    {formData.custom_prompts.map((promptOption, index) => (
+                      <div key={index} className="space-y-2 mt-3 p-3 border rounded">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Label className="text-sm font-semibold">Option {index + 1}</Label>
+                          <Badge variant="secondary">Transform Mode {promptOption.transformMode}</Badge>
+                        </div>
+                        <Input
+                          value={promptOption.prompt}
+                          onChange={(e) => {
+                            const newPrompts = [...formData.custom_prompts];
+                            newPrompts[index] = { ...promptOption, prompt: e.target.value };
+                            setFormData({ ...formData, custom_prompts: newPrompts });
+                          }}
+                          placeholder={`Prompt cho Option ${index + 1}`}
+                        />
+                        <div className="grid grid-cols-3 gap-2">
+                          <div>
+                            <Label className="text-xs">Transform Mode</Label>
+                            <Input
+                              type="number"
+                              min="1"
+                              max="3"
+                              value={promptOption.transformMode}
+                              onChange={(e) => {
+                                const newPrompts = [...formData.custom_prompts];
+                                newPrompts[index] = { 
+                                  ...promptOption, 
+                                  transformMode: parseInt(e.target.value) as 1 | 2 | 3 
+                                };
+                                setFormData({ ...formData, custom_prompts: newPrompts });
+                              }}
+                            />
+                          </div>
+                          <div>
+                            <Label className="text-xs">Intensity</Label>
+                            <Input
+                              type="number"
+                              min="0"
+                              max="100"
+                              value={promptOption.intensity}
+                              onChange={(e) => {
+                                const newPrompts = [...formData.custom_prompts];
+                                newPrompts[index] = { 
+                                  ...promptOption, 
+                                  intensity: parseInt(e.target.value) 
+                                };
+                                setFormData({ ...formData, custom_prompts: newPrompts });
+                              }}
+                            />
+                          </div>
+                          <div>
+                            <Label className="text-xs">Operation</Label>
+                            <select
+                              value={promptOption.operation}
+                              onChange={(e) => {
+                                const newPrompts = [...formData.custom_prompts];
+                                newPrompts[index] = { 
+                                  ...promptOption, 
+                                  operation: e.target.value as 'apply-style' | 'mimic-style'
+                                };
+                                setFormData({ ...formData, custom_prompts: newPrompts });
+                              }}
+                              className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-sm"
+                            >
+                              <option value="apply-style">apply-style</option>
+                              <option value="mimic-style">mimic-style</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
                     ))}
                   </div>
 
@@ -395,10 +496,15 @@ export default function AdminTrends() {
                       <strong>Base Prompt:</strong> {trend.base_prompt.substring(0, 100)}...
                     </p>
                     {trend.custom_prompts.length > 0 && (
-                      <div className="flex gap-2 flex-wrap">
+                      <div className="space-y-2">
                         <span className="text-sm font-medium">Biến thể:</span>
-                        {trend.custom_prompts.map((p, i) => (
-                          <Badge key={i} variant="outline">{p}</Badge>
+                        {trend.custom_prompts.map((option, i) => (
+                          <div key={i} className="flex gap-2 items-center">
+                            <Badge variant="outline">Option {i + 1} (Mode {option.transformMode})</Badge>
+                            <span className="text-xs text-muted-foreground truncate max-w-md">
+                              {option.prompt || "(chưa có prompt)"}
+                            </span>
+                          </div>
                         ))}
                       </div>
                     )}
