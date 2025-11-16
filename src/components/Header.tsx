@@ -346,12 +346,26 @@ export const Header = () => {
 
         {/* Mobile Menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden py-4 border-t border-border animate-in slide-in-from-top-4 duration-300 relative">
-            {/* Swipe indicator - positioned at the left edge */}
-            <div className="absolute left-0 top-1/2 -translate-y-1/2 flex flex-col gap-1 px-1 py-2 bg-primary/10 rounded-r-lg">
-              <div className="w-1 h-1 rounded-full bg-primary/70 animate-pulse" style={{ animationDelay: '0ms' }} />
-              <div className="w-1 h-1 rounded-full bg-primary/50 animate-pulse" style={{ animationDelay: '200ms' }} />
-              <div className="w-1 h-1 rounded-full bg-primary/30 animate-pulse" style={{ animationDelay: '400ms' }} />
+          <div 
+            className="md:hidden py-4 border-t border-border animate-in slide-in-from-top-4 duration-300 relative"
+            onTouchStart={onTouchStart}
+            onTouchMove={onTouchMove}
+            onTouchEnd={onTouchEnd}
+          >
+            {/* Enhanced swipe indicator with animation */}
+            <div className="absolute left-0 top-1/2 -translate-y-1/2 flex flex-col gap-1.5 px-2 py-3 bg-gradient-to-r from-primary/20 to-transparent rounded-r-xl backdrop-blur-sm">
+              <div className="flex items-center gap-1">
+                <div className="w-1.5 h-1.5 rounded-full bg-primary animate-[pulse_1.5s_ease-in-out_infinite]" />
+                <div className="w-3 h-0.5 bg-primary/40 rounded-full animate-[pulse_1.5s_ease-in-out_infinite_200ms]" />
+              </div>
+              <div className="flex items-center gap-1">
+                <div className="w-1.5 h-1.5 rounded-full bg-primary/70 animate-[pulse_1.5s_ease-in-out_infinite_400ms]" />
+                <div className="w-2 h-0.5 bg-primary/30 rounded-full animate-[pulse_1.5s_ease-in-out_infinite_600ms]" />
+              </div>
+              <div className="flex items-center gap-1">
+                <div className="w-1.5 h-1.5 rounded-full bg-primary/50 animate-[pulse_1.5s_ease-in-out_infinite_800ms]" />
+                <div className="w-1.5 h-0.5 bg-primary/20 rounded-full animate-[pulse_1.5s_ease-in-out_infinite_1000ms]" />
+              </div>
             </div>
             <nav className="flex flex-col gap-2">
               {/* Mobile Mega Menu for Create with AI */}

@@ -14,6 +14,7 @@ import { useNavigate } from "react-router-dom";
 import { ImageCropDialog } from "@/components/ImageCropDialog";
 import { ImageAdjustmentPanel, AdjustmentParams } from "@/components/ImageAdjustmentPanel";
 import { compressImage, autoResizeIfNeeded } from "@/lib/imageUtils";
+import { ImageCompressionProgress } from "@/components/ImageCompressionProgress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -49,6 +50,9 @@ export function RestorationFeature() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [errorDialogOpen, setErrorDialogOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [compressionProgress, setCompressionProgress] = useState(0);
+  const [isCompressing, setIsCompressing] = useState(false);
+  const [compressingFileName, setCompressingFileName] = useState("");
 
   useEffect(() => {
     if (originalImage) {
@@ -85,16 +89,18 @@ export function RestorationFeature() {
       try {
         const fileSizeMB = file.size / (1024 * 1024);
         if (fileSizeMB > 10) {
-          toast.loading(`Đang tối ưu ảnh (${fileSizeMB.toFixed(1)}MB)...`, { id: 'resize-restoration' });
+          setIsCompressing(true);
+          setCompressingFileName(file.name);
+          setCompressionProgress(0);
         }
-        const imageData = await autoResizeIfNeeded(file);
-        if (fileSizeMB > 10) {
-          toast.success("Đã tối ưu ảnh thành công!", { id: 'resize-restoration' });
-        }
+        const imageData = await autoResizeIfNeeded(file, (progress) => {
+          setCompressionProgress(progress);
+        });
+        setIsCompressing(false);
         setTempUploadedImage(imageData);
         setShowCropDialog(true);
       } catch (error) {
-        toast.dismiss('resize-restoration');
+        setIsCompressing(false);
         toast.error("Không thể xử lý ảnh. Vui lòng thử lại.");
       }
     }
@@ -459,6 +465,16 @@ export function RestorationFeature() {
               Đã hiểu
             </Button>
           </div>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Image Compression Progress */}
+      <Dialog open={isCompressing} onOpenChange={() => {}}>
+        <DialogContent className="sm:max-w-md">
+          <ImageCompressionProgress 
+            progress={compressionProgress} 
+            fileName={compressingFileName}
+          />
         </DialogContent>
       </Dialog>
     </>
