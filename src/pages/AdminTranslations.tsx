@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { TranslationChecker } from "@/components/TranslationChecker";
 
 interface Translation {
   id: string;
@@ -342,6 +343,9 @@ const AdminTranslations = () => {
             <TabsTrigger value="dynamic">
               {language === 'vi' ? 'Nội dung động' : 'Dynamic Content'}
             </TabsTrigger>
+            <TabsTrigger value="checker">
+              {language === 'vi' ? 'Kiểm tra' : 'Checker'}
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="ui" className="space-y-6">
@@ -513,6 +517,10 @@ const AdminTranslations = () => {
                 </p>
               </CardContent>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="checker">
+            <TranslationChecker />
           </TabsContent>
         </Tabs>
     </div>
