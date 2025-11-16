@@ -124,10 +124,18 @@ export function TrendsFeature() {
         return;
       }
       try {
+        const fileSizeMB = file.size / (1024 * 1024);
+        if (fileSizeMB > 10) {
+          toast.loading(`Đang tối ưu ảnh (${fileSizeMB.toFixed(1)}MB)...`, { id: 'resize-trends-feature' });
+        }
         const imageData = await autoResizeIfNeeded(file);
+        if (fileSizeMB > 10) {
+          toast.success("Đã tối ưu ảnh thành công!", { id: 'resize-trends-feature' });
+        }
         setUploadedImage(imageData);
         toast.success("Ảnh đã được tải lên thành công! Chọn phong cách để áp dụng.");
       } catch (error) {
+        toast.dismiss('resize-trends-feature');
         toast.error("Không thể xử lý ảnh. Vui lòng thử lại.");
       }
     }
