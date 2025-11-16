@@ -31,7 +31,7 @@ serve(async (req) => {
 
     // Define validation schema
     const requestSchema = z.object({
-      imageUrl: z.string().url().max(2000).optional(),
+      imageUrl: z.string().max(10000000).optional(), // Support base64 images (can be very long)
       operation: z.enum([
         'remix', 'remove', 'add', 'replace', 'enhance', 'restore',
         'mimic-style', 'copy-style', 'suggest-metadata',
@@ -39,7 +39,7 @@ serve(async (req) => {
         'create-studio-images', 'apply-style', 'trend', 'detect-gender', 'analyze-style'
       ]),
       prompt: z.string().max(1000).optional(),
-      referenceImage: z.string().url().max(2000).optional(),
+      referenceImage: z.string().max(10000000).optional(), // Support base64 images
       promptNotes: z.string().max(500).optional(),
       language: z.string().max(10).optional(),
       styleIntensity: z.number().min(0).max(100).optional(),
@@ -64,9 +64,9 @@ serve(async (req) => {
         enhanceContext: z.boolean().optional(),
         preserveFace: z.boolean().optional(),
         replaceFace: z.boolean().optional(),
-        faceImage: z.string().url().max(2000).optional(),
+        faceImage: z.string().max(10000000).optional(), // Support base64
         addPerson: z.boolean().optional(),
-        personImage: z.string().url().max(2000).optional(),
+        personImage: z.string().max(10000000).optional(), // Support base64
         personPrompt: z.string().max(500).optional(),
       }).optional()
     });
