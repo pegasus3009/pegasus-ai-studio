@@ -982,29 +982,35 @@ Maintain the subject but apply the artistic style creatively according to the in
           { type: 'image_url', image_url: { url: preparedImageUrl } } // Only IMAGE 1
         ];
       } else {
-        // Standard two-image style transfer - ARTISTIC STYLE ONLY
-        stylePrompt = `CREATIVE STYLE TRANSFORMATION: Apply artistic effects from IMAGE 2 to IMAGE 1
+        // Standard two-image style transfer - Transform person with template style
+        stylePrompt = `CREATIVE STYLE TRANSFORMATION: Transform IMAGE 1 person with IMAGE 2 style
 
 🎯 IMAGES:
-- IMAGE 1 (first): User's photo → KEEP THIS PERSON 100% (face, body, outfit, pose, identity)
-- IMAGE 2 (second): Style reference → ONLY use for ARTISTIC INSPIRATION (lighting, colors, background aesthetic)
+- IMAGE 1 (first): User's photo → KEEP FACE & IDENTITY ONLY
+- IMAGE 2 (second): Style template → APPLY THIS FULL STYLE (outfit, pose, background, lighting, colors)
 
 🎨 MODE ${transformMode}:
 ${transformMode === 1 
-  ? '- Keep IMAGE 1 background with lighting adjustments from IMAGE 2 style\n- Apply artistic effects (color grading, lighting, atmosphere) from IMAGE 2'
-  : '- Use background aesthetic inspired by IMAGE 2\n- Apply artistic effects (color grading, lighting, atmosphere) from IMAGE 2'
+  ? '- Keep IMAGE 1 background composition, apply IMAGE 2 lighting/style\n- Transform person to match IMAGE 2 style (outfit, pose, aesthetic)'
+  : '- Replace with IMAGE 2 background and scene\n- Transform person to match IMAGE 2 style (outfit, pose, aesthetic)'
 }
 
 ✅ WHAT TO DO:
-1. Keep IMAGE 1's person EXACTLY AS THEY ARE (face, body, clothing, pose, accessories)
-2. Apply ONLY artistic effects from IMAGE 2: lighting style, color palette, atmosphere, background mood
-3. Intensity ${intensity}%: ${intensity}% strength of artistic effects from IMAGE 2
+1. PRESERVE: IMAGE 1's person FACE, facial features, and identity
+2. TRANSFORM: Apply IMAGE 2 style to person:
+   - Outfit/clothing from IMAGE 2
+   - Hairstyle from IMAGE 2
+   - Pose/posture from IMAGE 2
+   - Background from IMAGE 2
+   - Lighting, colors, atmosphere from IMAGE 2
+3. Intensity ${intensity}%: Blend strength (${intensity}% IMAGE 2 style + ${100-intensity}% IMAGE 1 original)
 
 ❌ WHAT NOT TO DO:
-- DO NOT change the person's outfit, hair style, pose, or accessories
-- DO NOT copy the person or subject from IMAGE 2
-- DO NOT replace IMAGE 1's person with IMAGE 2's person
-- IMAGE 2 is ONLY a style guide, not a template to copy`;
+- DO NOT change IMAGE 1 person's facial features or identity
+- DO NOT replace IMAGE 1 person's face with IMAGE 2 person's face
+- DO NOT ignore IMAGE 2 template (this is the style to apply!)
+
+🎯 GOAL: Create a photo of IMAGE 1's person (same face) wearing IMAGE 2's outfit, in IMAGE 2's pose, with IMAGE 2's background and lighting.`;
 
 
         if (prompt && prompt.trim()) {
