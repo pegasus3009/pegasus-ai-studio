@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Loader2, X, Plus, Upload, Image as ImageIcon } from "lucide-react";
+import { Loader2, X, Plus, Upload, Image as ImageIcon, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
@@ -37,6 +37,8 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [prompt, setPrompt] = useState("");
+  const [promptInstructions, setPromptInstructions] = useState("");
+  const [originalPrompt, setOriginalPrompt] = useState("");
   const [category, setCategory] = useState("");
   const [tags, setTags] = useState<string[]>([]);
   const [newTag, setNewTag] = useState("");
@@ -46,12 +48,15 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSynthesizing, setIsSynthesizing] = useState(false);
 
   useEffect(() => {
     if (style) {
       setName(style.name || "");
       setDescription(style.description || "");
       setPrompt(style.prompt || "");
+      setOriginalPrompt(style.prompt || "");
+      setPromptInstructions("");
       setCategory(style.category || "");
       setTags(style.tags || []);
       setExampleImages(style.example_images || []);
@@ -113,6 +118,36 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
   const handleRemoveImageFile = () => {
     setImageFile(null);
     setImagePreview(null);
+  };
+
+  const handleSynthesizePrompt = async () => {
+    if (!originalPrompt) {
+      toast.error('Không có prompt gốc để tổng hợp');
+      return;
+    }
+
+    setIsSynthesizing(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('synthesize-style-prompt', {
+        body: {
+          analyzedPrompt: originalPrompt,
+          userInstructions: promptInstructions,
+          language: 'vi'
+        }
+      });
+
+      if (error) throw error;
+
+      if (data?.synthesizedPrompt) {
+        setPrompt(data.synthesizedPrompt);
+        toast.success('Đã tổng hợp prompt hoàn chỉnh');
+      }
+    } catch (error: any) {
+      console.error('Error synthesizing prompt:', error);
+      toast.error(error.message || 'Không thể tổng hợp prompt');
+    } finally {
+      setIsSynthesizing(false);
+    }
   };
 
   const uploadImageToStorage = async (file: File): Promise<string> => {
@@ -294,6 +329,40 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
               rows={4}
               className="font-mono text-sm"
             />
+          </div>
+
+          {/* Prompt Instructions */}
+          <div className="space-y-2">
+            <Label htmlFor="edit-prompt-instructions">Chỉ dẫn bổ sung (tùy chọn)</Label>
+            <Textarea
+              id="edit-prompt-instructions"
+              value={promptInstructions}
+              onChange={(e) => setPromptInstructions(e.target.value)}
+              placeholder="Ví dụ: Tăng độ sáng, thêm hiệu ứng bokeh, nhấn mạnh màu xanh..."
+              rows={3}
+              className="text-sm"
+            />
+            {promptInstructions && (
+              <Button
+                type="button"
+                onClick={handleSynthesizePrompt}
+                disabled={isSynthesizing}
+                className="w-full"
+                variant="outline"
+              >
+                {isSynthesizing ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Đang tổng hợp...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="mr-2 h-4 w-4" />
+                    Tổng hợp Prompt với AI
+                  </>
+                )}
+              </Button>
+            )}
           </div>
 
           {/* Style Illustration Image */}
