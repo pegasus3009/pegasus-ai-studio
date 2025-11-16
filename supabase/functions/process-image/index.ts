@@ -982,11 +982,30 @@ Maintain the subject but apply the artistic style creatively according to the in
           { type: 'image_url', image_url: { url: preparedImageUrl } } // Only IMAGE 1
         ];
       } else {
-        // Standard two-image style transfer
-        stylePrompt = `STYLE TRANSFER: Transform IMAGE 1's person with IMAGE 2's style\n\nIMAGES:\n- IMAGE 1 (first): User's photo → USE THIS PERSON (face, body, identity)\n- IMAGE 2 (second): Style template → USE THIS STYLE (outfit, pose, background, lighting)\n\nMODE ${transformMode}:\n${transformMode === 1 
-          ? '- Keep IMAGE 1 background + lighting\\n- Apply IMAGE 2 style to person (outfit, hair, pose)'
-          : '- Use IMAGE 2 background + lighting\\n- Apply IMAGE 2 style to person (outfit, hair, pose)'
-        }\n\nCRITICAL RULES:\n1. IMAGE 1's person face → MUST preserve (identity, facial features)\n2. IMAGE 2's style → Apply to IMAGE 1's person (outfit, hair, accessories, pose)\n3. Intensity ${intensity}%: ${intensity}% IMAGE 2 style + ${100 - intensity}% IMAGE 1 original\n\nDO NOT change IMAGE 1 person's face or identity.`;
+        // Standard two-image style transfer - ARTISTIC STYLE ONLY
+        stylePrompt = `CREATIVE STYLE TRANSFORMATION: Apply artistic effects from IMAGE 2 to IMAGE 1
+
+🎯 IMAGES:
+- IMAGE 1 (first): User's photo → KEEP THIS PERSON 100% (face, body, outfit, pose, identity)
+- IMAGE 2 (second): Style reference → ONLY use for ARTISTIC INSPIRATION (lighting, colors, background aesthetic)
+
+🎨 MODE ${transformMode}:
+${transformMode === 1 
+  ? '- Keep IMAGE 1 background with lighting adjustments from IMAGE 2 style\n- Apply artistic effects (color grading, lighting, atmosphere) from IMAGE 2'
+  : '- Use background aesthetic inspired by IMAGE 2\n- Apply artistic effects (color grading, lighting, atmosphere) from IMAGE 2'
+}
+
+✅ WHAT TO DO:
+1. Keep IMAGE 1's person EXACTLY AS THEY ARE (face, body, clothing, pose, accessories)
+2. Apply ONLY artistic effects from IMAGE 2: lighting style, color palette, atmosphere, background mood
+3. Intensity ${intensity}%: ${intensity}% strength of artistic effects from IMAGE 2
+
+❌ WHAT NOT TO DO:
+- DO NOT change the person's outfit, hair style, pose, or accessories
+- DO NOT copy the person or subject from IMAGE 2
+- DO NOT replace IMAGE 1's person with IMAGE 2's person
+- IMAGE 2 is ONLY a style guide, not a template to copy`;
+
 
         if (prompt && prompt.trim()) {
           const userInstruction = `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n🔴 USER'S PRIORITY INSTRUCTION (FOLLOW THIS FIRST):\n${prompt.trim()}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nSystem guidelines below (secondary):\n`;
