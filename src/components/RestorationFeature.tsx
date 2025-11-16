@@ -13,7 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { ImageCropDialog } from "@/components/ImageCropDialog";
 import { ImageAdjustmentPanel, AdjustmentParams } from "@/components/ImageAdjustmentPanel";
-import { compressImage } from "@/lib/imageUtils";
+import { compressImage, autoResizeIfNeeded } from "@/lib/imageUtils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -74,7 +74,7 @@ export function RestorationFeature() {
     sessionStorage.setItem('restoration_prompt_notes', promptNotes);
   }, [promptNotes]);
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
@@ -82,18 +82,13 @@ export function RestorationFeature() {
         toast.error("Định dạng không hỗ trợ! Vui lòng chọn file JPG, PNG, WEBP hoặc GIF.");
         return;
       }
-      const maxSize = 10 * 1024 * 1024;
-      if (file.size > maxSize) {
-        toast.error("Kích thước file quá lớn! Vui lòng chọn ảnh nhỏ hơn 10MB.");
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const imageUrl = event.target?.result as string;
-        setTempUploadedImage(imageUrl);
+      try {
+        const imageData = await autoResizeIfNeeded(file);
+        setTempUploadedImage(imageData);
         setShowCropDialog(true);
-      };
-      reader.readAsDataURL(file);
+      } catch (error) {
+        toast.error("Không thể xử lý ảnh. Vui lòng thử lại.");
+      }
     }
   };
 

@@ -17,7 +17,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
-import { cropAndResizeImage, compressImage } from "@/lib/imageUtils";
+import { cropAndResizeImage, compressImage, autoResizeIfNeeded } from "@/lib/imageUtils";
 import { AddCustomStyleDialog } from "@/components/AddCustomStyleDialog";
 import { ProcessingProgress } from "@/components/ProcessingProgress";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -429,7 +429,7 @@ export default function Studio() {
     }
   };
 
-  const handleBaseImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleBaseImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
@@ -437,22 +437,18 @@ export default function Studio() {
         toast.error("Định dạng không hỗ trợ! Vui lòng chọn file JPG, PNG, WEBP hoặc GIF.");
         return;
       }
-      const maxSize = 10 * 1024 * 1024;
-      if (file.size > maxSize) {
-        toast.error("Kích thước file quá lớn! Vui lòng chọn ảnh nhỏ hơn 10MB.");
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setBaseImage(event.target?.result as string);
+      try {
+        const imageData = await autoResizeIfNeeded(file);
+        setBaseImage(imageData);
         setMimicResult(null);
         toast.success("Ảnh gốc đã được tải lên!");
-      };
-      reader.readAsDataURL(file);
+      } catch (error) {
+        toast.error("Không thể xử lý ảnh. Vui lòng thử lại.");
+      }
     }
   };
 
-  const handleReferenceImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleReferenceImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
@@ -460,18 +456,14 @@ export default function Studio() {
         toast.error("Định dạng không hỗ trợ! Vui lòng chọn file JPG, PNG, WEBP hoặc GIF.");
         return;
       }
-      const maxSize = 10 * 1024 * 1024;
-      if (file.size > maxSize) {
-        toast.error("Kích thước file quá lớn! Vui lòng chọn ảnh nhỏ hơn 10MB.");
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setReferenceImage(event.target?.result as string);
+      try {
+        const imageData = await autoResizeIfNeeded(file);
+        setReferenceImage(imageData);
         setSelectedStylePreset(null); // Clear preset when uploading custom image
         toast.success("Ảnh tham chiếu đã được tải lên!");
-      };
-      reader.readAsDataURL(file);
+      } catch (error) {
+        toast.error("Không thể xử lý ảnh. Vui lòng thử lại.");
+      }
     }
   };
 

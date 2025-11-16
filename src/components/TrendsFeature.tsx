@@ -14,7 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { compressImage } from "@/lib/imageUtils";
+import { compressImage, autoResizeIfNeeded } from "@/lib/imageUtils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { z } from "zod";
@@ -115,7 +115,7 @@ export function TrendsFeature() {
     setLoadingTrends(false);
   };
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
@@ -123,17 +123,13 @@ export function TrendsFeature() {
         toast.error("Định dạng không hỗ trợ! Vui lòng chọn file JPG, PNG, WEBP hoặc GIF.");
         return;
       }
-      const maxSize = 10 * 1024 * 1024;
-      if (file.size > maxSize) {
-        toast.error("Kích thước file quá lớn! Vui lòng chọn ảnh nhỏ hơn 10MB.");
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setUploadedImage(event.target?.result as string);
+      try {
+        const imageData = await autoResizeIfNeeded(file);
+        setUploadedImage(imageData);
         toast.success("Ảnh đã được tải lên thành công! Chọn phong cách để áp dụng.");
-      };
-      reader.readAsDataURL(file);
+      } catch (error) {
+        toast.error("Không thể xử lý ảnh. Vui lòng thử lại.");
+      }
     }
   };
 
