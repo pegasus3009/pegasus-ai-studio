@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminLayout } from "@/components/AdminLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,6 +24,7 @@ export default function AdminCreditsManagement() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { isAdmin, loading: adminLoading } = useAdminCheck();
+  const { t } = useLanguage();
   const [users, setUsers] = useState<UserCredit[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
@@ -62,7 +64,7 @@ export default function AdminCreditsManagement() {
       setUsers(usersWithCredits);
     } catch (error) {
       console.error('Error fetching users:', error);
-      toast.error('Không thể tải danh sách users');
+      toast.error(t('admin.error_occurred', 'Unable to load users'));
     }
     setLoading(false);
   };
@@ -82,7 +84,7 @@ export default function AdminCreditsManagement() {
         });
         
         if (!currentBalance || currentBalance < Math.abs(amount)) {
-          toast.error('User không đủ credits để trừ');
+          toast.error(t('admin.error_occurred', 'User does not have enough credits to deduct'));
           return;
         }
 
@@ -92,13 +94,16 @@ export default function AdminCreditsManagement() {
         });
       }
 
-      toast.success(`Đã ${amount > 0 ? 'thêm' : 'trừ'} ${Math.abs(amount)} credits`);
+      const action = amount > 0 ? t('admin.credits_added', 'added') : t('admin.credits_deducted', 'deducted');
+      toast.success(t('admin.credits_adjusted', '{action} {amount} credits')
+        .replace('{action}', action)
+        .replace('{amount}', Math.abs(amount).toString()));
       setSelectedUser(null);
       setCreditAmount(0);
       fetchUsers();
     } catch (error) {
       console.error('Error adjusting credits:', error);
-      toast.error('Có lỗi xảy ra');
+      toast.error(t('admin.error_occurred', 'An error occurred'));
     }
   };
 
@@ -108,7 +113,7 @@ export default function AdminCreditsManagement() {
   );
 
   if (adminLoading || loading) {
-    return <AdminLayout><div className="p-8">Đang tải...</div></AdminLayout>;
+    return <AdminLayout><div className="p-8">{t('admin.loading', 'Loading...')}</div></AdminLayout>;
   }
 
   return (
@@ -117,16 +122,16 @@ export default function AdminCreditsManagement() {
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
             <Coins className="w-8 h-8 text-primary" />
-            <h1 className="text-3xl font-bold">Quản Lý Credits</h1>
+            <h1 className="text-3xl font-bold">{t('admin.credits_management', 'Credits Management')}</h1>
           </div>
-          <Button onClick={fetchUsers}>Làm mới</Button>
+          <Button onClick={fetchUsers}>{t('common.filter', 'Filter')}</Button>
         </div>
 
         <div className="mb-6">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
-              placeholder="Tìm kiếm email hoặc tên..."
+              placeholder={t('admin.search_placeholder', 'Search email or name...')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10"
@@ -166,7 +171,7 @@ export default function AdminCreditsManagement() {
                       >
                         {creditAmount > 0 ? <Plus className="w-4 h-4" /> : <Minus className="w-4 h-4" />}
                       </Button>
-                      <Button size="sm" variant="ghost" onClick={() => setSelectedUser(null)}>Hủy</Button>
+                      <Button size="sm" variant="ghost" onClick={() => setSelectedUser(null)}>{t('admin.cancel', 'Cancel')}</Button>
                     </div>
                   ) : (
                     <Button onClick={() => setSelectedUser(user.user_id)}>Điều chỉnh</Button>

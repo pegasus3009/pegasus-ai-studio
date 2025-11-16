@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -30,6 +31,7 @@ interface CreditCode {
 
 export default function AdminCreditCodes() {
   const { loading: adminLoading } = useAdminCheck();
+  const { t } = useLanguage();
   const [codes, setCodes] = useState<CreditCode[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -57,7 +59,7 @@ export default function AdminCreditCodes() {
       setCodes(data || []);
     } catch (error) {
       console.error('Error fetching codes:', error);
-      toast.error('Không thể tải danh sách mã credit');
+      toast.error(t('admin.error_occurred', 'Unable to load credit codes'));
     } finally {
       setLoading(false);
     }
@@ -75,7 +77,7 @@ export default function AdminCreditCodes() {
 
   const handleCreateCode = async () => {
     if (!newCode.code || !newCode.credit_amount) {
-      toast.error('Vui lòng điền đầy đủ thông tin');
+      toast.error(t('admin.error_occurred', 'Please fill in all information'));
       return;
     }
 
@@ -91,22 +93,22 @@ export default function AdminCreditCodes() {
 
       if (error) throw error;
 
-      toast.success('Tạo mã credit thành công!');
+      toast.success(t('admin.code_created', 'Credit code created'));
       setDialogOpen(false);
       setNewCode({ code: '', credit_amount: '', max_uses: '1', expires_at: '' });
       fetchCodes();
     } catch (error: any) {
       console.error('Error creating code:', error);
       if (error.code === '23505') {
-        toast.error('Mã này đã tồn tại');
+        toast.error(t('admin.error_occurred', 'This code already exists'));
       } else {
-        toast.error('Không thể tạo mã credit');
+        toast.error(t('admin.error_occurred', 'Unable to create credit code'));
       }
     }
   };
 
   const handleDeleteCode = async (id: string) => {
-    if (!confirm('Bạn có chắc muốn xóa mã này?')) return;
+    if (!confirm(t('admin.delete_code_confirm', 'Are you sure you want to delete this code?'))) return;
 
     try {
       const { error } = await supabase
@@ -116,11 +118,11 @@ export default function AdminCreditCodes() {
 
       if (error) throw error;
 
-      toast.success('Đã xóa mã credit');
+      toast.success(t('admin.code_deleted', 'Credit code deleted'));
       fetchCodes();
     } catch (error) {
       console.error('Error deleting code:', error);
-      toast.error('Không thể xóa mã credit');
+      toast.error(t('admin.delete_failed', 'Unable to delete'));
     }
   };
 
@@ -133,17 +135,17 @@ export default function AdminCreditCodes() {
 
       if (error) throw error;
 
-      toast.success(`Đã ${!currentStatus ? 'kích hoạt' : 'vô hiệu hóa'} mã`);
+      toast.success(t('admin.save_success', 'Settings saved'));
       fetchCodes();
     } catch (error) {
       console.error('Error toggling code status:', error);
-      toast.error('Không thể cập nhật trạng thái');
+      toast.error(t('admin.save_error', 'Unable to update status'));
     }
   };
 
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
-    toast.success('Đã copy mã vào clipboard');
+    toast.success(t('common.copied', 'Copied'));
   };
 
   if (adminLoading || loading) {
@@ -151,7 +153,7 @@ export default function AdminCreditCodes() {
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
           <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-4" />
-          <p>Đang tải...</p>
+          <p>{t('admin.loading', 'Loading...')}</p>
         </div>
       </div>
     );
@@ -165,7 +167,7 @@ export default function AdminCreditCodes() {
         <div className="container mx-auto max-w-6xl">
           <div className="mb-8 flex items-center justify-between">
             <div>
-              <h1 className="text-4xl font-bold mb-2">Quản lý Mã Credit</h1>
+              <h1 className="text-4xl font-bold mb-2">{t('admin.credit_code_management', 'Credit Code Management')}</h1>
               <p className="text-muted-foreground">Tạo và quản lý mã credit cho người dùng</p>
             </div>
             

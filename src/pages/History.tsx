@@ -26,7 +26,7 @@ const History = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { tDynamic, language } = useLanguage();
+  const { tDynamic, language, t } = useLanguage();
   const [images, setImages] = useState<ProcessedImage[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -95,7 +95,7 @@ const History = () => {
     } catch (error: any) {
       console.error("Error fetching data:", error);
       toast({
-        title: "Lỗi",
+        title: t('common.error', 'Error'),
         description: error.message,
         variant: "destructive",
       });
@@ -115,20 +115,20 @@ const History = () => {
       URL.revokeObjectURL(link.href);
 
       toast({
-        title: "Thành công",
-        description: "Đã tải xuống ảnh",
+        title: t('common.success', 'Success'),
+        description: t('history.downloaded', 'Image downloaded'),
       });
     } catch (error) {
       toast({
-        title: "Lỗi",
-        description: "Không thể tải xuống ảnh",
+        title: t('common.error', 'Error'),
+        description: t('admin.cannot_upload', 'Unable to download image'),
         variant: "destructive",
       });
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Bạn có chắc muốn xóa ảnh này?")) return;
+    if (!confirm(t('history.delete_confirm', 'Are you sure you want to delete this image?'))) return;
 
     try {
       const { error } = await supabase
@@ -140,12 +140,12 @@ const History = () => {
 
       setImages(images.filter((img) => img.id !== id));
       toast({
-        title: "Thành công",
-        description: "Đã xóa ảnh",
+        title: t('common.success', 'Success'),
+        description: t('history.deleted', 'Image deleted'),
       });
     } catch (error: any) {
       toast({
-        title: "Lỗi",
+        title: t('common.error', 'Error'),
         description: error.message,
         variant: "destructive",
       });
@@ -162,7 +162,7 @@ const History = () => {
       
       <main className="container mx-auto px-4 py-8">
         <div className="mb-8">
-          <h1 className="text-4xl font-bold">{tDynamic('history', 'page_title', 'text', 'Lịch sử tạo ảnh')}</h1>
+          <h1 className="text-4xl font-bold">{t('history.title', 'Processing History')}</h1>
         </div>
 
         {loading ? (
@@ -178,9 +178,9 @@ const History = () => {
         ) : images.length === 0 ? (
           <div className="text-center py-16">
             <ImageIcon className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
-            <h2 className="text-2xl font-semibold mb-2">{tDynamic('history', 'no_images_yet', 'text', 'No images yet')}</h2>
+            <h2 className="text-2xl font-semibold mb-2">{t('history.no_images', 'No images yet')}</h2>
             <p className="text-muted-foreground mb-6">
-              {tDynamic('history', 'start_processing', 'text', 'Start processing your first image')}
+              {t('history.start_processing', 'Start processing your first image!')}
             </p>
             <div className="flex gap-4 justify-center">
               <Button onClick={() => navigate("/restoration")}>
