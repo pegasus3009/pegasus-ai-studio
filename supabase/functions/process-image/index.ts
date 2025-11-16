@@ -543,14 +543,18 @@ CRITICAL: Keep the person's facial identity from the reference image. Transform 
       
       // Default comprehensive restoration if no options specified
       if (tasks.length === 0) {
-        aiPrompt = `Professional photo restoration: Analyze this old or damaged photo and comprehensively restore it. Remove scratches, tears, dust, stains. Fix fading and color degradation. If black and white, add realistic natural colors using historical context. Enhance contrast, sharpness and clarity. Smooth noise while preserving texture. Make faces clear and vibrant. Restore background naturally. Keep original composition but transform quality to professional modern standard.`;
+        aiPrompt = `CRITICAL: Preserve 100% of the original composition, layout, poses, subject positions, and scene structure. DO NOT create new content or generate new faces. ONLY restore, enhance and repair what exists in the original photo.
+
+Professional photo restoration: Analyze this old or damaged photo and comprehensively restore it. Remove scratches, tears, dust, stains. Fix fading and color degradation. If black and white, add realistic natural colors using historical context. Enhance contrast, sharpness and clarity. Smooth noise while preserving texture. Make faces clear and vibrant. Restore background naturally. Keep original composition but transform quality to professional modern standard.`;
       } else {
-        aiPrompt = `Professional photo restoration with specific enhancements: ${tasks.join('. ')}. Maintain the original composition, subjects, and historical accuracy. Apply these improvements to achieve professional quality with natural, authentic results.`;
+        aiPrompt = `CRITICAL: Preserve 100% of the original composition, layout, poses, and scene structure. DO NOT create new content or generate new subjects. ONLY restore and enhance what exists.
+
+Professional photo restoration with specific enhancements: ${tasks.join('. ')}. Maintain the original composition, subjects, and historical accuracy. Apply these improvements to achieve professional quality with natural, authentic results.`;
       }
       
       // Add user's prompt notes if provided
       if (promptNotes && promptNotes.trim()) {
-        aiPrompt += `\n\nAdditional context and instructions from user: ${promptNotes.trim()}`;
+        aiPrompt += `\n\n⚠️ REFERENCE INFORMATION ONLY (for unclear/blurry areas): ${promptNotes.trim()}. Use this information ONLY to guide accurate restoration when the original photo details are too damaged or unclear to identify. DO NOT use this to create new content - only to restore the EXISTING content more accurately.`;
       }
       
       content = [
