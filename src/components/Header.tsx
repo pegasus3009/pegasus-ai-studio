@@ -108,23 +108,41 @@ export const Header = () => {
 
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center gap-1">
-            {/* AI Features - Compact Menu */}
-            <Link to="/studio" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
-              <Wand2 className="w-4 h-4" />
-              {t('nav.ai_studio', 'AI Studio')}
-            </Link>
-            <Link to="/studio?tab=restoration" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
-              <Sparkles className="w-4 h-4" />
-              {t('nav.restoration', 'Phục hồi ảnh')}
-            </Link>
-            <Link to="/trends" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
-              <TrendingUp className="w-4 h-4" />
-              {t('nav.trends', 'Xu hướng hot')}
-            </Link>
-            <Link to="/studio?tab=id-photo" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
-              <ImageIcon className="w-4 h-4" />
-              {t('nav.id_photo', 'Ảnh thẻ')}
-            </Link>
+            {/* AI Features Dropdown */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="sm" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2">
+                  <Sparkles className="w-4 h-4" />
+                  {t('nav.create_with_ai', 'Sáng tạo với AI')}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-56 bg-background/95 backdrop-blur-lg border-border z-50">
+                <DropdownMenuItem asChild className="cursor-pointer transition-colors">
+                  <Link to="/studio" className="flex items-center">
+                    <Wand2 className="w-4 h-4 mr-2" />
+                    {t('nav.remix_image', 'Remix ảnh')}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="cursor-pointer transition-colors">
+                  <Link to="/studio?tab=restoration" className="flex items-center">
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    {t('nav.restoration', 'Phục hồi ảnh')}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="cursor-pointer transition-colors">
+                  <Link to="/trends" className="flex items-center">
+                    <TrendingUp className="w-4 h-4 mr-2" />
+                    {t('nav.trends', 'Xu hướng hot')}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="cursor-pointer transition-colors">
+                  <Link to="/studio?tab=id-photo" className="flex items-center">
+                    <ImageIcon className="w-4 h-4 mr-2" />
+                    {t('nav.id_photo', 'Tạo ảnh thẻ')}
+                  </Link>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
 
             {/* Other menu items */}
             <Link to="/history" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
@@ -267,41 +285,47 @@ export const Header = () => {
               </div>
             </div>
             <nav className="flex flex-col gap-2">
-              {/* Compact AI Features Menu */}
-              <Link 
-                to="/studio" 
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 rounded-md hover:bg-muted/50"
-              >
-                <Wand2 className="w-4 h-4" />
-                {t('nav.ai_studio', 'AI Studio')}
-              </Link>
-              <Link 
-                to="/studio?tab=restoration" 
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 rounded-md hover:bg-muted/50"
-              >
-                <Sparkles className="w-4 h-4" />
-                {t('nav.restoration', 'Phục hồi ảnh')}
-              </Link>
-              <Link 
-                to="/trends" 
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 rounded-md hover:bg-muted/50"
-              >
-                <TrendingUp className="w-4 h-4" />
-                {t('nav.trends', 'Xu hướng hot')}
-              </Link>
-              <Link 
-                to="/studio?tab=id-photo" 
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 rounded-md hover:bg-muted/50"
-              >
-                <ImageIcon className="w-4 h-4" />
-                {t('nav.id_photo', 'Ảnh thẻ')}
-              </Link>
+              {/* AI Features Submenu */}
+              <div className="border-b border-border pb-2 mb-2">
+                <div className="text-xs font-semibold text-muted-foreground px-3 py-2 flex items-center gap-2">
+                  <Sparkles className="w-4 h-4" />
+                  {t('nav.create_with_ai', 'Sáng tạo với AI')}
+                </div>
+                <Link 
+                  to="/studio" 
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 pl-6 rounded-md hover:bg-muted/50"
+                >
+                  <Wand2 className="w-4 h-4" />
+                  {t('nav.remix_image', 'Remix ảnh')}
+                </Link>
+                <Link 
+                  to="/studio?tab=restoration" 
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 pl-6 rounded-md hover:bg-muted/50"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  {t('nav.restoration', 'Phục hồi ảnh')}
+                </Link>
+                <Link 
+                  to="/trends" 
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 pl-6 rounded-md hover:bg-muted/50"
+                >
+                  <TrendingUp className="w-4 h-4" />
+                  {t('nav.trends', 'Xu hướng hot')}
+                </Link>
+                <Link 
+                  to="/studio?tab=id-photo" 
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 pl-6 rounded-md hover:bg-muted/50"
+                >
+                  <ImageIcon className="w-4 h-4" />
+                  {t('nav.id_photo', 'Tạo ảnh thẻ')}
+                </Link>
+              </div>
 
-              <Link 
+              <Link
                 to="/history" 
                 onClick={() => setMobileMenuOpen(false)}
                 className="text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 rounded-md hover:bg-muted/50 hover:scale-[1.02]"
