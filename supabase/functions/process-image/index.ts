@@ -1198,7 +1198,7 @@ FORMAT: Write as a detailed, flowing prompt that an AI can follow to recreate th
 
     // Select model based on operation type
 const isImageGenerationOp = ['restore', 'trend', 'apply-style', 'enhance', 'mimic-style', 'copy-style'].includes(operation);
-const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image' : 'google/gemini-2.5-flash';
+const aiModel = isImageGenerationOp ? 'google/gemini-2.5-pro' : 'google/gemini-2.5-flash';
 
     // Check if we need to generate 2 images (Mode 3)
     const transformMode = options?.transformMode || 2;
