@@ -101,11 +101,14 @@ export function AddToCollectionDialog({
         });
       } else {
         // Add to collection
+        const { data: { user } } = await supabase.auth.getUser();
+        
         const { error } = await supabase
           .from('collection_items')
           .insert([{
             collection_id: collectionId,
             style_id: styleId,
+            added_by: user?.id
           }]);
 
         if (error) throw error;
