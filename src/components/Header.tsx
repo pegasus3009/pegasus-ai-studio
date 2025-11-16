@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Sparkles, Menu, User, LogOut, Coins, Zap, Users, Shield, Wand2, History, Copy, Image as ImageIcon, Receipt, TrendingUp, Palette, ChevronDown } from "lucide-react";
+import { Sparkles, Menu, User, LogOut, Coins, Zap, Users, Shield, Wand2, History, Image as ImageIcon, Receipt, TrendingUp, Palette } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useDailyQuota } from "@/hooks/useDailyQuota";
@@ -10,7 +10,6 @@ import { LanguageSelector } from "@/components/LanguageSelector";
 import { CreditsDropdown } from "@/components/CreditsDropdown";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
-import { Card } from "@/components/ui/card";
 import { NotificationBell } from "@/components/NotificationBell";
 import {
   DropdownMenu,
@@ -19,19 +18,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  NavigationMenu,
-  NavigationMenuContent,
-  NavigationMenuItem,
-  NavigationMenuLink,
-  NavigationMenuList,
-  NavigationMenuTrigger,
-} from "@/components/ui/navigation-menu";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
 
 export const Header = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -39,14 +25,8 @@ export const Header = () => {
   const { usage, remaining, dailyLimit, extraQuota, loading: quotaLoading } = useDailyQuota();
   const { t, language } = useLanguage();
   const [isAdmin, setIsAdmin] = useState(false);
-  const [mobileCreateMenuOpen, setMobileCreateMenuOpen] = useState(false);
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
-  const [workInProgress, setWorkInProgress] = useState({
-    studio: false,
-    restoration: false,
-    trends: false
-  });
 
   // Swipe gesture detection
   const minSwipeDistance = 50;
@@ -74,45 +54,6 @@ export const Header = () => {
       setMobileMenuOpen(false);
     }
   };
-
-  const megaMenuContent = {
-    studio: {
-      title: t('features.title', 'Create with AI'),
-      description: t('features.description', 'Intelligent AI-powered photo editing tools'),
-      icon: Wand2,
-      color: "feature-enhance",
-      features: [
-        { icon: Copy, name: t('features.remix_style', 'Style Remix'), desc: t('features.remix_style_desc', 'Apply unique artistic styles'), link: '/studio?tab=remix', color: 'feature-remix' },
-        { icon: Wand2, name: t('features.restore_photo', 'Photo Restoration'), desc: t('features.restore_photo_desc', 'Restore and colorize old photos'), link: '/studio?tab=restoration', color: 'feature-restoration' },
-        { icon: TrendingUp, name: t('features.explore_trends', 'Explore Trends'), desc: t('features.explore_trends_desc', 'Discover and apply trending styles'), link: '/trends', color: 'feature-explore' },
-        { icon: ImageIcon, name: t('features.id_photo', 'ID Photos'), desc: t('features.id_photo_desc', 'Create professional ID photos'), link: '/studio?tab=id-photo', color: 'feature-id-photo' }
-      ]
-    }
-  };
-
-  useEffect(() => {
-    // Check for work in progress on mount and update periodically
-    const checkWorkInProgress = () => {
-      const hasStudioWork = !!(sessionStorage.getItem('studio_selected') || 
-                               sessionStorage.getItem('studio_processed'));
-      const hasRestorationWork = !!(sessionStorage.getItem('restoration_original') || 
-                                    sessionStorage.getItem('restoration_restored'));
-      const hasTrendsWork = !!sessionStorage.getItem('trends_uploaded');
-
-      setWorkInProgress({
-        studio: hasStudioWork,
-        restoration: hasRestorationWork,
-        trends: hasTrendsWork
-      });
-    };
-
-    checkWorkInProgress();
-    
-    // Check periodically for changes
-    const interval = setInterval(checkWorkInProgress, 2000);
-    
-    return () => clearInterval(interval);
-  }, []);
 
   useEffect(() => {
     const checkAdminRole = async () => {
@@ -167,65 +108,23 @@ export const Header = () => {
 
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center gap-1">
-            {/* Create with AI - Using NavigationMenu for better UX */}
-            <NavigationMenu>
-              <NavigationMenuList>
-                <NavigationMenuItem>
-                  <NavigationMenuTrigger className="px-3 py-2 text-sm font-medium bg-transparent hover:bg-muted/50 data-[state=open]:bg-muted/50">
-                    <Wand2 className="w-4 h-4 mr-2" />
-                    {t('nav.create_with_ai', 'Create with AI')}
-                    {workInProgress.studio && (
-                      <span className="absolute top-1 right-1 w-2 h-2 bg-[hsl(var(--feature-enhance))] rounded-full animate-pulse" />
-                    )}
-                  </NavigationMenuTrigger>
-                  <NavigationMenuContent className="w-[480px] p-0">
-                    <Card className="p-6 shadow-2xl border-2 border-[hsl(var(--feature-enhance))]/20 bg-background">
-                      <div className="flex gap-4 mb-4">
-                        <div className="p-3 rounded-xl bg-[hsl(var(--feature-enhance))]/10">
-                          <Wand2 className="w-8 h-8 text-[hsl(var(--feature-enhance))]" />
-                        </div>
-                        <div>
-                          <h3 className="font-bold text-lg mb-1">{megaMenuContent.studio.title}</h3>
-                          <p className="text-sm text-muted-foreground">{megaMenuContent.studio.description}</p>
-                        </div>
-                      </div>
-                      <div className="grid gap-3">
-                        {megaMenuContent.studio.features.map((feature, idx) => {
-                          const colorVar = `hsl(var(--${feature.color}))`;
-                          return (
-                            <NavigationMenuLink key={idx} asChild>
-                              <Link 
-                                to={feature.link}
-                                className="flex items-start gap-3 p-3 rounded-lg hover:bg-muted/50 transition-all cursor-pointer group border border-transparent hover:shadow-md hover:border-[color:var(--feature-color)]"
-                                style={{
-                                  '--feature-color': colorVar,
-                                } as React.CSSProperties}
-                              >
-                                <div 
-                                  className="p-2 rounded-md transition-colors"
-                                  style={{
-                                    backgroundColor: `${colorVar.replace(')', ' / 0.1)')}`
-                                  }}
-                                >
-                                  <feature.icon 
-                                    className="w-5 h-5" 
-                                    style={{ color: colorVar }}
-                                  />
-                                </div>
-                                <div className="flex-1">
-                                  <p className="font-medium text-sm mb-0.5">{feature.name}</p>
-                                  <p className="text-xs text-muted-foreground leading-relaxed">{feature.desc}</p>
-                                </div>
-                              </Link>
-                            </NavigationMenuLink>
-                          );
-                        })}
-                      </div>
-                    </Card>
-                  </NavigationMenuContent>
-                </NavigationMenuItem>
-              </NavigationMenuList>
-            </NavigationMenu>
+            {/* AI Features - Compact Menu */}
+            <Link to="/studio" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
+              <Wand2 className="w-4 h-4" />
+              {t('nav.ai_studio', 'AI Studio')}
+            </Link>
+            <Link to="/studio?tab=restoration" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
+              <Sparkles className="w-4 h-4" />
+              {t('nav.restoration', 'Phục hồi ảnh')}
+            </Link>
+            <Link to="/trends" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
+              <TrendingUp className="w-4 h-4" />
+              {t('nav.trends', 'Xu hướng hot')}
+            </Link>
+            <Link to="/studio?tab=id-photo" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
+              <ImageIcon className="w-4 h-4" />
+              {t('nav.id_photo', 'Ảnh thẻ')}
+            </Link>
 
             {/* Other menu items */}
             <Link to="/history" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
@@ -368,57 +267,39 @@ export const Header = () => {
               </div>
             </div>
             <nav className="flex flex-col gap-2">
-              {/* Mobile Mega Menu for Create with AI */}
-              <Collapsible open={mobileCreateMenuOpen} onOpenChange={setMobileCreateMenuOpen}>
-                <CollapsibleTrigger className="w-full text-sm font-medium text-foreground hover:text-[hsl(var(--feature-enhance))] transition-all flex items-center justify-between gap-2 p-3 rounded-md hover:bg-muted/50 relative group">
-                  <div className="flex items-center gap-2">
-                    <Wand2 className="w-4 h-4" />
-                    {t('nav.create_with_ai', 'Create with AI')}
-                    {(workInProgress.studio || workInProgress.restoration || workInProgress.trends) && (
-                      <span className="w-2 h-2 bg-[hsl(var(--feature-enhance))] rounded-full animate-pulse" />
-                    )}
-                  </div>
-                  <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${mobileCreateMenuOpen ? 'rotate-180' : ''}`} />
-                </CollapsibleTrigger>
-                <CollapsibleContent className="space-y-1 pt-2 animate-in slide-in-from-top-2 duration-200">
-                  {megaMenuContent.studio.features.map((feature, idx) => {
-                    const colorVar = `hsl(var(--${feature.color}))`;
-                    return (
-                      <Link 
-                        key={idx} 
-                        to={feature.link}
-                        onClick={() => {
-                          setMobileMenuOpen(false);
-                          setMobileCreateMenuOpen(false);
-                        }}
-                        className="flex items-center gap-3 p-3 ml-4 rounded-lg hover:bg-muted/50 transition-all border border-transparent hover:shadow-md"
-                        style={{
-                          '--feature-color': colorVar,
-                        } as React.CSSProperties}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.borderColor = colorVar;
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.borderColor = 'transparent';
-                        }}
-                      >
-                        <div 
-                          className="p-2 rounded-md transition-colors"
-                          style={{
-                            backgroundColor: `${colorVar.replace(')', ' / 0.1)')}`
-                          }}
-                        >
-                          <feature.icon 
-                            className="w-4 h-4" 
-                            style={{ color: colorVar }}
-                          />
-                        </div>
-                        <p className="font-medium text-sm">{feature.name}</p>
-                      </Link>
-                    );
-                  })}
-                </CollapsibleContent>
-              </Collapsible>
+              {/* Compact AI Features Menu */}
+              <Link 
+                to="/studio" 
+                onClick={() => setMobileMenuOpen(false)}
+                className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 rounded-md hover:bg-muted/50"
+              >
+                <Wand2 className="w-4 h-4" />
+                {t('nav.ai_studio', 'AI Studio')}
+              </Link>
+              <Link 
+                to="/studio?tab=restoration" 
+                onClick={() => setMobileMenuOpen(false)}
+                className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 rounded-md hover:bg-muted/50"
+              >
+                <Sparkles className="w-4 h-4" />
+                {t('nav.restoration', 'Phục hồi ảnh')}
+              </Link>
+              <Link 
+                to="/trends" 
+                onClick={() => setMobileMenuOpen(false)}
+                className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 rounded-md hover:bg-muted/50"
+              >
+                <TrendingUp className="w-4 h-4" />
+                {t('nav.trends', 'Xu hướng hot')}
+              </Link>
+              <Link 
+                to="/studio?tab=id-photo" 
+                onClick={() => setMobileMenuOpen(false)}
+                className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 rounded-md hover:bg-muted/50"
+              >
+                <ImageIcon className="w-4 h-4" />
+                {t('nav.id_photo', 'Ảnh thẻ')}
+              </Link>
 
               <Link 
                 to="/history" 
