@@ -152,7 +152,7 @@ export default function Trends() {
   const fetchTrends = async () => {
     let query = supabase
       .from("trend_templates")
-      .select("id, title, description, tag, base_prompt, preview_image_url, custom_prompts, is_vip")
+      .select("id, title, description, tag, base_prompt, preview_image_url, custom_prompts")
       .eq("is_active", true)
       .order("display_order", { ascending: true });
 
@@ -160,24 +160,27 @@ export default function Trends() {
 
     if (error) {
       console.error("Error fetching trends:", error);
-    } else {
-      const formattedData = (data || []).map(trend => {
-        let customPrompts: CustomPromptOption[] = [];
-        if (Array.isArray(trend.custom_prompts)) {
-          customPrompts = (trend.custom_prompts as any[]).map(p => {
-            if (typeof p === 'string') {
-              return { prompt: p, transformMode: 1 as 1 | 2 | 3, intensity: 70, operation: 'apply-style' as const };
-            }
-            return p as CustomPromptOption;
-          });
-        }
-        return {
-          ...trend,
-          custom_prompts: customPrompts
-        };
-      });
-      setTrends(formattedData);
+      setLoadingTrends(false);
+      return;
     }
+    
+    const formattedData = (data || []).map(trend => {
+      let customPrompts: CustomPromptOption[] = [];
+      if (Array.isArray(trend.custom_prompts)) {
+        customPrompts = (trend.custom_prompts as any[]).map(p => {
+          if (typeof p === 'string') {
+            return { prompt: p, transformMode: 1 as 1 | 2 | 3, intensity: 70, operation: 'apply-style' as const };
+          }
+          return p as CustomPromptOption;
+        });
+      }
+      return {
+        ...trend,
+        custom_prompts: customPrompts,
+        is_vip: false // Default to false since column removed
+      };
+    });
+    setTrends(formattedData);
     setLoadingTrends(false);
   };
 

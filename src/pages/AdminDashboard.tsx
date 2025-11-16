@@ -78,12 +78,6 @@ export default function AdminDashboard() {
         .from('profiles')
         .select('*', { count: 'exact', head: true });
 
-      const { count: paidUsers } = await supabase
-        .from('subscriptions')
-        .select('*', { count: 'exact', head: true })
-        .neq('plan', 'free')
-        .eq('status', 'active');
-
       const { count: imagesProcessed } = await supabase
         .from('processed_images')
         .select('*', { count: 'exact', head: true });
@@ -92,7 +86,7 @@ export default function AdminDashboard() {
       setImages(imagesData || []);
       setStats({
         totalUsers: totalUsers || 0,
-        paidUsers: paidUsers || 0,
+        paidUsers: 0, // No longer tracking subscriptions
         imagesProcessed: imagesProcessed || 0,
         activeUsers: totalUsers || 0
       });

@@ -67,14 +67,7 @@ export default function AdminRevenue() {
       .filter(t => new Date(t.created_at) >= startOfMonth)
       .reduce((sum, t) => sum + Number(t.amount), 0);
 
-    // Get active subscriptions
-    const { data: subscriptions } = await supabase
-      .from("subscriptions")
-      .select("*")
-      .eq("status", "active")
-      .neq("plan", "free");
-
-    // Calculate plan breakdown
+    // Get plan breakdown - no subscriptions anymore
     const planMap = new Map<string, { count: number; revenue: number }>();
     transactions.forEach(t => {
       const plan = t.subscription_plan;
@@ -94,7 +87,7 @@ export default function AdminRevenue() {
       totalRevenue,
       monthlyRevenue,
       totalTransactions: transactions.length,
-      activeSubscriptions: subscriptions?.length || 0,
+      activeSubscriptions: 0, // No longer tracking subscriptions
       planBreakdown
     });
   };

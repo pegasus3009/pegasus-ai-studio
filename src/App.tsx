@@ -19,8 +19,6 @@ import AdminDomain from "./pages/AdminDomain";
 import AdminTrends from "./pages/AdminTrends";
 import Auth from "./pages/Auth";
 import Profile from "./pages/Profile";
-import Premium from "./pages/Premium";
-import PricingComparison from "./pages/PricingComparison";
 import AdminPayments from "./pages/AdminPayments";
 import AdminRevenue from "./pages/AdminRevenue";
 import AdminCredits from "./pages/AdminCredits";

@@ -5,25 +5,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
-import { useSubscription } from "@/hooks/useSubscription";
 import { useCredits } from "@/hooks/useCredits";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { User, Crown, Gift } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Link } from "react-router-dom";
+import { User, Gift } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
-
-interface Subscription {
-  plan: string;
-  status: string;
-  current_period_end: string | null;
-}
 
 export default function Profile() {
   const { user } = useAuth();
-  const { subscription, isPremium } = useSubscription();
   const { refetch: refetchCredits } = useCredits();
   const { tDynamic } = useLanguage();
   const [creditCode, setCreditCode] = useState('');
@@ -100,12 +90,6 @@ export default function Profile() {
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
                         <p className="font-medium">{user?.user_metadata?.full_name || 'User'}</p>
-                        {isPremium && (
-                          <Badge className="bg-gradient-primary text-xs">
-                            <Crown className="w-3 h-3 mr-1" />
-                            Premium
-                          </Badge>
-                        )}
                       </div>
                       <p className="text-sm text-muted-foreground">{user?.email}</p>
                     </div>

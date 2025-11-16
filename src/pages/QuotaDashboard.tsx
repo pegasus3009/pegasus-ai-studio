@@ -19,7 +19,7 @@ interface UsageStats {
 export default function QuotaDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { usage, remaining, dailyLimit, isPremium, loading: quotaLoading } = useDailyQuota();
+  const { usage, remaining, dailyLimit, loading: quotaLoading } = useDailyQuota();
   const [weeklyData, setWeeklyData] = useState<UsageStats[]>([]);
   const [monthlyTotal, setMonthlyTotal] = useState(0);
   const [weeklyAverage, setWeeklyAverage] = useState(0);
@@ -104,14 +104,6 @@ export default function QuotaDashboard() {
       <main className="container mx-auto px-4 py-8 max-w-6xl">
         <div className="flex items-center justify-between mb-8">
           <h1 className="text-4xl font-bold">Thống kê Quota</h1>
-          {!isPremium && (
-            <Link to="/topup">
-              <Button>
-                <Zap className="mr-2 h-4 w-4" />
-                Mua thêm Quota
-              </Button>
-            </Link>
-          )}
         </div>
 
         {/* Current Quota Status */}
@@ -121,14 +113,10 @@ export default function QuotaDashboard() {
               <Zap className="h-5 w-5 text-primary" />
               <h3 className="font-semibold">Quota Hôm Nay</h3>
             </div>
-            {isPremium ? (
-              <p className="text-3xl font-bold text-primary">Không giới hạn</p>
-            ) : (
-              <div>
-                <p className="text-3xl font-bold">{remaining}/{dailyLimit}</p>
-                <p className="text-sm text-muted-foreground mt-1">Đã dùng: {usage}</p>
-              </div>
-            )}
+            <div>
+              <p className="text-3xl font-bold">{remaining}/{dailyLimit}</p>
+              <p className="text-sm text-muted-foreground mt-1">Đã dùng: {usage}</p>
+            </div>
           </Card>
 
           <Card className="p-6">
@@ -169,34 +157,6 @@ export default function QuotaDashboard() {
             </BarChart>
           </ResponsiveContainer>
         </Card>
-
-        {/* Premium Suggestion */}
-        {!isPremium && (
-          <Card className="p-6 bg-gradient-to-r from-primary/10 to-primary/5 border-primary/20">
-            <div className="flex items-start gap-4">
-              <Award className="h-8 w-8 text-primary flex-shrink-0" />
-              <div className="flex-1">
-                <h3 className="text-xl font-bold mb-2">Nâng cấp Premium để không giới hạn</h3>
-                <p className="text-muted-foreground mb-4">
-                  Với gói Premium, bạn sẽ có quota không giới hạn và nhiều tính năng cao cấp khác.
-                </p>
-                <div className="flex gap-3">
-                  <Link to="/premium">
-                    <Button>
-                      <Award className="mr-2 h-4 w-4" />
-                      Nâng cấp Premium
-                    </Button>
-                  </Link>
-                  <Link to="/topup">
-                    <Button variant="outline">
-                      Hoặc mua thêm Quota
-                    </Button>
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </Card>
-        )}
       </main>
     </div>
   );
