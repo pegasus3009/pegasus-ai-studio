@@ -1029,6 +1029,7 @@ export type Database = {
           tag: string
           title: string
           updated_at: string
+          usage_count: number
         }
         Insert: {
           base_prompt: string
@@ -1044,6 +1045,7 @@ export type Database = {
           tag?: string
           title: string
           updated_at?: string
+          usage_count?: number
         }
         Update: {
           base_prompt?: string
@@ -1059,6 +1061,7 @@ export type Database = {
           tag?: string
           title?: string
           updated_at?: string
+          usage_count?: number
         }
         Relationships: []
       }
@@ -1273,6 +1276,7 @@ export type Database = {
         Returns: boolean
       }
       increment_daily_usage: { Args: { _user_id: string }; Returns: number }
+      increment_trend_usage: { Args: { trend_id: string }; Returns: undefined }
       is_vietnamese_text: { Args: { text_input: string }; Returns: boolean }
       notify_admins: {
         Args: {
@@ -1304,6 +1308,10 @@ export type Database = {
           _user_id: string
         }
         Returns: string
+      }
+      track_creative_style_usage: {
+        Args: { p_style_id: string; p_user_id: string }
+        Returns: undefined
       }
     }
     Enums: {

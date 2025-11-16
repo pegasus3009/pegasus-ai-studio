@@ -158,6 +158,15 @@ export function CreativeStyleReferenceDialog({
         setProcessedImage(data.processedImageUrl);
         setProcessedImage2(data.processedImageUrl2 || null); // Save second image if exists
         setStep("result");
+        
+        // Track creative style usage
+        if (styleId && user) {
+          await supabase.rpc('track_creative_style_usage', {
+            p_style_id: styleId,
+            p_user_id: user.id
+          });
+        }
+        
         if (data.processedImageUrl2) {
           toast.success("Đã tạo 2 phiên bản ảnh theo yêu cầu!");
         } else {
