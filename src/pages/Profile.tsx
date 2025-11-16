@@ -10,7 +10,7 @@ import { useCredits } from "@/hooks/useCredits";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { User, CreditCard, Crown, Gift } from "lucide-react";
+import { User, Crown, Gift } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router-dom";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -72,8 +72,8 @@ export default function Profile() {
             <p className="text-muted-foreground">{tDynamic('profile', 'page_subtitle', 'text', 'Manage your account and API configurations')}</p>
           </div>
 
-            <Tabs defaultValue="account" className="space-y-6">
-            <TabsList className="grid w-full max-w-2xl grid-cols-3">
+          <Tabs defaultValue="account" className="space-y-6">
+            <TabsList className="grid w-full max-w-2xl grid-cols-2">
               <TabsTrigger value="account">
                 <User className="w-4 h-4 mr-2" />
                 {tDynamic('profile', 'tab_account', 'text', 'Account')}
@@ -81,10 +81,6 @@ export default function Profile() {
               <TabsTrigger value="credits">
                 <Gift className="w-4 h-4 mr-2" />
                 {tDynamic('profile', 'tab_credits', 'text', 'Credit Code')}
-              </TabsTrigger>
-              <TabsTrigger value="subscription">
-                <CreditCard className="w-4 h-4 mr-2" />
-                {tDynamic('profile', 'tab_subscription', 'text', 'Subscription')}
               </TabsTrigger>
             </TabsList>
 
@@ -162,56 +158,6 @@ export default function Profile() {
                     <li>{tDynamic('profile', 'note_expiry', 'text', 'Check expiration date on credit code')}</li>
                   </ul>
                 </div>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="subscription" className="animate-fade-in">
-              <Card className="p-6">
-                <h2 className="text-xl font-semibold mb-4">{tDynamic('profile', 'subscription_title', 'text', 'Subscription Plan')}</h2>
-                
-                {subscription && (
-                  <div className="space-y-4">
-                    <div className="p-4 border border-border rounded-lg">
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-2">
-                          <span className="text-lg font-semibold capitalize">{subscription.plan} {tDynamic('profile', 'plan_label', 'text', 'Plan')}</span>
-                          {isPremium && (
-                            <Crown className="w-5 h-5 text-primary" />
-                          )}
-                        </div>
-                        <Badge variant={subscription.status === 'active' ? 'default' : 'secondary'}>
-                          {subscription.status}
-                        </Badge>
-                      </div>
-                      
-                      {subscription.plan === 'free' ? (
-                        <p className="text-sm text-muted-foreground">
-                          {tDynamic('profile', 'upgrade_message', 'text', 'Upgrade to remove ads and unlock unlimited AI')}
-                        </p>
-                      ) : (
-                        <p className="text-sm text-muted-foreground">
-                          {tDynamic('profile', 'premium_thanks', 'text', 'Thank you for being a Premium member! 🎉')}
-                        </p>
-                      )}
-                    </div>
-
-                    {subscription.plan === 'free' && (
-                      <div className="space-y-3">
-                        <Link to="/pricing">
-                          <Button size="lg" className="w-full bg-gradient-primary hover:opacity-90">
-                            <Crown className="w-5 h-5 mr-2" />
-                            {tDynamic('profile', 'view_comparison', 'text', 'View plan comparison')}
-                          </Button>
-                        </Link>
-                        <Link to="/premium">
-                          <Button size="lg" variant="outline" className="w-full">
-                            {tDynamic('profile', 'upgrade_now', 'text', 'Upgrade to Premium now')}
-                          </Button>
-                        </Link>
-                      </div>
-                    )}
-                  </div>
-                )}
               </Card>
             </TabsContent>
           </Tabs>
