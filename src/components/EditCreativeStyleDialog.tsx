@@ -4,11 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Loader2, X, Plus, Upload, Image as ImageIcon, Sparkles } from "lucide-react";
+import { Loader2, X, Plus, Upload, Image as ImageIcon, Sparkles, AlertTriangle, Scissors } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { saveBilingualTranslations } from "@/lib/translationUtils";
+import { validateImageForAI, formatFileSize, truncatePrompt } from "@/lib/imageValidation";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface EditCreativeStyleDialogProps {
   style: any;
@@ -49,6 +51,7 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSynthesizing, setIsSynthesizing] = useState(false);
+  const [imageValidation, setImageValidation] = useState<{ warning?: string; size?: number; format?: string } | null>(null);
 
   useEffect(() => {
     if (style) {
@@ -96,16 +99,20 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      toast.error('Vui lòng chọn file ảnh hợp lệ');
+    // Validate image
+    const validation = validateImageForAI(file);
+    
+    if (!validation.valid) {
+      toast.error(validation.error || 'Ảnh không hợp lệ');
       return;
     }
 
-    const maxSize = 10 * 1024 * 1024; // 10MB
-    if (file.size > maxSize) {
-      toast.error('Kích thước ảnh quá lớn! Vui lòng chọn ảnh nhỏ hơn 10MB.');
-      return;
-    }
+    // Store validation info
+    setImageValidation(validation.warning ? {
+      warning: validation.warning,
+      size: validation.size,
+      format: validation.format
+    } : null);
 
     setImageFile(file);
     const reader = new FileReader();
@@ -118,6 +125,18 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
   const handleRemoveImageFile = () => {
     setImageFile(null);
     setImagePreview(null);
+    setImageValidation(null);
+  };
+
+  const handleTruncatePrompt = () => {
+    const { truncated, wasTruncated } = truncatePrompt(prompt, 1000);
+    
+    if (wasTruncated) {
+      setPrompt(truncated);
+      toast.success(`Đã rút gọn từ ${prompt.length} xuống ${truncated.length} ký tự`);
+    } else {
+      toast.success('Prompt đã đủ ngắn gọn');
+    }
   };
 
   const handleSynthesizePrompt = async () => {
@@ -321,14 +340,39 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
 
           {/* Prompt */}
           <div className="space-y-2">
-            <Label htmlFor="edit-prompt">Prompt *</Label>
+            <div className="flex items-center justify-between">
+              <Label htmlFor="edit-prompt">Prompt *</Label>
+              <div className="flex items-center gap-2">
+                <span className={`text-xs ${prompt.length > 1000 ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}>
+                  {prompt.length} / 1000
+                </span>
+                {prompt.length > 1000 && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={handleTruncatePrompt}
+                    className="h-6 px-2 text-xs"
+                  >
+                    <Scissors className="w-3 h-3 mr-1" />
+                    Rút gọn
+                  </Button>
+                )}
+              </div>
+            </div>
             <Textarea
               id="edit-prompt"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               rows={4}
-              className="font-mono text-sm"
+              className={`font-mono text-sm ${prompt.length > 1000 ? 'border-destructive' : ''}`}
             />
+            {prompt.length > 1000 && (
+              <p className="text-xs text-destructive flex items-center gap-1">
+                <AlertTriangle className="w-3 h-3" />
+                Prompt quá dài! AI có thể từ chối xử lý. Nhấn "Rút gọn" để tự động rút ngắn.
+              </p>
+            )}
           </div>
 
           {/* Prompt Instructions */}
@@ -383,8 +427,8 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
 
             {/* New Image Preview */}
             {imagePreview && (
-              <div className="border rounded-lg p-3">
-                <div className="flex justify-between items-center mb-2">
+              <div className="border rounded-lg p-3 space-y-2">
+                <div className="flex justify-between items-center">
                   <p className="text-xs text-muted-foreground">Ảnh mới:</p>
                   <Button
                     type="button"
@@ -395,6 +439,15 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
                     <X className="w-4 h-4" />
                   </Button>
                 </div>
+                {imageValidation?.warning && (
+                  <Alert variant="default" className="border-yellow-500/50 bg-yellow-500/10">
+                    <AlertTriangle className="h-4 w-4 text-yellow-600" />
+                    <AlertDescription className="text-sm">
+                      {imageValidation.warning}
+                      {imageValidation.size && ` (${formatFileSize(imageValidation.size)})`}
+                    </AlertDescription>
+                  </Alert>
+                )}
                 <img 
                   src={imagePreview} 
                   alt="New style preview" 

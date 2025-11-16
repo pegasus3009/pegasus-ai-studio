@@ -7,11 +7,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Upload, Sparkles, Loader2, Image as ImageIcon } from "lucide-react";
+import { Upload, Sparkles, Loader2, Image as ImageIcon, AlertTriangle, Scissors } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { saveBilingualTranslations } from "@/lib/translationUtils";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CollectionManagement } from "@/components/CollectionManagement";
+import { validateImageForAI, formatFileSize, truncatePrompt } from "@/lib/imageValidation";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 const AdminCreativeLibrary = () => {
   const { language } = useLanguage();
@@ -30,18 +32,30 @@ const AdminCreativeLibrary = () => {
   });
   const [analyzedPrompt, setAnalyzedPrompt] = useState("");
   const [isSynthesizing, setIsSynthesizing] = useState(false);
+  const [imageValidation, setImageValidation] = useState<{ warning?: string; size?: number; format?: string } | null>(null);
 
   const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.size > 10 * 1024 * 1024) {
+      // Validate image before proceeding
+      const validation = validateImageForAI(file);
+      
+      if (!validation.valid) {
         toast({
           variant: "destructive",
           title: language === "vi" ? "Lỗi" : "Error",
-          description: language === "vi" ? "Kích thước file tối đa 10MB" : "Maximum file size is 10MB",
+          description: validation.error,
         });
         return;
       }
+
+      // Store validation info for display
+      setImageValidation(validation.warning ? {
+        warning: validation.warning,
+        size: validation.size,
+        format: validation.format
+      } : null);
+
       setSelectedImage(file);
       const previewUrl = URL.createObjectURL(file);
       setPreviewUrl(previewUrl);
@@ -116,6 +130,27 @@ const AdminCreativeLibrary = () => {
     }
   };
 
+
+  const handleTruncatePrompt = () => {
+    const { truncated, wasTruncated } = truncatePrompt(formData.prompt, 1000);
+    
+    if (wasTruncated) {
+      setFormData(prev => ({ ...prev, prompt: truncated }));
+      toast({
+        title: language === "vi" ? "Đã rút gọn" : "Truncated",
+        description: language === "vi" 
+          ? `Prompt đã được rút gọn từ ${formData.prompt.length} xuống ${truncated.length} ký tự` 
+          : `Prompt truncated from ${formData.prompt.length} to ${truncated.length} characters`,
+      });
+    } else {
+      toast({
+        title: language === "vi" ? "Không cần rút gọn" : "No truncation needed",
+        description: language === "vi" 
+          ? "Prompt đã đủ ngắn gọn" 
+          : "Prompt is already concise",
+      });
+    }
+  };
 
   const handleSynthesizePrompt = async () => {
     if (!analyzedPrompt) {
@@ -370,6 +405,15 @@ const AdminCreativeLibrary = () => {
               {previewUrl && (
                 <div className="space-y-3">
                   <Label>{t.preview}</Label>
+                  {imageValidation?.warning && (
+                    <Alert variant="default" className="border-yellow-500/50 bg-yellow-500/10">
+                      <AlertTriangle className="h-4 w-4 text-yellow-600" />
+                      <AlertDescription className="text-sm">
+                        {imageValidation.warning}
+                        {imageValidation.size && ` (${formatFileSize(imageValidation.size)})`}
+                      </AlertDescription>
+                    </Alert>
+                  )}
                   <div className="relative w-full h-64 rounded-lg overflow-hidden border">
                     <img
                       src={previewUrl}
@@ -418,7 +462,26 @@ const AdminCreativeLibrary = () => {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="prompt">{t.prompt} *</Label>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="prompt">{t.prompt} *</Label>
+                  <div className="flex items-center gap-2">
+                    <span className={`text-xs ${formData.prompt.length > 1000 ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}>
+                      {formData.prompt.length} / 1000
+                    </span>
+                    {formData.prompt.length > 1000 && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={handleTruncatePrompt}
+                        className="h-6 px-2 text-xs"
+                      >
+                        <Scissors className="w-3 h-3 mr-1" />
+                        {language === 'vi' ? 'Rút gọn' : 'Truncate'}
+                      </Button>
+                    )}
+                  </div>
+                </div>
                 <Textarea
                   id="prompt"
                   value={formData.prompt}
@@ -426,7 +489,16 @@ const AdminCreativeLibrary = () => {
                   placeholder={t.promptPlaceholder}
                   rows={4}
                   required
+                  className={formData.prompt.length > 1000 ? 'border-destructive' : ''}
                 />
+                {formData.prompt.length > 1000 && (
+                  <p className="text-xs text-destructive flex items-center gap-1">
+                    <AlertTriangle className="w-3 h-3" />
+                    {language === 'vi' 
+                      ? 'Prompt quá dài! AI có thể từ chối xử lý. Nhấn "Rút gọn" để tự động rút ngắn.' 
+                      : 'Prompt too long! AI may reject processing. Click "Truncate" to auto-shorten.'}
+                  </p>
+                )}
                 {analyzedPrompt && (
                   <p className="text-xs text-muted-foreground mt-1">
                     {language === 'vi' 
