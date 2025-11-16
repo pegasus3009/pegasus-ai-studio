@@ -10,6 +10,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Upload, Sparkles, Loader2, Image as ImageIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { saveBilingualTranslations } from "@/lib/translationUtils";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CollectionManagement } from "@/components/CollectionManagement";
 
 const AdminCreativeLibrary = () => {
   const { language } = useLanguage();
@@ -274,7 +276,18 @@ const AdminCreativeLibrary = () => {
           <p className="text-muted-foreground">{t.subtitle}</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <Tabs defaultValue="styles" className="w-full">
+          <TabsList className="grid w-full grid-cols-2 mb-6">
+            <TabsTrigger value="styles">
+              {language === "vi" ? "Thêm Phong Cách" : "Add Styles"}
+            </TabsTrigger>
+            <TabsTrigger value="collections">
+              {language === "vi" ? "Bộ Sưu Tập" : "Collections"}
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="styles">
+            <form onSubmit={handleSubmit} className="space-y-6">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -409,6 +422,12 @@ const AdminCreativeLibrary = () => {
             )}
           </Button>
         </form>
+          </TabsContent>
+
+          <TabsContent value="collections">
+            <CollectionManagement />
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   );
