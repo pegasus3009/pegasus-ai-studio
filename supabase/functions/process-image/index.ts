@@ -288,31 +288,83 @@ serve(async (req) => {
     };
 
     const ensureHttpImageUrl = async (url?: string | null) => {
-      if (!url) return url as undefined;
+      if (!url) {
+        console.log('ensureHttpImageUrl: No URL provided');
+        return url as undefined;
+      }
+      
       if (url.startsWith('data:image')) {
         try {
+          console.log('ensureHttpImageUrl: Converting data URL to storage...');
           const { bytes, mime } = dataUrlToBytes(url);
           const ext = mime.includes('png') ? 'png' : mime.includes('webp') ? 'webp' : 'jpg';
           const filePath = `ai-inputs/${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
           const { error: upErr } = await supabaseClient.storage
             .from('style-images')
             .upload(filePath, bytes, { contentType: mime, upsert: true });
-          if (upErr) throw upErr;
+          if (upErr) {
+            console.error('Failed to upload data URL to storage:', upErr);
+            throw upErr;
+          }
           // Prefer signed URL to work with private buckets
-          const { data: signed } = await supabaseClient.storage
+          const { data: signed, error: signErr } = await supabaseClient.storage
             .from('style-images')
-            .createSignedUrl(filePath, 60 * 60);
-          return signed?.signedUrl ?? supabaseClient.storage.from('style-images').getPublicUrl(filePath).data.publicUrl;
-        } catch (e) {
-          console.error('Failed to persist data URL image:', e);
-          return url; // fallback to original
+            .createSignedUrl(filePath, 3600);
+          if (signErr || !signed?.signedUrl) {
+            console.error('Failed to create signed URL:', signErr);
+            throw signErr || new Error('No signed URL returned');
+          }
+          console.log('ensureHttpImageUrl: Successfully converted to signed URL');
+          return signed.signedUrl;
+        } catch (err) {
+          console.error('ensureHttpImageUrl: Error processing data URL:', err);
+          throw err;
         }
       }
+      
+      // For HTTP URLs, ensure they're accessible signed URLs if from private storage
+      if (url.includes('style-images') && !url.includes('token=')) {
+        try {
+          console.log('ensureHttpImageUrl: Creating signed URL for storage path...');
+          const pathMatch = url.match(/style-images\/(.+)$/);
+          if (pathMatch) {
+            const filePath = pathMatch[1];
+            const { data: signed, error: signErr } = await supabaseClient.storage
+              .from('style-images')
+              .createSignedUrl(filePath, 3600);
+            if (signErr || !signed?.signedUrl) {
+              console.error('Failed to create signed URL:', signErr);
+              // Fall back to original URL
+              return url;
+            }
+            console.log('ensureHttpImageUrl: Successfully created signed URL');
+            return signed.signedUrl;
+          }
+        } catch (err) {
+          console.error('ensureHttpImageUrl: Error creating signed URL:', err);
+          // Fall back to original URL
+          return url;
+        }
+      }
+      
+      console.log('ensureHttpImageUrl: Using URL as-is');
       return url;
     };
 
     const preparedImageUrl = await ensureHttpImageUrl(imageUrl);
     const preparedReferenceUrl = await ensureHttpImageUrl(referenceImage);
+
+    // Validate that we have a valid image URL for operations that require it
+    if (!preparedImageUrl && operation !== 'generate-studio-suggestion') {
+      console.error('Missing image URL after preparation:', { imageUrl, preparedImageUrl });
+      return new Response(
+        JSON.stringify({ error: 'Không thể xử lý ảnh. Vui lòng thử tải ảnh lên lại.' }), 
+        {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
 
     // Generate or edit image based on operation
     let aiPrompt = '';
@@ -1132,7 +1184,12 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 
               type: item.type,
               textLength: item.type === 'text' ? item.text?.length : undefined,
               textPreview: item.type === 'text' ? item.text?.substring(0, 150) : undefined,
-              hasImageUrl: item.type === 'image_url' ? !!item.image_url?.url : undefined
+              hasImageUrl: item.type === 'image_url' ? !!item.image_url?.url : undefined,
+              imageUrlType: item.type === 'image_url' && item.image_url?.url 
+                ? (item.image_url.url.startsWith('data:') ? 'data-url' : 
+                   item.image_url.url.startsWith('http') ? 'http-url' : 'unknown')
+                : undefined,
+              imageUrlLength: item.type === 'image_url' ? item.image_url?.url?.length : undefined
             })));
           } else if (typeof promptContent === 'string') {
             console.log('🔍 Text prompt length:', promptContent.length, 'preview:', promptContent.substring(0, 150));
