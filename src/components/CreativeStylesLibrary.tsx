@@ -367,7 +367,7 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
               <CardContent className="p-4 space-y-2">
                 <h4 className="font-semibold line-clamp-1">{tDynamic('creative_style', style.id, 'name', style.name)}</h4>
                 {style.description && (
-                  <p className="text-xs text-muted-foreground line-clamp-2">
+                  <p className="text-xs text-muted-foreground">
                     {tDynamic('creative_style', style.id, 'description', style.description)}
                   </p>
                 )}
