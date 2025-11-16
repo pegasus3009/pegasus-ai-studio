@@ -1198,7 +1198,12 @@ FORMAT: Write as a detailed, flowing prompt that an AI can follow to recreate th
 
     // Select model based on operation type
 const isImageGenerationOp = ['restore', 'trend', 'apply-style', 'enhance', 'mimic-style', 'copy-style'].includes(operation);
-const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 'google/gemini-2.5-flash';
+// Use Claude for style transformation (better at face+style understanding), Google for others
+const aiModel = (operation === 'mimic-style' || operation === 'copy-style') 
+  ? 'anthropic/claude-sonnet-4-5' 
+  : isImageGenerationOp 
+    ? 'google/gemini-2.5-flash-image-preview' 
+    : 'google/gemini-2.5-flash';
 
     // Check if we need to generate 2 images (Mode 3)
     const transformMode = options?.transformMode || 2;
