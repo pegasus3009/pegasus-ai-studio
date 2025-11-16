@@ -96,8 +96,6 @@ const App = () => (
               <Route path="/auth" element={<Auth />} />
               <Route path="/auth/callback" element={<AuthCallback />} />
               <Route path="/profile" element={<Profile />} />
-              <Route path="/premium" element={<Premium />} />
-              <Route path="/pricing" element={<PricingComparison />} />
               <Route path="/credits-dashboard" element={<CreditsDashboard />} />
               <Route path="/referral" element={<Referral />} />
               <Route path="/transaction-history" element={<TransactionHistory />} />

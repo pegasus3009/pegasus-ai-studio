@@ -46,7 +46,6 @@ export default function Trends() {
   const navigate = useNavigate();
   const { t, tDynamic, language } = useLanguage();
   const [isAdmin, setIsAdmin] = useState(false);
-  const [isPremium, setIsPremium] = useState(false);
   const [uploadedImage, setUploadedImage] = useState<string | null>(() => {
     return sessionStorage.getItem('trends_uploaded') || null;
   });
@@ -148,15 +147,6 @@ export default function Trends() {
       .maybeSingle();
     
     setIsAdmin(!!roleData);
-
-    // Check premium status
-    const { data: subData } = await supabase
-      .from('subscriptions')
-      .select('plan, status')
-      .eq('user_id', user.id)
-      .maybeSingle();
-    
-    setIsPremium(subData?.plan !== 'free' && subData?.status === 'active');
   };
 
   const fetchTrends = async () => {
@@ -165,11 +155,6 @@ export default function Trends() {
       .select("id, title, description, tag, base_prompt, preview_image_url, custom_prompts, is_vip")
       .eq("is_active", true)
       .order("display_order", { ascending: true });
-
-    // Filter out VIP trends for non-premium/non-admin users
-    if (!isAdmin && !isPremium) {
-      query = query.eq("is_vip", false);
-    }
 
     const { data, error } = await query;
 
@@ -1080,13 +1065,12 @@ export default function Trends() {
                   />
                 </div>
 
-                {/* Mode Selection - Show when style is selected AND user is admin or premium */}
-                {creativeStyleId && !processedImage && (isAdmin || isPremium) && (
+                {/* Mode Selection - Show when style is selected */}
+                {creativeStyleId && !processedImage && (
                   <Card id="creative-mode-section" className="p-6 bg-gradient-card border-2 border-primary/50">
                     <h3 className="text-xl font-semibold mb-4 flex items-center gap-2">
                       <TrendingUp className="w-5 h-5 text-primary" />
                       2. Chọn chế độ Transform
-                      <Badge variant="secondary" className="ml-2">Premium</Badge>
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                       <Button
@@ -1145,7 +1129,7 @@ export default function Trends() {
                   <div id="creative-upload-section" className="space-y-4">
                     <h3 className="text-xl font-semibold flex items-center gap-2">
                       <Upload className="w-5 h-5 text-primary" />
-                      {(isAdmin || isPremium) ? '3. Tải ảnh của bạn lên' : '2. Tải ảnh của bạn lên'}
+                      3. Tải ảnh của bạn lên
                     </h3>
                     {!uploadedImage ? (
                       <Card className="p-8 bg-gradient-card border-2 border-dashed border-primary/30 hover:border-primary/50 transition-all">
@@ -1209,13 +1193,12 @@ export default function Trends() {
                   </div>
                 )}
 
-                {/* Customize Section - Show when image is uploaded AND user is admin or premium */}
-                {creativeStyleId && uploadedImage && !processedImage && (isAdmin || isPremium) && (
+                {/* Customize Section - Show when image is uploaded */}
+                {creativeStyleId && uploadedImage && !processedImage && (
                   <Card className="p-6 bg-gradient-card border-2 border-primary/50">
                     <h3 className="text-xl font-semibold mb-4 flex items-center gap-2">
                       <ImageIcon className="w-5 h-5 text-primary" />
                       {t('trends.creative.customize_title', '4. Tùy chỉnh prompt')}
-                      <Badge variant="secondary" className="ml-2">Premium</Badge>
                     </h3>
                     
                     <div className="space-y-4">
@@ -1381,72 +1364,6 @@ export default function Trends() {
                             Áp dụng phong cách
                           </>
                         )}
-                      </Button>
-                    </div>
-                  </Card>
-                )}
-
-                {/* Apply Button for Non-Premium Users - Show when image uploaded but not customization section */}
-                {creativeStyleId && uploadedImage && !processedImage && !isAdmin && !isPremium && (
-                  <div className="flex justify-center">
-                    <Button
-                      size="lg"
-                      className="bg-gradient-primary hover:opacity-90 gap-2 px-12 py-6 text-lg font-semibold"
-                      onClick={handleApplyCustomStyle}
-                      disabled={isProcessing}
-                    >
-                      {isProcessing ? (
-                        <>
-                          <Loader2 className="w-5 h-5 animate-spin" />
-                          Đang xử lý...
-                        </>
-                      ) : (
-                        <>
-                          <Sparkles className="w-5 h-5" />
-                          3. Áp dụng phong cách
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                )}
-
-                {/* Premium Upgrade Notice for Free Users */}
-                {creativeStyleId && !isAdmin && !isPremium && (
-                  <Card className="p-6 bg-gradient-to-br from-primary/5 to-accent/5 border-primary/30">
-                    <div className="text-center space-y-3">
-                      <div className="flex justify-center">
-                        <Badge className="bg-gradient-primary text-primary-foreground px-4 py-2 text-base">
-                          ⭐ Nâng cấp Premium
-                        </Badge>
-                      </div>
-                      <h4 className="font-bold text-lg">Mở khóa tính năng Premium</h4>
-                      <ul className="text-sm space-y-2 text-left max-w-md mx-auto">
-                        <li className="flex items-start gap-2">
-                          <span className="text-primary">✓</span>
-                          <span>Không có quảng cáo</span>
-                        </li>
-                        <li className="flex items-start gap-2">
-                          <span className="text-primary">✓</span>
-                          <span>Nhận 20 credits mỗi ngày</span>
-                        </li>
-                        <li className="flex items-start gap-2">
-                          <span className="text-primary">✓</span>
-                          <span>Truy cập mẫu VIP trong Thư viện Xu hướng</span>
-                        </li>
-                        <li className="flex items-start gap-2">
-                          <span className="text-primary">✓</span>
-                          <span>Chọn chế độ Transform (Mode 1/2)</span>
-                        </li>
-                        <li className="flex items-start gap-2">
-                          <span className="text-primary">✓</span>
-                          <span>Tùy chỉnh prompt chi tiết</span>
-                        </li>
-                      </ul>
-                      <Button 
-                        className="bg-gradient-primary hover:opacity-90 mt-4"
-                        onClick={() => navigate('/premium')}
-                      >
-                        Nâng cấp ngay
                       </Button>
                     </div>
                   </Card>
