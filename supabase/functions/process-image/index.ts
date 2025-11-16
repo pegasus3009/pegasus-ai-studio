@@ -1023,8 +1023,8 @@ ${transformMode === 1
 
         content = [
           { type: 'text', text: stylePrompt },
-          { type: 'image_url', image_url: { url: preparedImageUrl } },        // IMAGE 1: User's photo
-          { type: 'image_url', image_url: { url: preparedReferenceUrl } }   // IMAGE 2: Style template
+          { type: 'image_url', image_url: { url: preparedImageUrl } }        // IMAGE 1: User's photo
+          // IMAGE 2 (reference) removed for OpenAI testing
         ];
       }
 
@@ -1037,11 +1037,12 @@ ${transformMode === 1
       // In this case: imageUrl = user's photo, referenceImage = template/example photo
       if (referenceImage) {
         // Creative style: use user's photo as base and template as reference
-        aiPrompt = `${prompt}\n\nIMPORTANT: The FIRST image is the user's photo that should be transformed. The SECOND image is the template/example showing the desired style and composition. Apply the visual style, composition, and artistic elements from the template to the user's photo.`;
+        // Reference image removed for OpenAI testing - using prompt only
+        aiPrompt = `${prompt}\n\nIMPORTANT: Apply the style description above to transform this photo. Use the detailed style instructions in the prompt to recreate the desired visual aesthetic.`;
         content = [
           { type: 'text', text: aiPrompt },
-          { type: 'image_url', image_url: { url: preparedImageUrl } },
-          { type: 'image_url', image_url: { url: preparedReferenceUrl } }
+          { type: 'image_url', image_url: { url: preparedImageUrl } }
+          // Reference image removed for OpenAI testing
         ];
       } else {
         // Regular trend: just transform the image with the prompt
@@ -1591,29 +1592,26 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-pro' : 'google/gemini-2
     if (generateDualImages) {
       console.log('Mode 3: Generating second image with user background context...');
       try {
-        // Create simplified Mode 1 prompt (keep user's background)
+        // Create simplified Mode 1 prompt (single image with style instructions)
         const intensityRaw = typeof options?.intensity === 'number' ? options.intensity : 100;
         const intensity = Math.max(0, Math.min(100, intensityRaw));
         
-        let mode1Prompt = `Transform the person in IMAGE 2 to match the style of IMAGE 1.
+        let mode1Prompt = `Transform this photo according to the style description provided.
 
-IMAGE 1 (FIRST): Style template - the target look
-IMAGE 2 (SECOND): User's photo - the person to transform
+Apply the specified style elements (outfit, pose, hairstyle, artistic style) while keeping the background unchanged.
 
-Apply IMAGE 1's outfit, pose, hairstyle, and artistic style to the person in IMAGE 2. Keep IMAGE 2's background.
-
-Intensity: ${intensity}% - Apply ${intensity}% of IMAGE 1's style while preserving the person's identity from IMAGE 2.`;
+Intensity: ${intensity}% - Apply ${intensity}% of the described style while preserving the person's identity.`;
         
         if (prompt) {
           mode1Prompt += `\n\nStyle details: ${prompt}`;
         }
 
-        mode1Prompt += `\n\nResult: The person from IMAGE 2 transformed with IMAGE 1's visual style in their original environment.`;
+        mode1Prompt += `\n\nResult: The person transformed with the specified visual style in their original environment.`;
 
         const content2 = [
           { type: 'text', text: mode1Prompt },
-          { type: 'image_url', image_url: { url: referenceImage } },
           { type: 'image_url', image_url: { url: imageUrl } }
+          // Reference image removed for OpenAI testing
         ];
 
         const response2 = await callAIForImage(content2);
@@ -1752,12 +1750,11 @@ Keep the identity of the person from the first input image.
 
 Intensity: ${boosted}% (full style adoption to ensure transformation).`;
 
-          // 🔄 ACTUAL IMAGE ORDER SWAP: On retry, swap which image is first
-          console.log('🔄 Swapping image order for retry: template first, user photo second');
+          // Reference image swap removed for OpenAI testing - using single image only
+          console.log('🔄 Retry with single image (reference image removed for OpenAI testing)');
           const retryContent = [
             { type: 'text', text: retryPrompt },
-            { type: 'image_url', image_url: { url: referenceImage } },  // Now IMAGE 1: Template
-            { type: 'image_url', image_url: { url: imageUrl } }         // Now IMAGE 2: User photo
+            { type: 'image_url', image_url: { url: imageUrl } }         // User photo only
           ];
 
           const retryResp = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
