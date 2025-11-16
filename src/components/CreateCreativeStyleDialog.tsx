@@ -229,17 +229,14 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
         .from('style-images')
         .getPublicUrl(fileName);
 
-      // Append important instruction to prompt
-      const finalPrompt = `${prompt.trim()}\n\n⚠️ GHI CHÚ QUAN TRỌNG: Lấy khuôn mặt và đặc điểm nhân vật từ IMAGE 1 (ảnh người dùng), áp dụng artistic style, lighting và composition từ IMAGE 2 (ảnh mẫu) một cách hài hòa và tự nhiên.`;
-
-      // Save to database
+      // Save to database with cleaned prompt
       const { data: styleData, error: dbError } = await supabase
         .from('creative_styles')
         .insert({
           user_id: user.id,
           name: name.trim(),
           description: description.trim() || null,
-          prompt: finalPrompt,
+          prompt: prompt.trim(),
           image_url: publicUrl,
           category: category || null,
           tags: tags

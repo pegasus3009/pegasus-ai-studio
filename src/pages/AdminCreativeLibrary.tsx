@@ -56,8 +56,7 @@ const AdminCreativeLibrary = () => {
             body: { 
               imageUrl: base64Image,
               operation: 'analyze-style',
-              language,
-              additionalInstructions: '⚠️ GHI CHÚ QUAN TRỌNG: Lấy khuôn mặt và đặc điểm nhân vật từ IMAGE 1 (ảnh người dùng), áp dụng artistic style, lighting và composition từ IMAGE 2 (ảnh mẫu) một cách hài hòa và tự nhiên.'
+              language
             },
           });
 
