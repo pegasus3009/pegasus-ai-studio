@@ -134,6 +134,7 @@ serve(async (req) => {
         addPerson: z.boolean().optional(),
         personImage: z.string().max(10000000).optional(), // Support base64
         personPrompt: z.string().max(500).optional(),
+        ignoreReference: z.boolean().optional(), // Allow explicit control over reference image usage
       }).optional()
     });
 
@@ -153,11 +154,18 @@ serve(async (req) => {
     }
 
     const { imageUrl, operation, prompt, options, referenceImage, language, styleIntensity, additionalInstructions, promptNotes } = validated;
+    
+    // Determine whether to use reference image (used throughout the function)
+    // - Use reference if provided (Creative Styles, custom styles)
+    // - Ignore if explicitly set or no reference available
+    const ignoreReference = !referenceImage || options?.ignoreReference === true;
+    
     console.log('Processing image:', { 
       operation, 
       hasPrompt: !!prompt, 
       options, 
-      hasReference: !!referenceImage, 
+      hasReference: !!referenceImage,
+      ignoreReference,
       intensity: options?.intensity || styleIntensity, 
       transformMode: options?.transformMode || 2,
       blendStyles: options?.blendStyles,
@@ -180,9 +188,9 @@ serve(async (req) => {
       );
     }
 
-    // Additional validation for style copy operations (allow prompt-only mode)
-    const ignoreReference = true; // Forced: algorithm ignores reference images globally
-    if ((operation === 'mimic-style' || operation === 'copy-style') && !referenceImage && !ignoreReference) {
+    // Additional validation for style copy operations (allow prompt-only mode when explicitly set)
+    const shouldIgnoreReference = options?.ignoreReference === true;
+    if ((operation === 'mimic-style' || operation === 'copy-style') && !referenceImage && !shouldIgnoreReference) {
       console.error('Missing reference image for style copy operation');
       return new Response(
         JSON.stringify({ error: 'Thiếu ảnh tham chiếu cho thao tác sao chép phong cách. Vui lòng tải ảnh tham chiếu.' }),
@@ -883,9 +891,13 @@ Maintain the subject but apply the artistic style creatively according to the in
       const intensityRaw = typeof options?.intensity === 'number' ? options.intensity : 100;
       const intensity = Math.max(0, Math.min(100, intensityRaw));
 
-      // Determine whether to ignore the reference image
-      const ignoreReference = true; // Forced: always ignore reference image in style transfer
-      console.log('🧭 Style mode:', { transformMode, intensity, ignoreReference });
+      // Validation for Creative Styles
+      if (operation === 'mimic-style' && referenceImage && ignoreReference) {
+        console.warn('⚠️ Creative Style detected but ignoreReference is true. This may not produce expected results.');
+      }
+      
+      console.log('⚙️ Style copy validation:', { ignoreReference, hasReference: !!referenceImage });
+      console.log('🧭 Style mode:', { transformMode, intensity, ignoreReference, hasReference: !!referenceImage, operation });
 
       let stylePrompt: string;
 
