@@ -998,8 +998,8 @@ Maintain the subject but apply the artistic style creatively according to the in
 
         content = [
           { type: 'text', text: stylePrompt },
-          { type: 'image_url', image_url: { url: imageUrl } },        // IMAGE 1: User's photo
-          { type: 'image_url', image_url: { url: referenceImage } }   // IMAGE 2: Style template
+          { type: 'image_url', image_url: { url: preparedImageUrl } },        // IMAGE 1: User's photo
+          { type: 'image_url', image_url: { url: preparedReferenceUrl } }   // IMAGE 2: Style template
         ];
       }
 
@@ -1015,14 +1015,14 @@ Maintain the subject but apply the artistic style creatively according to the in
         aiPrompt = `${prompt}\n\nIMPORTANT: The FIRST image is the user's photo that should be transformed. The SECOND image is the template/example showing the desired style and composition. Apply the visual style, composition, and artistic elements from the template to the user's photo.`;
         content = [
           { type: 'text', text: aiPrompt },
-          { type: 'image_url', image_url: { url: imageUrl } },
-          { type: 'image_url', image_url: { url: referenceImage } }
+          { type: 'image_url', image_url: { url: preparedImageUrl } },
+          { type: 'image_url', image_url: { url: preparedReferenceUrl } }
         ];
       } else {
         // Regular trend: just transform the image with the prompt
         content = [
           { type: 'text', text: aiPrompt },
-          { type: 'image_url', image_url: { url: imageUrl } }
+          { type: 'image_url', image_url: { url: preparedImageUrl } }
         ];
       }
     } else if (operation === 'detect-gender') {
