@@ -193,10 +193,19 @@ export default function AdminTrends() {
 
     // Auto-translate and save bilingual versions
     try {
-      await saveBilingualTranslations('trend_template', trendId, {
+      const translationFields: Record<string, string> = {
         title: formData.title,
-        description: formData.description
+        description: formData.description,
+        tag: formData.tag,
+        base_prompt: formData.base_prompt
+      };
+      
+      // Translate each custom prompt individually
+      filteredPrompts.forEach((customPrompt, index) => {
+        translationFields[`custom_prompt_${index}`] = customPrompt.prompt;
       });
+      
+      await saveBilingualTranslations('trend_template', trendId, translationFields);
       toast.success("✓ Đã tạo phiên bản song ngữ", { duration: 2000 });
     } catch (error) {
       console.error('Translation error:', error);

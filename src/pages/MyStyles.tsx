@@ -16,6 +16,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Header } from "@/components/Header";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface CreativeStyle {
   id: string;
@@ -34,6 +35,7 @@ interface CreativeStyle {
 export default function MyStyles() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { tDynamic } = useLanguage();
   const [styles, setStyles] = useState<CreativeStyle[]>([]);
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -154,10 +156,10 @@ export default function MyStyles() {
                       </TableCell>
                       <TableCell>
                         <div>
-                          <div className="font-medium">{style.name}</div>
+                          <div className="font-medium">{tDynamic('creative_style', style.id, 'name', style.name)}</div>
                           {style.description && (
                             <div className="text-xs text-muted-foreground line-clamp-1">
-                              {style.description}
+                              {tDynamic('creative_style', style.id, 'description', style.description)}
                             </div>
                           )}
                         </div>

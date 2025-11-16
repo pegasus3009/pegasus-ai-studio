@@ -373,11 +373,15 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
                 )}
                 {style.tags && style.tags.length > 0 && (
                   <div className="flex flex-wrap gap-1">
-                    {style.tags.slice(0, 3).map(tag => (
-                      <Badge key={tag} variant="outline" className="text-xs">
-                        {tag}
-                      </Badge>
-                    ))}
+                    {(() => {
+                      const translatedTags = tDynamic('creative_style', style.id, 'tags', style.tags.join(', '));
+                      const tagArray = translatedTags.split(',').map(t => t.trim()).filter(Boolean);
+                      return tagArray.slice(0, 3).map((tag, idx) => (
+                        <Badge key={idx} variant="outline" className="text-xs">
+                          {tag}
+                        </Badge>
+                      ));
+                    })()}
                     {style.tags.length > 3 && (
                       <Badge variant="outline" className="text-xs">
                         +{style.tags.length - 3}
