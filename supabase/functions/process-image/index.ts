@@ -275,6 +275,45 @@ serve(async (req) => {
       );
     }
 
+    // Prepare image URLs: upload data URLs to storage and use signed URLs to avoid AI extraction errors
+    const dataUrlToBytes = (dataUrl: string) => {
+      const match = dataUrl.match(/^data:(.*?);base64,(.*)$/);
+      if (!match) throw new Error('Invalid data URL');
+      const mime = match[1];
+      const binary = atob(match[2]);
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+      return { bytes, mime };
+    };
+
+    const ensureHttpImageUrl = async (url?: string | null) => {
+      if (!url) return url as undefined;
+      if (url.startsWith('data:image')) {
+        try {
+          const { bytes, mime } = dataUrlToBytes(url);
+          const ext = mime.includes('png') ? 'png' : mime.includes('webp') ? 'webp' : 'jpg';
+          const filePath = `ai-inputs/${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+          const { error: upErr } = await supabaseClient.storage
+            .from('style-images')
+            .upload(filePath, bytes, { contentType: mime, upsert: true });
+          if (upErr) throw upErr;
+          // Prefer signed URL to work with private buckets
+          const { data: signed } = await supabaseClient.storage
+            .from('style-images')
+            .createSignedUrl(filePath, 60 * 60);
+          return signed?.signedUrl ?? supabaseClient.storage.from('style-images').getPublicUrl(filePath).data.publicUrl;
+        } catch (e) {
+          console.error('Failed to persist data URL image:', e);
+          return url; // fallback to original
+        }
+      }
+      return url;
+    };
+
+    const preparedImageUrl = await ensureHttpImageUrl(imageUrl);
+    const preparedReferenceUrl = await ensureHttpImageUrl(referenceImage);
+
     // Generate or edit image based on operation
     let aiPrompt = '';
     let content: any[] = [];
@@ -541,7 +580,7 @@ Be specific, creative, and professional. Write in ${targetLang}. The result shou
 
       content = [
         { type: 'text', text: aiPrompt },
-        { type: 'image_url', image_url: { url: imageUrl } }
+        { type: 'image_url', image_url: { url: preparedImageUrl } }
       ];
 
       const promptResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
@@ -876,7 +915,7 @@ Maintain the subject but apply the artistic style creatively according to the in
 
         content = [
           { type: 'text', text: stylePrompt },
-          { type: 'image_url', image_url: { url: imageUrl } } // Only IMAGE 1
+          { type: 'image_url', image_url: { url: preparedImageUrl } } // Only IMAGE 1
         ];
       } else {
         // Standard two-image style transfer
