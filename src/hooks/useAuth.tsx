@@ -61,6 +61,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const signInWithGoogle = async () => {
     try {
+      // Generate state parameter for CSRF protection
+      const state = crypto.randomUUID();
+      sessionStorage.setItem('oauth_state', state);
+      
       // Use current origin (works with custom domains)
       const redirectUrl = `${window.location.origin}/auth/callback`;
 
@@ -71,6 +75,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           queryParams: {
             access_type: 'offline',
             prompt: 'consent',
+            state: state,
           },
           // Redirect in same window for proper state handling
           skipBrowserRedirect: false,

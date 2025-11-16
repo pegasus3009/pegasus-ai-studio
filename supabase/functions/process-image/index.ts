@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { z } from 'https://esm.sh/zod@3.22.4';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -28,7 +29,64 @@ serve(async (req) => {
       );
     }
 
-    const { imageUrl, operation, prompt, options, referenceImage, language, styleIntensity, additionalInstructions, promptNotes } = requestBody;
+    // Define validation schema
+    const requestSchema = z.object({
+      imageUrl: z.string().url().max(2000).optional(),
+      operation: z.enum([
+        'remix', 'remove', 'add', 'replace', 'enhance', 'restore',
+        'mimic-style', 'copy-style', 'suggest-metadata',
+        'generate-studio-suggestion', 'generate-studio-prompt',
+        'create-studio-images', 'apply-style', 'trend', 'detect-gender', 'analyze-style'
+      ]),
+      prompt: z.string().max(1000).optional(),
+      referenceImage: z.string().url().max(2000).optional(),
+      promptNotes: z.string().max(500).optional(),
+      language: z.string().max(10).optional(),
+      styleIntensity: z.number().min(0).max(100).optional(),
+      additionalInstructions: z.string().max(1000).optional(),
+      options: z.object({
+        intensity: z.number().min(0).max(100).optional(),
+        colorize: z.boolean().optional(),
+        removeScratches: z.boolean().optional(),
+        enhanceDetails: z.boolean().optional(),
+        smoothSkin: z.boolean().optional(),
+        fixFading: z.boolean().optional(),
+        repairTears: z.boolean().optional(),
+        styleIntensity: z.number().min(0).max(100).optional(),
+        preserveOriginal: z.boolean().optional(),
+        transformMode: z.number().min(1).max(3).optional(),
+        blendStyles: z.array(z.string()).optional(),
+        smooth: z.boolean().optional(),
+        contrast: z.boolean().optional(),
+        sharpen: z.boolean().optional(),
+        fixDefects: z.boolean().optional(),
+        fixBackground: z.boolean().optional(),
+        enhanceContext: z.boolean().optional(),
+        preserveFace: z.boolean().optional(),
+        replaceFace: z.boolean().optional(),
+        faceImage: z.string().url().max(2000).optional(),
+        addPerson: z.boolean().optional(),
+        personImage: z.string().url().max(2000).optional(),
+        personPrompt: z.string().max(500).optional(),
+      }).optional()
+    });
+
+    // Validate request
+    let validated;
+    try {
+      validated = requestSchema.parse(requestBody);
+    } catch (error) {
+      console.error('Validation error:', error);
+      return new Response(
+        JSON.stringify({ error: 'Dữ liệu đầu vào không hợp lệ. Vui lòng kiểm tra lại.' }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
+    const { imageUrl, operation, prompt, options, referenceImage, language, styleIntensity, additionalInstructions, promptNotes } = validated;
     console.log('Processing image:', { 
       operation, 
       hasPrompt: !!prompt, 
@@ -1177,81 +1235,6 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         }
       );
-    }
-
-    if (operation === 'suggest-metadata') {
-      // AI suggests name, description, category, tags based on style prompt
-      const targetLang = language === 'vi' ? 'Vietnamese' : 'English';
-      const metadataPrompt = `Based on this image style prompt, suggest metadata in ${targetLang}:
-
-Prompt: ${prompt}
-
-Generate a JSON response with:
-- name: A catchy, creative style name (max 50 chars)
-- description: A brief description of the style (max 150 chars)
-- category: Choose ONE from: Portrait, Landscape, Abstract, Anime, Realistic, Artistic, Fantasy, Sci-Fi, Cyberpunk, Vintage, Modern, Other
-- tags: Array of 3-5 relevant tags
-
-Return ONLY valid JSON, no extra text. Example format:
-{
-  "name": "Neon Cyberpunk Dreams",
-  "description": "A futuristic style with vibrant neon colors and cyberpunk aesthetics",
-  "category": "Cyberpunk",
-  "tags": ["neon", "futuristic", "urban", "night", "tech"]
-}`;
-
-      try {
-        const metadataResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${LOVABLE_API_KEY}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            model: 'google/gemini-2.5-flash',
-            messages: [{
-              role: 'user',
-              content: metadataPrompt
-            }]
-          })
-        });
-
-        if (!metadataResponse.ok) {
-          console.error('Metadata suggestion failed:', metadataResponse.status);
-          return new Response(
-            JSON.stringify({ error: 'Không thể tạo gợi ý. Vui lòng thử lại.' }), 
-            {
-              status: 500,
-              headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-            }
-          );
-        }
-
-        const metadataData = await metadataResponse.json();
-        let metadataText = metadataData.choices?.[0]?.message?.content?.trim() || '';
-        
-        // Clean up JSON response (remove markdown code blocks if present)
-        metadataText = metadataText.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
-        
-        const metadata = JSON.parse(metadataText);
-        
-        console.log('Metadata suggested:', metadata);
-        return new Response(
-          JSON.stringify(metadata), 
-          {
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          }
-        );
-      } catch (metadataError) {
-        console.error('Metadata suggestion error:', metadataError);
-        return new Response(
-          JSON.stringify({ error: 'Không thể tạo gợi ý metadata. Vui lòng thử lại.' }), 
-          {
-            status: 500,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          }
-        );
-      }
     }
     
     // For image processing operations
