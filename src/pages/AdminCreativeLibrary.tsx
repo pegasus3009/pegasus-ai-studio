@@ -24,9 +24,12 @@ const AdminCreativeLibrary = () => {
     name: "",
     description: "",
     prompt: "",
+    promptInstructions: "",
     tags: "",
     category: "",
   });
+  const [analyzedPrompt, setAnalyzedPrompt] = useState("");
+  const [isSynthesizing, setIsSynthesizing] = useState(false);
 
   const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -75,10 +78,12 @@ const AdminCreativeLibrary = () => {
               console.error('Metadata suggestion error:', suggestError);
             }
 
+            setAnalyzedPrompt(data.prompt);
             setFormData(prev => ({
               ...prev,
               name: suggestData?.name || data.name || prev.name,
               prompt: data.prompt,
+              promptInstructions: "",
               description: suggestData?.description || data.description || prev.description,
               tags: suggestData?.tags?.join(", ") || data.tags?.join(", ") || prev.tags,
               category: suggestData?.category || data.category || prev.category,
@@ -111,6 +116,57 @@ const AdminCreativeLibrary = () => {
     }
   };
 
+
+  const handleSynthesizePrompt = async () => {
+    if (!analyzedPrompt) {
+      toast({
+        variant: "destructive",
+        title: language === "vi" ? "Lỗi" : "Error",
+        description: language === "vi" 
+          ? "Chưa có prompt phân tích. Vui lòng upload ảnh trước." 
+          : "No analyzed prompt. Please upload an image first.",
+      });
+      return;
+    }
+
+    setIsSynthesizing(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('synthesize-style-prompt', {
+        body: {
+          analyzedPrompt,
+          userInstructions: formData.promptInstructions,
+          language
+        }
+      });
+
+      if (error) throw error;
+
+      if (data?.synthesizedPrompt) {
+        setFormData(prev => ({
+          ...prev,
+          prompt: data.synthesizedPrompt
+        }));
+
+        toast({
+          title: language === "vi" ? "Thành công" : "Success",
+          description: language === "vi" 
+            ? "Đã tổng hợp prompt hoàn chỉnh" 
+            : "Prompt synthesized successfully",
+        });
+      }
+    } catch (error: any) {
+      console.error('Error synthesizing prompt:', error);
+      toast({
+        variant: "destructive",
+        title: language === "vi" ? "Lỗi" : "Error",
+        description: error.message || (language === "vi" 
+          ? "Không thể tổng hợp prompt" 
+          : "Failed to synthesize prompt"),
+      });
+    } finally {
+      setIsSynthesizing(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -202,11 +258,13 @@ const AdminCreativeLibrary = () => {
         name: "",
         description: "",
         prompt: "",
+        promptInstructions: "",
         tags: "",
         category: "",
       });
       setSelectedImage(null);
       setPreviewUrl("");
+      setAnalyzedPrompt("");
 
     } catch (error: any) {
       console.error("Error uploading:", error);
@@ -369,6 +427,49 @@ const AdminCreativeLibrary = () => {
                   rows={4}
                   required
                 />
+                {analyzedPrompt && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {language === 'vi' 
+                      ? '💡 Đây là prompt đã phân tích từ ảnh. Thêm chỉ dẫn bên dưới để tối ưu hóa.' 
+                      : '💡 This is the analyzed prompt. Add instructions below to optimize it.'}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="promptInstructions">
+                  {language === 'vi' ? 'Chỉ dẫn bổ sung (tùy chọn)' : 'Additional Instructions (Optional)'}
+                </Label>
+                <Textarea
+                  id="promptInstructions"
+                  value={formData.promptInstructions}
+                  onChange={(e) => setFormData(prev => ({ ...prev, promptInstructions: e.target.value }))}
+                  placeholder={language === 'vi' 
+                    ? 'Ví dụ: Tăng độ sáng, thêm hiệu ứng bokeh, nhấn mạnh màu xanh...' 
+                    : 'Example: Increase brightness, add bokeh effect, emphasize blue colors...'}
+                  rows={3}
+                />
+                {formData.promptInstructions && (
+                  <Button
+                    type="button"
+                    onClick={handleSynthesizePrompt}
+                    disabled={isSynthesizing || !analyzedPrompt}
+                    className="w-full"
+                    variant="outline"
+                  >
+                    {isSynthesizing ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        {language === 'vi' ? 'Đang tổng hợp...' : 'Synthesizing...'}
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="mr-2 h-4 w-4" />
+                        {language === 'vi' ? 'Tổng hợp Prompt với AI' : 'Synthesize Prompt with AI'}
+                      </>
+                    )}
+                  </Button>
+                )}
               </div>
 
               <div className="space-y-2">
