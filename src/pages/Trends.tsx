@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
-import { Sparkles, TrendingUp, Upload, ImageIcon, Loader2 } from "lucide-react";
+import { Sparkles, TrendingUp, Upload, ImageIcon, Loader2, Crown } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,6 +29,7 @@ interface TrendTemplate {
   base_prompt: string;
   preview_image_url: string | null;
   custom_prompts: string[];
+  is_vip: boolean;
 }
 
 export default function Trends() {
@@ -137,11 +138,18 @@ export default function Trends() {
   };
 
   const fetchTrends = async () => {
-    const { data, error } = await supabase
+    let query = supabase
       .from("trend_templates")
-      .select("id, title, description, tag, base_prompt, preview_image_url, custom_prompts")
+      .select("id, title, description, tag, base_prompt, preview_image_url, custom_prompts, is_vip")
       .eq("is_active", true)
       .order("display_order", { ascending: true });
+
+    // Filter out VIP trends for non-premium/non-admin users
+    if (!isAdmin && !isPremium) {
+      query = query.eq("is_vip", false);
+    }
+
+    const { data, error } = await query;
 
     if (error) {
       console.error("Error fetching trends:", error);
@@ -797,9 +805,17 @@ export default function Trends() {
                         )}
                         <div className="flex items-start justify-between mb-3">
                           <div>
-                            <Badge className="mb-2 bg-primary/90 text-primary-foreground">
-                              {trend.tag}
-                            </Badge>
+                            <div className="flex items-center gap-2 mb-2">
+                              <Badge className="bg-primary/90 text-primary-foreground">
+                                {trend.tag}
+                              </Badge>
+                              {trend.is_vip && (
+                                <Badge className="bg-gradient-primary text-primary-foreground">
+                                  <Crown className="w-3 h-3 mr-1" />
+                                  VIP
+                                </Badge>
+                              )}
+                            </div>
                             <h3 className="font-bold text-lg mb-2">{trend.title}</h3>
                           </div>
                         </div>

@@ -810,6 +810,48 @@ export type Database = {
           },
         ]
       }
+      subscription_plans: {
+        Row: {
+          created_at: string
+          daily_credits: number
+          display_name: string
+          display_order: number
+          features: Json
+          id: string
+          is_active: boolean
+          name: string
+          price_usd: number
+          price_vnd: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          daily_credits?: number
+          display_name: string
+          display_order?: number
+          features?: Json
+          id?: string
+          is_active?: boolean
+          name: string
+          price_usd: number
+          price_vnd: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          daily_credits?: number
+          display_name?: string
+          display_order?: number
+          features?: Json
+          id?: string
+          is_active?: boolean
+          name?: string
+          price_usd?: number
+          price_vnd?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       subscriptions: {
         Row: {
           cancel_at_period_end: boolean | null
@@ -910,6 +952,7 @@ export type Database = {
           display_order: number | null
           id: string
           is_active: boolean | null
+          is_vip: boolean | null
           preview_image_url: string | null
           tag: string
           title: string
@@ -924,6 +967,7 @@ export type Database = {
           display_order?: number | null
           id?: string
           is_active?: boolean | null
+          is_vip?: boolean | null
           preview_image_url?: string | null
           tag?: string
           title: string
@@ -938,6 +982,7 @@ export type Database = {
           display_order?: number | null
           id?: string
           is_active?: boolean | null
+          is_vip?: boolean | null
           preview_image_url?: string | null
           tag?: string
           title?: string
@@ -1147,6 +1192,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      grant_daily_premium_credits: { Args: never; Returns: undefined }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
