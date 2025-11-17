@@ -177,6 +177,16 @@ export function RestorationFeature() {
       
       if (lower.includes('giới hạn') && lower.includes('ảnh/ngày')) {
         toast.error(errorMsg);
+      } else if (lower.includes('451') || lower.includes('bị chặn') || lower.includes('not available')) {
+        // Regional restriction error - show specific message
+        setErrorMessage(
+          "⚠️ Tính năng khôi phục ảnh AI hiện bị chặn bởi nhà cung cấp (Google) ở khu vực của bạn.\n\n" +
+          "🔧 Giải pháp đề xuất:\n\n" +
+          "1️⃣ Sử dụng VPN kết nối đến US/EU để truy cập Google AI\n\n" +
+          "2️⃣ Chuyển sang tab 'Tạo ảnh' - có hỗ trợ OpenAI fallback tự động cho khu vực bị chặn\n\n" +
+          "3️⃣ Liên hệ admin để được hỗ trợ thêm"
+        );
+        setErrorDialogOpen(true);
       } else {
         // Show error dialog for all other errors
         let friendlyMessage = "Rất tiếc, hệ thống đang gặp sự cố khi khôi phục ảnh của bạn. ";
@@ -449,15 +459,15 @@ export function RestorationFeature() {
           <DialogHeader>
             <DialogTitle>⚠️ Lỗi khôi phục ảnh</DialogTitle>
             <DialogDescription className="space-y-3 pt-2">
-              <p className="text-foreground">{errorMessage}</p>
-              <p className="text-sm text-muted-foreground">
-                Nếu lỗi vẫn tiếp diễn, vui lòng thử:
-              </p>
-              <ul className="text-sm text-muted-foreground list-disc list-inside space-y-1">
-                <li>Sử dụng ảnh có kích thước nhỏ hơn</li>
-                <li>Bỏ bớt một số tùy chọn khôi phục</li>
-                <li>Thử lại vào thời điểm khác trong ngày</li>
-              </ul>
+              <div className="text-foreground whitespace-pre-line">{errorMessage}</div>
+              <div className="text-sm text-muted-foreground">
+                <div className="mb-2">Nếu lỗi vẫn tiếp diễn, vui lòng thử:</div>
+                <ul className="list-disc list-inside space-y-1">
+                  <li>Sử dụng ảnh có kích thước nhỏ hơn</li>
+                  <li>Bỏ bớt một số tùy chọn khôi phục</li>
+                  <li>Thử lại vào thời điểm khác trong ngày</li>
+                </ul>
+              </div>
             </DialogDescription>
           </DialogHeader>
           <div className="flex justify-end">
