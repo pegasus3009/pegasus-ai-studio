@@ -789,7 +789,7 @@ export default function Studio() {
 
   const handleCreateIdPhoto = async () => {
     if (!idPhotoImage) {
-      toast.error("Vui lòng tải lên ảnh chân dung!");
+      toast.error("Vui lòng tải lên ảnh để tạo ảnh thẻ chuyên nghiệp!");
       return;
     }
 
