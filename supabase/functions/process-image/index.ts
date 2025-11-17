@@ -731,7 +731,7 @@ CRITICAL: Keep the person's facial identity from the reference image. Transform 
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            model: 'google/gemini-2.5-flash-image-preview',
+            model: 'google/gemini-2.5-flash-image',
             messages: [{
               role: 'user',
               content: [
@@ -744,7 +744,20 @@ CRITICAL: Keep the person's facial identity from the reference image. Transform 
         });
 
         if (!imageResponse.ok) {
-          console.error(`Failed to generate image ${i + 1}`);
+          const status = imageResponse.status;
+          console.error(`Failed to generate image ${i + 1}, status: ${status}`);
+          
+          // Handle critical errors that should stop generation
+          if (status === 402) {
+            return new Response(
+              JSON.stringify({ 
+                error: 'Workspace đã hết Lovable AI credits. Vui lòng liên hệ admin để nạp thêm credits.' 
+              }), 
+              { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            );
+          }
+          
+          // For other errors, continue to next image
           continue;
         }
 
@@ -1398,7 +1411,7 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-pro' : 'google/gemini-2
       if (status === 402) {
         return new Response(
           JSON.stringify({ 
-            error: 'Hết credit AI. Vui lòng nâng cấp gói Premium hoặc mua thêm credit.' 
+            error: 'Workspace đã hết Lovable AI credits. Vui lòng liên hệ admin để nạp thêm credits tại Settings > Workspace > Usage.' 
           }), 
           {
             status: 402,
@@ -1928,7 +1941,7 @@ Intensity: ${boosted}% (strong stylization while keeping identity).`;
               'Content-Type': 'application/json',
             },
             body: JSON.stringify({
-              model: 'google/gemini-2.5-flash-image-preview',
+              model: 'google/gemini-2.5-flash-image',
               messages: [{ role: 'user', content: retryContent }],
               modalities: ['image', 'text']
             })
@@ -1967,7 +1980,7 @@ Intensity: ${boosted}% (full style adoption to ensure transformation).`;
               'Content-Type': 'application/json',
             },
             body: JSON.stringify({
-              model: 'google/gemini-2.5-flash-image-preview',
+              model: 'google/gemini-2.5-flash-image',
               messages: [{ role: 'user', content: retryContent }],
               modalities: ['image', 'text']
             })
