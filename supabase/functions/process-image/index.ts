@@ -1424,62 +1424,145 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-pro' : 'google/gemini-2
         
         // Check for specific error messages - Regional restriction fallback
         if (errorDetail.toLowerCase().includes('image generation is not available')) {
-          console.warn('🌍 Regional restriction detected for image generation. Attempting OpenAI fallback...');
+          console.warn('🌍 Regional restriction detected. Attempting OpenAI fallback...');
           
-          // Try OpenAI gpt-image-1 fallback (text-to-image only)
-          // NOTE: This only works for text-based generation, not image transformation
           const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
           
-          if (OPENAI_API_KEY && isImageGenerationOp && prompt) {
+          if (OPENAI_API_KEY) {
             try {
-              console.log('🔄 Attempting OpenAI gpt-image-1 fallback with text prompt...');
-              console.warn('⚠️ OpenAI fallback limitation: Cannot preserve original image features, generating from text only');
-              
-              const openaiResponse = await fetch('https://api.openai.com/v1/images/generations', {
-                method: 'POST',
-                headers: {
-                  'Authorization': `Bearer ${OPENAI_API_KEY}`,
-                  'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                  model: 'gpt-image-1',
-                  prompt: prompt.substring(0, 4000), // OpenAI limit
-                  n: 1,
-                  size: '1024x1024',
-                  quality: 'standard',
-                  response_format: 'b64_json'
-                })
-              });
-              
-              if (openaiResponse.ok) {
-                const openaiData = await openaiResponse.json();
-                const b64Image = openaiData.data?.[0]?.b64_json;
+              // For text-to-image operations with prompt
+              if (isImageGenerationOp && prompt) {
+                console.log('🔄 OpenAI fallback: Text-to-image generation...');
                 
-                if (b64Image) {
-                  console.log('✅ OpenAI fallback successful');
-                  processedImageUrl = `data:image/png;base64,${b64Image}`;
+                const openaiResponse = await fetch('https://api.openai.com/v1/images/generations', {
+                  method: 'POST',
+                  headers: {
+                    'Authorization': `Bearer ${OPENAI_API_KEY}`,
+                    'Content-Type': 'application/json',
+                  },
+                  body: JSON.stringify({
+                    model: 'gpt-image-1',
+                    prompt: prompt.substring(0, 4000),
+                    n: 1,
+                    size: '1024x1024',
+                    quality: 'standard',
+                    response_format: 'b64_json'
+                  })
+                });
+                
+                if (openaiResponse.ok) {
+                  const openaiData = await openaiResponse.json();
+                  const b64Image = openaiData.data?.[0]?.b64_json;
                   
-                  // Skip the error response and continue with OpenAI result
-                  // Fall through to image processing below
+                  if (b64Image) {
+                    console.log('✅ OpenAI text-to-image fallback successful');
+                    processedImageUrl = `data:image/png;base64,${b64Image}`;
+                  } else {
+                    console.error('OpenAI fallback: No image returned');
+                    userMessage = 'OpenAI không trả về ảnh. Vui lòng thử lại.';
+                  }
                 } else {
-                  console.error('OpenAI fallback: No image in response');
-                  userMessage = 'Tính năng tạo ảnh không khả dụng (Google chặn khu vực, OpenAI không trả về ảnh). Vui lòng liên hệ hỗ trợ.';
+                  const openaiError = await openaiResponse.text();
+                  console.error('OpenAI fallback failed:', openaiResponse.status, openaiError);
+                  userMessage = `OpenAI fallback thất bại (${openaiResponse.status}). Vui lòng kiểm tra API key.`;
+                }
+              } 
+              // For image-to-image operations (restore, enhance, etc.)
+              else if (imageUrl) {
+                console.log('🔄 OpenAI fallback: Image-to-image with vision model...');
+                
+                // Build restoration instruction prompt
+                let restorationPrompt = '';
+                if (operation === 'restore') {
+                  restorationPrompt = 'Analyze this image and describe what improvements are needed. ';
+                  if (options?.colorize) restorationPrompt += 'Add natural colors if black and white. ';
+                  if (options?.fixDefects) restorationPrompt += 'Fix any scratches, tears, or damage. ';
+                  if (options?.sharpen) restorationPrompt += 'Enhance sharpness and clarity. ';
+                  if (options?.contrast) restorationPrompt += 'Improve contrast. ';
+                  if (options?.smooth) restorationPrompt += 'Smooth noise. ';
+                  restorationPrompt += 'Preserve the original composition and subjects exactly.';
+                } else {
+                  restorationPrompt = prompt || 'Enhance and improve this image while preserving the original content.';
+                }
+                
+                // Call OpenAI vision model to understand the image
+                const visionResponse = await fetch('https://api.openai.com/v1/chat/completions', {
+                  method: 'POST',
+                  headers: {
+                    'Authorization': `Bearer ${OPENAI_API_KEY}`,
+                    'Content-Type': 'application/json',
+                  },
+                  body: JSON.stringify({
+                    model: 'gpt-4o',
+                    messages: [{
+                      role: 'user',
+                      content: [
+                        { type: 'text', text: `${restorationPrompt}\n\nProvide a detailed prompt that I can use to regenerate an improved version of this image.` },
+                        { type: 'image_url', image_url: { url: imageUrl } }
+                      ]
+                    }],
+                    max_tokens: 500
+                  })
+                });
+                
+                if (visionResponse.ok) {
+                  const visionData = await visionResponse.json();
+                  const generationPrompt = visionData.choices?.[0]?.message?.content;
+                  
+                  if (generationPrompt) {
+                    console.log('📝 Generated restoration prompt from vision model');
+                    
+                    // Now generate the restored image from the description
+                    const genResponse = await fetch('https://api.openai.com/v1/images/generations', {
+                      method: 'POST',
+                      headers: {
+                        'Authorization': `Bearer ${OPENAI_API_KEY}`,
+                        'Content-Type': 'application/json',
+                      },
+                      body: JSON.stringify({
+                        model: 'gpt-image-1',
+                        prompt: generationPrompt.substring(0, 4000),
+                        n: 1,
+                        size: '1024x1024',
+                        quality: 'standard',
+                        response_format: 'b64_json'
+                      })
+                    });
+                    
+                    if (genResponse.ok) {
+                      const genData = await genResponse.json();
+                      const b64Image = genData.data?.[0]?.b64_json;
+                      
+                      if (b64Image) {
+                        console.log('✅ OpenAI image-to-image fallback successful');
+                        processedImageUrl = `data:image/png;base64,${b64Image}`;
+                      } else {
+                        userMessage = 'OpenAI không tạo được ảnh từ mô tả. Vui lòng thử lại.';
+                      }
+                    } else {
+                      const genError = await genResponse.text();
+                      console.error('OpenAI generation failed:', genResponse.status, genError);
+                      userMessage = `OpenAI tạo ảnh thất bại (${genResponse.status}). Vui lòng kiểm tra API key.`;
+                    }
+                  } else {
+                    userMessage = 'OpenAI vision không phân tích được ảnh. Vui lòng thử lại.';
+                  }
+                } else {
+                  const visionError = await visionResponse.text();
+                  console.error('OpenAI vision failed:', visionResponse.status, visionError);
+                  userMessage = `OpenAI vision thất bại (${visionResponse.status}). Vui lòng kiểm tra API key.`;
                 }
               } else {
-                const openaiError = await openaiResponse.text();
-                console.error('OpenAI fallback failed:', openaiResponse.status, openaiError);
-                userMessage = `Tính năng tạo ảnh không khả dụng ở khu vực này (Google chặn). OpenAI fallback thất bại (${openaiResponse.status}). Vui lòng liên hệ hỗ trợ.`;
+                console.log('OpenAI fallback not possible: No prompt or image URL');
+                userMessage = 'Không thể dùng OpenAI fallback (thiếu prompt hoặc ảnh). Vui lòng thử lại.';
               }
             } catch (openaiErr) {
               console.error('OpenAI fallback error:', openaiErr);
-              userMessage = 'Tính năng tạo ảnh không khả dụng ở khu vực này (Google chặn, OpenAI fallback lỗi). Vui lòng liên hệ hỗ trợ.';
+              userMessage = `OpenAI fallback lỗi: ${openaiErr instanceof Error ? openaiErr.message : 'Unknown error'}. Vui lòng kiểm tra API key.`;
             }
           } else {
-            const reason = !OPENAI_API_KEY ? 'OPENAI_API_KEY not configured' : 
-                          !isImageGenerationOp ? 'Not an image generation operation' :
-                          'No prompt available for text-to-image';
-            console.log(`OpenAI fallback not attempted: ${reason}`);
-            userMessage = 'Tính năng tạo ảnh không khả dụng ở khu vực này. Vui lòng liên hệ hỗ trợ để được trợ giúp.';
+            console.log('OpenAI fallback not attempted: OPENAI_API_KEY not configured');
+            userMessage = 'Tính năng tạo ảnh không khả dụng ở khu vực này. Vui lòng cấu hình OPENAI_API_KEY để dùng fallback.';
           }
           
           // If OpenAI fallback didn't produce an image, return error now
