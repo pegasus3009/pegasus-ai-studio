@@ -312,29 +312,47 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
                       </Badge>
                     </div>
                   )}
-                  {style.image_url && style.image_url.trim() !== '' ? (
-                    <img 
-                      src={resolveImageUrl(style.image_url)} 
-                      alt={style.name}
-                      className="w-full h-48 object-contain transition-all"
-                      onError={(e) => {
-                        const target = e.currentTarget;
-                        target.onerror = null;
-                        target.style.display = 'none';
-                        const parent = target.parentElement?.querySelector('.image-fallback');
-                        if (parent) {
-                          (parent as HTMLElement).style.display = 'flex';
-                        }
-                      }}
-                    />
-                  ) : null}
-                  <div 
-                    className="image-fallback w-full h-48 bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center"
-                    style={{ display: style.image_url && style.image_url.trim() !== '' ? 'none' : 'flex' }}
-                  >
-                    <svg className="w-12 h-12 text-primary/40" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                    </svg>
+                  <div className="relative">
+                    {/* Loading skeleton */}
+                    <div className="absolute inset-0 w-full h-48 bg-muted/50 rounded animate-pulse z-0" />
+                    
+                    {style.image_url && style.image_url.trim() !== '' ? (
+                      <img 
+                        src={resolveImageUrl(style.image_url)} 
+                        alt={style.name}
+                        loading="lazy"
+                        decoding="async"
+                        className="relative w-full h-48 object-contain transition-all will-change-transform z-10"
+                        onLoad={(e) => {
+                          const target = e.currentTarget;
+                          const skeleton = target.previousElementSibling;
+                          if (skeleton) {
+                            (skeleton as HTMLElement).style.display = 'none';
+                          }
+                        }}
+                        onError={(e) => {
+                          const target = e.currentTarget;
+                          target.onerror = null;
+                          target.style.display = 'none';
+                          const skeleton = target.previousElementSibling;
+                          if (skeleton) {
+                            (skeleton as HTMLElement).style.display = 'none';
+                          }
+                          const parent = target.parentElement?.querySelector('.image-fallback');
+                          if (parent) {
+                            (parent as HTMLElement).style.display = 'flex';
+                          }
+                        }}
+                      />
+                    ) : null}
+                    <div 
+                      className="image-fallback w-full h-48 bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center"
+                      style={{ display: style.image_url && style.image_url.trim() !== '' ? 'none' : 'flex' }}
+                    >
+                      <svg className="w-12 h-12 text-primary/40" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                      </svg>
+                    </div>
                   </div>
                   {/* Full Image Preview on Hover */}
                   {style.image_url && style.image_url.trim() !== '' && (
@@ -343,6 +361,8 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
                         <img 
                           src={resolveImageUrl(style.image_url)} 
                           alt={style.name}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-contain rounded-lg shadow-2xl transform scale-110 transition-transform duration-300"
                           onError={(e) => {
                             e.currentTarget.style.display = 'none';
