@@ -1444,9 +1444,7 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-pro' : 'google/gemini-2
                     model: 'gpt-image-1',
                     prompt: prompt.substring(0, 4000),
                     n: 1,
-                    size: '1024x1024',
-                    quality: 'standard',
-                    response_format: 'b64_json'
+                    size: '1024x1024'
                   })
                 });
                 
@@ -1523,9 +1521,7 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-pro' : 'google/gemini-2
                         model: 'gpt-image-1',
                         prompt: generationPrompt.substring(0, 4000),
                         n: 1,
-                        size: '1024x1024',
-                        quality: 'standard',
-                        response_format: 'b64_json'
+                        size: '1024x1024'
                       })
                     });
                     
