@@ -1249,6 +1249,20 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-pro' : 'google/gemini-2
 
           clearTimeout(timeoutId);
           
+          // If response is 429 (rate limit), retry with exponential backoff
+          if (response.status === 429) {
+            lastError = new Error(`Rate limit exceeded (429)`);
+            console.log(`Rate limit hit, attempt ${attempt + 1}/${retries}`);
+            
+            if (attempt < retries - 1) {
+              // Exponential backoff for rate limits: 5s, 10s, 20s
+              const delay = Math.pow(2, attempt + 2) * 2500;
+              console.log(`Waiting ${delay}ms before retry due to rate limit...`);
+              await new Promise(resolve => setTimeout(resolve, delay));
+              continue;
+            }
+          }
+          
           // If response is 503/504, retry with backoff
           if (response.status === 503 || response.status === 504) {
             lastError = new Error(`AI gateway returned ${response.status}`);
@@ -1337,18 +1351,39 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-pro' : 'google/gemini-2
     if (!response.ok) {
       const status = response.status;
       let errorText = '';
+      let errorDetail = '';
+      let parsedError: any = null;
+      
       try {
         errorText = await response.text();
+        
+        // Try to parse error JSON to extract specific error messages
+        try {
+          parsedError = JSON.parse(errorText);
+          
+          // Extract OpenAI/provider-specific error messages
+          if (parsedError?.error?.metadata?.raw) {
+            const rawError = JSON.parse(parsedError.error.metadata.raw);
+            errorDetail = rawError?.error?.message || '';
+          } else if (parsedError?.error?.message) {
+            errorDetail = parsedError.error.message;
+          }
+        } catch (parseErr) {
+          console.log('Could not parse error JSON, using raw text');
+        }
       } catch (e) {
         console.error('Failed to read error response:', e);
       }
       
       console.error('AI gateway error:', status, errorText);
+      if (errorDetail) {
+        console.error('Error detail:', errorDetail);
+      }
       
       if (status === 429) {
         return new Response(
           JSON.stringify({ 
-            error: 'Đã vượt quá giới hạn AI. Vui lòng thử lại sau 1-2 phút.' 
+            error: 'Đã vượt quá giới hạn AI (hệ thống đã thử lại 3 lần). Vui lòng đợi 2-3 phút và thử lại.' 
           }), 
           {
             status: 429,
@@ -1382,9 +1417,25 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-pro' : 'google/gemini-2
       }
       
       if (status === 400) {
+        let userMessage = 'Yêu cầu không hợp lệ. Vui lòng thử với ảnh khác hoặc mô tả khác.';
+        
+        // Check for specific error messages
+        if (errorDetail.toLowerCase().includes('image generation is not available')) {
+          userMessage = 'Tính năng tạo ảnh không khả dụng ở khu vực này. Vui lòng liên hệ hỗ trợ để được trợ giúp.';
+        } else if (errorDetail.toLowerCase().includes('content policy') || errorDetail.toLowerCase().includes('safety')) {
+          userMessage = 'Nội dung vi phạm chính sách an toàn. Vui lòng thử với ảnh hoặc mô tả khác.';
+        } else if (errorDetail.toLowerCase().includes('invalid') && errorDetail.toLowerCase().includes('image')) {
+          userMessage = 'Ảnh không hợp lệ hoặc bị hỏng. Vui lòng thử với ảnh khác.';
+        } else if (errorDetail.toLowerCase().includes('too large') || errorDetail.toLowerCase().includes('size')) {
+          userMessage = 'Ảnh quá lớn. Vui lòng thử với ảnh nhỏ hơn (tối đa 5MB).';
+        } else if (errorDetail) {
+          // Include provider error details for better debugging
+          userMessage = `Lỗi AI: ${errorDetail.substring(0, 200)}`;
+        }
+        
         return new Response(
           JSON.stringify({ 
-            error: 'Yêu cầu không hợp lệ. Vui lòng thử với ảnh khác hoặc mô tả khác.' 
+            error: userMessage
           }), 
           {
             status: 400,
@@ -1396,7 +1447,7 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-pro' : 'google/gemini-2
       // Generic error for other status codes
       return new Response(
         JSON.stringify({ 
-          error: `AI xử lý thất bại (mã lỗi: ${status}). Vui lòng thử lại sau.` 
+          error: `AI xử lý thất bại (mã lỗi: ${status}). ${errorDetail ? `Chi tiết: ${errorDetail.substring(0, 150)}` : 'Vui lòng thử lại sau.'}` 
         }), 
         {
           status: status >= 500 ? 503 : status,
