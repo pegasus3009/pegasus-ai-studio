@@ -69,6 +69,17 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
   const [addToCollectionOpen, setAddToCollectionOpen] = useState(false);
   const [styleToAdd, setStyleToAdd] = useState<{id: string; name: string} | null>(null);
 
+  const resolveImageUrl = (url: string) => {
+    if (!url) return "";
+    if (url.startsWith("http")) return url;
+    try {
+      const { data } = supabase.storage.from("style-images").getPublicUrl(url);
+      return data.publicUrl;
+    } catch {
+      return url;
+    }
+  };
+
   useEffect(() => {
     fetchCollections();
   }, []);
@@ -313,13 +324,12 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
                   )}
                   {style.image_url && style.image_url.trim() !== '' ? (
                     <img 
-                      src={style.image_url} 
+                      src={resolveImageUrl(style.image_url)} 
                       alt={style.name}
                       className="w-full h-48 object-contain transition-all"
                       onError={(e) => {
                         const target = e.currentTarget;
-                        // Replace with placeholder on error
-                        target.onerror = null; // Prevent infinite loop
+                        target.onerror = null;
                         target.style.display = 'none';
                         const parent = target.parentElement?.querySelector('.image-fallback');
                         if (parent) {
@@ -336,21 +346,21 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                     </svg>
                   </div>
-                {/* Full Image Preview on Hover */}
-                {style.image_url && style.image_url.trim() !== '' && (
-                  <div className="absolute inset-0 opacity-0 group-hover/image:opacity-100 transition-opacity duration-300 pointer-events-none z-10">
-                    <div className="absolute inset-0 bg-background/98 backdrop-blur-sm flex items-center justify-center p-6">
-                      <img 
-                        src={style.image_url} 
-                        alt={style.name}
-                        className="w-full h-full object-contain rounded-lg shadow-2xl transform scale-110 transition-transform duration-300"
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none';
-                        }}
-                      />
+                  {/* Full Image Preview on Hover */}
+                  {style.image_url && style.image_url.trim() !== '' && (
+                    <div className="absolute inset-0 opacity-0 group-hover/image:opacity-100 transition-opacity duration-300 pointer-events-none z-10">
+                      <div className="absolute inset-0 bg-background/98 backdrop-blur-sm flex items-center justify-center p-6">
+                        <img 
+                          src={resolveImageUrl(style.image_url)} 
+                          alt={style.name}
+                          className="w-full h-full object-contain rounded-lg shadow-2xl transform scale-110 transition-transform duration-300"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
+                        />
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
                 {style.is_featured && (
                   <Badge 
                     variant="default" 
