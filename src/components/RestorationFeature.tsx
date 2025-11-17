@@ -160,12 +160,15 @@ export function RestorationFeature() {
         setProgress(100);
         setRestoredImage(data.processedImageUrl);
         
+        // Show provider info
+        const providerMsg = data.provider === 'openai' ? ' (OpenAI)' : '';
+        
         if (data.remainingQuota !== null && data.remainingQuota !== undefined) {
-          toast.success(`Khôi phục thành công! Còn lại ${data.remainingQuota}/5 ảnh hôm nay.`);
+          toast.success(`Khôi phục thành công${providerMsg}! Còn lại ${data.remainingQuota}/5 ảnh hôm nay.`);
         } else if (data.isPremium) {
-          toast.success("Khôi phục thành công! (Premium - Không giới hạn)");
+          toast.success(`Khôi phục thành công${providerMsg}! (Premium - Không giới hạn)`);
         } else {
-          toast.success("Khôi phục thành công!");
+          toast.success(`Khôi phục thành công${providerMsg}!`);
         }
       } else {
         throw new Error("No processed image returned");
@@ -178,13 +181,13 @@ export function RestorationFeature() {
       if (lower.includes('giới hạn') && lower.includes('ảnh/ngày')) {
         toast.error(errorMsg);
       } else if (lower.includes('451') || lower.includes('bị chặn') || lower.includes('not available')) {
-        // Regional restriction error - show specific message
+        // Regional restriction error - show specific message with updated solutions
         setErrorMessage(
           "⚠️ Tính năng khôi phục ảnh AI hiện bị chặn bởi nhà cung cấp (Google) ở khu vực của bạn.\n\n" +
           "🔧 Giải pháp đề xuất:\n\n" +
-          "1️⃣ Sử dụng VPN kết nối đến US/EU để truy cập Google AI\n\n" +
-          "2️⃣ Chuyển sang tab 'Tạo ảnh' - có hỗ trợ OpenAI fallback tự động cho khu vực bị chặn\n\n" +
-          "3️⃣ Liên hệ admin để được hỗ trợ thêm"
+          "1️⃣ Liên hệ admin để cấu hình OpenAI API key → Hệ thống sẽ tự động fallback sang OpenAI khi Google bị chặn\n\n" +
+          "2️⃣ Sử dụng VPN kết nối đến US/EU để truy cập Google AI\n\n" +
+          "3️⃣ Chuyển sang tab 'Tạo ảnh' - có hỗ trợ OpenAI fallback tự động cho khu vực bị chặn"
         );
         setErrorDialogOpen(true);
       } else {
