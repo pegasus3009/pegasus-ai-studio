@@ -202,8 +202,10 @@ serve(async (req) => {
     }
     console.log('⚙️ Style copy validation:', { ignoreReference, hasReference: !!referenceImage });
 
-    // Check API key
+    // Check API keys
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
+    const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
+    
     if (!LOVABLE_API_KEY) {
       console.error('LOVABLE_API_KEY not configured');
       return new Response(
@@ -745,7 +747,14 @@ CRITICAL: Keep the person's facial identity from the reference image. Transform 
 
         if (!imageResponse.ok) {
           const status = imageResponse.status;
-          console.error(`Failed to generate image ${i + 1}, status: ${status}`);
+          let errorText = '';
+          
+          try {
+            errorText = await imageResponse.text();
+            console.error(`Failed to generate image ${i + 1}, status: ${status}, error:`, errorText);
+          } catch (e) {
+            console.error(`Failed to generate image ${i + 1}, status: ${status}`);
+          }
           
           // Handle critical errors that should stop generation
           if (status === 402) {
@@ -755,6 +764,49 @@ CRITICAL: Keep the person's facial identity from the reference image. Transform 
               }), 
               { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
             );
+          }
+          
+          // Try OpenAI fallback for regional restrictions (400 errors)
+          if (status === 400 && OPENAI_API_KEY && errorText.toLowerCase().includes('not available')) {
+            console.log(`🔄 Trying OpenAI fallback for image ${i + 1}...`);
+            
+            try {
+              const openaiResponse = await fetch('https://api.openai.com/v1/images/generations', {
+                method: 'POST',
+                headers: {
+                  'Authorization': `Bearer ${OPENAI_API_KEY}`,
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                  model: 'gpt-image-1',
+                  prompt: createPrompt,
+                  n: 1,
+                  size: '1024x1024',
+                  response_format: 'b64_json'
+                }),
+              });
+
+              if (!openaiResponse.ok) {
+                const openaiError = await openaiResponse.text();
+                console.error('OpenAI fallback error:', openaiResponse.status, openaiError);
+                throw new Error(`OpenAI failed: ${openaiResponse.status}`);
+              }
+
+              const openaiData = await openaiResponse.json();
+              const base64Image = openaiData.data?.[0]?.b64_json;
+              
+              if (base64Image) {
+                console.log(`✅ OpenAI fallback successful for image ${i + 1}`);
+                images.push(`data:image/png;base64,${base64Image}`);
+                
+                // Deduct 1 credit per image
+                await supabaseClient.rpc('deduct_credit', { _user_id: user.id, _amount: 1 });
+                continue;
+              }
+            } catch (openaiError) {
+              console.error('OpenAI fallback failed:', openaiError);
+              // Fall through to regular error handling
+            }
           }
           
           // For other errors, continue to next image
@@ -1441,9 +1493,9 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-pro' : 'google/gemini-2
             JSON.stringify({ 
               error: '⚠️ Tính năng tạo ảnh AI bị chặn bởi Google ở khu vực của bạn.\n\n' +
                      '📋 Giải pháp:\n' +
-                     '1. Liên hệ admin để được hỗ trợ cấu hình provider khác\n' +
-                     '2. Sử dụng VPN kết nối đến quốc gia được hỗ trợ (US, EU)\n' +
-                     '3. Đợi Lovable hỗ trợ providers thay thế (đang trong lộ trình)\n\n' +
+                     '1. Hệ thống sẽ tự động thử OpenAI (nếu có cấu hình)\n' +
+                     '2. Liên hệ admin để được hỗ trợ\n' +
+                     '3. Sử dụng VPN kết nối đến quốc gia được hỗ trợ (US, EU)\n\n' +
                      '💡 Các tính năng khác (phân tích ảnh, text generation) vẫn hoạt động bình thường.'
             }),
             {
