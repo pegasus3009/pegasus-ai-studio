@@ -105,17 +105,17 @@ export default function TransactionHistory() {
     
     switch (transaction.transaction_type) {
       case 'referral_signup':
-        return `🎉 Bạn nhận được ${amount} credits từ người bạn đăng ký!`;
+        return t('credits.notification_referral_signup', `🎉 Bạn nhận được ${amount} credits từ người bạn đăng ký!`);
       case 'referral_topup_bonus':
-        return `💰 Bạn nhận được ${amount} credits (20% bonus) từ người bạn nạp tiền!`;
+        return t('credits.notification_topup_bonus', `💰 Bạn nhận được ${amount} credits (20% bonus) từ người bạn nạp tiền!`);
       case 'credit_purchase':
-        return `✅ Nạp thành công ${amount} credits!`;
+        return t('credits.notification_purchase_success', `✅ Nạp thành công ${amount} credits!`);
       case 'daily':
-        return `🎁 Nhận ${amount} credits miễn phí hàng ngày!`;
+        return t('credits.notification_daily', `🎁 Nhận ${amount} credits miễn phí hàng ngày!`);
       case 'welcome':
-        return `🌟 Chào mừng! Bạn nhận được ${amount} credits!`;
+        return t('credits.notification_welcome', `🌟 Chào mừng! Bạn nhận được ${amount} credits!`);
       default:
-        return `Bạn nhận được ${amount} credits!`;
+        return t('credits.notification_received', `Bạn nhận được ${amount} credits!`);
     }
   };
 

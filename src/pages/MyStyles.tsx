@@ -62,14 +62,14 @@ export default function MyStyles() {
       setStyles((data || []) as CreativeStyle[]);
     } catch (error: any) {
       console.error('Error fetching styles:', error);
-      toast.error("Không thể tải danh sách phong cách");
+      toast.error(tDynamic('my_styles', 'error_load_failed', 'text', 'Không thể tải danh sách phong cách'));
     } finally {
       setLoading(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Bạn có chắc muốn xóa phong cách này?")) return;
+    if (!confirm(tDynamic('my_styles', 'confirm_delete', 'text', 'Bạn có chắc muốn xóa phong cách này?'))) return;
 
     setDeletingId(id);
     try {
@@ -79,11 +79,11 @@ export default function MyStyles() {
         .eq('id', id);
 
       if (error) throw error;
-      toast.success("Đã xóa phong cách");
+      toast.success(tDynamic('my_styles', 'delete_success', 'text', 'Đã xóa phong cách'));
       fetchMyStyles();
     } catch (error: any) {
       console.error('Error deleting style:', error);
-      toast.error("Không thể xóa phong cách");
+      toast.error(tDynamic('my_styles', 'error_delete_failed', 'text', 'Không thể xóa phong cách'));
     } finally {
       setDeletingId(null);
     }
@@ -110,14 +110,14 @@ export default function MyStyles() {
           <CardHeader>
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle>Phong cách của tôi</CardTitle>
+                <CardTitle>{tDynamic('my_styles', 'page_title', 'text', 'Phong cách của tôi')}</CardTitle>
                 <CardDescription>
-                  Quản lý các phong cách sáng tạo bạn đã tạo
+                  {tDynamic('my_styles', 'page_subtitle', 'text', 'Quản lý các phong cách sáng tạo bạn đã tạo')}
                 </CardDescription>
               </div>
               <Button variant="outline" onClick={() => navigate(-1)}>
                 <ArrowLeft className="w-4 h-4 mr-2" />
-                Quay lại
+                {tDynamic('my_styles', 'back_button', 'text', 'Quay lại')}
               </Button>
             </div>
           </CardHeader>
@@ -125,23 +125,23 @@ export default function MyStyles() {
             {styles.length === 0 ? (
               <div className="text-center py-12">
                 <p className="text-muted-foreground mb-4">
-                  Bạn chưa tạo phong cách nào
+                  {tDynamic('my_styles', 'no_styles', 'text', 'Bạn chưa tạo phong cách nào')}
                 </p>
                 <Button onClick={() => navigate("/")}>
-                  Tạo phong cách mới
+                  {tDynamic('my_styles', 'create_new', 'text', 'Tạo phong cách mới')}
                 </Button>
               </div>
             ) : (
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Ảnh</TableHead>
-                    <TableHead>Tên</TableHead>
-                    <TableHead>Danh mục</TableHead>
-                    <TableHead>Lượt dùng</TableHead>
-                    <TableHead>Trạng thái</TableHead>
-                    <TableHead>Ngày tạo</TableHead>
-                    <TableHead>Thao tác</TableHead>
+                    <TableHead>{tDynamic('my_styles', 'table_image', 'text', 'Ảnh')}</TableHead>
+                    <TableHead>{tDynamic('my_styles', 'table_name', 'text', 'Tên')}</TableHead>
+                    <TableHead>{tDynamic('my_styles', 'table_category', 'text', 'Danh mục')}</TableHead>
+                    <TableHead>{tDynamic('my_styles', 'table_usage', 'text', 'Lượt dùng')}</TableHead>
+                    <TableHead>{tDynamic('my_styles', 'table_status', 'text', 'Trạng thái')}</TableHead>
+                    <TableHead>{tDynamic('my_styles', 'table_created', 'text', 'Ngày tạo')}</TableHead>
+                    <TableHead>{tDynamic('my_styles', 'table_actions', 'text', 'Thao tác')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -173,12 +173,12 @@ export default function MyStyles() {
                       <TableCell>
                         <div className="flex gap-1 flex-wrap">
                           {style.is_approved ? (
-                            <Badge variant="default">Đã duyệt</Badge>
+                            <Badge variant="default">{tDynamic('my_styles', 'status_approved', 'text', 'Đã duyệt')}</Badge>
                           ) : (
-                            <Badge variant="secondary">Chờ duyệt</Badge>
+                            <Badge variant="secondary">{tDynamic('my_styles', 'status_pending', 'text', 'Chờ duyệt')}</Badge>
                           )}
                           {style.is_featured && (
-                            <Badge variant="outline">Nổi bật</Badge>
+                            <Badge variant="outline">{tDynamic('my_styles', 'status_featured', 'text', 'Nổi bật')}</Badge>
                           )}
                         </div>
                       </TableCell>
