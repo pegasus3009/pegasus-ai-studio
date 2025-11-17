@@ -247,7 +247,7 @@ export default function Trends() {
       setProgress(20);
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
-        toast.error("Vui lòng đăng nhập để áp dụng phong cách");
+        toast.error(t('trends.errors.login_to_apply', 'Vui lòng đăng nhập để áp dụng phong cách'));
         navigate("/auth");
         return;
       }
@@ -387,12 +387,12 @@ export default function Trends() {
     }
 
     setIsAnalyzing(true);
-    toast.info("Đang phân tích ảnh...");
+    toast.info(t('trends.custom.analyzing', 'Đang phân tích ảnh...'));
 
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
-        toast.error("Vui lòng đăng nhập");
+        toast.error(t('trends.errors.login_required', 'Vui lòng đăng nhập'));
         return;
       }
 
@@ -487,7 +487,7 @@ export default function Trends() {
           });
 
           if (error || data?.error) {
-            const errorMsg = data?.error || error?.message || 'Phân tích thất bại';
+            const errorMsg = data?.error || error?.message || t('trends.errors.analyze_failed', 'Phân tích thất bại');
             if (errorMsg.toLowerCase().includes('quota') || errorMsg.toLowerCase().includes('hết quota')) {
               setQuotaDialogOpen(true);
               return;
@@ -498,12 +498,12 @@ export default function Trends() {
           if (data?.prompt) {
             setAnalyzedPrompt(data.prompt);
             setCustomPrompt(data.prompt);
-            toast.success("Đã phân tích ảnh thành công!");
+            toast.success(t('trends.custom.analyze_success', 'Đã phân tích ảnh thành công!'));
           }
         } catch (error: any) {
           console.error('Analysis error:', error);
-          const errorMsg = error?.message || "Không thể phân tích ảnh";
-          toast.error(`${errorMsg}. Vui lòng nhập prompt thủ công.`);
+          const errorMsg = error?.message || t('trends.errors.analyze_error', 'Không thể phân tích ảnh');
+          toast.error(`${errorMsg}. ${t('trends.custom.manual_prompt', 'Vui lòng nhập prompt thủ công.')}`);
         } finally {
           setIsAnalyzing(false);
         }
@@ -881,7 +881,7 @@ export default function Trends() {
                 {uploadedImage && !processedImage && (
                   <div className="text-center mb-6">
                     <h3 className="text-2xl font-bold mb-2">
-                      {selectedTrendForPreview ? 'Hoặc chọn phong cách khác' : t('trends.select_style.title', 'Bước 2: Chọn phong cách')}
+                      {selectedTrendForPreview ? t('trends.select_style.or_choose', 'Hoặc chọn phong cách khác') : t('trends.select_style.title', 'Bước 2: Chọn phong cách')}
                     </h3>
                     <p className="text-muted-foreground">
                       {t('trends.select_style.description', 'Chọn một phong cách bên dưới để áp dụng vào ảnh của bạn')}
@@ -1155,10 +1155,10 @@ export default function Trends() {
                           </div>
                           <div>
                             <p className="text-muted-foreground mb-2">
-                              Tải ảnh lên để áp dụng phong cách <strong>{creativeStyleName}</strong>
+                              {t('trends.creative.upload_to_apply', 'Tải ảnh lên để áp dụng phong cách')} <strong>{creativeStyleName}</strong>
                             </p>
                             <p className="text-sm text-muted-foreground">
-                              (Chế độ: Mode {creativeTransformMode})
+                              ({t('trends.creative.mode', 'Chế độ')}: Mode {creativeTransformMode})
                             </p>
                           </div>
                           <label htmlFor="creative-upload">
@@ -1169,7 +1169,7 @@ export default function Trends() {
                             >
                               <span>
                                 <Upload className="w-5 h-5" />
-                                Chọn ảnh
+                                {t('trends.creative.choose_image', 'Chọn ảnh')}
                               </span>
                             </Button>
                           </label>
@@ -1191,8 +1191,8 @@ export default function Trends() {
                             className="w-24 h-24 object-cover rounded-lg border-2 border-primary/30"
                           />
                           <div className="flex-1">
-                            <p className="font-medium">Ảnh đã tải lên ✓</p>
-                            <p className="text-sm text-muted-foreground">Sẵn sàng áp dụng phong cách</p>
+                            <p className="font-medium">{t('trends.creative.image_uploaded', 'Ảnh đã tải lên')} ✓</p>
+                            <p className="text-sm text-muted-foreground">{t('trends.creative.ready_to_apply', 'Sẵn sàng áp dụng phong cách')}</p>
                           </div>
                           <Button
                             variant="outline"
@@ -1311,7 +1311,7 @@ export default function Trends() {
                             });
 
                             if (error || data?.error) {
-                              const errorMsg = data?.error || error?.message || 'Xử lý thất bại';
+                              const errorMsg = data?.error || error?.message || t('trends.errors.processing_failed', 'Xử lý thất bại');
                               if (errorMsg.toLowerCase().includes('quota') || errorMsg.toLowerCase().includes('hết quota')) {
                                 setQuotaDialogOpen(true);
                                 return;
@@ -1320,7 +1320,7 @@ export default function Trends() {
                             }
 
                             if (!data?.processedImageUrl) {
-                              throw new Error('Không nhận được ảnh kết quả');
+                              throw new Error(t('trends.errors.no_result', 'Không nhận được ảnh kết quả'));
                             }
 
                             setProcessedImage(data.processedImageUrl);
@@ -1338,11 +1338,11 @@ export default function Trends() {
                             
                             // Show success with quota info
                             if (data.remainingQuota !== null && data.remainingQuota !== undefined) {
-                              toast.success(`Áp dụng phong cách thành công! Còn lại ${data.remainingQuota}/5 ảnh hôm nay.`);
+                              toast.success(`${t('trends.success.with_quota_creative', 'Áp dụng phong cách thành công! Còn lại')} ${data.remainingQuota}/5 ${t('trends.success.images_today', 'ảnh hôm nay.')}`);
                             } else if (data.isPremium) {
-                              toast.success("Áp dụng phong cách thành công! (Premium - Không giới hạn)");
+                              toast.success(t('trends.success.premium', 'Áp dụng phong cách thành công! (Premium - Không giới hạn)'));
                             } else {
-                              toast.success("Áp dụng phong cách thành công!");
+                              toast.success(t('trends.success.general', 'Áp dụng phong cách thành công!'));
                             }
                             
                             // Scroll to result
@@ -1354,7 +1354,7 @@ export default function Trends() {
                             }, 100);
                           } catch (error: any) {
                             console.error('❌ Error applying creative style:', error);
-                            const errorMsg = error?.message || 'Có lỗi xảy ra khi xử lý ảnh';
+                            const errorMsg = error?.message || t('trends.errors.processing_error', 'Có lỗi xảy ra khi xử lý ảnh');
                             toast.error(errorMsg);
                           } finally {
                             clearInterval(progressInterval);
@@ -1370,12 +1370,12 @@ export default function Trends() {
                         {isProcessing ? (
                           <>
                             <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                            Đang xử lý...
+                            {t('trends.result.processing', 'Đang xử lý...')}
                           </>
                         ) : (
                           <>
                             <Sparkles className="w-4 h-4 mr-2" />
-                            Áp dụng phong cách
+                            {t('trends.creative.apply_style', 'Áp dụng phong cách')}
                           </>
                         )}
                       </Button>
@@ -1388,13 +1388,13 @@ export default function Trends() {
                   <Card id="creative-result-section" className="p-6 bg-gradient-card border-2 border-accent/50 animate-slide-up">
                     <h3 className="text-xl font-semibold mb-4 flex items-center gap-2">
                       <Sparkles className="w-5 h-5 text-accent" />
-                      Kết quả - {creativeStyleName}
+                      {t('trends.creative.result_title', 'Kết quả')} - {creativeStyleName}
                     </h3>
                     <div className="space-y-4">
                       <div className="relative rounded-lg overflow-hidden border-2 border-accent/30">
                         <img
                           src={processedImage}
-                          alt="Result"
+                          alt={t('trends.creative.result_alt', 'Result')}
                           className="w-full h-auto"
                         />
                       </div>
@@ -1405,12 +1405,12 @@ export default function Trends() {
                             link.href = processedImage;
                             link.download = `creative-${Date.now()}.png`;
                             link.click();
-                            toast.success("Đang tải xuống...");
+                            toast.success(t('trends.creative.downloading', 'Đang tải xuống...'));
                           }}
                           className="bg-gradient-primary hover:opacity-90"
                         >
                           <Upload className="w-4 h-4 mr-2" />
-                          Tải xuống
+                          {t('trends.creative.download', 'Tải xuống')}
                         </Button>
                         <Button
                           variant="outline"
@@ -1419,13 +1419,13 @@ export default function Trends() {
                             setLastUsedPrompt("");
                           }}
                         >
-                          Chọn phong cách khác
+                          {t('trends.creative.choose_other', 'Chọn phong cách khác')}
                         </Button>
                         <Button
                           variant="outline"
                           onClick={() => navigate("/history")}
                         >
-                          Xem lịch sử
+                          {t('trends.creative.view_history', 'Xem lịch sử')}
                         </Button>
                       </div>
                     </div>
