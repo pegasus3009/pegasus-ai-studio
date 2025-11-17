@@ -628,7 +628,7 @@ export default function Trends() {
                 {(processedImage || isProcessing) && uploadedImage && (
                   <Card className="p-8 bg-gradient-card animate-slide-up">
                     <h2 className="text-2xl font-bold mb-6 text-center">
-                      {isProcessing ? 'Đang xử lý...' : 'Kết quả so sánh'}
+                      {isProcessing ? t('trends.result.processing', 'Đang xử lý...') : t('trends.result.comparison', 'Kết quả so sánh')}
                     </h2>
                     
                     {/* Progress bar when processing */}
@@ -637,7 +637,7 @@ export default function Trends() {
                         <ProcessingProgress 
                           isProcessing={true} 
                           onProgressUpdate={setProgress} 
-                          estimatedTime="30-60 giây"
+                          estimatedTime={t('trends.result.estimated_time', '30-60 giây')}
                         />
                       </div>
                     )}
@@ -645,11 +645,11 @@ export default function Trends() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                       {/* Original Image */}
                       <div className="space-y-2">
-                        <h3 className="text-center font-semibold text-lg">Ảnh gốc</h3>
+                        <h3 className="text-center font-semibold text-lg">{t('trends.result.original', 'Ảnh gốc')}</h3>
                         <div className="rounded-lg overflow-hidden border-2 border-border">
                           <img 
                             src={uploadedImage} 
-                            alt="Ảnh gốc" 
+                            alt={t('trends.result.original', 'Ảnh gốc')} 
                             className="w-full h-auto"
                           />
                         </div>
@@ -658,7 +658,7 @@ export default function Trends() {
                       {/* Processed Image or Skeleton */}
                       <div className="space-y-2">
                         <h3 className="text-center font-semibold text-lg">
-                          {isProcessing ? 'Đang áp dụng phong cách...' : 'Đã áp dụng phong cách'}
+                          {isProcessing ? t('trends.result.applying', 'Đang áp dụng phong cách...') : t('trends.result.applied', 'Đã áp dụng phong cách')}
                         </h3>
                         <div className="rounded-lg overflow-hidden border-2 border-primary">
                           {isProcessing ? (
@@ -735,10 +735,10 @@ export default function Trends() {
                     <div className="text-center">
                       <TrendingUp className="w-12 h-12 mx-auto mb-3 text-primary/50" />
                       <p className="text-lg font-medium mb-2">
-                        👇 Chọn một phong cách trend bên dưới
+                        {t('trends.placeholder.select_style', '👇 Chọn một phong cách trend bên dưới')}
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        Sau khi chọn, bạn có thể tùy chỉnh prompt và áp dụng phong cách
+                        {t('trends.placeholder.customize_hint', 'Sau khi chọn, bạn có thể tùy chỉnh prompt và áp dụng phong cách')}
                       </p>
                     </div>
                   </Card>
@@ -753,13 +753,13 @@ export default function Trends() {
                   >
                     <h3 className="font-semibold mb-4 flex items-center gap-2">
                       <ImageIcon className="w-5 h-5 text-primary" />
-                      2. Prompt tùy chỉnh - {selectedTrendForPreview.title}
+                      {t('trends.prompt.custom_title', '2. Prompt tùy chỉnh')} - {selectedTrendForPreview.title}
                     </h3>
                     
                     {/* Custom prompt options */}
                     {selectedTrendForPreview.custom_prompts && selectedTrendForPreview.custom_prompts.length > 0 && (
                       <div className="mb-4 space-y-3">
-                        <p className="text-sm font-medium mb-2">Chọn phiên bản prompt:</p>
+                        <p className="text-sm font-medium mb-2">{t('trends.prompt.select_version', 'Chọn phiên bản prompt:')}</p>
                         <div className="flex flex-wrap gap-2">
                           <Button
                             variant={!selectedCustomOption ? "default" : "outline"}
@@ -769,7 +769,7 @@ export default function Trends() {
                               setEditedPrompt(tDynamic('trend_template', selectedTrendForPreview.id, 'base_prompt', selectedTrendForPreview.base_prompt));
                             }}
                           >
-                            Prompt gốc (Mode 1)
+                            {t('trends.prompt.original_mode', 'Prompt gốc (Mode 1)')}
                           </Button>
                           {selectedTrendForPreview.custom_prompts.map((customPrompt, index) => {
                             const translatedPrompt = tDynamic('trend_template', selectedTrendForPreview.id, `custom_prompt_${index}`, customPrompt.prompt);
@@ -795,13 +795,13 @@ export default function Trends() {
                             <p className="text-sm font-semibold mb-1">{t('trends.prompt.algorithm_selected', 'Thuật toán đã chọn:')}</p>
                             <div className="flex flex-wrap gap-3 text-xs">
                               <Badge variant="secondary">
-                                Transform Mode: {selectedCustomOption.transformMode}
+                                {t('trends.prompt.transform_mode', 'Transform Mode')}: {selectedCustomOption.transformMode}
                               </Badge>
                               <Badge variant="secondary">
-                                Intensity: {selectedCustomOption.intensity}%
+                                {t('trends.prompt.intensity', 'Intensity')}: {selectedCustomOption.intensity}%
                               </Badge>
                               <Badge variant="secondary">
-                                Operation: {selectedCustomOption.operation}
+                                {t('trends.prompt.operation', 'Operation')}: {selectedCustomOption.operation}
                               </Badge>
                             </div>
                           </div>
@@ -872,7 +872,7 @@ export default function Trends() {
                       size="lg"
                     >
                       <Sparkles className="w-5 h-5" />
-                      Áp dụng phong cách với prompt đã tùy chỉnh
+                      {t('trends.prompt.apply_custom', 'Áp dụng phong cách với prompt đã tùy chỉnh')}
                     </Button>
                   </Card>
                 )}
@@ -1028,8 +1028,8 @@ export default function Trends() {
                               {!uploadedImage 
                                 ? t('trends.upload_required', 'Tải ảnh trước') 
                                 : isProcessing && selectedStyle === trend.title
-                                ? 'Đang xử lý...'
-                                : 'Áp dụng ngay'
+                                ? t('trends.result.processing', 'Đang xử lý...')
+                                : t('trends.apply_now', 'Áp dụng ngay')
                               }
                             </Button>
                           </TooltipTrigger>
@@ -1056,7 +1056,7 @@ export default function Trends() {
                 <div className="mb-6">
                   <h3 className="text-xl font-semibold mb-4 flex items-center gap-2">
                     <Sparkles className="w-5 h-5 text-primary" />
-                    1. Chọn phong cách từ thư viện
+                    {t('trends.creative.select_style', '1. Chọn phong cách từ thư viện')}
                   </h3>
                   <CreativeStylesLibrary 
                     onStyleSelect={(prompt, styleId, referenceImage, styleName) => {
@@ -1066,7 +1066,7 @@ export default function Trends() {
                       setCreativeStylePrompt(prompt);
                       setCreativeExtraPrompt("");
                       setProcessedImage(null); // Reset result when selecting new style
-                      toast.success(`Đã chọn phong cách: ${styleName}`);
+                      toast.success(`${t('trends.creative.style_selected', 'Đã chọn phong cách')}: ${styleName}`);
                       
                       // Scroll to mode selection
                       setTimeout(() => {
@@ -1100,10 +1100,10 @@ export default function Trends() {
                           }, 100);
                         }}
                       >
-                        <span className="font-bold text-base">Mode 1: Giữ nền người dùng</span>
+                        <span className="font-bold text-base">{t('trends.creative.mode1_title', 'Mode 1: Giữ nền người dùng')}</span>
                         <span className="text-sm opacity-90 leading-relaxed">
-                          ✨ Giữ nguyên nền và bối cảnh từ ảnh của bạn<br/>
-                          🎨 Áp dụng phong cách lên người/đối tượng chính
+                          {t('trends.creative.mode1_desc', '✨ Giữ nguyên nền và bối cảnh từ ảnh của bạn')}<br/>
+                          {t('trends.creative.mode1_desc2', '🎨 Áp dụng phong cách lên người/đối tượng chính')}
                         </span>
                       </Button>
                       <Button
@@ -1119,19 +1119,19 @@ export default function Trends() {
                           }, 100);
                         }}
                       >
-                        <span className="font-bold text-base">Mode 2: Dùng nền mẫu</span>
+                        <span className="font-bold text-base">{t('trends.creative.mode2_title', 'Mode 2: Dùng nền mẫu')}</span>
                         <span className="text-sm opacity-90 leading-relaxed">
-                          👤 Giữ người/đối tượng từ ảnh của bạn<br/>
-                          🌄 Thay nền và bối cảnh theo phong cách mẫu
+                          {t('trends.creative.mode2_desc', '👤 Giữ người/đối tượng từ ảnh của bạn')}<br/>
+                          {t('trends.creative.mode2_desc2', '🌄 Thay nền và bối cảnh theo phong cách mẫu')}
                         </span>
                       </Button>
                     </div>
                     <div className="text-sm text-muted-foreground bg-muted/50 p-4 rounded-lg">
-                      <p className="font-medium mb-1">💡 Đã chọn: Mode {creativeTransformMode}</p>
+                      <p className="font-medium mb-1">{t('trends.creative.mode_selected', '💡 Đã chọn: Mode {{mode}}', { mode: creativeTransformMode })}</p>
                       <p>
                         {creativeTransformMode === 1 
-                          ? "Phong cách sẽ được áp dụng lên người/đối tượng trong ảnh, giữ nguyên nền của bạn"
-                          : "Người/đối tượng của bạn sẽ được đặt vào bối cảnh và nền của phong cách mẫu"
+                          ? t('trends.creative.mode1_explain', "Phong cách sẽ được áp dụng lên người/đối tượng trong ảnh, giữ nguyên nền của bạn")
+                          : t('trends.creative.mode2_explain', "Người/đối tượng của bạn sẽ được đặt vào bối cảnh và nền của phong cách mẫu")
                         }
                       </p>
                     </div>
@@ -1143,7 +1143,7 @@ export default function Trends() {
                   <div id="creative-upload-section" className="space-y-4">
                     <h3 className="text-xl font-semibold flex items-center gap-2">
                       <Upload className="w-5 h-5 text-primary" />
-                      3. Tải ảnh của bạn lên
+                      {t('trends.creative.upload_image', '3. Tải ảnh của bạn lên')}
                     </h3>
                     {!uploadedImage ? (
                       <Card className="p-8 bg-gradient-card border-2 border-dashed border-primary/30 hover:border-primary/50 transition-all">
