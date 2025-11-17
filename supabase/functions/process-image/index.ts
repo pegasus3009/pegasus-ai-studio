@@ -1347,6 +1347,9 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-pro' : 'google/gemini-2
       );
     }
 
+    // Declare processedImageUrl early for fallback logic in error handling
+    let processedImageUrl: string | null = null;
+
     // Handle AI response errors
     if (!response.ok) {
       const status = response.status;
@@ -1419,9 +1422,78 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-pro' : 'google/gemini-2
       if (status === 400) {
         let userMessage = 'Yêu cầu không hợp lệ. Vui lòng thử với ảnh khác hoặc mô tả khác.';
         
-        // Check for specific error messages
+        // Check for specific error messages - Regional restriction fallback
         if (errorDetail.toLowerCase().includes('image generation is not available')) {
-          userMessage = 'Tính năng tạo ảnh không khả dụng ở khu vực này. Vui lòng liên hệ hỗ trợ để được trợ giúp.';
+          console.warn('🌍 Regional restriction detected for image generation. Attempting OpenAI fallback...');
+          
+          // Try OpenAI gpt-image-1 fallback (text-to-image only)
+          // NOTE: This only works for text-based generation, not image transformation
+          const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
+          
+          if (OPENAI_API_KEY && isImageGenerationOp && prompt) {
+            try {
+              console.log('🔄 Attempting OpenAI gpt-image-1 fallback with text prompt...');
+              console.warn('⚠️ OpenAI fallback limitation: Cannot preserve original image features, generating from text only');
+              
+              const openaiResponse = await fetch('https://api.openai.com/v1/images/generations', {
+                method: 'POST',
+                headers: {
+                  'Authorization': `Bearer ${OPENAI_API_KEY}`,
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                  model: 'gpt-image-1',
+                  prompt: prompt.substring(0, 4000), // OpenAI limit
+                  n: 1,
+                  size: '1024x1024',
+                  quality: 'standard',
+                  response_format: 'b64_json'
+                })
+              });
+              
+              if (openaiResponse.ok) {
+                const openaiData = await openaiResponse.json();
+                const b64Image = openaiData.data?.[0]?.b64_json;
+                
+                if (b64Image) {
+                  console.log('✅ OpenAI fallback successful');
+                  processedImageUrl = `data:image/png;base64,${b64Image}`;
+                  
+                  // Skip the error response and continue with OpenAI result
+                  // Fall through to image processing below
+                } else {
+                  console.error('OpenAI fallback: No image in response');
+                  userMessage = 'Tính năng tạo ảnh không khả dụng (Google chặn khu vực, OpenAI không trả về ảnh). Vui lòng liên hệ hỗ trợ.';
+                }
+              } else {
+                const openaiError = await openaiResponse.text();
+                console.error('OpenAI fallback failed:', openaiResponse.status, openaiError);
+                userMessage = `Tính năng tạo ảnh không khả dụng ở khu vực này (Google chặn). OpenAI fallback thất bại (${openaiResponse.status}). Vui lòng liên hệ hỗ trợ.`;
+              }
+            } catch (openaiErr) {
+              console.error('OpenAI fallback error:', openaiErr);
+              userMessage = 'Tính năng tạo ảnh không khả dụng ở khu vực này (Google chặn, OpenAI fallback lỗi). Vui lòng liên hệ hỗ trợ.';
+            }
+          } else {
+            const reason = !OPENAI_API_KEY ? 'OPENAI_API_KEY not configured' : 
+                          !isImageGenerationOp ? 'Not an image generation operation' :
+                          'No prompt available for text-to-image';
+            console.log(`OpenAI fallback not attempted: ${reason}`);
+            userMessage = 'Tính năng tạo ảnh không khả dụng ở khu vực này. Vui lòng liên hệ hỗ trợ để được trợ giúp.';
+          }
+          
+          // If OpenAI fallback didn't produce an image, return error now
+          if (!processedImageUrl) {
+            return new Response(
+              JSON.stringify({ error: userMessage }), 
+              {
+                status: 400,
+                headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+              }
+            );
+          }
+          // Otherwise continue to process the OpenAI-generated image below
+          
         } else if (errorDetail.toLowerCase().includes('content policy') || errorDetail.toLowerCase().includes('safety')) {
           userMessage = 'Nội dung vi phạm chính sách an toàn. Vui lòng thử với ảnh hoặc mô tả khác.';
         } else if (errorDetail.toLowerCase().includes('invalid') && errorDetail.toLowerCase().includes('image')) {
@@ -1458,6 +1530,7 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-pro' : 'google/gemini-2
 
     // Parse AI response with error handling
     let data;
+    
     try {
       data = await response.json();
     } catch (parseError) {
@@ -1553,7 +1626,7 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-pro' : 'google/gemini-2
     }
     
     // For image processing operations
-    let processedImageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+    processedImageUrl = processedImageUrl || data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
 
     if (!processedImageUrl) {
       console.error('No image in AI response:', JSON.stringify(data));
