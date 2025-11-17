@@ -1489,14 +1489,84 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 
         if (errorDetail.toLowerCase().includes('image generation is not available')) {
           console.error('🌍 Regional restriction: Image generation blocked in this country');
           
+          // 🔄 TRY OPENAI FALLBACK FOR RESTORE
+          if (OPENAI_API_KEY && operation === 'restore') {
+            console.log('🔄 Attempting OpenAI fallback for restoration...');
+            
+            try {
+              // Use gpt-image-1 for image generation with the existing content
+              const openaiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                  'Authorization': `Bearer ${OPENAI_API_KEY}`,
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                  model: 'gpt-image-1',
+                  messages: [
+                    {
+                      role: 'user',
+                      content: content
+                    }
+                  ],
+                  modalities: ['image', 'text']
+                })
+              });
+              
+              if (!openaiResponse.ok) {
+                const openaiError = await openaiResponse.text();
+                console.error('❌ OpenAI fallback failed:', openaiResponse.status, openaiError);
+                throw new Error(`OpenAI failed: ${openaiResponse.status}`);
+              }
+              
+              const openaiData = await openaiResponse.json();
+              const restoredImageUrl = openaiData.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+              
+              if (!restoredImageUrl) {
+                throw new Error('No image in OpenAI response');
+              }
+              
+              console.log('✅ OpenAI fallback successful for restoration');
+              
+              // Deduct 1 credit
+              const { data: deductSuccess } = await supabaseClient.rpc('deduct_credit', {
+                _user_id: user.id,
+                _amount: 1,
+                _reference_id: null
+              });
+              
+              if (!deductSuccess) {
+                console.error('Failed to deduct credit for OpenAI fallback');
+              }
+              
+              // Get remaining credits
+              const { data: remainingCredits } = await supabaseClient.rpc('get_user_credit_balance', {
+                _user_id: user.id
+              });
+              
+              return new Response(
+                JSON.stringify({
+                  processedImageUrl: restoredImageUrl,
+                  provider: 'openai',
+                  creditsRemaining: remainingCredits || 0
+                }),
+                { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+              );
+              
+            } catch (fallbackError) {
+              console.error('❌ OpenAI fallback failed completely:', fallbackError);
+              // Continue to show regional restriction error below
+            }
+          }
+          
+          // If fallback failed or not available, show regional restriction error
           return new Response(
             JSON.stringify({ 
-              error: '⚠️ Tính năng tạo/khôi phục ảnh AI bị chặn bởi Google ở khu vực của bạn.\n\n' +
-                     '📋 Giải pháp:\n' +
-                     '1. Sử dụng VPN kết nối đến quốc gia được hỗ trợ (US, EU)\n' +
-                     '2. Liên hệ admin để được hỗ trợ cấu hình provider khác\n' +
-                     '3. Thử lại vào thời điểm khác trong ngày\n\n' +
-                     '💡 Lưu ý: Với tab "Tạo ảnh", hệ thống có OpenAI fallback tự động. Với "Khôi phục ảnh" hiện chưa hỗ trợ fallback do giới hạn kỹ thuật.'
+              error: '⚠️ Tính năng khôi phục ảnh AI bị chặn bởi Google ở khu vực của bạn.\n\n' +
+                     '🔧 Giải pháp:\n\n' +
+                     '1️⃣ Liên hệ admin để cấu hình OpenAI API key → Hệ thống sẽ tự động fallback sang OpenAI\n\n' +
+                     '2️⃣ Sử dụng VPN kết nối đến US/EU để truy cập Google AI\n\n' +
+                     '3️⃣ Chuyển sang tab "Tạo ảnh" nếu chỉ cần tạo ảnh mới (không restore)'
             }),
             {
               status: 451, // 451 Unavailable For Legal Reasons
