@@ -1114,11 +1114,22 @@ ${transformMode === 1
         }
 
         // Include reference image for style transformation
-        content = [
-          { type: 'text', text: stylePrompt },
-          { type: 'image_url', image_url: { url: preparedImageUrl } },
-          { type: 'image_url', image_url: { url: referenceImage } }
-        ];
+        // IMPORTANT: Only include reference image if NOT using transformMode 2 with custom prompt
+        const shouldIncludeReference = !(transformMode === 2 && prompt && prompt.trim());
+        
+        if (shouldIncludeReference) {
+          content = [
+            { type: 'text', text: stylePrompt },
+            { type: 'image_url', image_url: { url: preparedImageUrl } },
+            { type: 'image_url', image_url: { url: referenceImage } }
+          ];
+        } else {
+          // For transformMode 2 with custom prompt: only send user's image
+          content = [
+            { type: 'text', text: stylePrompt },
+            { type: 'image_url', image_url: { url: preparedImageUrl } }
+          ];
+        }
       }
 
       aiPrompt = stylePrompt;
