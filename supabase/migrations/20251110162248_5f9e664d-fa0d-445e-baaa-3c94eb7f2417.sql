@@ -44,7 +44,7 @@ INSERT INTO translations (language, translation_key, translation_value, category
 ('en', 'home.features.restoration.description', 'Restore old, faded photos with advanced AI technology', 'home'),
 ('en', 'home.features.trends.title', 'Hot Trends', 'home'),
 ('en', 'home.features.trends.description', 'Create photos following viral trends on social media', 'home'),
-('en', 'home.features.id_photo.title', 'ID Photo', 'home'),
+('en', 'home.features.id_photo.title', 'Professional ID Photo', 'home'),
 ('en', 'home.features.id_photo.description', 'Create professional ID photos with various standard sizes', 'home'),
 ('en', 'home.features.get_started', 'Get Started', 'home')
 ON CONFLICT (language, translation_key) DO UPDATE 
