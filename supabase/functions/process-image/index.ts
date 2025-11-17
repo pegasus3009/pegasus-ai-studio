@@ -1048,7 +1048,33 @@ Maintain the subject but apply the artistic style creatively according to the in
         ];
       } else {
         // Standard two-image style transfer - Transform person with template style
-        stylePrompt = `CREATIVE STYLE TRANSFORMATION: Transform IMAGE 1 person with IMAGE 2 style
+        // For transformMode 2, use simpler direct prompt when user provides custom prompt
+        if (transformMode === 2 && prompt && prompt.trim()) {
+          // User has custom prompt - use it directly with minimal wrapping
+          let userPrompt = prompt.trim();
+          
+          // Remove IMAGE 2 references if present to avoid confusion
+          const hasImage2Ref = userPrompt.includes('IMAGE 2') || 
+                               userPrompt.includes('ảnh đối tượng theo mẫu') || 
+                               userPrompt.includes('ảnh mẫu') ||
+                               userPrompt.includes('template') ||
+                               userPrompt.includes('reference image');
+          
+          if (hasImage2Ref) {
+            console.log('⚠️ Removing IMAGE 2 references from custom prompt for clarity');
+            userPrompt = userPrompt
+              .replace(/IMAGE 2[^.!?\n]*/gi, 'the style template')
+              .replace(/ảnh đối tượng theo mẫu[^.!?\n]*/gi, 'mẫu phong cách')
+              .replace(/ảnh mẫu[^.!?\n]*/gi, 'mẫu phong cách')
+              .replace(/IMAGE 1[^.!?\n]*/gi, 'this photo')
+              .replace(/⚠️ GHI CHÚ QUAN TRỌNG:[^\n]*/gi, '');
+          }
+          
+          // Simple, direct prompt for image transformation
+          stylePrompt = `Transform this photo following these style instructions:\n\n${userPrompt}\n\nGenerate the transformed image now.`;
+        } else {
+          // Default two-image transformation prompt
+          stylePrompt = `CREATIVE STYLE TRANSFORMATION: Transform IMAGE 1 person with IMAGE 2 style
 
 🎯 IMAGES:
 - IMAGE 1 (first): User's photo → KEEP FACE & IDENTITY ONLY
@@ -1077,19 +1103,21 @@ ${transformMode === 1
 
 🎯 GOAL: Create a photo of IMAGE 1's person (same face) wearing IMAGE 2's outfit, in IMAGE 2's pose, with IMAGE 2's background and lighting.`;
 
-
-        if (prompt && prompt.trim()) {
-          const userInstruction = `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n🔴 USER'S PRIORITY INSTRUCTION (FOLLOW THIS FIRST):\n${prompt.trim()}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nSystem guidelines below (secondary):\n`;
-          stylePrompt = `${userInstruction}${stylePrompt}`;
-          console.log('📝 User prompt (first 200 chars):', prompt.trim().substring(0, 200));
-          console.log('📏 Full prompt length:', stylePrompt.length);
-          console.log('📊 User prompt ratio:', (prompt.trim().length / stylePrompt.length * 100).toFixed(1) + '%');
+          // Only add user instruction wrapper if NOT transformMode 2 (which handles custom prompt differently)
+          if (prompt && prompt.trim()) {
+            const userInstruction = `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n🔴 USER'S PRIORITY INSTRUCTION (FOLLOW THIS FIRST):\n${prompt.trim()}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nSystem guidelines below (secondary):\n`;
+            stylePrompt = `${userInstruction}${stylePrompt}`;
+            console.log('📝 User prompt (first 200 chars):', prompt.trim().substring(0, 200));
+            console.log('📏 Full prompt length:', stylePrompt.length);
+            console.log('📊 User prompt ratio:', (prompt.trim().length / stylePrompt.length * 100).toFixed(1) + '%');
+          }
         }
 
+        // Include reference image for style transformation
         content = [
           { type: 'text', text: stylePrompt },
-          { type: 'image_url', image_url: { url: preparedImageUrl } }        // IMAGE 1: User's photo
-          // IMAGE 2 (reference) removed for OpenAI testing
+          { type: 'image_url', image_url: { url: preparedImageUrl } },
+          { type: 'image_url', image_url: { url: referenceImage } }
         ];
       }
 
