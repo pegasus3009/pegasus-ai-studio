@@ -1,3 +1,21 @@
+import { supabase } from "@/integrations/supabase/client";
+
+/**
+ * Resolve image URL - converts storage paths to public URLs
+ * @param url - Image URL (can be full HTTP URL or storage path)
+ * @returns Full public URL for the image
+ */
+export const resolveImageUrl = (url: string): string => {
+  if (!url) return "";
+  if (url.startsWith("http")) return url;
+  try {
+    const { data } = supabase.storage.from("style-images").getPublicUrl(url);
+    return data.publicUrl;
+  } catch {
+    return url;
+  }
+};
+
 /**
  * Compress image to reduce file size before sending to AI
  * @param imageUrl - Base64 or blob URL of the image
