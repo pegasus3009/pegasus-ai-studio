@@ -536,7 +536,12 @@ export default function Studio() {
         setIdPhotoResult(null);
         setIdPhotoGender(null);
         setSuggestedGender(null);
-        toast.success("Ảnh đã được tải lên! Đang phát hiện giới tính...");
+        
+        // Show analyzing message
+        const analyzingMessage = language === 'vi' 
+          ? 'Vui lòng đợi hệ thống phân tích'
+          : 'Please wait while the system analyzes';
+        toast.info(analyzingMessage);
         
         // Auto-detect gender
         await detectGender(imageData);

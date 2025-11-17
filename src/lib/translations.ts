@@ -23,6 +23,7 @@ export const studioTranslations = {
     'studio.quickPrompt': 'Mô tả nhanh',
     'studio.quickPromptPlaceholder': 'VD: Chuyển thành phong cách anime với màu sắc rực rỡ',
     'studio.quickPromptHelper': 'Mô tả ngắn gọn phong cách/hiệu ứng bạn muốn áp dụng',
+    'studio.idPhotoAnalyzing': 'Vui lòng đợi hệ thống phân tích',
   },
   en: {
     'studio.selectMode': 'Select Editing Mode',
@@ -46,5 +47,6 @@ export const studioTranslations = {
     'studio.quickPrompt': 'Quick Prompt',
     'studio.quickPromptPlaceholder': 'E.g: Transform to anime style with vibrant colors',
     'studio.quickPromptHelper': 'Briefly describe the style/effect you want to apply',
+    'studio.idPhotoAnalyzing': 'Please wait while the system analyzes',
   },
 };
