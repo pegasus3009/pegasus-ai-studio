@@ -950,22 +950,34 @@ export default function Trends() {
                         }}
                        >
                          <TooltipProvider>
-                           {trend.preview_image_url && (
-                             <Tooltip>
-                               <TooltipTrigger asChild>
-                                  <div className="mb-4 overflow-hidden rounded-lg relative cursor-help">
-                                    <img 
-                                      src={trend.preview_image_url} 
-                                      alt={tDynamic('trend_template', trend.id, 'title', trend.title)}
+                           <Tooltip>
+                             <TooltipTrigger asChild>
+                               <div className="mb-4 overflow-hidden rounded-lg relative cursor-help">
+                                 {trend.preview_image_url ? (
+                                   <img 
+                                     src={trend.preview_image_url} 
+                                     alt={tDynamic('trend_template', trend.id, 'title', trend.title)}
                                      className={`w-full h-40 object-cover transition-transform duration-300 ${
                                        uploadedImage && !isProcessing ? 'group-hover:scale-105' : ''
                                      }`}
+                                     onError={(e) => {
+                                       e.currentTarget.style.display = 'none';
+                                       const parent = e.currentTarget.parentElement;
+                                       if (parent) {
+                                         parent.innerHTML = '<div class="w-full h-40 bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center"><svg class="w-12 h-12 text-primary/40" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg></div>';
+                                       }
+                                     }}
                                    />
-                                 </div>
-                               </TooltipTrigger>
-                                <TooltipContent side="top" className="max-w-xs">
-                                  <div className="space-y-1">
-                                    <p className="font-semibold">{tDynamic('trend_template', trend.id, 'title', trend.title)}</p>
+                                 ) : (
+                                   <div className="w-full h-40 bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
+                                     <TrendingUp className="w-12 h-12 text-primary/40" />
+                                   </div>
+                                 )}
+                               </div>
+                             </TooltipTrigger>
+                             <TooltipContent side="top" className="max-w-xs">
+                               <div className="space-y-1">
+                                 <p className="font-semibold">{tDynamic('trend_template', trend.id, 'title', trend.title)}</p>
                                     <p className="text-sm text-muted-foreground">{tDynamic('trend_template', trend.id, 'description', trend.description)}</p>
                                     {trend.custom_prompts && trend.custom_prompts.length > 0 && (
                                       <p className="text-xs text-primary mt-2">
@@ -974,8 +986,7 @@ export default function Trends() {
                                     )}
                                   </div>
                                 </TooltipContent>
-                             </Tooltip>
-                           )}
+                            </Tooltip>
                           <div className="flex items-start justify-between mb-3">
                            <div>
                              <div className="flex items-center gap-2 mb-2">
