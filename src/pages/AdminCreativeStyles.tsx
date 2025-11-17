@@ -21,6 +21,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { TestStyleDialog } from "@/components/TestStyleDialog";
 import { saveBilingualTranslations } from "@/lib/translationUtils";
 import { Languages } from "lucide-react";
+import { resolveImageUrl } from "@/lib/imageUtils";
 
 interface CreativeStyle {
   id: string;
@@ -54,17 +55,6 @@ export default function AdminCreativeStyles() {
   const [testingStyle, setTestingStyle] = useState<CreativeStyle | null>(null);
   const [testDialogOpen, setTestDialogOpen] = useState(false);
   const [batchTranslating, setBatchTranslating] = useState(false);
-
-  const resolveImageUrl = (url: string) => {
-    if (!url) return "";
-    if (url.startsWith("http")) return url;
-    try {
-      const { data } = supabase.storage.from("style-images").getPublicUrl(url);
-      return data.publicUrl;
-    } catch {
-      return url;
-    }
-  };
 
   useEffect(() => {
     if (!adminLoading && !isAdmin) {

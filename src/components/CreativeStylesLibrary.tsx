@@ -9,6 +9,7 @@ import { CreateCreativeStyleDialog } from "./CreateCreativeStyleDialog";
 import { CreativeStyleReferenceDialog } from "./CreativeStyleReferenceDialog";
 import { AddToCollectionDialog } from "./AddToCollectionDialog";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { resolveImageUrl } from "@/lib/imageUtils";
 import {
   Select,
   SelectContent,
@@ -68,17 +69,6 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
   const [selectedStyle, setSelectedStyle] = useState<CreativeStyle | null>(null);
   const [addToCollectionOpen, setAddToCollectionOpen] = useState(false);
   const [styleToAdd, setStyleToAdd] = useState<{id: string; name: string} | null>(null);
-
-  const resolveImageUrl = (url: string) => {
-    if (!url) return "";
-    if (url.startsWith("http")) return url;
-    try {
-      const { data } = supabase.storage.from("style-images").getPublicUrl(url);
-      return data.publicUrl;
-    } catch {
-      return url;
-    }
-  };
 
   useEffect(() => {
     fetchCollections();
