@@ -1127,7 +1127,7 @@ export default function Trends() {
                       </Button>
                     </div>
                     <div className="text-sm text-muted-foreground bg-muted/50 p-4 rounded-lg">
-                      <p className="font-medium mb-1">{t('trends.creative.mode_selected', '💡 Đã chọn: Mode {{mode}}', { mode: creativeTransformMode })}</p>
+                      <p className="font-medium mb-1">{`${t('trends.creative.mode_selected', '💡 Đã chọn: Mode')} ${creativeTransformMode}`}</p>
                       <p>
                         {creativeTransformMode === 1 
                           ? t('trends.creative.mode1_explain', "Phong cách sẽ được áp dụng lên người/đối tượng trong ảnh, giữ nguyên nền của bạn")
