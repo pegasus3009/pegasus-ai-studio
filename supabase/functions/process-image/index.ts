@@ -1491,12 +1491,12 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-pro' : 'google/gemini-2
           
           return new Response(
             JSON.stringify({ 
-              error: '⚠️ Tính năng tạo ảnh AI bị chặn bởi Google ở khu vực của bạn.\n\n' +
+              error: '⚠️ Tính năng tạo/khôi phục ảnh AI bị chặn bởi Google ở khu vực của bạn.\n\n' +
                      '📋 Giải pháp:\n' +
-                     '1. Hệ thống sẽ tự động thử OpenAI (nếu có cấu hình)\n' +
-                     '2. Liên hệ admin để được hỗ trợ\n' +
-                     '3. Sử dụng VPN kết nối đến quốc gia được hỗ trợ (US, EU)\n\n' +
-                     '💡 Các tính năng khác (phân tích ảnh, text generation) vẫn hoạt động bình thường.'
+                     '1. Sử dụng VPN kết nối đến quốc gia được hỗ trợ (US, EU)\n' +
+                     '2. Liên hệ admin để được hỗ trợ cấu hình provider khác\n' +
+                     '3. Thử lại vào thời điểm khác trong ngày\n\n' +
+                     '💡 Lưu ý: Với tab "Tạo ảnh", hệ thống có OpenAI fallback tự động. Với "Khôi phục ảnh" hiện chưa hỗ trợ fallback do giới hạn kỹ thuật.'
             }),
             {
               status: 451, // 451 Unavailable For Legal Reasons
