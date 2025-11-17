@@ -49,6 +49,7 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
   const [imageUrl, setImageUrl] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [currentImageSignedUrl, setCurrentImageSignedUrl] = useState<string | null>(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSynthesizing, setIsSynthesizing] = useState(false);
@@ -68,6 +69,22 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
       setImageUrl(style.image_url || "");
       setImagePreview(null);
       setImageFile(null);
+      
+      // Generate signed URL for current image if it's a storage path
+      const loadCurrentImage = async () => {
+        if (style.image_url && style.image_url.startsWith('creative-styles/')) {
+          const { data, error } = await supabase.storage
+            .from('style-images')
+            .createSignedUrl(style.image_url, 3600);
+          
+          if (!error && data?.signedUrl) {
+            setCurrentImageSignedUrl(data.signedUrl);
+          }
+        } else {
+          setCurrentImageSignedUrl(style.image_url);
+        }
+      };
+      loadCurrentImage();
     }
   }, [style]);
 
@@ -182,11 +199,8 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
 
     if (uploadError) throw uploadError;
 
-    const { data } = supabase.storage
-      .from('style-images')
-      .getPublicUrl(filePath);
-
-    return data.publicUrl;
+    // Return the storage path, not URL (we'll generate signed URLs when needed)
+    return filePath;
   };
 
   const handleSubmit = async () => {
@@ -416,13 +430,16 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
             <Label>Ảnh minh họa phong cách</Label>
             
             {/* Current Image */}
-            {imageUrl && !imagePreview && (
+            {currentImageSignedUrl && !imagePreview && (
               <div className="border rounded-lg p-3">
                 <p className="text-xs text-muted-foreground mb-2">Ảnh hiện tại:</p>
                 <img 
-                  src={imageUrl} 
+                  src={currentImageSignedUrl} 
                   alt="Current style" 
                   className="w-full h-48 object-cover rounded"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
                 />
               </div>
             )}
