@@ -124,9 +124,9 @@ export const Hero = () => {
                 <div className="p-4 rounded-xl bg-[hsl(var(--feature-id-photo))]/20 group-hover:bg-[hsl(var(--feature-id-photo))]/30 transition-colors group-hover:scale-110">
                   <Image className="w-8 h-8 text-[hsl(var(--feature-id-photo))]" />
                 </div>
-                <h3 className="font-semibold text-lg text-foreground">{t('home.features.id_photo.title')}</h3>
+                <h3 className="font-semibold text-lg text-foreground">{t('home.features.id_photo.title', 'Ảnh Thẻ')}</h3>
                 <p className="text-sm text-muted-foreground text-center line-clamp-2">
-                  {t('home.features.id_photo.description')}
+                  {t('home.features.id_photo.description', 'Tạo ảnh thẻ chuyên nghiệp với nhiều kích thước và màu nền')}
                 </p>
                 <Button 
                   size="sm" 
