@@ -380,7 +380,7 @@ export default function TopUp() {
                   </ul>
                 </div>
 
-                {selectedPackage.price_usd >= 10 ? (
+                {selectedPackage && selectedPackage.price_usd >= 10 ? (
                   <CryptoPayment
                     amountUSD={selectedPackage.price_usd}
                     plan={`${selectedPackage.name} (${getTotalCredits(selectedPackage)} credits)`}
@@ -400,6 +400,9 @@ export default function TopUp() {
                         <li>{t('topup.crypto_option_1', 'Chọn gói có giá trị từ $10 trở lên')}</li>
                         <li>{t('topup.crypto_option_2', 'Hoặc sử dụng VNPay/Chuyển khoản cho gói này')}</li>
                       </ul>
+                      <p className="text-xs text-muted-foreground mt-2">
+                        {t('topup.crypto_debug', `Gói hiện tại: ${selectedPackage?.name || 'N/A'} - Giá: $${selectedPackage?.price_usd || 0}`)}
+                      </p>
                     </AlertDescription>
                   </Alert>
                 )}
