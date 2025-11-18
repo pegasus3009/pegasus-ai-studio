@@ -23,6 +23,8 @@ interface Referral {
   referred_user_id: string;
   status: string;
   bonus_granted: boolean;
+  referral_bonus_granted: number;
+  topup_bonus_granted: number;
   created_at: string;
   profiles?: {
     full_name: string | null;
@@ -351,23 +353,33 @@ export default function Referral() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <Badge
-                      variant={referral.status === "completed" ? "default" : "secondary"}
-                      className={
-                        referral.status === "completed"
-                          ? "bg-green-500/10 text-green-500"
-                          : ""
-                      }
-                    >
-                      {referral.status === "completed" ? (
+                    <div className="space-y-1">
+                      {referral.status === "completed" && (
                         <>
-                          <CheckCircle2 className="h-3 w-3 mr-1" />
-                          {t('referral.list.bonus_credits', '+20 credits')}
+                          <Badge
+                            variant="default"
+                            className="bg-green-500/10 text-green-500 mb-1"
+                          >
+                            <CheckCircle2 className="h-3 w-3 mr-1" />
+                            {t('referral.list.signup_bonus', '+{credits} credits đăng ký').replace('{credits}', String(referral.referral_bonus_granted || 20))}
+                          </Badge>
+                          {referral.topup_bonus_granted > 0 && (
+                            <Badge
+                              variant="default"
+                              className="bg-primary/10 text-primary block"
+                            >
+                              <Gift className="h-3 w-3 mr-1" />
+                              {t('referral.list.purchase_bonus', '+{credits} credits từ nạp tiền').replace('{credits}', String(referral.topup_bonus_granted))}
+                            </Badge>
+                          )}
                         </>
-                      ) : (
-                        t('referral.list.pending', 'Đang chờ')
                       )}
-                    </Badge>
+                      {referral.status !== "completed" && (
+                        <Badge variant="secondary">
+                          {t('referral.list.pending', 'Đang chờ')}
+                        </Badge>
+                      )}
+                    </div>
                   </div>
                 </div>
               ))}
