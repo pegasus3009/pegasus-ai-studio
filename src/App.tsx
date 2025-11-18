@@ -26,6 +26,7 @@ import AdminCreditCodes from "./pages/AdminCreditCodes";
 import AdminPaymentConfig from "./pages/AdminPaymentConfig";
 import AdminVietQRLogs from "./pages/AdminVietQRLogs";
 import AdminNowPayments from "./pages/AdminNowPayments";
+import AdminNowPaymentsConfig from "./pages/AdminNowPaymentsConfig";
 import AdminVNPayConfig from "./pages/AdminVNPayConfig";
 import AdminCreditsManagement from "./pages/AdminCreditsManagement";
 import CreditsDashboard from "./pages/CreditsDashboard";
@@ -83,6 +84,7 @@ const App = () => (
               <Route path="/admin/test-vnpay" element={<AdminLayout><TestVNPayPayment /></AdminLayout>} />
               <Route path="/admin/vietqr-logs" element={<AdminLayout><AdminVietQRLogs /></AdminLayout>} />
               <Route path="/admin/nowpayments" element={<AdminLayout><AdminNowPayments /></AdminLayout>} />
+              <Route path="/admin/nowpayments-config" element={<AdminLayout><AdminNowPaymentsConfig /></AdminLayout>} />
               <Route path="/admin/fraud-alerts" element={<AdminLayout><AdminFraudAlerts /></AdminLayout>} />
               <Route path="/admin/payos-transactions" element={<AdminLayout><AdminPayOSTransactions /></AdminLayout>} />
               <Route path="/admin/domain" element={<AdminLayout><AdminDomain /></AdminLayout>} />

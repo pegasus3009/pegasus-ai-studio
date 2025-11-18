@@ -45,6 +45,7 @@ export function AdminSidebar() {
     { titleKey: "admin.test_vnpay", url: "/admin/test-vnpay", icon: TestTube2 },
     { titleKey: "admin.vietqr_logs", url: "/admin/vietqr-logs", icon: FileCheck },
     { titleKey: "admin.nowpayments", url: "/admin/nowpayments", icon: Wallet },
+    { titleKey: "admin.nowpayments_config", url: "/admin/nowpayments-config", icon: Settings },
     { titleKey: "admin.fraud_alerts", url: "/admin/fraud-alerts", icon: Shield },
     { titleKey: "admin.credits", url: "/admin/credits", icon: CreditCard },
     { titleKey: "admin.credit_codes", url: "/admin/credit-codes", icon: Gift },
