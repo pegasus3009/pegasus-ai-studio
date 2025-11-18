@@ -199,73 +199,16 @@ export const VietQRPayment = ({
                   bankDetails={bankDetails}
                 />
 
-                <div className="bg-muted/50 rounded-lg p-4 space-y-3">
-                  <h4 className="font-semibold text-sm">
-                    {t('vietqr.bank_info', 'Thông tin chuyển khoản')}
-                  </h4>
-                  
-                  {bankDetails.bank_name && (
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-muted-foreground">{t('vietqr.bank_name', 'Ngân hàng')}:</span>
-                      <span className="text-sm font-medium">{bankDetails.bank_name}</span>
+                <Alert className="bg-blue-50 border-blue-200">
+                  <AlertDescription className="text-sm text-blue-800">
+                    <div className="space-y-2">
+                      <p className="font-semibold">
+                        {t('vietqr.scan_qr_title', '✓ Quét mã QR để thanh toán tự động')}
+                      </p>
+                      <p className="text-xs">
+                        {t('vietqr.scan_qr_desc', 'Tất cả thông tin đã được tự động điền sẵn trong app ngân hàng của bạn. Credits sẽ được cộng ngay sau khi xác nhận.')}
+                      </p>
                     </div>
-                  )}
-                  
-                  {bankDetails.account_number && (
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-muted-foreground">{t('vietqr.account_number', 'Số tài khoản')}:</span>
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium">{bankDetails.account_number}</span>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => copyToClipboard(bankDetails.account_number!, t('vietqr.account_number', 'số tài khoản'))}
-                        >
-                          <Copy className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-                  
-                  {bankDetails.account_name && (
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-muted-foreground">{t('vietqr.account_name', 'Chủ tài khoản')}:</span>
-                      <span className="text-sm font-medium">{bankDetails.account_name}</span>
-                    </div>
-                  )}
-                  
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">{t('vietqr.amount', 'Số tiền')}:</span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-primary">{amountVND.toLocaleString('vi-VN')} VND</span>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => copyToClipboard(amountVND.toString(), t('vietqr.amount', 'số tiền'))}
-                      >
-                        <Copy className="h-3 w-3" />
-                      </Button>
-                    </div>
-                  </div>
-                  
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">{t('vietqr.transfer_content', 'Nội dung')}:</span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium">GD{transactionId.slice(-8)}</span>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => copyToClipboard(`GD${transactionId.slice(-8)}`, t('vietqr.transfer_content', 'nội dung'))}
-                      >
-                        <Copy className="h-3 w-3" />
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-
-                <Alert>
-                  <AlertDescription className="text-xs">
-                    {t('vietqr.note', 'Lưu ý: Vui lòng chuyển đúng số tiền và nội dung để hệ thống tự động xác nhận thanh toán.')}
                   </AlertDescription>
                 </Alert>
               </div>
