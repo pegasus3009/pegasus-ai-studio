@@ -105,7 +105,6 @@ const FAQ = () => {
         <div className="mt-16 text-center p-8 bg-gradient-to-r from-primary/10 to-purple-600/10 rounded-lg border border-primary/20">
           <h2 className="text-2xl font-bold mb-2">
             {t('faq.contact.title', 'Vẫn còn thắc mắc?')}
-            {t('faq.contact.title', 'Vẫn còn thắc mắc?')}
           </h2>
           <p className="text-muted-foreground mb-6">
             {t('faq.contact.description', 'Nếu bạn không tìm thấy câu trả lời, hãy liên hệ với chúng tôi.')}
