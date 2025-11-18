@@ -145,6 +145,7 @@ export default function TopUp() {
           {creditPackages.map((pkg) => {
             const totalCredits = getTotalCredits(pkg);
             const isSelected = selectedPackage?.id === pkg.id;
+            const isCryptoEligible = pkg.price_usd >= 20;
             
             return (
               <Card
@@ -159,6 +160,12 @@ export default function TopUp() {
                     <Badge className="absolute -top-3 right-4 bg-gradient-to-r from-primary to-purple-600">
                       <Star className="w-3 h-3 mr-1" />
                       {t('topup.popular', 'Phổ biến')}
+                    </Badge>
+                  )}
+                  {isCryptoEligible && (
+                    <Badge variant="outline" className="absolute -top-3 left-4 bg-background">
+                      <Bitcoin className="w-3 h-3 mr-1" />
+                      Crypto
                     </Badge>
                   )}
                   <CardTitle className="text-2xl">{pkg.name}</CardTitle>
@@ -215,7 +222,21 @@ export default function TopUp() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Tabs defaultValue="vnpay" className="w-full">
+            <Tabs 
+              defaultValue="vnpay" 
+              className="w-full"
+              onValueChange={(value) => {
+                // Clear selection if switching to crypto tab and package is under $20
+                if (value === 'crypto' && selectedPackage && selectedPackage.price_usd < 20) {
+                  toast.info(t('topup.crypto_min_notice', 'Vui lòng chọn gói từ $20 trở lên cho thanh toán Crypto'));
+                  // Find first crypto-eligible package
+                  const eligiblePackage = creditPackages.find(pkg => pkg.price_usd >= 20);
+                  if (eligiblePackage) {
+                    setSelectedPackage(eligiblePackage);
+                  }
+                }
+              }}
+            >
               <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="vnpay">
                   <CreditCard className="w-4 h-4 mr-2" />
@@ -227,7 +248,7 @@ export default function TopUp() {
                 </TabsTrigger>
                 <TabsTrigger value="crypto">
                   <Bitcoin className="w-4 h-4 mr-2" />
-                  Crypto
+                  Crypto (≥$20)
                 </TabsTrigger>
               </TabsList>
 
@@ -260,11 +281,25 @@ export default function TopUp() {
               </TabsContent>
 
               <TabsContent value="crypto">
-                <CryptoPayment
-                  amountUSD={selectedPackage.price_usd}
-                  plan={`${selectedPackage.name} (${getTotalCredits(selectedPackage)} credits)`}
-                  minUsd={10}
-                />
+                {selectedPackage.price_usd >= 20 ? (
+                  <CryptoPayment
+                    amountUSD={selectedPackage.price_usd}
+                    plan={`${selectedPackage.name} (${getTotalCredits(selectedPackage)} credits)`}
+                    minUsd={20}
+                  />
+                ) : (
+                  <div className="p-6 text-center space-y-4">
+                    <div className="flex items-center justify-center gap-2 text-muted-foreground">
+                      <Bitcoin className="w-8 h-8" />
+                      <p className="text-lg">
+                        {t('topup.crypto_min_error', 'Gói này không khả dụng cho thanh toán Crypto')}
+                      </p>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      {t('topup.crypto_min_requirement', 'Vui lòng chọn gói từ $20 trở lên')}
+                    </p>
+                  </div>
+                )}
               </TabsContent>
             </Tabs>
           </CardContent>
