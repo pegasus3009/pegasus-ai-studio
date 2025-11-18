@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { QrCode, Copy, RefreshCw, CheckCircle2, AlertTriangle } from "lucide-react";
+import { QrCode, Copy, RefreshCw, CheckCircle2, AlertTriangle, Clock } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { PaymentQRCode } from "./PaymentQRCode";
 
@@ -24,6 +24,9 @@ interface BankDetails {
   account_name?: string;
 }
 
+const EXPIRATION_MINUTES = 30;
+const AUTO_CHECK_INTERVAL = 5 * 60 * 1000; // 5 minutes in milliseconds
+
 export const VietQRPayment = ({ 
   packageId, 
   packageName, 
@@ -34,14 +37,88 @@ export const VietQRPayment = ({
 }: VietQRPaymentProps) => {
   const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [bankDetails, setBankDetails] = useState<BankDetails | null>(null);
   const [transactionId, setTransactionId] = useState<string | null>(null);
   const [paymentCreated, setPaymentCreated] = useState(false);
   const [vietqrEnabled, setVietqrEnabled] = useState(false);
+  const [expiresAt, setExpiresAt] = useState<Date | null>(null);
+  const [timeRemaining, setTimeRemaining] = useState<number>(0);
 
   useEffect(() => {
     fetchBankDetails();
   }, []);
+
+  // Countdown timer
+  useEffect(() => {
+    if (!expiresAt) return;
+
+    const interval = setInterval(() => {
+      const now = new Date().getTime();
+      const expiry = new Date(expiresAt).getTime();
+      const remaining = Math.max(0, expiry - now);
+      
+      setTimeRemaining(remaining);
+      
+      if (remaining === 0) {
+        clearInterval(interval);
+        toast.error(t('vietqr.expired', 'Mã thanh toán đã hết hạn. Vui lòng tạo mã mới.'));
+        setPaymentCreated(false);
+        setTransactionId(null);
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [expiresAt]);
+
+  // Auto-check every 5 minutes
+  useEffect(() => {
+    if (!transactionId || !paymentCreated || timeRemaining === 0) return;
+
+    const checkInterval = setInterval(() => {
+      checkBankTransaction(false);
+    }, AUTO_CHECK_INTERVAL);
+
+    return () => clearInterval(checkInterval);
+  }, [transactionId, paymentCreated, timeRemaining]);
+
+  // Listen to transaction status changes
+  useEffect(() => {
+    if (!transactionId) return;
+
+    const channel = supabase
+      .channel('transaction-status')
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'payment_transactions',
+          filter: `id=eq.${transactionId}`
+        },
+        (payload) => {
+          const newStatus = payload.new.status;
+          if (newStatus === 'completed') {
+            toast.success(t('vietqr.payment_success', 'Thanh toán thành công! Credits đã được cộng vào tài khoản.'));
+            setPaymentCreated(false);
+            if (onSuccess) {
+              onSuccess(transactionId);
+            }
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [transactionId, onSuccess]);
+
+  const formatTime = (ms: number) => {
+    const minutes = Math.floor(ms / 60000);
+    const seconds = Math.floor((ms % 60000) / 1000);
+    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+  };
 
   const fetchBankDetails = async () => {
     try {
@@ -78,6 +155,9 @@ export const VietQRPayment = ({
         return;
       }
 
+      const expirationDate = new Date();
+      expirationDate.setMinutes(expirationDate.getMinutes() + EXPIRATION_MINUTES);
+
       // Create transaction
       const { data: transaction, error: txError } = await supabase
         .from('payment_transactions')
@@ -91,6 +171,7 @@ export const VietQRPayment = ({
           transaction_type: 'credit_purchase',
           credit_package_id: packageId,
           bank_info: bankDetails as any,
+          expires_at: expirationDate.toISOString(),
         }])
         .select()
         .single();
@@ -98,6 +179,7 @@ export const VietQRPayment = ({
       if (txError) throw txError;
 
       setTransactionId(transaction.id);
+      setExpiresAt(expirationDate);
       setPaymentCreated(true);
       toast.success(t('vietqr.payment_created', 'Đã tạo mã thanh toán. Vui lòng quét mã QR để chuyển khoản.'));
       
@@ -113,6 +195,38 @@ export const VietQRPayment = ({
       );
     } finally {
       setLoading(false);
+    }
+  };
+
+  const checkBankTransaction = async (showToast = true) => {
+    if (!transactionId) return;
+
+    setChecking(true);
+    try {
+      if (showToast) {
+        toast.info(t('vietqr.checking', 'Đang kiểm tra giao dịch...'));
+      }
+
+      const { data, error } = await supabase.functions.invoke('check-bank-transaction', {
+        body: { transactionId }
+      });
+
+      if (error) throw error;
+
+      if (data.status === 'completed') {
+        toast.success(t('vietqr.payment_confirmed', 'Đã xác nhận thanh toán! Credits đã được cộng vào tài khoản.'));
+        setPaymentCreated(false);
+      } else if (showToast) {
+        toast.info(t('vietqr.not_found', 'Chưa tìm thấy giao dịch. Vui lòng đợi hoặc thử lại sau.'));
+      }
+
+    } catch (error: any) {
+      console.error('Check transaction error:', error);
+      if (showToast) {
+        toast.error(t('vietqr.check_failed', 'Không thể kiểm tra giao dịch. Vui lòng thử lại.'));
+      }
+    } finally {
+      setChecking(false);
     }
   };
 
@@ -189,6 +303,20 @@ export const VietQRPayment = ({
               </AlertDescription>
             </Alert>
 
+            {timeRemaining > 0 && (
+              <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-orange-600" />
+                  <span className="text-sm text-orange-800">
+                    {t('vietqr.expires_in', 'Hết hạn sau')}: 
+                  </span>
+                </div>
+                <span className="text-lg font-bold text-orange-600">
+                  {formatTime(timeRemaining)}
+                </span>
+              </div>
+            )}
+
             {transactionId && bankDetails && (
               <div className="space-y-4">
                 <PaymentQRCode
@@ -211,6 +339,30 @@ export const VietQRPayment = ({
                     </div>
                   </AlertDescription>
                 </Alert>
+
+                <Button
+                  onClick={() => checkBankTransaction(true)}
+                  disabled={checking || timeRemaining === 0}
+                  variant="outline"
+                  className="w-full"
+                  size="lg"
+                >
+                  {checking ? (
+                    <>
+                      <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                      {t('vietqr.checking', 'Đang kiểm tra...')}
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="mr-2 h-4 w-4" />
+                      {t('vietqr.check_button', 'Tôi đã chuyển khoản, vui lòng kiểm tra')}
+                    </>
+                  )}
+                </Button>
+
+                <p className="text-xs text-center text-muted-foreground">
+                  {t('vietqr.auto_check', 'Hệ thống tự động kiểm tra mỗi 5 phút')}
+                </p>
               </div>
             )}
           </>
