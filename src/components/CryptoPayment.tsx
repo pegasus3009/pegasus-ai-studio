@@ -123,8 +123,6 @@ const meetsMinimum = amountUSD >= (minUsd ?? 10);
     }
   };
 
-  if (!walletAddress) return null;
-
   const selectedCryptoInfo = CRYPTO_OPTIONS.find(c => c.id === selectedCrypto);
 
   return (
@@ -133,34 +131,35 @@ const meetsMinimum = amountUSD >= (minUsd ?? 10);
         <div className="text-center">
           <h3 className="font-semibold mb-2">{t('crypto.title', 'Thanh toán bằng Cryptocurrency')}</h3>
           <p className="text-xs text-muted-foreground">
-            {t('crypto.instant_payment', 'Thanh toán tức thời qua cổng thanh toán an toàn')}
+            {t('crypto.instant_payment', 'Thanh toán tức thời qua cổng thanh toán an toàn NowPayments')}
           </p>
         </div>
 
-        {/* Instant Payment Gateway Option */}
+        {!meetsMinimum && (
+          <Alert className="mb-4">
+            <AlertDescription className="text-sm">
+              <strong>{t('crypto.min_required', 'Tối thiểu')} ${minUsd ?? 10} USD</strong> - {t('crypto.min_desc', 'Thanh toán Crypto yêu cầu tối thiểu')} ${minUsd ?? 10} USD.
+              {t('crypto.choose_larger', 'Vui lòng chọn gói lớn hơn hoặc sử dụng phương thức thanh toán khác.')}
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {/* NowPayments Instant Payment */}
         <div className="bg-gradient-to-r from-primary/10 to-primary/5 p-4 rounded-lg border border-primary/20">
-{!meetsMinimum && (
-  <Alert className="mb-4">
-    <AlertDescription className="text-sm">
-      <strong>Minimum ${minUsd ?? 10} USD required</strong> - Crypto payments require at least ${minUsd ?? 10} USD.
-      Please choose a larger package or use another payment method.
-    </AlertDescription>
-  </Alert>
-)}
-          
           <div className="flex items-center justify-between mb-3">
             <div>
               <p className="font-semibold text-sm">{t('crypto.instant_payment_title', 'Thanh toán tức thời')}</p>
-              <p className="text-xs text-muted-foreground">{t('crypto.instant_confirmation', 'Xác nhận ngay lập tức')}</p>
+              <p className="text-xs text-muted-foreground">{t('crypto.instant_confirmation', 'Xác nhận ngay lập tức qua NowPayments')}</p>
             </div>
             <div className="text-right">
               <p className="text-2xl font-bold text-primary">${amountUSD}</p>
+              <p className="text-xs text-muted-foreground">{t('crypto.package', 'Gói')}: {plan}</p>
             </div>
           </div>
           
           <Button 
             onClick={handleOpenNowPayments}
-            className="w-full"
+            className="w-full bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-600/90"
             size="lg"
             disabled={loading || !meetsMinimum}
           >
@@ -172,13 +171,13 @@ const meetsMinimum = amountUSD >= (minUsd ?? 10);
             ) : (
               <>
                 <ExternalLink className="h-4 w-4 mr-2" />
-                {t('crypto.pay_now', 'Thanh toán ngay với Crypto')}
+                {t('crypto.pay_now', 'Thanh toán ngay với NowPayments')}
               </>
             )}
           </Button>
           
           <p className="text-xs text-muted-foreground text-center mt-2">
-            {t('crypto.supported_coins', 'Hỗ trợ: BTC, ETH, USDT, BNB và 150+ loại coin khác')}
+            {t('crypto.supported_coins', 'Hỗ trợ: BTC, ETH, USDT, USDC, LTC, TRX và 150+ loại coin khác')}
           </p>
         </div>
 
