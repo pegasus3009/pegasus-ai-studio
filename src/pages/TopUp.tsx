@@ -8,10 +8,11 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { Zap, Star, CreditCard, Bitcoin, Building2, CheckCircle2, Clock, XCircle, Coins, Settings, AlertTriangle } from "lucide-react";
+import { Zap, Star, CreditCard, Bitcoin, Building2, CheckCircle2, Clock, XCircle, Coins, Settings, AlertTriangle, QrCode } from "lucide-react";
 import { VNPayPayment } from "@/components/VNPayPayment";
 import { CryptoPayment } from "@/components/CryptoPayment";
 import { CardPayment } from "@/components/CardPayment";
+import { VietQRPayment } from "@/components/VietQRPayment";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 interface CreditPackage {
@@ -260,10 +261,14 @@ export default function TopUp() {
               }}
               className="w-full"
             >
-              <TabsList className="grid w-full grid-cols-3">
+              <TabsList className="grid w-full grid-cols-4">
                 <TabsTrigger value="vnpay">
                   <CreditCard className="w-4 h-4 mr-2" />
                   VNPay
+                </TabsTrigger>
+                <TabsTrigger value="vietqr">
+                  <QrCode className="w-4 h-4 mr-2" />
+                  VietQR
                 </TabsTrigger>
                 <TabsTrigger value="bank">
                   <Building2 className="w-4 h-4 mr-2" />
@@ -305,6 +310,32 @@ export default function TopUp() {
                   credits={getTotalCredits(selectedPackage)}
                   onSuccess={() => {
                     toast.success(t('topup.payment_initiated', 'Thanh toán đã được khởi tạo'));
+                    fetchTransactions();
+                  }}
+                />
+              </TabsContent>
+
+              <TabsContent value="vietqr" className="space-y-4">
+                <div className="bg-muted/50 rounded-lg p-4 space-y-2 text-sm">
+                  <div className="flex items-center gap-2 font-semibold">
+                    <Settings className="w-4 h-4" />
+                    <span>{t('topup.payment_info', 'Thông tin thanh toán')}</span>
+                  </div>
+                  <ul className="space-y-1 text-muted-foreground ml-6 list-disc">
+                    <li>{t('topup.vietqr_info_1', 'Quét mã QR bằng app ngân hàng để thanh toán')}</li>
+                    <li>{t('topup.vietqr_info_2', 'Chuyển khoản tự động với thông tin đầy đủ')}</li>
+                    <li>{t('topup.vietqr_info_3', 'Credits được cộng tự động sau khi hệ thống xác nhận')}</li>
+                  </ul>
+                </div>
+
+                <VietQRPayment
+                  packageId={selectedPackage.id}
+                  packageName={selectedPackage.name}
+                  amountUSD={selectedPackage.price_usd}
+                  amountVND={selectedPackage.price_vnd}
+                  credits={getTotalCredits(selectedPackage)}
+                  onSuccess={() => {
+                    toast.success(t('topup.payment_initiated', 'Đã tạo mã thanh toán'));
                     fetchTransactions();
                   }}
                 />
