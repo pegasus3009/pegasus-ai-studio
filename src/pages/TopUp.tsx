@@ -268,8 +268,8 @@ export default function TopUp() {
       <Header />
       <main className="container mx-auto px-4 py-8 max-w-6xl">
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold mb-2">Mua thêm Quota</h1>
-          <p className="text-muted-foreground">Không muốn nâng cấp Premium? Mua thêm quota xử lý ảnh</p>
+          <h1 className="text-4xl font-bold mb-2">Mua Credits</h1>
+          <p className="text-muted-foreground">Nạp thêm credits để tiếp tục sử dụng dịch vụ</p>
         </div>
 
         {/* Package Selection */}

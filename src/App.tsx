@@ -34,6 +34,7 @@ import TransactionHistory from "./pages/TransactionHistory";
 import PaymentHistory from "./pages/PaymentHistory";
 import NotFound from "./pages/NotFound";
 import MyStyles from "./pages/MyStyles";
+import TopUp from "./pages/TopUp";
 
 import AdminPayOSTransactions from "./pages/AdminPayOSTransactions";
 import AdminCreativeStyles from "./pages/AdminCreativeStyles";
@@ -95,6 +96,7 @@ const App = () => (
               <Route path="/auth/callback" element={<AuthCallback />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/credits-dashboard" element={<CreditsDashboard />} />
+              <Route path="/premium" element={<TopUp />} />
               <Route path="/referral" element={<Referral />} />
               <Route path="/transaction-history" element={<TransactionHistory />} />
               <Route path="/payment-history" element={<PaymentHistory />} />
