@@ -422,6 +422,16 @@ Deno.serve(async (req) => {
 
         if (updateError) throw updateError;
 
+        // Send notification to user
+        await supabaseClient.rpc('send_notification', {
+          _user_id: transaction.user_id,
+          _title: 'Thanh toán thành công',
+          _message: `Giao dịch ${transaction.subscription_plan} đã được xác nhận. Credits đã được cộng vào tài khoản của bạn.`,
+          _type: 'payment_success',
+          _reference_id: transaction_id,
+          _reference_type: 'payment_transaction'
+        });
+
         // Log successful verification
         await supabaseClient
           .from('vietqr_transaction_logs')

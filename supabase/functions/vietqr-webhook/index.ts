@@ -112,6 +112,16 @@ Deno.serve(async (req) => {
 
       if (updateError) throw updateError;
 
+      // Send notification to user
+      await supabaseClient.rpc('send_notification', {
+        _user_id: matchedPendingTx.user_id,
+        _title: 'Thanh toán thành công',
+        _message: `Giao dịch ${matchedPendingTx.subscription_plan} đã được xác nhận tự động. Credits đã được cộng vào tài khoản của bạn.`,
+        _type: 'payment_success',
+        _reference_id: matchedPendingTx.id,
+        _reference_type: 'payment_transaction'
+      });
+
       // Process credit purchase via unified function (IDEMPOTENT)
       if (matchedPendingTx.transaction_type === 'credit_purchase') {
         console.log('[vietqr-webhook] Processing credit purchase for transaction:', matchedPendingTx.id);
