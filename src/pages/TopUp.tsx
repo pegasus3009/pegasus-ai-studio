@@ -166,7 +166,7 @@ export default function TopUp() {
           {creditPackages.map((pkg) => {
             const totalCredits = getTotalCredits(pkg);
             const isSelected = selectedPackage?.id === pkg.id;
-            const isCryptoEligible = pkg.price_usd >= 20;
+            const isCryptoEligible = pkg.price_usd >= 10;
             
             return (
               <Card
@@ -248,11 +248,13 @@ export default function TopUp() {
               onValueChange={(value) => {
                 setActiveTab(value);
                 // Auto-select crypto-eligible package when switching to crypto tab
-                if (value === 'crypto' && selectedPackage && selectedPackage.price_usd < 20) {
-                  const eligiblePackage = creditPackages.find(pkg => pkg.price_usd >= 20);
+                if (value === 'crypto' && selectedPackage && selectedPackage.price_usd < 10) {
+                  const eligiblePackage = creditPackages.find(pkg => pkg.price_usd >= 10);
                   if (eligiblePackage) {
                     setSelectedPackage(eligiblePackage);
-                    toast.info(t('topup.crypto_min_notice', 'Đã tự động chọn gói từ $20 trở lên cho thanh toán Crypto'));
+                    toast.info(t('topup.crypto_min_notice', 'Đã tự động chọn gói từ $10 trở lên cho thanh toán Crypto'));
+                  } else {
+                    toast.error(t('topup.no_crypto_packages', 'Không có gói nào từ $10 trở lên. Vui lòng chọn phương thức thanh toán khác.'));
                   }
                 }
               }}
@@ -269,7 +271,7 @@ export default function TopUp() {
                 </TabsTrigger>
                 <TabsTrigger value="crypto">
                   <Bitcoin className="w-4 h-4 mr-2" />
-                  Crypto (≥$20)
+                  Crypto (≥$10)
                 </TabsTrigger>
               </TabsList>
 
@@ -342,22 +344,31 @@ export default function TopUp() {
                   </div>
                   <ul className="space-y-1 text-muted-foreground ml-6 list-disc">
                     <li>{t('topup.crypto_info_1', 'Thanh toán qua NowPayments - hỗ trợ 150+ loại coin')}</li>
-                    <li>{t('topup.crypto_info_2', 'Yêu cầu tối thiểu $20 cho thanh toán Crypto')}</li>
+                    <li>{t('topup.crypto_info_2', 'Yêu cầu tối thiểu $10 cho thanh toán Crypto')}</li>
                     <li>{t('topup.crypto_info_3', 'Credits được cộng tự động sau khi blockchain xác nhận')}</li>
                   </ul>
                 </div>
 
-                {selectedPackage.price_usd >= 20 ? (
+                {selectedPackage.price_usd >= 10 ? (
                   <CryptoPayment
                     amountUSD={selectedPackage.price_usd}
                     plan={`${selectedPackage.name} (${getTotalCredits(selectedPackage)} credits)`}
-                    minUsd={20}
+                    minUsd={10}
                   />
                 ) : (
                   <Alert variant="destructive">
                     <AlertTriangle className="h-4 w-4" />
-                    <AlertDescription>
-                      {t('topup.crypto_min_error', 'Gói đã chọn không đủ điều kiện cho thanh toán Crypto. Vui lòng chọn gói từ $20 trở lên hoặc chọn phương thức thanh toán khác.')}
+                    <AlertDescription className="space-y-2">
+                      <p className="font-semibold">
+                        {t('topup.crypto_min_error', 'Gói đã chọn không đủ điều kiện cho thanh toán Crypto')}
+                      </p>
+                      <p className="text-sm">
+                        {t('topup.crypto_min_requirement', 'Thanh toán Crypto yêu cầu tối thiểu $10 USD. Vui lòng:')}
+                      </p>
+                      <ul className="text-sm list-disc ml-5 space-y-1">
+                        <li>{t('topup.crypto_option_1', 'Chọn gói có giá trị từ $10 trở lên')}</li>
+                        <li>{t('topup.crypto_option_2', 'Hoặc sử dụng VNPay/Chuyển khoản cho gói này')}</li>
+                      </ul>
                     </AlertDescription>
                   </Alert>
                 )}
