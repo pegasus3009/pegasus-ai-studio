@@ -85,7 +85,7 @@ export const VietQRPayment = ({
           user_id: session.user.id,
           amount: amountVND,
           currency: 'VND',
-          payment_method: 'vietqr',
+          payment_method: 'qr_code',
           subscription_plan: packageName,
           status: 'pending',
           transaction_type: 'credit_purchase',
