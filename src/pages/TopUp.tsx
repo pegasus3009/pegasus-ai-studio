@@ -4,10 +4,11 @@ import { Header } from "@/components/Header";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
-import { Zap, Star, CreditCard, Bitcoin, Building2, CheckCircle2, Clock, XCircle, Coins } from "lucide-react";
+import { Zap, Star, CreditCard, Bitcoin, Building2, CheckCircle2, Clock, XCircle, Coins, Settings, AlertTriangle } from "lucide-react";
 import { VNPayPayment } from "@/components/VNPayPayment";
 import { CryptoPayment } from "@/components/CryptoPayment";
 import { CardPayment } from "@/components/CardPayment";
@@ -43,6 +44,8 @@ export default function TopUp() {
   const [creditPackages, setCreditPackages] = useState<CreditPackage[]>([]);
   const [selectedPackage, setSelectedPackage] = useState<CreditPackage | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [activeTab, setActiveTab] = useState<string>("vnpay");
+  const [vnpayConfigured, setVnpayConfigured] = useState<boolean>(false);
 
   useEffect(() => {
     if (!user) {
@@ -51,6 +54,7 @@ export default function TopUp() {
     }
     fetchCreditPackages();
     fetchTransactions();
+    checkVNPayConfig();
 
     const checkInterval = setInterval(() => {
       fetchTransactions();
@@ -58,6 +62,23 @@ export default function TopUp() {
 
     return () => clearInterval(checkInterval);
   }, [user, navigate]);
+
+  const checkVNPayConfig = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("system_settings")
+        .select("setting_value")
+        .eq("setting_key", "vnpay_config")
+        .maybeSingle();
+
+      if (!error && data?.setting_value) {
+        const config = data.setting_value as any;
+        setVnpayConfigured(!!(config.encrypted_tmn_code && config.encrypted_hash_secret));
+      }
+    } catch (error) {
+      console.error("Error checking VNPay config:", error);
+    }
+  };
 
   const fetchCreditPackages = async () => {
     const { data, error } = await supabase
@@ -223,19 +244,19 @@ export default function TopUp() {
           </CardHeader>
           <CardContent>
             <Tabs 
-              defaultValue="vnpay" 
-              className="w-full"
+              value={activeTab}
               onValueChange={(value) => {
-                // Clear selection if switching to crypto tab and package is under $20
+                setActiveTab(value);
+                // Auto-select crypto-eligible package when switching to crypto tab
                 if (value === 'crypto' && selectedPackage && selectedPackage.price_usd < 20) {
-                  toast.info(t('topup.crypto_min_notice', 'Vui lòng chọn gói từ $20 trở lên cho thanh toán Crypto'));
-                  // Find first crypto-eligible package
                   const eligiblePackage = creditPackages.find(pkg => pkg.price_usd >= 20);
                   if (eligiblePackage) {
                     setSelectedPackage(eligiblePackage);
+                    toast.info(t('topup.crypto_min_notice', 'Đã tự động chọn gói từ $20 trở lên cho thanh toán Crypto'));
                   }
                 }
               }}
+              className="w-full"
             >
               <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="vnpay">
@@ -252,7 +273,28 @@ export default function TopUp() {
                 </TabsTrigger>
               </TabsList>
 
-              <TabsContent value="vnpay">
+              <TabsContent value="vnpay" className="space-y-4">
+                {!vnpayConfigured && (
+                  <Alert>
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertDescription>
+                      {t('topup.vnpay_not_configured', 'VNPay chưa được cấu hình. Vui lòng liên hệ quản trị viên.')}
+                    </AlertDescription>
+                  </Alert>
+                )}
+                
+                <div className="bg-muted/50 rounded-lg p-4 space-y-2 text-sm">
+                  <div className="flex items-center gap-2 font-semibold">
+                    <Settings className="w-4 h-4" />
+                    <span>{t('topup.payment_info', 'Thông tin thanh toán')}</span>
+                  </div>
+                  <ul className="space-y-1 text-muted-foreground ml-6 list-disc">
+                    <li>{t('topup.vnpay_info_1', 'Hỗ trợ thẻ ATM nội địa và thẻ quốc tế')}</li>
+                    <li>{t('topup.vnpay_info_2', 'Thanh toán an toàn qua cổng VNPay')}</li>
+                    <li>{t('topup.vnpay_info_3', 'Credits được cộng tự động sau khi thanh toán thành công')}</li>
+                  </ul>
+                </div>
+
                 <VNPayPayment
                   packageId={selectedPackage.id}
                   packageName={selectedPackage.name}
@@ -266,7 +308,19 @@ export default function TopUp() {
                 />
               </TabsContent>
 
-              <TabsContent value="bank">
+              <TabsContent value="bank" className="space-y-4">
+                <div className="bg-muted/50 rounded-lg p-4 space-y-2 text-sm">
+                  <div className="flex items-center gap-2 font-semibold">
+                    <Settings className="w-4 h-4" />
+                    <span>{t('topup.payment_info', 'Thông tin thanh toán')}</span>
+                  </div>
+                  <ul className="space-y-1 text-muted-foreground ml-6 list-disc">
+                    <li>{t('topup.bank_info_1', 'Chuyển khoản ngân hàng theo thông tin được cung cấp')}</li>
+                    <li>{t('topup.bank_info_2', 'Tải lên ảnh chứng từ sau khi chuyển khoản')}</li>
+                    <li>{t('topup.bank_info_3', 'Credits được cộng sau khi admin xác nhận (1-24h)')}</li>
+                  </ul>
+                </div>
+
                 <CardPayment
                   packageId={selectedPackage.id}
                   packageName={selectedPackage.name}
@@ -280,7 +334,19 @@ export default function TopUp() {
                 />
               </TabsContent>
 
-              <TabsContent value="crypto">
+              <TabsContent value="crypto" className="space-y-4">
+                <div className="bg-muted/50 rounded-lg p-4 space-y-2 text-sm">
+                  <div className="flex items-center gap-2 font-semibold">
+                    <Settings className="w-4 h-4" />
+                    <span>{t('topup.payment_info', 'Thông tin thanh toán')}</span>
+                  </div>
+                  <ul className="space-y-1 text-muted-foreground ml-6 list-disc">
+                    <li>{t('topup.crypto_info_1', 'Thanh toán qua NowPayments - hỗ trợ 150+ loại coin')}</li>
+                    <li>{t('topup.crypto_info_2', 'Yêu cầu tối thiểu $20 cho thanh toán Crypto')}</li>
+                    <li>{t('topup.crypto_info_3', 'Credits được cộng tự động sau khi blockchain xác nhận')}</li>
+                  </ul>
+                </div>
+
                 {selectedPackage.price_usd >= 20 ? (
                   <CryptoPayment
                     amountUSD={selectedPackage.price_usd}
@@ -288,17 +354,12 @@ export default function TopUp() {
                     minUsd={20}
                   />
                 ) : (
-                  <div className="p-6 text-center space-y-4">
-                    <div className="flex items-center justify-center gap-2 text-muted-foreground">
-                      <Bitcoin className="w-8 h-8" />
-                      <p className="text-lg">
-                        {t('topup.crypto_min_error', 'Gói này không khả dụng cho thanh toán Crypto')}
-                      </p>
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      {t('topup.crypto_min_requirement', 'Vui lòng chọn gói từ $20 trở lên')}
-                    </p>
-                  </div>
+                  <Alert variant="destructive">
+                    <AlertTriangle className="h-4 w-4" />
+                    <AlertDescription>
+                      {t('topup.crypto_min_error', 'Gói đã chọn không đủ điều kiện cho thanh toán Crypto. Vui lòng chọn gói từ $20 trở lên hoặc chọn phương thức thanh toán khác.')}
+                    </AlertDescription>
+                  </Alert>
                 )}
               </TabsContent>
             </Tabs>
