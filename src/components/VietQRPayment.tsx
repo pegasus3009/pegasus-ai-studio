@@ -216,6 +216,8 @@ export const VietQRPayment = ({
       if (data.status === 'completed') {
         toast.success(t('vietqr.payment_confirmed', 'Đã xác nhận thanh toán! Credits đã được cộng vào tài khoản.'));
         setPaymentCreated(false);
+      } else if (data.verified === false && showToast) {
+        toast.warning('Chưa tìm thấy giao dịch trong hệ thống ngân hàng. Vui lòng đợi 2-3 phút sau khi chuyển khoản thành công, sau đó bấm kiểm tra lại. Nếu vẫn không thấy, vui lòng liên hệ admin với mã giao dịch: ' + transactionId.substring(0, 8));
       } else if (showToast) {
         toast.info(t('vietqr.not_found', 'Chưa tìm thấy giao dịch. Vui lòng đợi hoặc thử lại sau.'));
       }
@@ -335,6 +337,9 @@ export const VietQRPayment = ({
                       </p>
                       <p className="text-xs">
                         {t('vietqr.scan_qr_desc', 'Tất cả thông tin đã được tự động điền sẵn trong app ngân hàng của bạn. Credits sẽ được cộng ngay sau khi xác nhận.')}
+                      </p>
+                      <p className="text-xs font-medium text-orange-700 mt-2">
+                        ⚠️ Lưu ý: Sau khi chuyển khoản thành công, vui lòng đợi 2-3 phút để ngân hàng xử lý giao dịch, sau đó bấm nút kiểm tra bên dưới.
                       </p>
                     </div>
                   </AlertDescription>
