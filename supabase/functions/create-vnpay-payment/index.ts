@@ -57,8 +57,13 @@ serve(async (req) => {
     const vnpayConfig = configData.setting_value as any;
     const environment = vnpayConfig.environment || 'sandbox';
     
-    // Decrypt credentials
-    const { data: decryptedData, error: decryptError } = await supabaseClient.functions.invoke(
+    // Decrypt credentials using service role (internal system operation)
+    const supabaseAdmin = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
+    
+    const { data: decryptedData, error: decryptError } = await supabaseAdmin.functions.invoke(
       'decrypt-vnpay-credentials',
       {
         body: {
@@ -76,8 +81,8 @@ serve(async (req) => {
       });
     }
 
-    const VNPAY_TMN_CODE = decryptedData.tmn_code;
-    const VNPAY_HASH_SECRET = decryptedData.hash_secret;
+    const VNPAY_TMN_CODE = decryptedData.tmnCode;
+    const VNPAY_HASH_SECRET = decryptedData.hashSecret;
     
     // Select URL based on environment
     const VNPAY_URL = environment === 'production' 
