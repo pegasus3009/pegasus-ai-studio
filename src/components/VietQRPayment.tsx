@@ -208,7 +208,7 @@ export const VietQRPayment = ({
       }
 
       const { data, error } = await supabase.functions.invoke('check-bank-transaction', {
-        body: { transactionId }
+        body: { transaction_id: transactionId }
       });
 
       if (error) throw error;
