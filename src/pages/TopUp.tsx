@@ -47,27 +47,59 @@ export default function TopUp() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [activeTab, setActiveTab] = useState<string>("");
   const [vnpayConfigured, setVnpayConfigured] = useState<boolean>(false);
+  const [paymentSettings, setPaymentSettings] = useState<{
+    vnpay: boolean;
+    vietqr: boolean;
+    bank: boolean;
+    crypto: boolean;
+  }>({
+    vnpay: true,
+    vietqr: true,
+    bank: true,
+    crypto: true
+  });
 
-  // Detect Vietnamese user for default tab
+  // Fetch payment settings and detect default tab
   useEffect(() => {
-    const detectVietnamese = () => {
-      // Check timezone
-      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      const isVNTimezone = timezone.includes('Asia/Ho_Chi_Minh') || timezone.includes('Asia/Saigon');
-      
-      // Check browser language
-      const language = navigator.language || (navigator as any).userLanguage;
-      const isVNLanguage = language.startsWith('vi');
-      
-      // If Vietnamese, default to VietQR
-      if (isVNTimezone || isVNLanguage) {
-        setActiveTab("vietqr");
-      } else {
-        setActiveTab("vnpay");
+    const fetchPaymentSettings = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('payment_settings')
+          .select('payment_method, is_enabled');
+
+        if (!error && data) {
+          const settings = {
+            vnpay: data.find(s => s.payment_method === 'vnpay')?.is_enabled ?? true,
+            vietqr: data.find(s => s.payment_method === 'vietqr')?.is_enabled ?? true,
+            bank: data.find(s => s.payment_method === 'bank_transfer')?.is_enabled ?? true,
+            crypto: data.find(s => s.payment_method === 'crypto')?.is_enabled ?? true,
+          };
+          setPaymentSettings(settings);
+
+          // Set default active tab to first enabled payment method
+          const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+          const isVNTimezone = timezone.includes('Asia/Ho_Chi_Minh') || timezone.includes('Asia/Saigon');
+          const language = navigator.language || (navigator as any).userLanguage;
+          const isVNLanguage = language.startsWith('vi');
+
+          if ((isVNTimezone || isVNLanguage) && settings.vietqr) {
+            setActiveTab("vietqr");
+          } else if (settings.vnpay) {
+            setActiveTab("vnpay");
+          } else if (settings.vietqr) {
+            setActiveTab("vietqr");
+          } else if (settings.bank) {
+            setActiveTab("bank");
+          } else if (settings.crypto) {
+            setActiveTab("crypto");
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching payment settings:', error);
       }
     };
-    
-    detectVietnamese();
+
+    fetchPaymentSettings();
   }, []);
 
   useEffect(() => {
@@ -283,26 +315,35 @@ export default function TopUp() {
               }}
               className="w-full"
             >
-              <TabsList className="grid w-full grid-cols-4">
-                <TabsTrigger value="vnpay">
-                  <CreditCard className="w-4 h-4 mr-2" />
-                  VNPay
-                </TabsTrigger>
-                <TabsTrigger value="vietqr">
-                  <QrCode className="w-4 h-4 mr-2" />
-                  VietQR
-                </TabsTrigger>
-                <TabsTrigger value="bank">
-                  <Building2 className="w-4 h-4 mr-2" />
-                  {t('topup.bank_transfer', 'Chuyển khoản')}
-                </TabsTrigger>
-                <TabsTrigger value="crypto">
-                  <Bitcoin className="w-4 h-4 mr-2" />
-                  Crypto (≥$10)
-                </TabsTrigger>
+              <TabsList className={`grid w-full grid-cols-${Object.values(paymentSettings).filter(Boolean).length}`}>
+                {paymentSettings.vnpay && (
+                  <TabsTrigger value="vnpay">
+                    <CreditCard className="w-4 h-4 mr-2" />
+                    VNPay
+                  </TabsTrigger>
+                )}
+                {paymentSettings.vietqr && (
+                  <TabsTrigger value="vietqr">
+                    <QrCode className="w-4 h-4 mr-2" />
+                    VietQR
+                  </TabsTrigger>
+                )}
+                {paymentSettings.bank && (
+                  <TabsTrigger value="bank">
+                    <Building2 className="w-4 h-4 mr-2" />
+                    {t('topup.bank_transfer', 'Chuyển khoản')}
+                  </TabsTrigger>
+                )}
+                {paymentSettings.crypto && (
+                  <TabsTrigger value="crypto">
+                    <Bitcoin className="w-4 h-4 mr-2" />
+                    Crypto (≥$10)
+                  </TabsTrigger>
+                )}
               </TabsList>
 
-              <TabsContent value="vnpay" className="space-y-4">
+              {paymentSettings.vnpay && (
+                <TabsContent value="vnpay" className="space-y-4">
                 {!vnpayConfigured && (
                   <Alert>
                     <AlertTriangle className="h-4 w-4" />
@@ -336,7 +377,9 @@ export default function TopUp() {
                   }}
                 />
               </TabsContent>
+              )}
 
+              {paymentSettings.vietqr && (
               <TabsContent value="vietqr" className="space-y-4">
                 <div className="bg-muted/50 rounded-lg p-4 space-y-2 text-sm">
                   <div className="flex items-center gap-2 font-semibold">
@@ -363,7 +406,9 @@ export default function TopUp() {
                   }}
                 />
               </TabsContent>
+              )}
 
+              {paymentSettings.bank && (
               <TabsContent value="bank" className="space-y-4">
                 <div className="bg-muted/50 rounded-lg p-4 space-y-2 text-sm">
                   <div className="flex items-center gap-2 font-semibold">
@@ -389,7 +434,9 @@ export default function TopUp() {
                   }}
                 />
               </TabsContent>
+              )}
 
+              {paymentSettings.crypto && (
               <TabsContent value="crypto" className="space-y-4">
                 <Alert className="bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800">
                   <AlertDescription className="text-blue-800 dark:text-blue-200">
@@ -436,6 +483,7 @@ export default function TopUp() {
                   </Alert>
                 )}
               </TabsContent>
+              )}
             </Tabs>
           </CardContent>
         </Card>
