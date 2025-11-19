@@ -112,7 +112,7 @@ export default function TopUp() {
 
     if (error) {
       console.error("Error fetching packages:", error);
-      toast.error("Failed to load credit packages");
+      toast.error(t('topup.error.load_packages', 'Không thể tải danh sách gói credits'));
       return;
     }
 
@@ -164,7 +164,7 @@ export default function TopUp() {
       <div className="min-h-screen bg-background">
         <Header />
         <main className="container mx-auto px-4 py-8 flex items-center justify-center">
-          <p className="text-muted-foreground">Loading...</p>
+          <p className="text-muted-foreground">{t('common.loading', 'Đang tải...')}</p>
         </main>
       </div>
     );
