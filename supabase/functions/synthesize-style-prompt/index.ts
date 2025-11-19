@@ -28,23 +28,23 @@ serve(async (req) => {
 2. Chỉ dẫn bổ sung từ người dùng (nếu có)
 
 Tạo một prompt hoàn chỉnh, chi tiết và chuyên nghiệp kết hợp cả hai nguồn thông tin. Prompt phải:
-- Mô tả rõ ràng và chính xác
-- Bao gồm các chi tiết kỹ thuật (lighting, composition, style)
+- Mô tả rõ ràng và chính xác về bối cảnh, góc chụp, ánh sáng, màu sắc, bố cục của ảnh mẫu
+- Bao gồm các chi tiết kỹ thuật (lighting, composition, style, camera angle, mood)
 - Tích hợp mượt mà các chỉ dẫn của người dùng
 - Tối ưu cho việc tạo ảnh với AI
 
-Chỉ trả về prompt cuối cùng, không thêm giải thích.`
+QUAN TRỌNG: Chỉ trả về prompt cuối cùng, KHÔNG thêm bất kỳ câu giới thiệu, lời chào, hay giải thích nào. Bắt đầu trực tiếp bằng mô tả ảnh.`
       : `You are an expert in prompt engineering for AI image generation. Your task is to synthesize and optimize a prompt based on:
 1. The analyzed prompt from the sample image
 2. Additional instructions from the user (if provided)
 
 Create a complete, detailed, and professional prompt that combines both sources. The prompt must:
-- Be clear and precise in description
-- Include technical details (lighting, composition, style)
+- Clearly describe the context, camera angle, lighting, colors, and composition of the sample image
+- Include technical details (lighting, composition, style, camera angle, mood)
 - Smoothly integrate user instructions
 - Be optimized for AI image generation
 
-Return only the final prompt, no explanations.`;
+IMPORTANT: Return ONLY the final prompt. Do NOT add any introductory phrases, greetings, or explanations. Start directly with the image description.`;
 
     const userMessage = userInstructions 
       ? `Prompt đã phân tích: ${analyzedPrompt}\n\nChỉ dẫn bổ sung: ${userInstructions}`

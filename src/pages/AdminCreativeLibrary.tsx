@@ -15,6 +15,23 @@ import { CollectionManagement } from "@/components/CollectionManagement";
 import { validateImageForAI, formatFileSize, truncatePrompt } from "@/lib/imageValidation";
 import { optimizeImage, isFormatUnsupported, formatBytes } from "@/lib/imageOptimization";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+const CATEGORIES = [
+  "Portrait",
+  "Landscape",
+  "Abstract",
+  "Anime",
+  "Animals",
+  "Realistic",
+  "Artistic",
+  "Fantasy",
+  "Sci-Fi",
+  "Cyberpunk",
+  "Vintage",
+  "Modern",
+  "Other"
+];
 
 const AdminCreativeLibrary = () => {
   const { language } = useLanguage();
@@ -606,12 +623,21 @@ const AdminCreativeLibrary = () => {
 
               <div className="space-y-2">
                 <Label htmlFor="category">{t.category}</Label>
-                <Input
-                  id="category"
+                <Select
                   value={formData.category}
-                  onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value }))}
-                  placeholder={t.categoryPlaceholder}
-                />
+                  onValueChange={(value) => setFormData(prev => ({ ...prev, category: value }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder={t.categoryPlaceholder} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CATEGORIES.map((cat) => (
+                      <SelectItem key={cat} value={cat}>
+                        {cat}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </CardContent>
           </Card>
