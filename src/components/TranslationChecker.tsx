@@ -48,7 +48,8 @@ export function TranslationChecker() {
       const { data, error } = await supabase
         .from("translations")
         .select("translation_key, language, translation_value, category")
-        .order("translation_key");
+        .order("translation_key")
+        .limit(10000);
 
       if (error) throw error;
 
