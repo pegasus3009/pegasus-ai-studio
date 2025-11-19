@@ -91,6 +91,16 @@ export default function PaymentHistory() {
     return labels[status] || status;
   };
 
+  const getStatusDescription = (status: string): string => {
+    const descriptions: Record<string, string> = {
+      'completed': t('payment.status_desc_completed', 'Giao dịch đã hoàn thành và credits đã được cộng vào tài khoản'),
+      'pending': t('payment.status_desc_pending', 'Đang chờ xác nhận thanh toán từ hệ thống'),
+      'failed': t('payment.status_desc_failed', 'Giao dịch không thành công'),
+      'cancelled': t('payment.status_desc_cancelled', 'Giao dịch đã bị hủy'),
+    };
+    return descriptions[status] || '';
+  };
+
   const getStatusColor = (status: string): string => {
     const colors: Record<string, string> = {
       'completed': 'bg-green-500/10 text-green-500 border-green-500/20',
@@ -191,13 +201,24 @@ export default function PaymentHistory() {
                           </Badge>
                         </div>
                         
-                        <div className="space-y-1 text-sm text-muted-foreground">
-                          <p>
+                        <div className="space-y-1.5">
+                          <p className="text-sm text-muted-foreground">
                             {getTransactionTypeLabel(transaction.transaction_type)} • {' '}
                             {format(new Date(transaction.created_at), 'dd/MM/yyyy HH:mm')}
                           </p>
+                          
+                          <p className={`text-xs font-medium ${
+                            transaction.status === 'completed' 
+                              ? 'text-green-600 dark:text-green-400' 
+                              : transaction.status === 'pending'
+                              ? 'text-yellow-600 dark:text-yellow-400'
+                              : 'text-muted-foreground'
+                          }`}>
+                            {getStatusDescription(transaction.status)}
+                          </p>
+                          
                           {transaction.admin_note && (
-                            <p className="text-xs italic">
+                            <p className="text-xs italic text-muted-foreground">
                               📝 {transaction.admin_note}
                             </p>
                           )}
