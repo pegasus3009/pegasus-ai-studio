@@ -299,7 +299,7 @@ export const VietQRPayment = ({
             <Alert className="bg-green-50 border-green-200">
               <CheckCircle2 className="h-4 w-4 text-green-600" />
               <AlertDescription className="text-green-800">
-                {t('vietqr.scan_instruction', 'Quét mã QR bằng app ngân hàng để thanh toán. Credits sẽ được cộng tự động sau khi chuyển khoản thành công.')}
+                {t('vietqr.scan_instruction', 'Quét mã QR bằng app ngân hàng để thanh toán. Credits sẽ được cộng tự động sau khi chuyển khoản thành công. Chú ý KHÔNG sửa Nội dung ghi chú thanh toán (reference code)')}
               </AlertDescription>
             </Alert>
 
