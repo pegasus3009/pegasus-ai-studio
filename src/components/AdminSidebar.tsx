@@ -18,7 +18,8 @@ import {
   Images,
   TestTube2,
   Navigation,
-  AlertTriangle
+  AlertTriangle,
+  ToggleLeft
 } from "lucide-react";
 import {
   Sidebar,
@@ -42,6 +43,7 @@ export function AdminSidebar() {
     { titleKey: "admin.dashboard", url: "/admin/dashboard", icon: LayoutDashboard },
     { titleKey: "admin.users", url: "/admin/users", icon: Users },
     { titleKey: "admin.payments", url: "/admin/payments", icon: DollarSign },
+    { titleKey: "admin.payment_methods", url: "/admin/payment-methods", icon: ToggleLeft },
     { titleKey: "admin.payment_config", url: "/admin/payment-config", icon: QrCode },
     { titleKey: "admin.vnpay_config", url: "/admin/vnpay-config", icon: CreditCard },
     { titleKey: "admin.payos_config", url: "/admin/payos-config", icon: CreditCard },
