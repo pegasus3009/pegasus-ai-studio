@@ -88,6 +88,14 @@ export default function AdminVNPayConfig() {
 
     setLoading(true);
     try {
+      // Get the current session to ensure we're authenticated
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        toast.error("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+        return;
+      }
+
       // Encrypt credentials
       const { data: encryptedData, error: encryptError } = await supabase.functions.invoke(
         "encrypt-vnpay-credentials",
@@ -100,6 +108,8 @@ export default function AdminVNPayConfig() {
       );
 
       if (encryptError) {
+        console.error("Encryption error:", encryptError);
+        toast.error(`Lỗi mã hóa: ${encryptError.message}`);
         throw encryptError;
       }
 
