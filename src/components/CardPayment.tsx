@@ -71,9 +71,16 @@ export const CardPayment = ({
 
       // Check if PayOS returned fallback to static QR
       if (payosData?.useStaticQR) {
-        toast.warning(
-          t('premium.payos_unavailable', 'PayOS chưa được cấu hình. Vui lòng sử dụng phương thức chuyển khoản VietQR.'),
-          { duration: 5000 }
+        const errorMsg = payosData?.payosError?.description || 
+          payosData?.message || 
+          'PayOS không khả dụng hiện tại';
+        
+        toast.error(
+          `PayOS: ${errorMsg}`,
+          { 
+            duration: 7000,
+            description: 'Vui lòng sử dụng phương thức Chuyển khoản VietQR thay thế.'
+          }
         );
         return;
       }
