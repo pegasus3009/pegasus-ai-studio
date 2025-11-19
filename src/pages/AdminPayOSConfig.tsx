@@ -310,8 +310,12 @@ export default function AdminPayOSConfig() {
                         <li>PAYOS_API_KEY</li>
                         <li>PAYOS_CHECKSUM_KEY</li>
                       </ul>
-                      <p className="mt-2">
-                        PayOS đã sẵn sàng sử dụng. Bạn có thể cập nhật secrets bất cứ lúc nào nếu cần.
+                      <p className="mt-2 text-green-600">
+                        Secrets đã sẵn sàng. PayOS có thể sử dụng ngay.
+                      </p>
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        <strong>Lưu ý:</strong> Nếu gặp lỗi "Cổng thanh toán không tồn tại hoặc đã tạm dừng" (error 214), 
+                        vui lòng kiểm tra tài khoản PayOS và đảm bảo cổng thanh toán đã được kích hoạt trên dashboard PayOS.
                       </p>
                     </>
                   ) : (
