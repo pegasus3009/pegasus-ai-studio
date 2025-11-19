@@ -45,8 +45,30 @@ export default function TopUp() {
   const [creditPackages, setCreditPackages] = useState<CreditPackage[]>([]);
   const [selectedPackage, setSelectedPackage] = useState<CreditPackage | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [activeTab, setActiveTab] = useState<string>("vnpay");
+  const [activeTab, setActiveTab] = useState<string>("");
   const [vnpayConfigured, setVnpayConfigured] = useState<boolean>(false);
+
+  // Detect Vietnamese user for default tab
+  useEffect(() => {
+    const detectVietnamese = () => {
+      // Check timezone
+      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const isVNTimezone = timezone.includes('Asia/Ho_Chi_Minh') || timezone.includes('Asia/Saigon');
+      
+      // Check browser language
+      const language = navigator.language || (navigator as any).userLanguage;
+      const isVNLanguage = language.startsWith('vi');
+      
+      // If Vietnamese, default to VietQR
+      if (isVNTimezone || isVNLanguage) {
+        setActiveTab("vietqr");
+      } else {
+        setActiveTab("vnpay");
+      }
+    };
+    
+    detectVietnamese();
+  }, []);
 
   useEffect(() => {
     if (!user) {
@@ -334,6 +356,7 @@ export default function TopUp() {
                   amountUSD={selectedPackage.price_usd}
                   amountVND={selectedPackage.price_vnd}
                   credits={getTotalCredits(selectedPackage)}
+                  autoCreate={true}
                   onSuccess={() => {
                     toast.success(t('topup.payment_initiated', 'Đã tạo mã thanh toán'));
                     fetchTransactions();

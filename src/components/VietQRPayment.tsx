@@ -15,6 +15,7 @@ interface VietQRPaymentProps {
   amountVND: number;
   credits: number;
   onSuccess?: (transactionId: string) => void;
+  autoCreate?: boolean;
 }
 
 interface BankDetails {
@@ -33,7 +34,8 @@ export const VietQRPayment = ({
   amountUSD, 
   amountVND,
   credits,
-  onSuccess 
+  onSuccess,
+  autoCreate = false
 }: VietQRPaymentProps) => {
   const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
@@ -48,6 +50,13 @@ export const VietQRPayment = ({
   useEffect(() => {
     fetchBankDetails();
   }, []);
+
+  // Auto-create payment if enabled
+  useEffect(() => {
+    if (autoCreate && !paymentCreated && !transactionId && vietqrEnabled && bankDetails) {
+      createPayment();
+    }
+  }, [autoCreate, paymentCreated, transactionId, vietqrEnabled, bankDetails]);
 
   // Countdown timer
   useEffect(() => {
