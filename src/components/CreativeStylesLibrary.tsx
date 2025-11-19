@@ -10,6 +10,7 @@ import { CreativeStyleReferenceDialog } from "./CreativeStyleReferenceDialog";
 import { AddToCollectionDialog } from "./AddToCollectionDialog";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { resolveImageUrl } from "@/lib/imageUtils";
+import { useAuth } from "@/hooks/useAuth";
 import {
   Select,
   SelectContent,
@@ -58,6 +59,7 @@ interface CreativeStylesLibraryProps {
 
 export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryProps) {
   const { t, tDynamic } = useLanguage();
+  const { user } = useAuth();
   const [styles, setStyles] = useState<CreativeStyle[]>([]);
   const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState<'featured' | 'usage' | 'latest' | 'hot'>('featured');
@@ -69,14 +71,43 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
   const [selectedStyle, setSelectedStyle] = useState<CreativeStyle | null>(null);
   const [addToCollectionOpen, setAddToCollectionOpen] = useState(false);
   const [styleToAdd, setStyleToAdd] = useState<{id: string; name: string} | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     fetchCollections();
-  }, []);
+    checkAdminStatus();
+  }, [user]);
 
   useEffect(() => {
     fetchStyles();
   }, [sortBy, selectedCategory, selectedCollection]);
+
+  const checkAdminStatus = async () => {
+    if (!user) {
+      setIsAdmin(false);
+      return;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', user.id)
+        .eq('role', 'admin')
+        .maybeSingle();
+
+      if (error) {
+        console.error('Error checking admin status:', error);
+        setIsAdmin(false);
+        return;
+      }
+
+      setIsAdmin(!!data);
+    } catch (error) {
+      console.error('Error checking admin status:', error);
+      setIsAdmin(false);
+    }
+  };
 
   const fetchCollections = async () => {
     try {
@@ -438,19 +469,21 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
                   <span>{t('creative_library.by', 'By')}: {style.profiles?.full_name || "Anonymous"}</span>
                   <span>{style.usage_count} {t('creative_library.uses', 'uses')}</span>
                 </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="w-full mt-2"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setStyleToAdd({ id: style.id, name: style.name });
-                    setAddToCollectionOpen(true);
-                  }}
-                >
-                  <FolderPlus className="w-4 h-4 mr-2" />
-                  {t('creative_library.add_to_collection', 'Add to Collection')}
-                </Button>
+                {isAdmin && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="w-full mt-2"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setStyleToAdd({ id: style.id, name: style.name });
+                      setAddToCollectionOpen(true);
+                    }}
+                  >
+                    <FolderPlus className="w-4 h-4 mr-2" />
+                    {t('creative_library.add_to_collection', 'Add to Collection')}
+                  </Button>
+                )}
               </CardContent>
             </Card>
           );
