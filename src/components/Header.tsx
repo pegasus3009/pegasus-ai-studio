@@ -268,7 +268,7 @@ export const Header = () => {
         {/* Mobile Menu */}
         {mobileMenuOpen && (
           <div 
-            className="md:hidden py-4 border-t border-border animate-in slide-in-from-top-4 duration-300 relative"
+            className="md:hidden py-4 border-t border-border animate-in slide-in-from-top-4 duration-300 relative max-h-[calc(100vh-4rem)] overflow-y-auto"
             onTouchStart={onTouchStart}
             onTouchMove={onTouchMove}
             onTouchEnd={onTouchEnd}
@@ -288,7 +288,7 @@ export const Header = () => {
                 <div className="w-1.5 h-0.5 bg-primary/20 rounded-full animate-[pulse_1.5s_ease-in-out_infinite_1000ms]" />
               </div>
             </div>
-            <nav className="flex flex-col gap-2">
+            <nav className="flex flex-col gap-2 pb-20">
               {/* AI Features Submenu */}
               <div className="border-b border-border pb-2 mb-2">
                 <div className="text-xs font-semibold text-muted-foreground px-3 py-2 flex items-center gap-2">
