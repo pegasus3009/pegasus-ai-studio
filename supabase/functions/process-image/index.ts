@@ -365,7 +365,8 @@ serve(async (req) => {
     const preparedReferenceUrl = await ensureHttpImageUrl(referenceImage);
 
     // Validate that we have a valid image URL for operations that require it
-    if (!preparedImageUrl && operation !== 'generate-studio-suggestion') {
+    const textOnlyOps = ['suggest-metadata', 'generate-studio-suggestion', 'generate-studio-prompt'];
+    if (!preparedImageUrl && !textOnlyOps.includes(operation)) {
       console.error('Missing image URL after preparation:', { imageUrl, preparedImageUrl });
       return new Response(
         JSON.stringify({ error: 'Không thể xử lý ảnh. Vui lòng thử tải ảnh lên lại.' }), 
