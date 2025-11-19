@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Upload, Sparkles, Loader2, Image as ImageIcon, AlertTriangle, Scissors } from "lucide-react";
+import { Upload, Sparkles, Loader2, Image as ImageIcon, AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { saveBilingualTranslations } from "@/lib/translationUtils";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -172,24 +172,54 @@ const AdminCreativeLibrary = () => {
     }
   };
 
-  const handleTruncatePrompt = () => {
-    const { truncated, wasTruncated } = truncatePrompt(formData.prompt, 1000);
-    
-    if (wasTruncated) {
+  const handleTruncatePrompt = async () => {
+    if (formData.prompt.length <= 2500) {
+      toast({
+        title: language === "vi" ? "Không cần tối ưu" : "No optimization needed",
+        description: language === "vi" ? "Prompt đã đủ ngắn gọn" : "Prompt is already concise",
+      });
+      return;
+    }
+
+    setIsOptimizing(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('optimize-prompt', {
+        body: { 
+          prompt: formData.prompt, 
+          maxLength: 2500,
+          language
+        }
+      });
+
+      if (error) throw error;
+
+      if (data.wasOptimized) {
+        setFormData(prev => ({ ...prev, prompt: data.optimizedPrompt }));
+        toast({
+          title: language === "vi" ? "Đã tối ưu" : "Optimized",
+          description: language === "vi"
+            ? `AI đã tối ưu từ ${data.originalLength} xuống ${data.optimizedLength} ký tự` 
+            : `AI optimized from ${data.originalLength} to ${data.optimizedLength} characters`,
+        });
+      } else {
+        toast({
+          title: language === "vi" ? "Không cần tối ưu" : "No optimization needed",
+          description: language === "vi" ? "Prompt đã đủ ngắn gọn" : "Prompt is already concise",
+        });
+      }
+    } catch (error: any) {
+      console.error('Error optimizing prompt:', error);
+      // Fallback to simple truncate
+      const { truncated } = truncatePrompt(formData.prompt, 2500);
       setFormData(prev => ({ ...prev, prompt: truncated }));
       toast({
         title: language === "vi" ? "Đã rút gọn" : "Truncated",
-        description: language === "vi" 
-          ? `Prompt đã được rút gọn từ ${formData.prompt.length} xuống ${truncated.length} ký tự` 
-          : `Prompt truncated from ${formData.prompt.length} to ${truncated.length} characters`,
+        description: language === "vi"
+          ? `Đã rút gọn từ ${formData.prompt.length} xuống ${truncated.length} ký tự`
+          : `Truncated from ${formData.prompt.length} to ${truncated.length} characters`,
       });
-    } else {
-      toast({
-        title: language === "vi" ? "Không cần rút gọn" : "No truncation needed",
-        description: language === "vi" 
-          ? "Prompt đã đủ ngắn gọn" 
-          : "Prompt is already concise",
-      });
+    } finally {
+      setIsOptimizing(false);
     }
   };
 
@@ -523,19 +553,29 @@ const AdminCreativeLibrary = () => {
                 <div className="flex items-center justify-between">
                   <Label htmlFor="prompt">{t.prompt} *</Label>
                   <div className="flex items-center gap-2">
-                    <span className={`text-xs ${formData.prompt.length > 1000 ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}>
-                      {formData.prompt.length} / 1000
+                    <span className={`text-xs ${formData.prompt.length > 2500 ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}>
+                      {formData.prompt.length} / 2500
                     </span>
-                    {formData.prompt.length > 1000 && (
+                    {formData.prompt.length > 2500 && (
                       <Button
                         type="button"
                         size="sm"
                         variant="ghost"
                         onClick={handleTruncatePrompt}
+                        disabled={isOptimizing}
                         className="h-6 px-2 text-xs"
                       >
-                        <Scissors className="w-3 h-3 mr-1" />
-                        {language === 'vi' ? 'Rút gọn' : 'Truncate'}
+                        {isOptimizing ? (
+                          <>
+                            <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                            {language === 'vi' ? 'Đang tối ưu...' : 'Optimizing...'}
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="w-3 h-3 mr-1" />
+                            {language === 'vi' ? 'Tối ưu AI' : 'AI Optimize'}
+                          </>
+                        )}
                       </Button>
                     )}
                   </div>
@@ -547,14 +587,14 @@ const AdminCreativeLibrary = () => {
                   placeholder={t.promptPlaceholder}
                   rows={4}
                   required
-                  className={formData.prompt.length > 1000 ? 'border-destructive' : ''}
+                  className={formData.prompt.length > 2500 ? 'border-destructive' : ''}
                 />
-                {formData.prompt.length > 1000 && (
+                {formData.prompt.length > 2500 && (
                   <p className="text-xs text-destructive flex items-center gap-1">
                     <AlertTriangle className="w-3 h-3" />
                     {language === 'vi' 
-                      ? 'Prompt quá dài! AI có thể từ chối xử lý. Nhấn "Rút gọn" để tự động rút ngắn.' 
-                      : 'Prompt too long! AI may reject processing. Click "Truncate" to auto-shorten.'}
+                      ? 'Prompt quá dài! AI có thể từ chối xử lý. Nhấn "Tối ưu AI" để tự động rút ngắn với AI.' 
+                      : 'Prompt too long! AI may reject processing. Click "AI Optimize" to auto-shorten with AI.'}
                   </p>
                 )}
                 {analyzedPrompt && (

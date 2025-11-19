@@ -53,8 +53,8 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSynthesizing, setIsSynthesizing] = useState(false);
-  const [imageValidation, setImageValidation] = useState<{ warning?: string; size?: number; format?: string } | null>(null);
   const [isOptimizing, setIsOptimizing] = useState(false);
+  const [imageValidation, setImageValidation] = useState<{ warning?: string; size?: number; format?: string } | null>(null);
 
   useEffect(() => {
     if (style) {
@@ -147,14 +147,38 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
     setImageValidation(null);
   };
 
-  const handleTruncatePrompt = () => {
-    const { truncated, wasTruncated } = truncatePrompt(prompt, 1000);
-    
-    if (wasTruncated) {
+  const handleTruncatePrompt = async () => {
+    if (prompt.length <= 2500) {
+      toast.success('Prompt đã đủ ngắn gọn');
+      return;
+    }
+
+    setIsOptimizing(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('optimize-prompt', {
+        body: { 
+          prompt, 
+          maxLength: 2500,
+          language: 'vi'
+        }
+      });
+
+      if (error) throw error;
+
+      if (data.wasOptimized) {
+        setPrompt(data.optimizedPrompt);
+        toast.success(`AI đã tối ưu từ ${data.originalLength} xuống ${data.optimizedLength} ký tự`);
+      } else {
+        toast.success('Prompt đã đủ ngắn gọn');
+      }
+    } catch (error: any) {
+      console.error('Error optimizing prompt:', error);
+      // Fallback to simple truncate
+      const { truncated } = truncatePrompt(prompt, 2500);
       setPrompt(truncated);
       toast.success(`Đã rút gọn từ ${prompt.length} xuống ${truncated.length} ký tự`);
-    } else {
-      toast.success('Prompt đã đủ ngắn gọn');
+    } finally {
+      setIsOptimizing(false);
     }
   };
 
@@ -361,19 +385,29 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
             <div className="flex items-center justify-between">
               <Label htmlFor="edit-prompt">Prompt *</Label>
               <div className="flex items-center gap-2">
-                <span className={`text-xs ${prompt.length > 1000 ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}>
-                  {prompt.length} / 1000
+                <span className={`text-xs ${prompt.length > 2500 ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}>
+                  {prompt.length} / 2500
                 </span>
-                {prompt.length > 1000 && (
+                {prompt.length > 2500 && (
                   <Button
                     type="button"
                     size="sm"
                     variant="ghost"
                     onClick={handleTruncatePrompt}
+                    disabled={isOptimizing}
                     className="h-6 px-2 text-xs"
                   >
-                    <Scissors className="w-3 h-3 mr-1" />
-                    Rút gọn
+                    {isOptimizing ? (
+                      <>
+                        <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                        Đang tối ưu...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-3 h-3 mr-1" />
+                        Tối ưu AI
+                      </>
+                    )}
                   </Button>
                 )}
               </div>
@@ -383,12 +417,12 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               rows={4}
-              className={`font-mono text-sm ${prompt.length > 1000 ? 'border-destructive' : ''}`}
+              className={`font-mono text-sm ${prompt.length > 2500 ? 'border-destructive' : ''}`}
             />
-            {prompt.length > 1000 && (
+            {prompt.length > 2500 && (
               <p className="text-xs text-destructive flex items-center gap-1">
                 <AlertTriangle className="w-3 h-3" />
-                Prompt quá dài! AI có thể từ chối xử lý. Nhấn "Rút gọn" để tự động rút ngắn.
+                Prompt quá dài! AI có thể từ chối xử lý. Nhấn "Tối ưu AI" để tự động rút ngắn với AI.
               </p>
             )}
           </div>
