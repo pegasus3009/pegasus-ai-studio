@@ -181,8 +181,8 @@ export default function AdminPaymentConfig() {
       return;
     }
 
-    // Check if VietQR API is configured
-    const hasVietQRConfig = config.bank_details?.vietqr_client_id && config.bank_details?.vietqr_api_key;
+    // Check if VietQR API is configured (check for encrypted credentials)
+    const hasVietQRConfig = config.bank_details?.vietqr_client_id_encrypted && config.bank_details?.vietqr_api_key_encrypted;
     
     if (!hasVietQRConfig) {
       toast.warning("Chưa cấu hình VietQR API. Hệ thống sẽ sử dụng chế độ giả lập.");
