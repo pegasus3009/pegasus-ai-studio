@@ -591,6 +591,14 @@ const AdminTranslations = () => {
                   </CardTitle>
                   <div className="flex gap-2">
                     <Button
+                      onClick={fetchTranslations}
+                      variant="outline"
+                      size="sm"
+                    >
+                      <Loader2 className="h-4 w-4 mr-2" />
+                      {language === 'vi' ? 'Tải lại' : 'Refresh'}
+                    </Button>
+                    <Button
                       onClick={detectMissingTranslations}
                       variant="outline"
                       size="sm"
