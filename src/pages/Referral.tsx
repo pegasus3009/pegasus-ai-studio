@@ -209,9 +209,9 @@ export default function Referral() {
                 <Gift className="h-8 w-8 text-white" />
               </div>
               <div className="flex-1 min-w-0">
-                <h3 className="font-bold text-sm mb-1">Pegasus AI - Transform Photos with AI Magic 🎨</h3>
+                <h3 className="font-bold text-sm mb-1">{t('referral.preview.title', 'Pegasus AI - Biến đổi ảnh bằng phép màu AI 🎨')}</h3>
                 <p className="text-xs text-muted-foreground line-clamp-2">
-                  ✨ Professional AI-powered photo editing • Restore old memories • Apply trending effects • Get 20 FREE credits when you sign up!
+                  {t('referral.preview.description', '✨ Chỉnh sửa ảnh chuyên nghiệp bằng AI • Phục hồi ảnh cũ • Áp dụng hiệu ứng xu hướng • Nhận ngay 20 credits MIỄN PHÍ khi đăng ký!')}
                 </p>
                 <p className="text-xs text-primary mt-1 font-medium">
                   {domain}/auth?ref={referralCode}
