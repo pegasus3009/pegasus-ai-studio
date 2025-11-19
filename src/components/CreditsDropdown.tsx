@@ -136,16 +136,6 @@ export const CreditsDropdown = () => {
             </DropdownMenuItem>
 
             <DropdownMenuItem asChild className="cursor-pointer">
-              <Link to="/premium" className="flex items-center justify-between w-full">
-                <div className="flex items-center gap-2">
-                  <TrendingUp className="h-4 w-4" />
-                  <span>{t('credits.buy_more', 'Mua thêm')}</span>
-                </div>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </DropdownMenuItem>
-
-            <DropdownMenuItem asChild className="cursor-pointer">
               <Link to="/referral" className="flex items-center justify-between w-full">
                 <div className="flex items-center gap-2">
                   <Users className="h-4 w-4" />

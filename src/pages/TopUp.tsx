@@ -391,15 +391,21 @@ export default function TopUp() {
               </TabsContent>
 
               <TabsContent value="crypto" className="space-y-4">
+                <Alert className="bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800">
+                  <AlertDescription className="text-blue-800 dark:text-blue-200">
+                    {t('topup.crypto_international_only', 'Chỉ dành cho người dùng quốc tế (ngoài Việt Nam)')}
+                  </AlertDescription>
+                </Alert>
+
                 <div className="bg-muted/50 rounded-lg p-4 space-y-2 text-sm">
                   <div className="flex items-center gap-2 font-semibold">
                     <Settings className="w-4 h-4" />
                     <span>{t('topup.payment_info', 'Thông tin thanh toán')}</span>
                   </div>
                   <ul className="space-y-1 text-muted-foreground ml-6 list-disc">
-                    <li>{t('topup.crypto_info_1', 'Thanh toán qua NowPayments - hỗ trợ 150+ loại coin')}</li>
-                    <li>{t('topup.crypto_info_2', 'Yêu cầu tối thiểu $10 cho thanh toán Crypto')}</li>
-                    <li>{t('topup.crypto_info_3', 'Credits được cộng tự động sau khi blockchain xác nhận')}</li>
+                    <li>{t('topup.crypto_info_1', 'Thanh toán bằng Bitcoin, USDT và các loại tiền mã hóa khác')}</li>
+                    <li>{t('topup.crypto_info_2', 'Xử lý tự động qua NowPayments')}</li>
+                    <li>{t('topup.crypto_info_3', 'Credits được cộng sau khi giao dịch được xác nhận')}</li>
                   </ul>
                 </div>
 
@@ -437,9 +443,9 @@ export default function TopUp() {
         {/* Transaction History */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl">{t('topup.transaction_history', 'Lịch sử giao dịch')}</CardTitle>
+            <CardTitle className="text-2xl">{t('topup.recent_transactions', 'Các giao dịch gần đây')}</CardTitle>
             <CardDescription>
-              {t('topup.recent_transactions', 'Các giao dịch gần đây của bạn')}
+              {t('topup.transaction_history_desc', 'Theo dõi trạng thái các giao dịch của bạn')}
             </CardDescription>
           </CardHeader>
           <CardContent>
