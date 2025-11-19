@@ -53,12 +53,23 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
+    const authHeader = req.headers.get("Authorization");
+    console.log("Decrypt - Auth header present:", !!authHeader);
+    
+    if (!authHeader) {
+      console.error("Decrypt - No Authorization header provided");
+      return new Response(
+        JSON.stringify({ error: "No authorization header" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
       Deno.env.get("SUPABASE_ANON_KEY") ?? "",
       {
         global: {
-          headers: { Authorization: req.headers.get("Authorization")! },
+          headers: { Authorization: authHeader },
         },
       }
     );
@@ -66,14 +77,17 @@ const handler = async (req: Request): Promise<Response> => {
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     
     // Allow both admin users and service role (for internal function calls)
-    const isServiceRole = req.headers.get("Authorization")?.includes(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+    const isServiceRole = authHeader.includes(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
     
     if (authError || (!user && !isServiceRole)) {
+      console.error("Decrypt - Auth error:", authError?.message || "No user and not service role");
       return new Response(
-        JSON.stringify({ error: "Unauthorized" }),
+        JSON.stringify({ error: "Unauthorized", details: authError?.message }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
+
+    console.log("Decrypt - User authenticated:", user?.id || "service_role");
 
     // If called by service role, skip admin check (internal function call)
     if (user && !isServiceRole) {
@@ -86,11 +100,14 @@ const handler = async (req: Request): Promise<Response> => {
         .maybeSingle();
 
       if (!roleData) {
+        console.error("Decrypt - User is not admin");
         return new Response(
           JSON.stringify({ error: "Admin access required" }),
           { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
+      
+      console.log("Decrypt - Admin check passed");
     }
 
     if (!encryptionKey) {
