@@ -72,15 +72,18 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
   const [addToCollectionOpen, setAddToCollectionOpen] = useState(false);
   const [styleToAdd, setStyleToAdd] = useState<{id: string; name: string} | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [selectedTag, setSelectedTag] = useState<string>("");
+  const [popularTags, setPopularTags] = useState<{ tag: string; count: number }[]>([]);
 
   useEffect(() => {
     fetchCollections();
     checkAdminStatus();
+    fetchPopularTags();
   }, [user]);
 
   useEffect(() => {
     fetchStyles();
-  }, [sortBy, selectedCategory, selectedCollection]);
+  }, [sortBy, selectedCategory, selectedCollection, selectedTag]);
 
   const checkAdminStatus = async () => {
     if (!user) {
@@ -124,6 +127,35 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
     }
   };
 
+  const fetchPopularTags = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('creative_styles')
+        .select('tags')
+        .eq('is_approved', true);
+
+      if (error) throw error;
+
+      // Count tag occurrences
+      const tagCount: { [key: string]: number } = {};
+      data?.forEach((style) => {
+        style.tags?.forEach((tag) => {
+          tagCount[tag] = (tagCount[tag] || 0) + 1;
+        });
+      });
+
+      // Sort by count and get top 10
+      const sortedTags = Object.entries(tagCount)
+        .map(([tag, count]) => ({ tag, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 10);
+
+      setPopularTags(sortedTags);
+    } catch (error) {
+      console.error('Error fetching popular tags:', error);
+    }
+  };
+
   const fetchStyles = async () => {
     setLoading(true);
     try {
@@ -160,6 +192,11 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
       // Apply category filter
       if (selectedCategory !== 'all') {
         query = query.eq('category', selectedCategory);
+      }
+
+      // Apply tag filter
+      if (selectedTag) {
+        query = query.contains('tags', [selectedTag]);
       }
 
       // Apply sorting
@@ -244,8 +281,36 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
     <div className="space-y-4">
       <div className="flex justify-between items-center flex-wrap gap-2">
         <h3 className="text-lg font-semibold">{t('creative_library.title', 'Creative Style Library')}</h3>
-        <div className="flex gap-2 flex-wrap">
-          <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+      </div>
+
+      {/* Popular Tags */}
+      {popularTags.length > 0 && (
+        <div className="flex flex-wrap gap-2 items-center">
+          <span className="text-sm font-medium text-muted-foreground">
+            {t('creative_library.popular_tags', 'Phổ biến')}:
+          </span>
+          <Badge
+            variant={selectedTag === "" ? "default" : "outline"}
+            className="cursor-pointer transition-colors hover:bg-accent"
+            onClick={() => setSelectedTag("")}
+          >
+            {t('creative_library.all_tags', 'Tất cả')}
+          </Badge>
+          {popularTags.map(({ tag, count }) => (
+            <Badge
+              key={tag}
+              variant={selectedTag === tag ? "default" : "outline"}
+              className="cursor-pointer transition-colors hover:bg-accent"
+              onClick={() => setSelectedTag(tag)}
+            >
+              {tag} <span className="ml-1 text-xs opacity-70">({count})</span>
+            </Badge>
+          ))}
+        </div>
+      )}
+
+      <div className="flex gap-2 flex-wrap">
+        <Select value={selectedCategory} onValueChange={setSelectedCategory}>
             <SelectTrigger className="w-[150px]">
               <SelectValue placeholder="Danh mục" />
             </SelectTrigger>
