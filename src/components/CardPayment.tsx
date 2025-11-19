@@ -69,6 +69,15 @@ export const CardPayment = ({
 
       if (payosError) throw payosError;
 
+      // Check if PayOS returned fallback to static QR
+      if (payosData?.useStaticQR) {
+        toast.warning(
+          t('premium.payos_unavailable', 'PayOS chưa được cấu hình. Vui lòng sử dụng phương thức chuyển khoản VietQR.'),
+          { duration: 5000 }
+        );
+        return;
+      }
+
       if (payosData?.paymentUrl) {
         // Open PayOS payment page in new window
         window.open(payosData.paymentUrl, '_blank');
@@ -78,7 +87,7 @@ export const CardPayment = ({
           onSuccess(transaction.id);
         }
       } else {
-        throw new Error('No payment URL received');
+        throw new Error(t('premium.no_payment_url', 'Không nhận được URL thanh toán. Vui lòng thử phương thức khác.'));
       }
 
     } catch (error: any) {
