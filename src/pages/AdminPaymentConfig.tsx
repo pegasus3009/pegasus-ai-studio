@@ -115,10 +115,20 @@ export default function AdminPaymentConfig() {
   const handleSaveBankConfig = async (config: PaymentConfig) => {
     setLoading(true);
     try {
+      // Check session first
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session) {
+        toast.error('Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.');
+        navigate('/auth');
+        return;
+      }
+
       let updatedBankDetails = { ...config.bank_details };
 
       // If there are VietQR credentials to encrypt
       if (config.bank_details?.vietqr_client_id && config.bank_details?.vietqr_api_key) {
+        console.log('🔐 Encrypting VietQR credentials...');
+        
         const { data: encryptedData, error: encryptError } = await supabase.functions.invoke('encrypt-vietqr-credentials', {
           body: {
             clientId: config.bank_details.vietqr_client_id,
@@ -128,29 +138,30 @@ export default function AdminPaymentConfig() {
 
         if (encryptError) {
           console.error('Encryption error:', encryptError);
-          toast.error('Không thể mã hóa credentials');
-          setLoading(false);
+          toast.error('Không thể mã hóa credentials: ' + (encryptError.message || 'Unknown error'));
           return;
         }
 
-        // Replace plaintext with encrypted versions
+        console.log('✅ Encryption successful');
+        
         updatedBankDetails = {
           ...updatedBankDetails,
           vietqr_client_id_encrypted: encryptedData.encrypted_client_id,
           vietqr_api_key_encrypted: encryptedData.encrypted_api_key,
+          // Remove plaintext values
           vietqr_client_id: undefined,
           vietqr_api_key: undefined
         };
-
-        // Remove undefined fields
-        const cleanedDetails: any = {};
-        Object.entries(updatedBankDetails).forEach(([key, value]) => {
-          if (value !== undefined) {
-            cleanedDetails[key] = value;
-          }
-        });
-        updatedBankDetails = cleanedDetails;
       }
+
+      // Remove undefined fields
+      const cleanedDetails: any = {};
+      Object.entries(updatedBankDetails).forEach(([key, value]) => {
+        if (value !== undefined) {
+          cleanedDetails[key] = value;
+        }
+      });
+      updatedBankDetails = cleanedDetails;
 
       await handleUpdateConfig(config.id, {
         bank_details: updatedBankDetails,
