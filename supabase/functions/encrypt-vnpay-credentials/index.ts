@@ -53,71 +53,6 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    const authHeader = req.headers.get("Authorization") ?? "";
-    console.log("encrypt-vnpay - Auth header present:", !!authHeader);
-    
-    if (!authHeader.startsWith("Bearer ")) {
-      console.error("encrypt-vnpay - Invalid or missing Authorization header");
-      return new Response(
-        JSON.stringify({ error: "Unauthorized" }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    // Decode JWT to get user id (sub)
-    let userId: string | null = null;
-    try {
-      const token = authHeader.replace("Bearer ", "");
-      const payloadPart = token.split(".")[1];
-      const payload = JSON.parse(atob(payloadPart));
-      userId = payload.sub ?? null;
-      console.log("encrypt-vnpay - User ID from JWT:", userId);
-    } catch (e) {
-      console.error("encrypt-vnpay - Failed to decode JWT:", e);
-      return new Response(
-        JSON.stringify({ error: "Unauthorized" }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    if (!userId) {
-      console.error("encrypt-vnpay - No user id in JWT");
-      return new Response(
-        JSON.stringify({ error: "Unauthorized" }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      serviceRoleKey
-    );
-
-    // Check if user is admin using service role client (bypasses RLS but we enforce access here)
-    const { data: roleData, error: roleError } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", userId)
-      .eq("role", "admin")
-      .maybeSingle();
-
-    if (roleError) {
-      console.error("encrypt-vnpay - Error checking user role:", roleError.message);
-      return new Response(
-        JSON.stringify({ error: "Role check failed" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    if (!roleData) {
-      console.error("encrypt-vnpay - User is not admin");
-      return new Response(
-        JSON.stringify({ error: "Admin access required" }),
-        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
     if (!encryptionKey) {
       console.error("API_KEY_ENCRYPTION_SECRET not configured");
       return new Response(
@@ -139,19 +74,19 @@ const handler = async (req: Request): Promise<Response> => {
     const encryptedHashSecret = await encryptAESGCM(hashSecret, encryptionKey);
 
     return new Response(
-      JSON.stringify({ 
+      JSON.stringify({
         encrypted_tmn_code: encryptedTmnCode,
-        encrypted_hash_secret: encryptedHashSecret
+        encrypted_hash_secret: encryptedHashSecret,
       }),
-      { 
-        status: 200, 
-        headers: { ...corsHeaders, "Content-Type": "application/json" } 
+      {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
       }
     );
   } catch (error: any) {
     console.error("Error in encrypt-vnpay-credentials:", error);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: error.message ?? "Unknown error" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }

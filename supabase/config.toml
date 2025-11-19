@@ -94,3 +94,9 @@ verify_jwt = false
 
 [functions.check-payos-config]
 verify_jwt = true
+
+[functions.encrypt-vnpay-credentials]
+verify_jwt = false
+
+[functions.decrypt-vnpay-credentials]
+verify_jwt = true
