@@ -99,4 +99,4 @@ verify_jwt = true
 verify_jwt = false
 
 [functions.decrypt-vnpay-credentials]
-verify_jwt = true
+verify_jwt = false
