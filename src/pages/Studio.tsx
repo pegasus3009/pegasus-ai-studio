@@ -524,7 +524,7 @@ export default function Studio() {
       if (!error && data?.gender) {
         setSuggestedGender(data.gender);
         setIdPhotoGender(data.gender);
-        setIdPhotoAttire(data.gender === "male" ? "vest-black-formal" : "ao-dai-red");
+        setIdPhotoAttire(data.gender === "male" ? "vest-black-formal" : "ao-dai-pink");
       }
     } catch (error) {
       console.error("Gender detection error:", error);
@@ -840,7 +840,7 @@ export default function Studio() {
           "navy blue suit vest and jacket with white dress shirt and striped tie, business professional",
         "vest-gray-executive":
           "charcoal gray suit vest and jacket with white dress shirt and elegant tie, executive style",
-        "ao-dai-red": "traditional Vietnamese red áo dài with elegant collar and flowing design",
+        "ao-dai-pink": "traditional Vietnamese pink áo dài with elegant collar and flowing design",
         "ao-dai-white": "traditional Vietnamese white áo dài with delicate embroidery",
         "ao-dai-blue": "traditional Vietnamese royal blue áo dài with elegant patterns",
         "female-vest-black": "formal black blazer vest with white blouse, professional business attire for women",
@@ -1223,14 +1223,14 @@ export default function Studio() {
                         ) : (
                           <>
                             <div className="grid grid-cols-3 gap-2">
-                              <Button
-                                variant={idPhotoAttire.startsWith("ao-dai") ? "default" : "outline"}
-                                className="w-full text-xs"
-                                onClick={() => setIdPhotoAttire("ao-dai-red")}
-                                disabled={isProcessing}
-                              >
-                                Áo dài
-                              </Button>
+              <Button
+                variant={idPhotoAttire.startsWith("ao-dai") ? "default" : "outline"}
+                className="w-full text-xs"
+                onClick={() => setIdPhotoAttire("ao-dai-pink")}
+                disabled={isProcessing}
+              >
+                Áo dài
+              </Button>
                               <Button
                                 variant={idPhotoAttire.startsWith("female-vest") ? "default" : "outline"}
                                 className="w-full text-xs"
@@ -1252,19 +1252,19 @@ export default function Studio() {
                             {/* Áo dài Variants */}
                             {idPhotoAttire.startsWith("ao-dai") && (
                               <div className="grid grid-cols-3 gap-2 mt-2 animate-fade-in">
-                                <div
-                                  className={`p-2 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === "ao-dai-red" ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"}`}
-                                  onClick={() => setIdPhotoAttire("ao-dai-red")}
-                                >
-                                  <div className="aspect-[3/4] bg-gradient-to-b from-red-500 to-red-700 rounded flex items-center justify-center mb-1">
-                                    <div className="text-center text-[7px] text-white px-1">
-                                      Áo dài
-                                      <br />
-                                      Đỏ
-                                    </div>
-                                  </div>
-                                  <p className="text-[9px] text-center font-medium">Áo dài đỏ</p>
-                                </div>
+                <div
+                  className={`p-2 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === "ao-dai-pink" ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"}`}
+                  onClick={() => setIdPhotoAttire("ao-dai-pink")}
+                >
+                  <div className="aspect-[3/4] bg-gradient-to-b from-pink-400 to-pink-600 rounded flex items-center justify-center mb-1">
+                    <div className="text-center text-[7px] text-white px-1">
+                      Áo dài
+                      <br />
+                      Hồng
+                    </div>
+                  </div>
+                  <p className="text-[9px] text-center font-medium">Áo dài hồng</p>
+                </div>
                                 <div
                                   className={`p-2 rounded border-2 cursor-pointer transition-all ${idPhotoAttire === "ao-dai-white" ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"}`}
                                   onClick={() => setIdPhotoAttire("ao-dai-white")}
