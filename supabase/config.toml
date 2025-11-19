@@ -91,3 +91,6 @@ verify_jwt = true
 
 [functions.synthesize-style-prompt]
 verify_jwt = false
+
+[functions.check-payos-config]
+verify_jwt = true
