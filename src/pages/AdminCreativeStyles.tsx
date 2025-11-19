@@ -17,6 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { EditCreativeStyleDialog } from "@/components/EditCreativeStyleDialog";
+import { CreateCreativeStyleDialog } from "@/components/CreateCreativeStyleDialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TestStyleDialog } from "@/components/TestStyleDialog";
 import { saveBilingualTranslations } from "@/lib/translationUtils";
@@ -364,8 +365,9 @@ export default function AdminCreativeStyles() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {/* Batch Translation Button */}
-          <div className="mb-4 flex justify-end">
+          {/* Action Buttons */}
+          <div className="mb-4 flex justify-between items-center">
+            <CreateCreativeStyleDialog onStyleCreated={fetchStyles} />
             <Button
               variant="outline"
               onClick={handleBatchTranslate}
