@@ -56,17 +56,30 @@ const handler = async (req: Request): Promise<Response> => {
     const authHeader = req.headers.get("Authorization");
     console.log('🔐 Authorization header:', authHeader ? 'Present' : 'Missing');
     
+    if (!authHeader) {
+      console.error('❌ No Authorization header');
+      return new Response(
+        JSON.stringify({ error: "Unauthorized - No auth header" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Extract JWT token from Bearer format
+    const token = authHeader.replace('Bearer ', '');
+    console.log('🔑 Token extracted, length:', token.length);
+    
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
       Deno.env.get("SUPABASE_ANON_KEY") ?? "",
       {
         global: {
-          headers: { Authorization: authHeader! },
+          headers: { Authorization: `Bearer ${token}` },
         },
       }
     );
 
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    // Verify JWT token directly
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
     
     console.log('👤 Auth check:', { 
       hasUser: !!user, 
@@ -77,7 +90,7 @@ const handler = async (req: Request): Promise<Response> => {
     if (authError || !user) {
       console.error('❌ Auth failed:', authError);
       return new Response(
-        JSON.stringify({ error: "Unauthorized" }),
+        JSON.stringify({ error: "Unauthorized - Invalid token" }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
