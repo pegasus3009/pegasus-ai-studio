@@ -45,18 +45,30 @@ export function TranslationChecker() {
   const loadTranslations = async () => {
     setIsLoading(true);
     try {
-      const { data, error } = await supabase
-        .from("translations")
-        .select("translation_key, language, translation_value, category")
-        .order("translation_key")
-        .limit(10000);
+      const pageSize = 1000;
+      let from = 0;
+      let allData: any[] = [];
 
-      if (error) throw error;
+      while (true) {
+        const { data, error } = await supabase
+          .from("translations")
+          .select("translation_key, language, translation_value, category")
+          .order("translation_key")
+          .range(from, from + pageSize - 1);
+
+        if (error) throw error;
+        if (!data || data.length === 0) break;
+
+        allData = allData.concat(data);
+        if (data.length < pageSize) break;
+
+        from += pageSize;
+      }
 
       // Group by translation key
       const grouped = new Map<string, TranslationKey>();
       
-      data?.forEach((item) => {
+      allData.forEach((item) => {
         const existing = grouped.get(item.translation_key);
         if (existing) {
           existing.languages[item.language as 'vi' | 'en'] = true;
