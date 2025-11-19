@@ -248,57 +248,57 @@ export default function Studio() {
   const stylePresets = [
     {
       id: "van-gogh",
-      name: "Van Gogh",
-      description: "Starry night impressionist style",
+      name: t('studio.style.van_gogh.name', 'Van Gogh'),
+      description: t('studio.style.van_gogh.description', 'Starry night impressionist style'),
       imageUrl: "https://images.unsplash.com/photo-1578301978162-7aae4d755744?w=400&h=400&fit=crop",
     },
     {
       id: "anime",
-      name: "Anime",
-      description: "Japanese anime art style",
+      name: t('studio.style.anime.name', 'Anime'),
+      description: t('studio.style.anime.description', 'Japanese anime art style'),
       imageUrl: "https://images.unsplash.com/photo-1578632767115-351597cf2477?w=400&h=400&fit=crop",
     },
     {
       id: "watercolor",
-      name: "Watercolor",
-      description: "Soft watercolor painting",
+      name: t('studio.style.watercolor.name', 'Watercolor'),
+      description: t('studio.style.watercolor.description', 'Soft watercolor painting'),
       imageUrl: "https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=400&h=400&fit=crop",
     },
     {
       id: "oil-painting",
-      name: "Oil Painting",
-      description: "Classic oil painting texture",
+      name: t('studio.style.oil_painting.name', 'Oil Painting'),
+      description: t('studio.style.oil_painting.description', 'Classic oil painting texture'),
       imageUrl: "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?w=400&h=400&fit=crop",
     },
     {
       id: "sketch",
-      name: "Pencil Sketch",
-      description: "Hand-drawn pencil sketch",
+      name: t('studio.style.sketch.name', 'Pencil Sketch'),
+      description: t('studio.style.sketch.description', 'Hand-drawn pencil sketch'),
       imageUrl: "https://images.unsplash.com/photo-1604871000636-074fa5117945?w=400&h=400&fit=crop",
     },
     {
       id: "pop-art",
-      name: "Pop Art",
-      description: "Bold pop art style",
+      name: t('studio.style.pop_art.name', 'Pop Art'),
+      description: t('studio.style.pop_art.description', 'Bold pop art style'),
       imageUrl: "https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=400&h=400&fit=crop",
     },
     {
       id: "cyberpunk",
-      name: "Cyberpunk",
-      description: "Neon cyberpunk aesthetic",
+      name: t('studio.style.cyberpunk.name', 'Cyberpunk'),
+      description: t('studio.style.cyberpunk.description', 'Neon cyberpunk aesthetic'),
       imageUrl: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=400&h=400&fit=crop",
     },
     {
       id: "vintage",
-      name: "Vintage Film",
-      description: "Retro vintage photography",
+      name: t('studio.style.vintage.name', 'Vintage Film'),
+      description: t('studio.style.vintage.description', 'Retro vintage photography'),
       imageUrl: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=400&h=400&fit=crop",
     },
   ];
 
   useEffect(() => {
     if (!user) {
-      toast.error("Please sign in to use the AI Editor");
+      toast.error(t('studio.error.signin_required', 'Please sign in to use the AI Editor'));
       navigate("/auth");
     } else {
       loadCustomStyles();
@@ -406,7 +406,7 @@ export default function Studio() {
           });
 
           if (error || data?.error) {
-            const errorMsg = data?.error || error?.message || "Phân tích thất bại";
+            const errorMsg = data?.error || error?.message || t('studio.error.analysis_failed', 'Phân tích thất bại');
             if (errorMsg.toLowerCase().includes("quota") || errorMsg.toLowerCase().includes("hết quota")) {
               setQuotaDialogOpen(true);
               return;
@@ -416,15 +416,15 @@ export default function Studio() {
 
           if (data?.prompt) {
             setCustomPrompt(data.prompt);
-            toast.success("Đã phân tích ảnh thành công! AI đã đề xuất cách tăng cường chất lượng.");
+            toast.success(t('studio.success.analysis_complete', 'Đã phân tích ảnh thành công! AI đã đề xuất cách tăng cường chất lượng.'));
           }
         } catch (error: any) {
           console.error("Analysis error:", error);
-          const msg = error?.message || "Không thể phân tích ảnh";
+          const msg = error?.message || t('studio.error.cannot_analyze', 'Không thể phân tích ảnh');
           if (msg.toLowerCase().includes("quota") || msg.toLowerCase().includes("hết quota")) {
             setQuotaDialogOpen(true);
           } else {
-            toast.error(`${msg}. Bạn vẫn có thể nhập mô tả thủ công.`);
+            toast.error(t('studio.error.analysis_failed_manual', '{msg}. Bạn vẫn có thể nhập mô tả thủ công.').replace('{msg}', msg));
           }
         } finally {
           setIsAnalyzingImage(false);
@@ -440,7 +440,7 @@ export default function Studio() {
       const reader = new FileReader();
       reader.onload = (event) => {
         setPersonImage(event.target?.result as string);
-        toast.success("Ảnh nhân vật đã được tải lên!");
+        toast.success(t('studio.success.person_uploaded', 'Ảnh nhân vật đã được tải lên!'));
       };
       reader.readAsDataURL(file);
     }
@@ -451,7 +451,7 @@ export default function Studio() {
     if (file) {
       const validTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"];
       if (!validTypes.includes(file.type)) {
-        toast.error("Định dạng không hỗ trợ! Vui lòng chọn file JPG, PNG, WEBP hoặc GIF.");
+        toast.error(t('studio.error.invalid_format', 'Định dạng không hỗ trợ! Vui lòng chọn file JPG, PNG, WEBP hoặc GIF.'));
         return;
       }
       try {
@@ -467,10 +467,10 @@ export default function Studio() {
         setIsCompressing(false);
         setBaseImage(imageData);
         setMimicResult(null);
-        toast.success("Ảnh gốc đã được tải lên!");
+        toast.success(t('studio.success.base_uploaded', 'Ảnh gốc đã được tải lên!'));
       } catch (error) {
         setIsCompressing(false);
-        toast.error("Không thể xử lý ảnh. Vui lòng thử lại.");
+        toast.error(t('studio.error.cannot_process', 'Không thể xử lý ảnh. Vui lòng thử lại.'));
       }
     }
   };
@@ -480,7 +480,7 @@ export default function Studio() {
     if (file) {
       const validTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"];
       if (!validTypes.includes(file.type)) {
-        toast.error("Định dạng không hỗ trợ! Vui lòng chọn file JPG, PNG, WEBP hoặc GIF.");
+        toast.error(t('studio.error.invalid_format', 'Định dạng không hỗ trợ! Vui lòng chọn file JPG, PNG, WEBP hoặc GIF.'));
         return;
       }
       try {
@@ -496,10 +496,10 @@ export default function Studio() {
         setIsCompressing(false);
         setReferenceImage(imageData);
         setSelectedStylePreset(null);
-        toast.success("Ảnh tham chiếu đã được tải lên!");
+        toast.success(t('studio.success.reference_uploaded', 'Ảnh tham chiếu đã được tải lên!'));
       } catch (error) {
         setIsCompressing(false);
-        toast.error("Không thể xử lý ảnh. Vui lòng thử lại.");
+        toast.error(t('studio.error.cannot_process', 'Không thể xử lý ảnh. Vui lòng thử lại.'));
       }
     }
   };
