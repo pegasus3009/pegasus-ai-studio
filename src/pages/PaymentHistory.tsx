@@ -186,28 +186,29 @@ export default function PaymentHistory() {
                       </div>
                       
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-2 flex-wrap">
-                          <p className="font-semibold">
+                        <div className="flex items-center gap-2 mb-3 flex-wrap">
+                          <p className="font-semibold text-base">
                             {transaction.subscription_plan}
                           </p>
-                          <Badge 
-                            variant="outline" 
-                            className={getStatusColor(transaction.status)}
-                          >
-                            {getStatusLabel(transaction.status)}
-                          </Badge>
-                          <Badge variant="secondary" className="text-xs">
-                            {getPaymentMethodLabel(transaction.payment_method)}
-                          </Badge>
                         </div>
                         
-                        <div className="space-y-1.5">
-                          <p className="text-sm text-muted-foreground">
-                            {getTransactionTypeLabel(transaction.transaction_type)} • {' '}
-                            {format(new Date(transaction.created_at), 'dd/MM/yyyy HH:mm')}
-                          </p>
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <Badge 
+                              variant="outline" 
+                              className={`${getStatusColor(transaction.status)} font-medium`}
+                            >
+                              {getStatusLabel(transaction.status)}
+                            </Badge>
+                            <Badge variant="secondary" className="text-xs">
+                              {getPaymentMethodLabel(transaction.payment_method)}
+                            </Badge>
+                            <span className="text-xs text-muted-foreground">
+                              {format(new Date(transaction.created_at), 'dd/MM/yyyy HH:mm')}
+                            </span>
+                          </div>
                           
-                          <p className={`text-xs font-medium ${
+                          <p className={`text-sm font-medium ${
                             transaction.status === 'completed' 
                               ? 'text-green-600 dark:text-green-400' 
                               : transaction.status === 'pending'
