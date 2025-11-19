@@ -51,6 +51,7 @@ import Contact from "./pages/Contact";
 import FAQ from "./pages/FAQ";
 import AuthCallback from "./pages/AuthCallback";
 import TestVNPayPayment from "./pages/TestVNPayPayment";
+import AdminNavigationSettings from "./pages/AdminNavigationSettings";
 import { AdminLayout } from "./components/AdminLayout";
 
 const queryClient = new QueryClient();
@@ -90,6 +91,7 @@ const App = () => (
               <Route path="/admin/fraud-alerts" element={<AdminLayout><AdminFraudAlerts /></AdminLayout>} />
               <Route path="/admin/payos-transactions" element={<AdminLayout><AdminPayOSTransactions /></AdminLayout>} />
               <Route path="/admin/domain" element={<AdminLayout><AdminDomain /></AdminLayout>} />
+              <Route path="/admin/navigation-settings" element={<AdminLayout><AdminNavigationSettings /></AdminLayout>} />
               <Route path="/admin/trends" element={<AdminLayout><AdminTrends /></AdminLayout>} />
               <Route path="/admin/creative-styles" element={<AdminLayout><AdminCreativeStyles /></AdminLayout>} />
               <Route path="/admin/style-analytics" element={<AdminLayout><AdminStyleAnalytics /></AdminLayout>} />

@@ -11,6 +11,8 @@ import { CreditsDropdown } from "@/components/CreditsDropdown";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { NotificationBell } from "@/components/NotificationBell";
+import { useNavigationSettings } from "@/hooks/useNavigationSettings";
+import * as LucideIcons from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,6 +29,7 @@ export const Header = () => {
   const [isAdmin, setIsAdmin] = useState(false);
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
+  const { settings: navSettings, loading: navLoading } = useNavigationSettings();
 
   // Swipe gesture detection
   const minSwipeDistance = 50;
@@ -145,22 +148,24 @@ export const Header = () => {
             </DropdownMenu>
 
             {/* Other menu items */}
-            <Link to="/history" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
-              <History className="w-4 h-4" />
-              {t('nav.history', 'History')}
-            </Link>
-            {user && (
-              <>
-                <Link to="/credits-dashboard" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
-                  <Coins className="w-4 h-4" />
-                  {t('nav.credits', 'Credits')}
-                </Link>
-                <Link to="/referral" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
-                  <Users className="w-4 h-4" />
-                  {t('nav.referral', 'Referral')}
-                </Link>
-              </>
-            )}
+            {!navLoading && navSettings
+              .filter(nav => !['studio', 'trends', 'restoration'].includes(nav.menu_key))
+              .map((navItem) => {
+                const IconComponent = (LucideIcons as any)[navItem.icon] || Wand2;
+                const label = language === 'vi' ? navItem.label_vi : navItem.label_en;
+                
+                return (
+                  <Link 
+                    key={navItem.menu_key}
+                    to={navItem.route} 
+                    className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50"
+                  >
+                    <IconComponent className="w-4 h-4" />
+                    {label}
+                  </Link>
+                );
+              })
+            }
           </nav>
 
           {/* Desktop Actions */}
@@ -333,26 +338,25 @@ export const Header = () => {
                 <History className="w-4 h-4" />
                 {t('nav.history', 'History')}
               </Link>
-              {user && (
-                <>
-                  <Link 
-                    to="/credits-dashboard" 
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 rounded-md hover:bg-muted/50 hover:scale-[1.02]"
-                  >
-                    <Coins className="w-4 h-4" />
-                    {t('nav.credits', 'Credits')}
-                  </Link>
-                  <Link 
-                    to="/referral" 
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 rounded-md hover:bg-muted/50 hover:scale-[1.02]"
-                  >
-                    <Users className="w-4 h-4" />
-                    {t('nav.referral', 'Referral')}
-                  </Link>
-                </>
-              )}
+              {!navLoading && navSettings
+                .filter(nav => !['studio', 'trends', 'restoration', 'history'].includes(nav.menu_key))
+                .map((navItem) => {
+                  const IconComponent = (LucideIcons as any)[navItem.icon] || Wand2;
+                  const label = language === 'vi' ? navItem.label_vi : navItem.label_en;
+                  
+                  return (
+                    <Link 
+                      key={navItem.menu_key}
+                      to={navItem.route}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 rounded-md hover:bg-muted/50 hover:scale-[1.02]"
+                    >
+                      <IconComponent className="w-4 h-4" />
+                      {label}
+                    </Link>
+                  );
+                })
+              }
               <div className="flex flex-col gap-2 pt-2 border-t border-border">
                 <LanguageSelector />
                 {user ? (
