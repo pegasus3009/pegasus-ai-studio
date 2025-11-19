@@ -1,6 +1,7 @@
 import { Header } from "@/components/Header";
 import { Hero } from "@/components/Hero";
 import { Footer } from "@/components/Footer";
+import { HomepageBanner } from "@/components/HomepageBanner";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -81,7 +82,12 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <Header />
-      <Hero />
+      <main className="flex-1">
+        <div className="container mx-auto px-4 py-6">
+          <HomepageBanner />
+        </div>
+        <Hero />
+      </main>
       <Footer />
 
       <AlertDialog open={showDialog} onOpenChange={setShowDialog}>

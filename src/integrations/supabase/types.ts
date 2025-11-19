@@ -14,6 +14,57 @@ export type Database = {
   }
   public: {
     Tables: {
+      banners: {
+        Row: {
+          content: string
+          created_at: string
+          created_by: string | null
+          end_date: string | null
+          id: string
+          is_active: boolean
+          link_text: string | null
+          link_url: string | null
+          priority: number
+          start_date: string
+          target_countries: string[] | null
+          title: string
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          created_by?: string | null
+          end_date?: string | null
+          id?: string
+          is_active?: boolean
+          link_text?: string | null
+          link_url?: string | null
+          priority?: number
+          start_date?: string
+          target_countries?: string[] | null
+          title: string
+          type?: string
+          updated_at?: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          created_by?: string | null
+          end_date?: string | null
+          id?: string
+          is_active?: boolean
+          link_text?: string | null
+          link_url?: string | null
+          priority?: number
+          start_date?: string
+          target_countries?: string[] | null
+          title?: string
+          type?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       collection_items: {
         Row: {
           added_at: string
@@ -536,6 +587,7 @@ export type Database = {
           label_vi: string
           menu_key: string
           route: string
+          target_countries: string[] | null
           updated_at: string
         }
         Insert: {
@@ -548,6 +600,7 @@ export type Database = {
           label_vi: string
           menu_key: string
           route: string
+          target_countries?: string[] | null
           updated_at?: string
         }
         Update: {
@@ -560,6 +613,7 @@ export type Database = {
           label_vi?: string
           menu_key?: string
           route?: string
+          target_countries?: string[] | null
           updated_at?: string
         }
         Relationships: []
