@@ -66,7 +66,9 @@ const handler = async (req: Request): Promise<Response> => {
 4. Up to 5 relevant tags (e.g., anime, watercolor, vibrant, portrait, landscape)
 5. A category (e.g., Art, Photography, Illustration, Design, Anime, Realistic)
 
-Return ONLY a JSON object with this exact structure:
+CRITICAL: Return ONLY a valid JSON object. Do NOT include any introductory phrases, greetings, explanations, or any text before or after the JSON. Start your response immediately with the opening brace { and end with the closing brace }.
+
+The JSON must have this exact structure:
 {
   "name": "creative style name here",
   "prompt": "detailed artistic prompt here",
