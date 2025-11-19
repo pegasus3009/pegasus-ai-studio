@@ -23,6 +23,8 @@ export default function AdminPayOSConfig() {
   const [apiKey, setApiKey] = useState("");
   const [checksumKey, setChecksumKey] = useState("");
   const [enabled, setEnabled] = useState(false);
+  const [secretsConfigured, setSecretsConfigured] = useState(false);
+  const [checkingSecrets, setCheckingSecrets] = useState(true);
 
   useEffect(() => {
     if (!adminLoading && !isAdmin) {
@@ -36,8 +38,18 @@ export default function AdminPayOSConfig() {
 
   const checkSecrets = async () => {
     setLoading(true);
+    setCheckingSecrets(true);
     try {
-      // Check if secrets exist (we can't read them directly for security)
+      // Check if secrets exist in edge functions
+      const { data: secretsData, error: secretsError } = await supabase.functions.invoke(
+        'check-payos-config'
+      );
+
+      if (!secretsError && secretsData) {
+        setSecretsConfigured(secretsData.isConfigured);
+      }
+
+      // Check if PayOS is enabled in system settings
       const { data, error } = await supabase
         .from('system_settings')
         .select('setting_value')
@@ -51,6 +63,7 @@ export default function AdminPayOSConfig() {
       console.error('Error checking PayOS config:', error);
     } finally {
       setLoading(false);
+      setCheckingSecrets(false);
     }
   };
 
@@ -142,17 +155,35 @@ export default function AdminPayOSConfig() {
           </p>
         </div>
 
-        <Alert className="mb-6">
-          <CreditCard className="h-4 w-4" />
-          <AlertDescription>
-            <strong>Trạng thái: </strong>
-            {enabled ? (
-              <span className="text-green-600 font-medium">✓ Đã kích hoạt</span>
-            ) : (
-              <span className="text-orange-600 font-medium">⚠ Chưa kích hoạt</span>
-            )}
-          </AlertDescription>
-        </Alert>
+        <div className="grid gap-4 mb-6">
+          <Alert>
+            <CreditCard className="h-4 w-4" />
+            <AlertDescription>
+              <strong>Trạng thái hệ thống: </strong>
+              {checkingSecrets ? (
+                <span className="text-muted-foreground">Đang kiểm tra...</span>
+              ) : enabled ? (
+                <span className="text-green-600 font-medium">✓ Đã kích hoạt</span>
+              ) : (
+                <span className="text-orange-600 font-medium">⚠ Chưa kích hoạt</span>
+              )}
+            </AlertDescription>
+          </Alert>
+
+          <Alert className={secretsConfigured ? "border-green-200 bg-green-50" : "border-orange-200 bg-orange-50"}>
+            <CheckCircle2 className={`h-4 w-4 ${secretsConfigured ? "text-green-600" : "text-orange-600"}`} />
+            <AlertDescription>
+              <strong>Trạng thái Secrets: </strong>
+              {checkingSecrets ? (
+                <span className="text-muted-foreground">Đang kiểm tra...</span>
+              ) : secretsConfigured ? (
+                <span className="text-green-600 font-medium">✓ Đã cấu hình đầy đủ</span>
+              ) : (
+                <span className="text-orange-600 font-medium">⚠ Chưa cấu hình secrets</span>
+              )}
+            </AlertDescription>
+          </Alert>
+        </div>
 
         <Card className="mb-6">
           <CardHeader>
@@ -267,19 +298,36 @@ export default function AdminPayOSConfig() {
             </div>
 
             <div>
-              <h4 className="font-semibold mb-2">4. Lưu ý bảo mật</h4>
-              <Alert>
+              <h4 className="font-semibold mb-2">4. Cấu hình Secrets</h4>
+              <Alert className={secretsConfigured ? "border-green-200 bg-green-50" : ""}>
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription>
-                  <strong>Quan trọng:</strong> Sau khi lưu cấu hình ở đây, bạn cần thêm secrets vào Supabase:
-                  <ul className="list-disc list-inside mt-2 space-y-1">
-                    <li>PAYOS_CLIENT_ID</li>
-                    <li>PAYOS_API_KEY</li>
-                    <li>PAYOS_CHECKSUM_KEY</li>
-                  </ul>
-                  <p className="mt-2">
-                    Secrets này cần được thêm vào Supabase Edge Functions để edge function có thể sử dụng.
-                  </p>
+                  {secretsConfigured ? (
+                    <>
+                      <strong className="text-green-600">✓ Secrets đã được cấu hình:</strong>
+                      <ul className="list-disc list-inside mt-2 space-y-1">
+                        <li>PAYOS_CLIENT_ID</li>
+                        <li>PAYOS_API_KEY</li>
+                        <li>PAYOS_CHECKSUM_KEY</li>
+                      </ul>
+                      <p className="mt-2">
+                        PayOS đã sẵn sàng sử dụng. Bạn có thể cập nhật secrets bất cứ lúc nào nếu cần.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <strong>Quan trọng:</strong> Sau khi nhập thông tin API ở trên, bạn cần thêm secrets vào Supabase:
+                      <ul className="list-disc list-inside mt-2 space-y-1">
+                        <li>PAYOS_CLIENT_ID</li>
+                        <li>PAYOS_API_KEY</li>
+                        <li>PAYOS_CHECKSUM_KEY</li>
+                      </ul>
+                      <p className="mt-2">
+                        Secrets này cần được thêm vào Supabase Edge Functions để edge function có thể sử dụng. 
+                        Vui lòng liên hệ quản trị viên hệ thống để được hỗ trợ thêm secrets.
+                      </p>
+                    </>
+                  )}
                 </AlertDescription>
               </Alert>
             </div>
