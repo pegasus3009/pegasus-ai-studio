@@ -155,10 +155,6 @@ export const Header = () => {
                   <Coins className="w-4 h-4" />
                   {t('nav.credits', 'Credits')}
                 </Link>
-                <Link to="/premium" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
-                  <Zap className="w-4 h-4" />
-                  {t('nav.topup', 'Nạp Credits')}
-                </Link>
                 <Link to="/referral" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2 rounded-md hover:bg-muted/50">
                   <Users className="w-4 h-4" />
                   {t('nav.referral', 'Referral')}
@@ -346,14 +342,6 @@ export const Header = () => {
                   >
                     <Coins className="w-4 h-4" />
                     {t('nav.credits', 'Credits')}
-                  </Link>
-                  <Link 
-                    to="/premium" 
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 rounded-md hover:bg-muted/50 hover:scale-[1.02]"
-                  >
-                    <Zap className="w-4 h-4" />
-                    {t('nav.topup', 'Nạp Credits')}
                   </Link>
                   <Link 
                     to="/referral" 
