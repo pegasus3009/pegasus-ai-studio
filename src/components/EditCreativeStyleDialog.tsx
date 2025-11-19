@@ -189,18 +189,20 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
   };
 
   const uploadImageToStorage = async (file: File): Promise<string> => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error('Vui lòng đăng nhập');
+
     const fileExt = file.name.split('.').pop();
-    const fileName = `${style.id}-${Date.now()}.${fileExt}`;
-    const filePath = `creative-styles/${fileName}`;
+    const fileName = `${user.id}/${style.id}-${Date.now()}.${fileExt}`;
 
     const { error: uploadError } = await supabase.storage
       .from('style-images')
-      .upload(filePath, file, { upsert: true });
+      .upload(fileName, file, { upsert: true });
 
     if (uploadError) throw uploadError;
 
     // Return the storage path, not URL (we'll generate signed URLs when needed)
-    return filePath;
+    return fileName;
   };
 
   const handleSubmit = async () => {
