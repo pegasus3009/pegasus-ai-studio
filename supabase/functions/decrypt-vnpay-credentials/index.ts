@@ -53,61 +53,69 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    console.log("Decrypt - Auth header present:", !!authHeader);
+    const authHeader = req.headers.get("Authorization") ?? "";
+    console.log("decrypt-vnpay - Auth header present:", !!authHeader);
     
-    if (!authHeader) {
-      console.error("Decrypt - No Authorization header provided");
+    if (!authHeader.startsWith("Bearer ")) {
+      console.error("decrypt-vnpay - Invalid or missing Authorization header");
       return new Response(
-        JSON.stringify({ error: "No authorization header" }),
+        JSON.stringify({ error: "Unauthorized" }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
+    // Decode JWT to get user id (sub)
+    let userId: string | null = null;
+    try {
+      const token = authHeader.replace("Bearer ", "");
+      const payloadPart = token.split(".")[1];
+      const payload = JSON.parse(atob(payloadPart));
+      userId = payload.sub ?? null;
+      console.log("decrypt-vnpay - User ID from JWT:", userId);
+    } catch (e) {
+      console.error("decrypt-vnpay - Failed to decode JWT:", e);
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    if (!userId) {
+      console.error("decrypt-vnpay - No user id in JWT");
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_ANON_KEY") ?? "",
-      {
-        global: {
-          headers: { Authorization: authHeader },
-        },
-      }
+      serviceRoleKey
     );
 
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    
-    // Allow both admin users and service role (for internal function calls)
-    const isServiceRole = authHeader.includes(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
-    
-    if (authError || (!user && !isServiceRole)) {
-      console.error("Decrypt - Auth error:", authError?.message || "No user and not service role");
+    // Check if user is admin using service role client
+    const { data: roleData, error: roleError } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId)
+      .eq("role", "admin")
+      .maybeSingle();
+
+    if (roleError) {
+      console.error("decrypt-vnpay - Error checking user role:", roleError.message);
       return new Response(
-        JSON.stringify({ error: "Unauthorized", details: authError?.message }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        JSON.stringify({ error: "Role check failed" }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    console.log("Decrypt - User authenticated:", user?.id || "service_role");
-
-    // If called by service role, skip admin check (internal function call)
-    if (user && !isServiceRole) {
-      // Check if user is admin
-      const { data: roleData } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", user.id)
-        .eq("role", "admin")
-        .maybeSingle();
-
-      if (!roleData) {
-        console.error("Decrypt - User is not admin");
-        return new Response(
-          JSON.stringify({ error: "Admin access required" }),
-          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-      
-      console.log("Decrypt - Admin check passed");
+    if (!roleData) {
+      console.error("decrypt-vnpay - User is not admin");
+      return new Response(
+        JSON.stringify({ error: "Admin access required" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     if (!encryptionKey) {
