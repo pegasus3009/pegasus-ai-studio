@@ -1297,6 +1297,7 @@ export default function Trends() {
                                   transformMode: creativeTransformMode,
                                 },
                                 language: language,
+                                styleId: creativeStyleId,  // Track which style was used
                               },
                               headers: {
                                 Authorization: `Bearer ${session.access_token}`,
