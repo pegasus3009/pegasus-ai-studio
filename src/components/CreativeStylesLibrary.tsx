@@ -62,7 +62,7 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
   const { user } = useAuth();
   const [styles, setStyles] = useState<CreativeStyle[]>([]);
   const [loading, setLoading] = useState(true);
-  const [sortBy, setSortBy] = useState<'featured' | 'usage' | 'latest' | 'hot'>('featured');
+  const [sortBy, setSortBy] = useState<'featured' | 'usage' | 'latest' | 'hot'>('latest');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedCollection, setSelectedCollection] = useState<string>('all');
   const [collections, setCollections] = useState<Array<{id: string; name: string}>>([]);
@@ -309,8 +309,9 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
         </div>
       )}
 
-      <div className="flex gap-2 flex-wrap">
-        <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+      <div className="flex gap-2 flex-wrap justify-between items-center">
+        <div className="flex gap-2 flex-wrap">
+          <Select value={selectedCategory} onValueChange={setSelectedCategory}>
             <SelectTrigger className="w-[150px]">
               <SelectValue placeholder="Danh mục" />
             </SelectTrigger>
@@ -365,8 +366,8 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
               </SelectItem>
             </SelectContent>
           </Select>
-          <CreateCreativeStyleDialog onStyleCreated={fetchStyles} />
         </div>
+        <CreateCreativeStyleDialog onStyleCreated={fetchStyles} />
       </div>
 
       {loading ? (

@@ -133,7 +133,8 @@ export function CreativeStyleReferenceDialog({
           intensity: 100,
           transformMode: 2
         },
-        language: 'vi'
+        language: 'vi',
+        styleId: styleId  // Track which style was used
       };
 
       // Only send referenceImage for FULL transformation
