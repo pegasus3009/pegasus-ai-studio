@@ -7,8 +7,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AlertCircle, CheckCircle2, Search, RefreshCw } from "lucide-react";
+import { AlertCircle, CheckCircle2, Search, RefreshCw, Filter, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface TranslationKey {
   key: string;
@@ -41,6 +48,10 @@ export function TranslationChecker() {
   });
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [filterStatus, setFilterStatus] = useState<"all" | "missing" | "complete">("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [recentlyChanged, setRecentlyChanged] = useState<Set<string>>(new Set());
+  const itemsPerPage = 50;
 
   const loadTranslations = async () => {
     setIsLoading(true);
@@ -109,6 +120,40 @@ export function TranslationChecker() {
 
   useEffect(() => {
     loadTranslations();
+
+    // Subscribe to realtime changes
+    const channel = supabase
+      .channel('translations-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'translations'
+        },
+        (payload) => {
+          console.log('Translation changed:', payload);
+          const newData = payload.new as any;
+          if (newData && typeof newData === 'object' && 'translation_key' in newData) {
+            setRecentlyChanged(prev => new Set(prev).add(newData.translation_key));
+            // Remove highlight after 5 seconds
+            setTimeout(() => {
+              setRecentlyChanged(prev => {
+                const updated = new Set(prev);
+                updated.delete(newData.translation_key);
+                return updated;
+              });
+            }, 5000);
+          }
+          // Reload translations
+          loadTranslations();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   const categories = Array.from(new Set(translations.map(t => t.category)));
@@ -118,11 +163,26 @@ export function TranslationChecker() {
                          t.values.vi?.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          t.values.en?.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory = selectedCategory === "all" || t.category === selectedCategory;
-    return matchesSearch && matchesCategory;
+    const isComplete = t.languages.vi && t.languages.en;
+    const matchesStatus = filterStatus === "all" || 
+                         (filterStatus === "complete" && isComplete) ||
+                         (filterStatus === "missing" && !isComplete);
+    return matchesSearch && matchesCategory && matchesStatus;
   });
 
   const missingTranslations = filteredTranslations.filter(t => !t.languages.vi || !t.languages.en);
   const completeTranslations = filteredTranslations.filter(t => t.languages.vi && t.languages.en);
+
+  // Pagination
+  const totalPages = Math.ceil(filteredTranslations.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedTranslations = filteredTranslations.slice(startIndex, endIndex);
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, selectedCategory, filterStatus]);
 
   return (
     <Card className="p-6">
@@ -184,28 +244,44 @@ export function TranslationChecker() {
         )}
 
         {/* Filters */}
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              placeholder="Search translation keys or values..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
-            />
+        <div className="mb-6 space-y-4">
+          <div className="flex gap-3">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search translations..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+            
+            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+              <SelectTrigger className="w-[200px]">
+                <Filter className="mr-2 h-4 w-4" />
+                <SelectValue placeholder="Category" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Categories</SelectItem>
+                {categories.map((category) => (
+                  <SelectItem key={category} value={category}>
+                    {category}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={filterStatus} onValueChange={(v: any) => setFilterStatus(v)}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="complete">Complete Only</SelectItem>
+                <SelectItem value="missing">Missing Only</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
-          <select
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="px-4 py-2 border border-border rounded-md bg-background"
-          >
-            <option value="all">All Categories</option>
-            {categories.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
         </div>
 
         {/* Results */}
@@ -216,119 +292,176 @@ export function TranslationChecker() {
             ))}
           </div>
         ) : (
-          <Tabs defaultValue="missing" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="missing" className="flex items-center gap-2">
-                <AlertCircle className="w-4 h-4" />
-                Missing ({missingTranslations.length})
-              </TabsTrigger>
-              <TabsTrigger value="complete" className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4" />
-                Complete ({completeTranslations.length})
-              </TabsTrigger>
-            </TabsList>
+          <div className="space-y-4">
+            <div className="flex items-center justify-between text-sm text-muted-foreground">
+              <span>
+                Showing {startIndex + 1}-{Math.min(endIndex, filteredTranslations.length)} of {filteredTranslations.length} results
+              </span>
+              {totalPages > 1 && (
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                    disabled={currentPage === 1}
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </Button>
+                  <span className="text-sm">
+                    Page {currentPage} of {totalPages}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                    disabled={currentPage === totalPages}
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
+            </div>
 
-            <TabsContent value="missing" className="space-y-3 mt-4">
-              {missingTranslations.length === 0 ? (
-                <Alert>
-                  <CheckCircle2 className="h-4 w-4" />
-                  <AlertDescription>
-                    All translations are complete! 🎉
-                  </AlertDescription>
-                </Alert>
-              ) : (
-                missingTranslations.map((translation) => (
-                  <Card key={translation.key} className="p-4 border-l-4 border-l-orange-500">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1 space-y-2">
-                        <div className="flex items-center gap-2">
-                          <code className="text-sm font-mono bg-muted px-2 py-1 rounded">
+            <Tabs defaultValue="missing" className="space-y-4">
+              <TabsList>
+                <TabsTrigger value="missing">
+                  Missing ({missingTranslations.length})
+                </TabsTrigger>
+                <TabsTrigger value="complete">
+                  Complete ({completeTranslations.length})
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="missing" className="space-y-3">
+                {missingTranslations.length === 0 ? (
+                  <Alert>
+                    <CheckCircle2 className="h-4 w-4" />
+                    <AlertDescription>
+                      All translations are complete! 🎉
+                    </AlertDescription>
+                  </Alert>
+                ) : (
+                  paginatedTranslations
+                    .filter(t => !t.languages.vi || !t.languages.en)
+                    .map((translation) => (
+                      <Card 
+                        key={translation.key} 
+                        className={`p-4 transition-all ${
+                          recentlyChanged.has(translation.key) 
+                            ? 'ring-2 ring-primary shadow-lg animate-pulse' 
+                            : ''
+                        }`}
+                      >
+                        <div className="space-y-2">
+                          <div className="flex items-start justify-between">
+                            <code className="text-sm bg-muted px-2 py-1 rounded">
+                              {translation.key}
+                            </code>
+                            <div className="flex gap-2">
+                              {recentlyChanged.has(translation.key) && (
+                                <Badge variant="default" className="text-xs">
+                                  Recently Updated
+                                </Badge>
+                              )}
+                              <Badge variant="outline">{translation.category}</Badge>
+                            </div>
+                          </div>
+                          
+                          <div className="grid grid-cols-2 gap-4 mt-3">
+                            <div>
+                              <div className="flex items-center gap-2 mb-2">
+                                <span className="text-sm font-medium">🇻🇳 Vietnamese</span>
+                                {!translation.languages.vi && (
+                                  <Badge variant="destructive" className="text-xs">
+                                    <AlertCircle className="h-3 w-3 mr-1" />
+                                    Missing
+                                  </Badge>
+                                )}
+                              </div>
+                              {translation.values.vi && (
+                                <p className="text-sm text-muted-foreground">
+                                  {translation.values.vi}
+                                </p>
+                              )}
+                            </div>
+                            
+                            <div>
+                              <div className="flex items-center gap-2 mb-2">
+                                <span className="text-sm font-medium">🇬🇧 English</span>
+                                {!translation.languages.en && (
+                                  <Badge variant="destructive" className="text-xs">
+                                    <AlertCircle className="h-3 w-3 mr-1" />
+                                    Missing
+                                  </Badge>
+                                )}
+                              </div>
+                              {translation.values.en && (
+                                <p className="text-sm text-muted-foreground">
+                                  {translation.values.en}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </Card>
+                    ))
+                )}
+              </TabsContent>
+
+              <TabsContent value="complete" className="space-y-3">
+                {paginatedTranslations
+                  .filter(t => t.languages.vi && t.languages.en)
+                  .map((translation) => (
+                    <Card 
+                      key={translation.key} 
+                      className={`p-4 transition-all ${
+                        recentlyChanged.has(translation.key) 
+                          ? 'ring-2 ring-primary shadow-lg animate-pulse' 
+                          : ''
+                      }`}
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-start justify-between">
+                          <code className="text-sm bg-muted px-2 py-1 rounded">
                             {translation.key}
                           </code>
-                          <Badge variant="outline">{translation.category}</Badge>
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                          <div>
-                            <div className="flex items-center gap-2 mb-1">
-                              <span className="text-xs font-semibold">Vietnamese</span>
-                              {translation.languages.vi ? (
-                                <Badge variant="default" className="bg-green-500">
-                                  <CheckCircle2 className="w-3 h-3 mr-1" />
-                                  Available
-                                </Badge>
-                              ) : (
-                                <Badge variant="destructive">
-                                  <AlertCircle className="w-3 h-3 mr-1" />
-                                  Missing
-                                </Badge>
-                              )}
-                            </div>
-                            {translation.values.vi && (
-                              <p className="text-sm text-muted-foreground">
-                                {translation.values.vi}
-                              </p>
+                          <div className="flex gap-2">
+                            {recentlyChanged.has(translation.key) && (
+                              <Badge variant="default" className="text-xs">
+                                Recently Updated
+                              </Badge>
                             )}
+                            <Badge variant="outline">{translation.category}</Badge>
                           </div>
+                        </div>
+                        
+                        <div className="grid grid-cols-2 gap-4 mt-3">
                           <div>
-                            <div className="flex items-center gap-2 mb-1">
-                              <span className="text-xs font-semibold">English</span>
-                              {translation.languages.en ? (
-                                <Badge variant="default" className="bg-green-500">
-                                  <CheckCircle2 className="w-3 h-3 mr-1" />
-                                  Available
-                                </Badge>
-                              ) : (
-                                <Badge variant="destructive">
-                                  <AlertCircle className="w-3 h-3 mr-1" />
-                                  Missing
-                                </Badge>
-                              )}
+                            <div className="flex items-center gap-2 mb-2">
+                              <span className="text-sm font-medium">🇻🇳 Vietnamese</span>
+                              <CheckCircle2 className="h-3 w-3 text-green-600" />
                             </div>
-                            {translation.values.en && (
-                              <p className="text-sm text-muted-foreground">
-                                {translation.values.en}
-                              </p>
-                            )}
+                            <p className="text-sm text-muted-foreground">
+                              {translation.values.vi}
+                            </p>
+                          </div>
+                          
+                          <div>
+                            <div className="flex items-center gap-2 mb-2">
+                              <span className="text-sm font-medium">🇬🇧 English</span>
+                              <CheckCircle2 className="h-3 w-3 text-green-600" />
+                            </div>
+                            <p className="text-sm text-muted-foreground">
+                              {translation.values.en}
+                            </p>
                           </div>
                         </div>
                       </div>
-                    </div>
-                  </Card>
-                ))
-              )}
-            </TabsContent>
-
-            <TabsContent value="complete" className="space-y-3 mt-4">
-              {completeTranslations.map((translation) => (
-                <Card key={translation.key} className="p-4 border-l-4 border-l-green-500">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1 space-y-2">
-                      <div className="flex items-center gap-2">
-                        <code className="text-sm font-mono bg-muted px-2 py-1 rounded">
-                          {translation.key}
-                        </code>
-                        <Badge variant="outline">{translation.category}</Badge>
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div>
-                          <div className="text-xs font-semibold mb-1">Vietnamese</div>
-                          <p className="text-sm text-muted-foreground">
-                            {translation.values.vi}
-                          </p>
-                        </div>
-                        <div>
-                          <div className="text-xs font-semibold mb-1">English</div>
-                          <p className="text-sm text-muted-foreground">
-                            {translation.values.en}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </Card>
-              ))}
-            </TabsContent>
-          </Tabs>
+                    </Card>
+                  ))}
+              </TabsContent>
+            </Tabs>
+          </div>
         )}
       </div>
     </Card>
