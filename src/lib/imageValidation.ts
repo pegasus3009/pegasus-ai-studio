@@ -135,7 +135,7 @@ export const formatFileSize = (bytes: number): string => {
   return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
 };
 
-export const truncatePrompt = (prompt: string, maxLength: number = 1000): { truncated: string; wasTruncated: boolean } => {
+export const truncatePrompt = (prompt: string, maxLength: number = 2500): { truncated: string; wasTruncated: boolean } => {
   if (prompt.length <= maxLength) {
     return { truncated: prompt, wasTruncated: false };
   }
