@@ -504,6 +504,51 @@ export type Database = {
         }
         Relationships: []
       }
+      error_logs: {
+        Row: {
+          created_at: string | null
+          error_message: string
+          error_stack: string | null
+          id: string
+          is_resolved: boolean | null
+          notes: string | null
+          page_route: string | null
+          page_url: string
+          resolved_at: string | null
+          resolved_by: string | null
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          error_message: string
+          error_stack?: string | null
+          id?: string
+          is_resolved?: boolean | null
+          notes?: string | null
+          page_route?: string | null
+          page_url: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          error_message?: string
+          error_stack?: string | null
+          id?: string
+          is_resolved?: boolean | null
+          notes?: string | null
+          page_route?: string | null
+          page_url?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       favorite_styles: {
         Row: {
           base_image_url: string
