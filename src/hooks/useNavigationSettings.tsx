@@ -17,7 +17,8 @@ interface NavigationSetting {
 export const useNavigationSettings = () => {
   const [settings, setSettings] = useState<NavigationSetting[]>([]);
   const [loading, setLoading] = useState(true);
-  const { country, loading: geoLoading } = useGeolocation();
+  const geolocation = useGeolocation();
+  const { country, loading: geoLoading } = geolocation;
 
   useEffect(() => {
     fetchSettings();
