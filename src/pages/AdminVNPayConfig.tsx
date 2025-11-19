@@ -116,14 +116,17 @@ export default function AdminVNPayConfig() {
       // Save to system_settings
       const { error: saveError } = await supabase
         .from("system_settings")
-        .upsert({
-          setting_key: "vnpay_config",
-          setting_value: {
-            encrypted_tmn_code: encryptedData.encrypted_tmn_code,
-            encrypted_hash_secret: encryptedData.encrypted_hash_secret,
-            environment: config.environment || 'sandbox',
+        .upsert(
+          {
+            setting_key: "vnpay_config",
+            setting_value: {
+              encrypted_tmn_code: encryptedData.encrypted_tmn_code,
+              encrypted_hash_secret: encryptedData.encrypted_hash_secret,
+              environment: config.environment || 'sandbox',
+            },
           },
-        });
+          { onConflict: "setting_key" }
+        );
 
       if (saveError) throw saveError;
 
