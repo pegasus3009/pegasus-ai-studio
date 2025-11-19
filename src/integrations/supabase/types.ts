@@ -525,6 +525,45 @@ export type Database = {
         }
         Relationships: []
       }
+      navigation_settings: {
+        Row: {
+          created_at: string
+          display_order: number
+          icon: string
+          id: string
+          is_enabled: boolean
+          label_en: string
+          label_vi: string
+          menu_key: string
+          route: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          display_order?: number
+          icon: string
+          id?: string
+          is_enabled?: boolean
+          label_en: string
+          label_vi: string
+          menu_key: string
+          route: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          display_order?: number
+          icon?: string
+          id?: string
+          is_enabled?: boolean
+          label_en?: string
+          label_vi?: string
+          menu_key?: string
+          route?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           created_at: string
