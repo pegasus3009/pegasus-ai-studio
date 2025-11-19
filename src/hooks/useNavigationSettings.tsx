@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useGeolocation } from "./useGeolocation";
 
 interface NavigationSetting {
   id: string;
@@ -10,11 +11,13 @@ interface NavigationSetting {
   route: string;
   is_enabled: boolean;
   display_order: number;
+  target_countries: string[] | null;
 }
 
 export const useNavigationSettings = () => {
   const [settings, setSettings] = useState<NavigationSetting[]>([]);
   const [loading, setLoading] = useState(true);
+  const { country, loading: geoLoading } = useGeolocation();
 
   useEffect(() => {
     fetchSettings();
@@ -57,5 +60,21 @@ export const useNavigationSettings = () => {
     }
   };
 
-  return { settings, loading };
+  // Filter settings based on user's country
+  const filteredSettings = settings.filter((setting) => {
+    // If still loading geolocation or no target countries specified, show setting
+    if (geoLoading || !setting.target_countries || setting.target_countries.length === 0) {
+      return true;
+    }
+
+    // If user country is detected and setting has target countries, check if it matches
+    if (country && setting.target_countries) {
+      return setting.target_countries.includes(country);
+    }
+
+    // Default to showing setting if country detection failed
+    return true;
+  });
+
+  return { settings: filteredSettings, loading: loading || geoLoading };
 };

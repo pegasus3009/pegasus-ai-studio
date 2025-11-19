@@ -19,6 +19,7 @@ interface NavigationSetting {
   route: string;
   is_enabled: boolean;
   display_order: number;
+  target_countries: string[] | null;
 }
 
 export default function AdminNavigationSettings() {
@@ -145,6 +146,11 @@ export default function AdminNavigationSettings() {
                     </div>
                     <div className="text-sm text-muted-foreground">
                       {setting.route}
+                      {setting.target_countries && setting.target_countries.length > 0 && (
+                        <span className="ml-2 text-xs px-2 py-0.5 rounded bg-muted">
+                          {setting.target_countries.join(', ')}
+                        </span>
+                      )}
                     </div>
                   </div>
 
