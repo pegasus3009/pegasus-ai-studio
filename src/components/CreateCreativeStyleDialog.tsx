@@ -110,7 +110,16 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
             }
           });
 
-          if (error) throw error;
+          if (error) {
+            console.error('Edge function error:', error);
+            throw new Error(error.message || "Không thể kết nối đến server");
+          }
+          
+          if (data?.error) {
+            console.error('Server error:', data.error);
+            throw new Error(data.error);
+          }
+          
           if (data?.prompt) {
             setPrompt(data.prompt);
             
@@ -123,7 +132,16 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
               }
             });
 
-            if (suggestError) throw suggestError;
+            if (suggestError) {
+              console.error('Suggest error:', suggestError);
+              throw new Error(suggestError.message || "Không thể tạo gợi ý metadata");
+            }
+            
+            if (suggestData?.error) {
+              console.error('Suggest server error:', suggestData.error);
+              throw new Error(suggestData.error);
+            }
+            
             if (suggestData?.name) {
               setName(suggestData.name);
               setDescription(suggestData.description || "");
@@ -137,7 +155,8 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
           }
         } catch (error: any) {
           console.error('Error analyzing style:', error);
-          toast.error(error.message || "Không thể phân tích phong cách. Vui lòng thử lại.");
+          const errorMessage = error.message || "Không thể phân tích phong cách. Vui lòng thử lại.";
+          toast.error(errorMessage);
         } finally {
           setIsAnalyzing(false);
         }
@@ -163,7 +182,16 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
         }
       });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Edge function error:', error);
+        throw new Error(error.message || "Không thể kết nối đến server");
+      }
+      
+      if (data?.error) {
+        console.error('Server error:', data.error);
+        throw new Error(data.error);
+      }
+      
       if (data?.prompt) {
         setPrompt(data.prompt);
         
@@ -176,7 +204,16 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
           }
         });
 
-        if (suggestError) throw suggestError;
+        if (suggestError) {
+          console.error('Suggest error:', suggestError);
+          throw new Error(suggestError.message || "Không thể tạo gợi ý metadata");
+        }
+        
+        if (suggestData?.error) {
+          console.error('Suggest server error:', suggestData.error);
+          throw new Error(suggestData.error);
+        }
+        
         if (suggestData?.name) {
           setName(suggestData.name);
           setDescription(suggestData.description || "");
@@ -187,7 +224,8 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
       }
     } catch (error: any) {
       console.error('Error regenerating suggestions:', error);
-      toast.error(error.message || "Không thể tạo lại gợi ý. Vui lòng thử lại.");
+      const errorMessage = error.message || "Không thể tạo lại gợi ý. Vui lòng thử lại.";
+      toast.error(errorMessage);
     } finally {
       setIsAnalyzing(false);
     }
