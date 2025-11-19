@@ -68,7 +68,7 @@ export default function AdminBanners() {
       setBanners(data || []);
     } catch (error) {
       console.error('Error fetching banners:', error);
-      toast.error('Không thể tải danh sách banner');
+      toast.error(t('admin.banners.error.loadFailed', 'Không thể tải danh sách banner'));
     } finally {
       setLoading(false);
     }
@@ -101,12 +101,12 @@ export default function AdminBanners() {
           .eq('id', editingBanner.id);
 
         if (error) throw error;
-        toast.success('Đã cập nhật banner thành công!');
+        toast.success(t('admin.banners.success.updated', 'Đã cập nhật banner thành công!'));
       } else {
         const { error } = await supabase.from('banners').insert(bannerData);
 
         if (error) throw error;
-        toast.success('Đã tạo banner mới thành công!');
+        toast.success(t('admin.banners.success.created', 'Đã tạo banner mới thành công!'));
       }
 
       setShowDialog(false);
@@ -114,7 +114,7 @@ export default function AdminBanners() {
       fetchBanners();
     } catch (error) {
       console.error('Error saving banner:', error);
-      toast.error('Lỗi khi lưu banner');
+      toast.error(t('admin.banners.error.saveFailed', 'Lỗi khi lưu banner'));
     } finally {
       setSaving(false);
     }
@@ -138,17 +138,17 @@ export default function AdminBanners() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Bạn có chắc chắn muốn xóa banner này?')) return;
+    if (!confirm(t('admin.banners.confirm.delete', 'Bạn có chắc chắn muốn xóa banner này?'))) return;
 
     try {
       const { error } = await supabase.from('banners').delete().eq('id', id);
 
       if (error) throw error;
-      toast.success('Đã xóa banner thành công!');
+      toast.success(t('admin.banners.success.deleted', 'Đã xóa banner thành công!'));
       fetchBanners();
     } catch (error) {
       console.error('Error deleting banner:', error);
-      toast.error('Lỗi khi xóa banner');
+      toast.error(t('admin.banners.error.deleteFailed', 'Lỗi khi xóa banner'));
     }
   };
 
@@ -173,7 +173,7 @@ export default function AdminBanners() {
     const start = new Date(banner.start_date);
     const end = banner.end_date ? new Date(banner.end_date) : null;
 
-    if (!banner.is_active) return { label: 'Inactive', variant: 'secondary' as const };
+    if (!banner.is_active) return { label: t('admin.banners.status.inactive', 'Inactive'), variant: 'secondary' as const };
     if (start > now) return { label: t('admin.banners.status.scheduled'), variant: 'default' as const };
     if (end && end < now) return { label: t('admin.banners.status.expired'), variant: 'destructive' as const };
     return { label: t('admin.banners.status.active'), variant: 'default' as const };
@@ -258,7 +258,7 @@ export default function AdminBanners() {
                       </>
                     )}
                     <span>•</span>
-                    <span>Priority: {banner.priority}</span>
+                    <span>{t('admin.banners.form.priorityLabel', 'Priority')}: {banner.priority}</span>
                   </div>
                 </CardContent>
               </Card>
@@ -304,10 +304,10 @@ export default function AdminBanners() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="info">Info</SelectItem>
-                      <SelectItem value="warning">Warning</SelectItem>
-                      <SelectItem value="success">Success</SelectItem>
-                      <SelectItem value="error">Error</SelectItem>
+                      <SelectItem value="info">{t('admin.banners.form.types.info', 'Info')}</SelectItem>
+                      <SelectItem value="warning">{t('admin.banners.form.types.warning', 'Warning')}</SelectItem>
+                      <SelectItem value="success">{t('admin.banners.form.types.success', 'Success')}</SelectItem>
+                      <SelectItem value="error">{t('admin.banners.form.types.error', 'Error')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -352,7 +352,7 @@ export default function AdminBanners() {
                   id="target_countries"
                   value={formData.target_countries}
                   onChange={(e) => setFormData({ ...formData, target_countries: e.target.value })}
-                  placeholder="VN, US, UK"
+                  placeholder={t('admin.banners.form.targetCountriesPlaceholder', 'VN, US, UK')}
                 />
                 <p className="text-xs text-muted-foreground">{t('admin.banners.form.targetCountriesHelp')}</p>
               </div>
@@ -391,11 +391,11 @@ export default function AdminBanners() {
 
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setShowDialog(false)}>
-                  Hủy
+                  {t('admin.banners.form.cancel', 'Hủy')}
                 </Button>
                 <Button type="submit" disabled={saving}>
                   {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  {editingBanner ? 'Cập nhật' : 'Tạo mới'}
+                  {editingBanner ? t('admin.banners.form.update', 'Cập nhật') : t('admin.banners.form.create', 'Tạo mới')}
                 </Button>
               </DialogFooter>
             </form>
