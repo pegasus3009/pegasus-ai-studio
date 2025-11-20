@@ -48,6 +48,7 @@ import AdminCreativeLibrary from "./pages/AdminCreativeLibrary";
 import AdminImageHistory from "./pages/AdminImageHistory";
 import AdminFraudAlerts from "./pages/AdminFraudAlerts";
 import AdminErrorLogs from "./pages/AdminErrorLogs";
+import AdminSocialIDTemplates from "./pages/AdminSocialIDTemplates";
 import PaymentStatus from "./pages/PaymentStatus";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
@@ -107,6 +108,7 @@ const App = () => (
               <Route path="/admin/style-analytics" element={<AdminLayout><AdminStyleAnalytics /></AdminLayout>} />
               <Route path="/admin/creative-library" element={<AdminLayout><AdminCreativeLibrary /></AdminLayout>} />
               <Route path="/admin/image-history" element={<AdminLayout><AdminImageHistory /></AdminLayout>} />
+              <Route path="/admin/social-id-templates" element={<AdminLayout><AdminSocialIDTemplates /></AdminLayout>} />
               
               <Route path="/auth" element={<Auth />} />
               <Route path="/auth/callback" element={<AuthCallback />} />

@@ -19,7 +19,8 @@ import {
   TestTube2,
   Navigation,
   AlertTriangle,
-  ToggleLeft
+  ToggleLeft,
+  IdCard
 } from "lucide-react";
 import {
   Sidebar,
@@ -61,6 +62,7 @@ export function AdminSidebar() {
     { titleKey: "admin.style_analytics", url: "/admin/style-analytics", icon: TrendingUp },
     { titleKey: "admin.creative_library", url: "/admin/creative-library", icon: Sparkles },
     { titleKey: "admin.image_history", url: "/admin/image-history", icon: Images },
+    { titleKey: "admin.social_id_templates", url: "/admin/social-id-templates", icon: IdCard },
     { titleKey: "admin.language", url: "/admin/translations", icon: Globe },
     { titleKey: "admin.navigation", url: "/admin/navigation-settings", icon: Navigation },
     { titleKey: "admin.banners", url: "/admin/banners", icon: LayoutDashboard },

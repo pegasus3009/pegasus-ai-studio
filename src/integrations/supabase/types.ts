@@ -1032,6 +1032,60 @@ export type Database = {
           },
         ]
       }
+      social_id_templates: {
+        Row: {
+          accent_color: string | null
+          background_color: string | null
+          created_at: string | null
+          created_by: string | null
+          display_order: number | null
+          id: string
+          is_active: boolean | null
+          name: string
+          photo_position: Json | null
+          platform: string
+          qr_position: Json | null
+          template_image_url: string
+          text_color: string | null
+          text_positions: Json | null
+          updated_at: string | null
+        }
+        Insert: {
+          accent_color?: string | null
+          background_color?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          display_order?: number | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          photo_position?: Json | null
+          platform: string
+          qr_position?: Json | null
+          template_image_url: string
+          text_color?: string | null
+          text_positions?: Json | null
+          updated_at?: string | null
+        }
+        Update: {
+          accent_color?: string | null
+          background_color?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          display_order?: number | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          photo_position?: Json | null
+          platform?: string
+          qr_position?: Json | null
+          template_image_url?: string
+          text_color?: string | null
+          text_positions?: Json | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       social_network_ids: {
         Row: {
           bio: string | null
