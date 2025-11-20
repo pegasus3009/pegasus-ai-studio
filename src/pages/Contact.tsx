@@ -73,7 +73,7 @@ const Contact = () => {
     <div className="min-h-screen bg-background flex flex-col">
       <Header />
       <PageBreadcrumb />
-      <main className="flex-1 container mx-auto px-4 py-8 max-w-4xl">
+      <main className="flex-1 container mx-auto px-4 pt-10 pb-12 max-w-4xl">
         <Card>
           <CardHeader>
             <CardTitle className="text-3xl font-bold flex items-center gap-2">

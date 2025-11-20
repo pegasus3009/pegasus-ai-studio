@@ -108,7 +108,7 @@ export default function MyStyles() {
     <div className="min-h-screen bg-background">
       <Header />
       <PageBreadcrumb />
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 pt-10 pb-12">
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">
@@ -170,6 +170,24 @@ export default function MyStyles() {
                       <TableCell>
                         {style.category && (
                           <Badge variant="secondary">{style.category}</Badge>
+                        )}
+                        {style.tags && style.tags.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-1">
+                            {(() => {
+                              const translatedTags = tDynamic('creative_style', style.id, 'tags', style.tags.join(', '));
+                              const tagArray = translatedTags.split(',').map(t => t.trim()).filter(Boolean);
+                              return tagArray.slice(0, 2).map((tag, idx) => (
+                                <Badge key={idx} variant="outline" className="text-xs">
+                                  {tag}
+                                </Badge>
+                              ));
+                            })()}
+                            {style.tags.length > 2 && (
+                              <Badge variant="outline" className="text-xs">
+                                +{style.tags.length - 2}
+                              </Badge>
+                            )}
+                          </div>
                         )}
                       </TableCell>
                       <TableCell>{style.usage_count}</TableCell>
