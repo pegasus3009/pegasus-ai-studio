@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Loader2, Upload, Download, RefreshCw, X } from "lucide-react";
 
-type SocialPlatform = "youtube" | "whatsapp" | "telegram" | "linkedin" | "twitter" | "tiktok" | "facebook" | "instagram";
+type SocialPlatform = "youtube" | "whatsapp" | "telegram" | "linkedin" | "twitter" | "tiktok" | "facebook" | "instagram" | "zalo";
 
 const PLATFORMS: { value: SocialPlatform; label: string; color: string }[] = [
   { value: "youtube", label: "YouTube", color: "bg-red-600" },
@@ -21,6 +21,7 @@ const PLATFORMS: { value: SocialPlatform; label: string; color: string }[] = [
   { value: "tiktok", label: "TikTok", color: "bg-black" },
   { value: "facebook", label: "Facebook", color: "bg-blue-600" },
   { value: "instagram", label: "Instagram", color: "bg-gradient-to-r from-purple-500 via-pink-500 to-orange-500" },
+  { value: "zalo", label: "Zalo", color: "bg-blue-500" },
 ];
 
 export default function SocialNetworkID() {
@@ -38,6 +39,8 @@ export default function SocialNetworkID() {
     email: "",
     website: "",
     bio: "",
+    ageExperience: "",
+    cta: "follow" as "follow" | "subscribe" | "connect" | "message",
   });
   const [isGenerating, setIsGenerating] = useState(false);
   const [resultImage, setResultImage] = useState<string>("");
@@ -75,36 +78,68 @@ export default function SocialNetworkID() {
     try {
       // Build the prompt based on platform and user data
       const platformStyles: Record<SocialPlatform, string> = {
-        youtube: "YouTube-style ID card with red and white theme, YouTube logo, professional content creator card design with subscribe button",
-        whatsapp: "WhatsApp-style ID card with green gradient background, WhatsApp logo, modern messaging app profile card",
-        telegram: "Telegram-style ID card with blue gradient background, Telegram logo, sleek messaging profile design",
-        linkedin: "LinkedIn professional ID card with blue corporate theme, LinkedIn logo, business networking card design",
-        twitter: "X (Twitter) style ID card with modern dark theme, X logo, social media profile card design",
-        tiktok: "TikTok-style ID card with vibrant neon gradients, TikTok logo, trendy social media creator card",
-        facebook: "Facebook-style ID card with blue theme, Facebook logo, social networking profile design",
-        instagram: "Instagram-style ID card with vibrant gradient colors (purple, pink, orange), Instagram logo, creative social media card",
+        youtube: "YouTube-style ID card with red (#FF0000) and white theme, official YouTube logo, professional content creator card with Subscribe button, modern video platform branding",
+        whatsapp: "WhatsApp-style ID card with green (#25D366) gradient background, official WhatsApp logo, modern messaging app profile card with Message button",
+        telegram: "Telegram-style ID card with blue (#0088cc) gradient background, official Telegram paper plane logo, sleek messaging profile design with Message button",
+        linkedin: "LinkedIn professional ID card with blue (#0A66C2) corporate theme, official LinkedIn logo, business networking card with Connect button, professional and corporate aesthetic",
+        twitter: "X (Twitter) style ID card with black and white modern theme, official X logo, minimalist social media profile card with Follow button",
+        tiktok: "TikTok-style ID card with black background and vibrant neon pink/cyan gradients, official TikTok musical note logo, trendy social media creator card with Follow button",
+        facebook: "Facebook-style ID card with blue (#1877F2) theme, official Facebook logo, social networking profile design with Follow/Connect button",
+        instagram: "Instagram-style ID card with vibrant gradient colors (purple #833AB4, pink #E1306C, orange #FD1D1D), official Instagram camera logo, creative social media card with Follow button",
+        zalo: "Zalo-style ID card with blue (#0068FF) and white theme, official Zalo logo, Vietnamese messaging app design with Message/Connect button, modern clean aesthetic",
       };
 
-      const prompt = `Create a professional ${selectedPlatform.toUpperCase()} ID card with the following details:
-Platform: ${selectedPlatform}
-Style: ${platformStyles[selectedPlatform]}
-Name: ${formData.fullName}
-${formData.username ? `Username: @${formData.username}` : ''}
-${formData.title ? `Title/Role: ${formData.title}` : ''}
-${formData.phone ? `Phone: ${formData.phone}` : ''}
-${formData.email ? `Email: ${formData.email}` : ''}
-${formData.website ? `Website: ${formData.website}` : ''}
-${formData.bio ? `Bio: ${formData.bio}` : ''}
+      const ctaButtons: Record<string, string> = {
+        follow: "Follow",
+        subscribe: "Subscribe", 
+        connect: "Connect",
+        message: "Message"
+      };
 
-The card should include:
-- The user's photo in a circular frame
-- Platform logo and branding colors
-- QR code or barcode element
-- Professional layout with all provided information
-- Modern, clean design matching the platform's aesthetic
-- High-quality, print-ready format
+      const prompt = `Create a high-quality, professional ${selectedPlatform.toUpperCase()} social network ID card with these specifications:
 
-Create a realistic, professional ID card that looks authentic to the platform.`;
+PLATFORM BRANDING:
+- Platform: ${selectedPlatform.toUpperCase()}
+- Visual Style: ${platformStyles[selectedPlatform]}
+- Use authentic platform colors and official logo
+- Include iconic platform visual elements and patterns
+
+PERSONAL INFORMATION:
+- Full Name: ${formData.fullName} (prominently displayed)
+${formData.username ? `- Username/Handle: @${formData.username} (${['telegram', 'twitter', 'instagram', 'tiktok'].includes(selectedPlatform) ? 'REQUIRED - displayed prominently' : 'displayed clearly'})` : ''}
+${formData.title ? `- Title/Role: ${formData.title} (professional description)` : ''}
+${formData.phone ? `- Phone: ${formData.phone} (${selectedPlatform === 'whatsapp' ? 'PROMINENTLY for WhatsApp' : 'contact info'})` : ''}
+${formData.email ? `- Email: ${formData.email} (${selectedPlatform === 'linkedin' ? 'IMPORTANT for professional contact' : 'contact info'})` : ''}
+${formData.website ? `- Website: ${formData.website} (displayed as clickable link style)` : ''}
+${formData.ageExperience ? `- Age/Experience: ${formData.ageExperience} (additional credential)` : ''}
+${formData.bio ? `- Bio: ${formData.bio} (brief professional description)` : ''}
+
+VISUAL ELEMENTS:
+- Professional Photo: Place user's photo in a large, high-quality circular frame with platform color border (3-4px)
+- QR Code: Include a realistic QR code in corner (labeled "Scan to Connect" or "Scan to Follow")
+- Barcode Element: Add a small decorative barcode at bottom edge
+- Call-to-Action Button: Large, prominent "${ctaButtons[formData.cta]}" button in platform's brand color
+- Platform Logo: Official ${selectedPlatform} logo positioned prominently
+- Icons: Use relevant icons for contact info (phone icon, email icon, web icon)
+
+DESIGN REQUIREMENTS:
+- High resolution, print-ready quality (300 DPI equivalent)
+- Professional business card format (landscape orientation, 3.5" x 2" aspect ratio)
+- Clean, modern layout with proper hierarchy
+- Balanced white space and organized sections
+- Platform-authentic color scheme and typography
+- Rounded corners for modern look
+- Subtle gradients or patterns matching platform style
+- All text must be clearly legible
+- Professional, polished aesthetic suitable for business use
+
+LAYOUT STRUCTURE:
+- Left side: Large circular photo with decorative border
+- Right side: Name, username, title, and contact details
+- Bottom section: QR code, barcode, and CTA button
+- Platform logo positioned strategically for brand recognition
+
+Create a realistic, high-quality ID card that captures the authentic essence of ${selectedPlatform} while maintaining professional standards.`;
 
       const { data, error } = await supabase.functions.invoke('generate-style-preview', {
         body: {
@@ -153,6 +188,8 @@ Create a realistic, professional ID card that looks authentic to the platform.`;
       email: "",
       website: "",
       bio: "",
+      ageExperience: "",
+      cta: "follow",
     });
     setResultImage("");
   };
@@ -190,7 +227,7 @@ Create a realistic, professional ID card that looks authentic to the platform.`;
               <CardContent className="pt-6 space-y-4">
                 <div>
                   <Label>{t('social_id.select_platform', 'Chọn nền tảng')}</Label>
-                  <div className="grid grid-cols-4 gap-2 mt-2">
+                  <div className="grid grid-cols-3 gap-2 mt-2">
                     {PLATFORMS.map((platform) => (
                       <button
                         key={platform.value}
@@ -320,6 +357,31 @@ Create a realistic, professional ID card that looks authentic to the platform.`;
                     placeholder={t('social_id.bio', 'Giới thiệu ngắn về bạn')}
                     rows={3}
                   />
+                </div>
+
+                <div>
+                  <Label htmlFor="ageExperience">{t('social_id.age_experience', 'Tuổi/Kinh nghiệm')}</Label>
+                  <Input
+                    id="ageExperience"
+                    value={formData.ageExperience}
+                    onChange={(e) => setFormData({ ...formData, ageExperience: e.target.value })}
+                    placeholder="30 years old / 5 years experience"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="cta">{t('social_id.cta', 'Hành động')}</Label>
+                  <select
+                    id="cta"
+                    value={formData.cta}
+                    onChange={(e) => setFormData({ ...formData, cta: e.target.value as any })}
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  >
+                    <option value="follow">{t('social_id.cta_follow', 'Follow')}</option>
+                    <option value="subscribe">{t('social_id.cta_subscribe', 'Subscribe')}</option>
+                    <option value="connect">{t('social_id.cta_connect', 'Connect')}</option>
+                    <option value="message">{t('social_id.cta_message', 'Message')}</option>
+                  </select>
                 </div>
 
                 <Button
