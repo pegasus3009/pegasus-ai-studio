@@ -16,6 +16,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { ImageCropDialog } from "@/components/ImageCropDialog";
 import { ImageAdjustmentPanel, AdjustmentParams } from "@/components/ImageAdjustmentPanel";
+import { ResultImageViewer } from "@/components/ResultImageViewer";
 import { compressImage } from "@/lib/imageUtils";
 import { ProcessingProgress } from "@/components/ProcessingProgress";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -438,13 +439,57 @@ export default function Restoration() {
                 </div>
               </Card>
 
-              {/* Before/After Comparison */}
-              <div className="grid md:grid-cols-2 gap-6">
+              {/* Image Display */}
+              {isProcessing ? (
                 <Card className="p-4">
-                  <div className="flex items-center gap-2 mb-3">
-                    <ImageIcon className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-sm font-medium text-muted-foreground">{t('restoration.comparison.original')}</span>
+                  <div className="aspect-square bg-gradient-card rounded-lg flex items-center justify-center border border-border overflow-hidden relative">
+                    <div className="w-full h-full animate-fade-in">
+                      <Skeleton className="w-full h-full rounded-lg" />
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <div className="text-center px-8 w-full max-w-xs">
+                          <Sparkles className="w-12 h-12 mx-auto mb-4 text-primary animate-pulse" />
+                          <p className="text-sm font-medium text-foreground mb-2">{t('restoration.processing.title')}</p>
+                          <Progress value={progress} className="mb-2" />
+                          <p className="text-xs text-muted-foreground">{Math.round(progress)}% {t('restoration.processing.complete')}</p>
+                        </div>
+                      </div>
+                    </div>
                   </div>
+                </Card>
+              ) : restoredImage ? (
+                <Card className="p-4">
+                  <div className="relative">
+                    <ResultImageViewer
+                      originalImage={originalImage}
+                      resultImage={restoredImage}
+                      beforeLabel={t('restoration.comparison.original')}
+                      afterLabel={t('restoration.comparison.restored')}
+                      onDownload={() => {
+                        const link = document.createElement('a');
+                        link.href = restoredImage;
+                        link.download = `restored-${Date.now()}.png`;
+                        link.click();
+                        toast.success(t('restoration.toast.downloading'));
+                      }}
+                    />
+                    <Button
+                      variant="destructive"
+                      size="icon"
+                      className="absolute top-2 right-2 h-8 w-8 rounded-full opacity-80 hover:opacity-100 z-10"
+                      onClick={() => {
+                        setOriginalImage(null);
+                        setRestoredImage(null);
+                        setAdjustedVersions([]);
+                        sessionStorage.removeItem('restoration_original');
+                        sessionStorage.removeItem('restoration_restored');
+                      }}
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </Card>
+              ) : (
+                <Card className="p-4">
                   <div className="aspect-square bg-muted rounded-lg overflow-hidden relative">
                     <img
                       src={originalImage}
@@ -467,40 +512,7 @@ export default function Restoration() {
                     </Button>
                   </div>
                 </Card>
-
-                <Card className="p-4">
-                  <div className="flex items-center gap-2 mb-3">
-                    <Wand2 className="w-4 h-4 text-primary" />
-                    <span className="text-sm font-medium text-primary">{t('restoration.comparison.restored')}</span>
-                  </div>
-                  <div className="aspect-square bg-gradient-card rounded-lg flex items-center justify-center border border-border overflow-hidden relative">
-                    {isProcessing ? (
-                      <div className="w-full h-full animate-fade-in">
-                        <Skeleton className="w-full h-full rounded-lg" />
-                        <div className="absolute inset-0 flex items-center justify-center">
-                          <div className="text-center px-8 w-full max-w-xs">
-                            <Sparkles className="w-12 h-12 mx-auto mb-4 text-primary animate-pulse" />
-                            <p className="text-sm font-medium text-foreground mb-2">{t('restoration.processing.title')}</p>
-                            <Progress value={progress} className="mb-2" />
-                            <p className="text-xs text-muted-foreground">{Math.round(progress)}% {t('restoration.processing.complete')}</p>
-                          </div>
-                        </div>
-                      </div>
-                    ) : restoredImage ? (
-                      <img
-                        src={restoredImage}
-                        alt="Restored"
-                        className="w-full h-full object-cover animate-fade-in"
-                      />
-                    ) : (
-                      <div className="text-center text-muted-foreground">
-                        <Wand2 className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                        <p className="text-sm">{t('restoration.empty.description')}</p>
-                      </div>
-                    )}
-                  </div>
-                </Card>
-              </div>
+              )}
 
               {/* Action Buttons */}
               <div className="flex items-center justify-center gap-4">
@@ -537,10 +549,10 @@ export default function Restoration() {
                   <Button 
                     variant="outline"
                     disabled={!restoredImage}
-                    onClick={() => handleDownloadVersion(restoredImage!, 'original')}
+                    onClick={() => handleShare(restoredImage!)}
                   >
-                    <Download className="w-4 h-4 mr-2" />
-                    {t('restoration.button.download')}
+                    <Share2 className="w-4 h-4 mr-2" />
+                    {t('restoration.button.share')}
                   </Button>
                 </TooltipTrigger>
                 {!restoredImage && (
