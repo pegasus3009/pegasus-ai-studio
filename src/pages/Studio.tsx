@@ -994,7 +994,7 @@ export default function Studio() {
         <Header />
         <PageBreadcrumb />
 
-        <main className="pt-10 pb-12 px-4">
+        <main className="pt-24 pb-12 px-4">
           <div className="container mx-auto max-w-7xl">
             <div className="mb-8 animate-slide-up">
               <h1 className="text-4xl font-bold mb-2">{t("editor.title")}</h1>
@@ -1667,164 +1667,260 @@ export default function Studio() {
                     </h3>
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                       {/* Instagram Style */}
-                      <button
-                        onClick={() => navigate("/social-network-id")}
-                        className="group relative overflow-hidden rounded-lg border-2 border-border hover:border-[hsl(var(--feature-social-id))] transition-all hover:shadow-lg hover:scale-105"
-                      >
-                        <div className="aspect-[3/4] bg-gradient-to-br from-purple-500 via-pink-500 to-orange-500 p-4 flex flex-col justify-between">
-                          <div className="text-white text-xs font-semibold">@username</div>
-                          <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm mx-auto" />
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button
+                            onClick={() => navigate("/social-network-id")}
+                            className="group relative overflow-hidden rounded-lg border-2 border-border hover:border-[hsl(var(--feature-social-id))] transition-all hover:shadow-lg hover:scale-105"
+                          >
+                            <div className="aspect-[3/4] bg-gradient-to-br from-purple-500 via-pink-500 to-orange-500 p-4 flex flex-col justify-between">
+                              <div className="text-white text-xs font-semibold">@username</div>
+                              <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm mx-auto" />
+                              <div className="space-y-1">
+                                <div className="h-3 bg-white/30 rounded-full w-3/4 mx-auto" />
+                                <div className="h-2 bg-white/20 rounded-full w-1/2 mx-auto" />
+                              </div>
+                            </div>
+                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                              <span className="text-white opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
+                                Instagram
+                              </span>
+                            </div>
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent side="top" className="max-w-xs">
                           <div className="space-y-1">
-                            <div className="h-3 bg-white/30 rounded-full w-3/4 mx-auto" />
-                            <div className="h-2 bg-white/20 rounded-full w-1/2 mx-auto" />
+                            <p className="font-semibold">Instagram Profile Card</p>
+                            <p className="text-xs text-muted-foreground">📐 {language === 'vi' ? 'Kích thước' : 'Size'}: 1080x1350px (4:5)</p>
+                            <p className="text-xs text-muted-foreground">💾 {language === 'vi' ? 'Xuất' : 'Export'}: PNG, JPG, PDF</p>
+                            <p className="text-xs text-muted-foreground">📱 {language === 'vi' ? 'Nền tảng' : 'Platform'}: Instagram</p>
                           </div>
-                        </div>
-                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
-                          <span className="text-white opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
-                            Instagram
-                          </span>
-                        </div>
-                      </button>
+                        </TooltipContent>
+                      </Tooltip>
 
                       {/* Facebook Style */}
-                      <button
-                        onClick={() => navigate("/social-network-id")}
-                        className="group relative overflow-hidden rounded-lg border-2 border-border hover:border-[hsl(var(--feature-social-id))] transition-all hover:shadow-lg hover:scale-105"
-                      >
-                        <div className="aspect-[3/4] bg-gradient-to-br from-blue-600 to-blue-400 p-4 flex flex-col justify-between">
-                          <div className="text-white text-xs font-semibold">Facebook</div>
-                          <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm mx-auto" />
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button
+                            onClick={() => navigate("/social-network-id")}
+                            className="group relative overflow-hidden rounded-lg border-2 border-border hover:border-[hsl(var(--feature-social-id))] transition-all hover:shadow-lg hover:scale-105"
+                          >
+                            <div className="aspect-[3/4] bg-gradient-to-br from-blue-600 to-blue-400 p-4 flex flex-col justify-between">
+                              <div className="text-white text-xs font-semibold">f</div>
+                              <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm mx-auto" />
+                              <div className="space-y-1">
+                                <div className="h-3 bg-white/30 rounded-full w-3/4 mx-auto" />
+                                <div className="h-2 bg-white/20 rounded-full w-1/2 mx-auto" />
+                              </div>
+                            </div>
+                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                              <span className="text-white opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
+                                Facebook
+                              </span>
+                            </div>
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent side="top" className="max-w-xs">
                           <div className="space-y-1">
-                            <div className="h-3 bg-white/30 rounded-full w-3/4 mx-auto" />
-                            <div className="h-2 bg-white/20 rounded-full w-1/2 mx-auto" />
+                            <p className="font-semibold">Facebook Profile Card</p>
+                            <p className="text-xs text-muted-foreground">📐 {language === 'vi' ? 'Kích thước' : 'Size'}: 1200x1500px (4:5)</p>
+                            <p className="text-xs text-muted-foreground">💾 {language === 'vi' ? 'Xuất' : 'Export'}: PNG, JPG, PDF</p>
+                            <p className="text-xs text-muted-foreground">📱 {language === 'vi' ? 'Nền tảng' : 'Platform'}: Facebook</p>
                           </div>
-                        </div>
-                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
-                          <span className="text-white opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
-                            Facebook
-                          </span>
-                        </div>
-                      </button>
+                        </TooltipContent>
+                      </Tooltip>
 
                       {/* LinkedIn Style */}
-                      <button
-                        onClick={() => navigate("/social-network-id")}
-                        className="group relative overflow-hidden rounded-lg border-2 border-border hover:border-[hsl(var(--feature-social-id))] transition-all hover:shadow-lg hover:scale-105"
-                      >
-                        <div className="aspect-[3/4] bg-gradient-to-br from-blue-700 to-blue-500 p-4 flex flex-col justify-between">
-                          <div className="text-white text-xs font-semibold">in</div>
-                          <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm mx-auto" />
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button
+                            onClick={() => navigate("/social-network-id")}
+                            className="group relative overflow-hidden rounded-lg border-2 border-border hover:border-[hsl(var(--feature-social-id))] transition-all hover:shadow-lg hover:scale-105"
+                          >
+                            <div className="aspect-[3/4] bg-gradient-to-br from-blue-700 to-blue-500 p-4 flex flex-col justify-between">
+                              <div className="text-white text-xs font-semibold">in</div>
+                              <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm mx-auto" />
+                              <div className="space-y-1">
+                                <div className="h-3 bg-white/30 rounded-full w-3/4 mx-auto" />
+                                <div className="h-2 bg-white/20 rounded-full w-1/2 mx-auto" />
+                              </div>
+                            </div>
+                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                              <span className="text-white opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
+                                LinkedIn
+                              </span>
+                            </div>
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent side="top" className="max-w-xs">
                           <div className="space-y-1">
-                            <div className="h-3 bg-white/30 rounded-full w-3/4 mx-auto" />
-                            <div className="h-2 bg-white/20 rounded-full w-1/2 mx-auto" />
+                            <p className="font-semibold">LinkedIn Professional Card</p>
+                            <p className="text-xs text-muted-foreground">📐 {language === 'vi' ? 'Kích thước' : 'Size'}: 1200x1500px (4:5)</p>
+                            <p className="text-xs text-muted-foreground">💾 {language === 'vi' ? 'Xuất' : 'Export'}: PNG, JPG, PDF</p>
+                            <p className="text-xs text-muted-foreground">📱 {language === 'vi' ? 'Nền tảng' : 'Platform'}: LinkedIn</p>
                           </div>
-                        </div>
-                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
-                          <span className="text-white opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
-                            LinkedIn
-                          </span>
-                        </div>
-                      </button>
+                        </TooltipContent>
+                      </Tooltip>
 
                       {/* Twitter/X Style */}
-                      <button
-                        onClick={() => navigate("/social-network-id")}
-                        className="group relative overflow-hidden rounded-lg border-2 border-border hover:border-[hsl(var(--feature-social-id))] transition-all hover:shadow-lg hover:scale-105"
-                      >
-                        <div className="aspect-[3/4] bg-gradient-to-br from-black to-gray-700 p-4 flex flex-col justify-between">
-                          <div className="text-white text-xs font-semibold">𝕏</div>
-                          <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm mx-auto" />
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button
+                            onClick={() => navigate("/social-network-id")}
+                            className="group relative overflow-hidden rounded-lg border-2 border-border hover:border-[hsl(var(--feature-social-id))] transition-all hover:shadow-lg hover:scale-105"
+                          >
+                            <div className="aspect-[3/4] bg-gradient-to-br from-black to-gray-700 p-4 flex flex-col justify-between">
+                              <div className="text-white text-xs font-semibold">𝕏</div>
+                              <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm mx-auto" />
+                              <div className="space-y-1">
+                                <div className="h-3 bg-white/30 rounded-full w-3/4 mx-auto" />
+                                <div className="h-2 bg-white/20 rounded-full w-1/2 mx-auto" />
+                              </div>
+                            </div>
+                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                              <span className="text-white opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
+                                Twitter/X
+                              </span>
+                            </div>
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent side="top" className="max-w-xs">
                           <div className="space-y-1">
-                            <div className="h-3 bg-white/30 rounded-full w-3/4 mx-auto" />
-                            <div className="h-2 bg-white/20 rounded-full w-1/2 mx-auto" />
+                            <p className="font-semibold">Twitter/X Profile Card</p>
+                            <p className="text-xs text-muted-foreground">📐 {language === 'vi' ? 'Kích thước' : 'Size'}: 1200x1500px (4:5)</p>
+                            <p className="text-xs text-muted-foreground">💾 {language === 'vi' ? 'Xuất' : 'Export'}: PNG, JPG, PDF</p>
+                            <p className="text-xs text-muted-foreground">📱 {language === 'vi' ? 'Nền tảng' : 'Platform'}: Twitter/X</p>
                           </div>
-                        </div>
-                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
-                          <span className="text-white opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
-                            Twitter/X
-                          </span>
-                        </div>
-                      </button>
+                        </TooltipContent>
+                      </Tooltip>
 
                       {/* TikTok Style */}
-                      <button
-                        onClick={() => navigate("/social-network-id")}
-                        className="group relative overflow-hidden rounded-lg border-2 border-border hover:border-[hsl(var(--feature-social-id))] transition-all hover:shadow-lg hover:scale-105"
-                      >
-                        <div className="aspect-[3/4] bg-gradient-to-br from-black via-pink-600 to-cyan-400 p-4 flex flex-col justify-between">
-                          <div className="text-white text-xs font-semibold">TikTok</div>
-                          <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm mx-auto" />
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button
+                            onClick={() => navigate("/social-network-id")}
+                            className="group relative overflow-hidden rounded-lg border-2 border-border hover:border-[hsl(var(--feature-social-id))] transition-all hover:shadow-lg hover:scale-105"
+                          >
+                            <div className="aspect-[3/4] bg-gradient-to-br from-black via-pink-600 to-cyan-400 p-4 flex flex-col justify-between">
+                              <div className="text-white text-xs font-semibold">TikTok</div>
+                              <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm mx-auto" />
+                              <div className="space-y-1">
+                                <div className="h-3 bg-white/30 rounded-full w-3/4 mx-auto" />
+                                <div className="h-2 bg-white/20 rounded-full w-1/2 mx-auto" />
+                              </div>
+                            </div>
+                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                              <span className="text-white opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
+                                TikTok
+                              </span>
+                            </div>
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent side="top" className="max-w-xs">
                           <div className="space-y-1">
-                            <div className="h-3 bg-white/30 rounded-full w-3/4 mx-auto" />
-                            <div className="h-2 bg-white/20 rounded-full w-1/2 mx-auto" />
+                            <p className="font-semibold">TikTok Creator Card</p>
+                            <p className="text-xs text-muted-foreground">📐 {language === 'vi' ? 'Kích thước' : 'Size'}: 1080x1350px (4:5)</p>
+                            <p className="text-xs text-muted-foreground">💾 {language === 'vi' ? 'Xuất' : 'Export'}: PNG, JPG, PDF</p>
+                            <p className="text-xs text-muted-foreground">📱 {language === 'vi' ? 'Nền tảng' : 'Platform'}: TikTok</p>
                           </div>
-                        </div>
-                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
-                          <span className="text-white opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
-                            TikTok
-                          </span>
-                        </div>
-                      </button>
+                        </TooltipContent>
+                      </Tooltip>
 
                       {/* YouTube Style */}
-                      <button
-                        onClick={() => navigate("/social-network-id")}
-                        className="group relative overflow-hidden rounded-lg border-2 border-border hover:border-[hsl(var(--feature-social-id))] transition-all hover:shadow-lg hover:scale-105"
-                      >
-                        <div className="aspect-[3/4] bg-gradient-to-br from-red-600 to-red-400 p-4 flex flex-col justify-between">
-                          <div className="text-white text-xs font-semibold">▶</div>
-                          <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm mx-auto" />
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button
+                            onClick={() => navigate("/social-network-id")}
+                            className="group relative overflow-hidden rounded-lg border-2 border-border hover:border-[hsl(var(--feature-social-id))] transition-all hover:shadow-lg hover:scale-105"
+                          >
+                            <div className="aspect-[3/4] bg-gradient-to-br from-red-600 to-red-400 p-4 flex flex-col justify-between">
+                              <div className="text-white text-xs font-semibold">▶</div>
+                              <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm mx-auto" />
+                              <div className="space-y-1">
+                                <div className="h-3 bg-white/30 rounded-full w-3/4 mx-auto" />
+                                <div className="h-2 bg-white/20 rounded-full w-1/2 mx-auto" />
+                              </div>
+                            </div>
+                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                              <span className="text-white opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
+                                YouTube
+                              </span>
+                            </div>
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent side="top" className="max-w-xs">
                           <div className="space-y-1">
-                            <div className="h-3 bg-white/30 rounded-full w-3/4 mx-auto" />
-                            <div className="h-2 bg-white/20 rounded-full w-1/2 mx-auto" />
+                            <p className="font-semibold">YouTube Channel Card</p>
+                            <p className="text-xs text-muted-foreground">📐 {language === 'vi' ? 'Kích thước' : 'Size'}: 1200x1500px (4:5)</p>
+                            <p className="text-xs text-muted-foreground">💾 {language === 'vi' ? 'Xuất' : 'Export'}: PNG, JPG, PDF</p>
+                            <p className="text-xs text-muted-foreground">📱 {language === 'vi' ? 'Nền tảng' : 'Platform'}: YouTube</p>
                           </div>
-                        </div>
-                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
-                          <span className="text-white opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
-                            YouTube
-                          </span>
-                        </div>
-                      </button>
+                        </TooltipContent>
+                      </Tooltip>
 
                       {/* Professional Business Card */}
-                      <button
-                        onClick={() => navigate("/social-network-id")}
-                        className="group relative overflow-hidden rounded-lg border-2 border-border hover:border-[hsl(var(--feature-social-id))] transition-all hover:shadow-lg hover:scale-105"
-                      >
-                        <div className="aspect-[3/4] bg-gradient-to-br from-gray-900 to-gray-700 p-4 flex flex-col justify-between">
-                          <div className="text-white text-xs font-semibold">PRO</div>
-                          <div className="w-16 h-16 rounded-full bg-gradient-to-br from-yellow-400 to-yellow-600 mx-auto" />
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button
+                            onClick={() => navigate("/social-network-id")}
+                            className="group relative overflow-hidden rounded-lg border-2 border-border hover:border-[hsl(var(--feature-social-id))] transition-all hover:shadow-lg hover:scale-105"
+                          >
+                            <div className="aspect-[3/4] bg-gradient-to-br from-gray-900 to-gray-700 p-4 flex flex-col justify-between">
+                              <div className="text-white text-xs font-semibold">PRO</div>
+                              <div className="w-16 h-16 rounded-full bg-gradient-to-br from-yellow-400 to-yellow-600 mx-auto" />
+                              <div className="space-y-1">
+                                <div className="h-3 bg-white/30 rounded-full w-3/4 mx-auto" />
+                                <div className="h-2 bg-white/20 rounded-full w-1/2 mx-auto" />
+                              </div>
+                            </div>
+                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                              <span className="text-white opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
+                                {t("editor.business_card", "Danh Thiếp")}
+                              </span>
+                            </div>
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent side="top" className="max-w-xs">
                           <div className="space-y-1">
-                            <div className="h-3 bg-white/30 rounded-full w-3/4 mx-auto" />
-                            <div className="h-2 bg-white/20 rounded-full w-1/2 mx-auto" />
+                            <p className="font-semibold">{language === 'vi' ? 'Danh Thiếp Chuyên Nghiệp' : 'Professional Business Card'}</p>
+                            <p className="text-xs text-muted-foreground">📐 {language === 'vi' ? 'Kích thước' : 'Size'}: 1050x1500px (3.5:5")</p>
+                            <p className="text-xs text-muted-foreground">💾 {language === 'vi' ? 'Xuất' : 'Export'}: PNG, JPG, PDF, SVG</p>
+                            <p className="text-xs text-muted-foreground">📱 {language === 'vi' ? 'Nền tảng' : 'Platform'}: {language === 'vi' ? 'Đa nền tảng' : 'Multi-platform'}</p>
                           </div>
-                        </div>
-                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
-                          <span className="text-white opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
-                            {t("editor.business_card", "Danh Thiếp")}
-                          </span>
-                        </div>
-                      </button>
+                        </TooltipContent>
+                      </Tooltip>
 
                       {/* Minimal Style */}
-                      <button
-                        onClick={() => navigate("/social-network-id")}
-                        className="group relative overflow-hidden rounded-lg border-2 border-border hover:border-[hsl(var(--feature-social-id))] transition-all hover:shadow-lg hover:scale-105"
-                      >
-                        <div className="aspect-[3/4] bg-gradient-to-br from-white to-gray-100 p-4 flex flex-col justify-between border border-gray-200">
-                          <div className="text-gray-900 text-xs font-semibold">Minimal</div>
-                          <div className="w-16 h-16 rounded-full bg-gray-300 mx-auto" />
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button
+                            onClick={() => navigate("/social-network-id")}
+                            className="group relative overflow-hidden rounded-lg border-2 border-border hover:border-[hsl(var(--feature-social-id))] transition-all hover:shadow-lg hover:scale-105"
+                          >
+                            <div className="aspect-[3/4] bg-gradient-to-br from-white to-gray-100 p-4 flex flex-col justify-between border border-gray-200">
+                              <div className="text-gray-900 text-xs font-semibold">Minimal</div>
+                              <div className="w-16 h-16 rounded-full bg-gray-300 mx-auto" />
+                              <div className="space-y-1">
+                                <div className="h-3 bg-gray-300 rounded-full w-3/4 mx-auto" />
+                                <div className="h-2 bg-gray-200 rounded-full w-1/2 mx-auto" />
+                              </div>
+                            </div>
+                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
+                              <span className="text-gray-900 opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
+                                {t("editor.minimal", "Tối Giản")}
+                              </span>
+                            </div>
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent side="top" className="max-w-xs">
                           <div className="space-y-1">
-                            <div className="h-3 bg-gray-300 rounded-full w-3/4 mx-auto" />
-                            <div className="h-2 bg-gray-200 rounded-full w-1/2 mx-auto" />
+                            <p className="font-semibold">{language === 'vi' ? 'Phong Cách Tối Giản' : 'Minimal Style Card'}</p>
+                            <p className="text-xs text-muted-foreground">📐 {language === 'vi' ? 'Kích thước' : 'Size'}: 1080x1350px (4:5)</p>
+                            <p className="text-xs text-muted-foreground">💾 {language === 'vi' ? 'Xuất' : 'Export'}: PNG, JPG, PDF, SVG</p>
+                            <p className="text-xs text-muted-foreground">📱 {language === 'vi' ? 'Nền tảng' : 'Platform'}: {language === 'vi' ? 'Đa nền tảng' : 'Multi-platform'}</p>
                           </div>
-                        </div>
-                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
-                          <span className="text-gray-900 opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
-                            {t("editor.minimal", "Tối Giản")}
-                          </span>
-                        </div>
-                      </button>
+                        </TooltipContent>
+                      </Tooltip>
                     </div>
                   </div>
 

@@ -197,7 +197,7 @@ export default function TopUp() {
       <div className="min-h-screen bg-background">
         <Header />
         <PageBreadcrumb />
-        <main className="container mx-auto px-4 pt-10 pb-12 flex items-center justify-center">
+        <main className="container mx-auto px-4 pt-24 pb-12 flex items-center justify-center">
           <p className="text-muted-foreground">{t('common.loading', 'Đang tải...')}</p>
         </main>
       </div>
@@ -208,7 +208,7 @@ export default function TopUp() {
     <div className="min-h-screen bg-background">
       <Header />
       <PageBreadcrumb />
-      <main className="container mx-auto px-4 pt-10 pb-12 max-w-6xl">
+      <main className="container mx-auto px-4 pt-24 pb-12 max-w-6xl">
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold mb-2 flex items-center justify-center gap-2">
             <Zap className="w-8 h-8 text-primary" />

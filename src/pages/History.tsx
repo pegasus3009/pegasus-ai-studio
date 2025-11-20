@@ -162,7 +162,7 @@ const History = () => {
       <Header />
       <PageBreadcrumb />
       
-      <main className="container mx-auto px-4 pt-10 pb-12">
+      <main className="container mx-auto px-4 pt-24 pb-12">
         <div className="mb-8">
           <h1 className="text-4xl font-bold">{t('history.title', 'Processing History')}</h1>
         </div>

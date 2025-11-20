@@ -288,7 +288,7 @@ export default function Restoration() {
         <Header />
         <PageBreadcrumb />
         
-        <main className="pt-10 pb-12 px-4">
+        <main className="pt-24 pb-12 px-4">
           <div className="container mx-auto max-w-7xl">
             {/* Page Header */}
             <div className="mb-8 text-center animate-slide-up">
