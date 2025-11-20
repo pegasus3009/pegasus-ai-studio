@@ -1,12 +1,21 @@
 import { useState, useRef, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Undo, Redo, AlignHorizontalDistributeCenter, AlignVerticalDistributeCenter, Grid3x3 } from "lucide-react";
+import { toast } from "sonner";
 
 interface Position {
   x: number;
   y: number;
   width?: number;
   height?: number;
+}
+
+interface HistoryState {
+  photoPosition: Position;
+  qrPosition: Position;
+  textPositions: TextPositions;
 }
 
 interface TextPositions {
@@ -34,6 +43,17 @@ type DraggingElement = {
   offsetY: number;
 };
 
+type ResizingElement = {
+  type: 'photo' | 'qr';
+  corner: 'tl' | 'tr' | 'bl' | 'br'; // top-left, top-right, bottom-left, bottom-right
+  initialX: number;
+  initialY: number;
+  initialWidth: number;
+  initialHeight: number;
+  initialPosX: number;
+  initialPosY: number;
+};
+
 export function TemplatePreviewEditor({
   templateImageUrl,
   photoPosition,
@@ -43,8 +63,12 @@ export function TemplatePreviewEditor({
 }: TemplatePreviewEditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState<DraggingElement | null>(null);
+  const [resizing, setResizing] = useState<ResizingElement | null>(null);
   const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
   const [scale, setScale] = useState(1);
+  const [history, setHistory] = useState<HistoryState[]>([]);
+  const [historyIndex, setHistoryIndex] = useState(-1);
+  const [gridSize] = useState(20); // Grid snap size
 
   useEffect(() => {
     if (!templateImageUrl) return;
@@ -60,9 +84,123 @@ export function TemplatePreviewEditor({
       } else {
         setScale(1);
       }
+
+      // Initialize history with current state
+      if (history.length === 0) {
+        saveToHistory();
+      }
     };
     img.src = templateImageUrl;
   }, [templateImageUrl]);
+
+  const saveToHistory = () => {
+    const newState: HistoryState = {
+      photoPosition: { ...photoPosition },
+      qrPosition: { ...qrPosition },
+      textPositions: JSON.parse(JSON.stringify(textPositions)),
+    };
+    
+    const newHistory = history.slice(0, historyIndex + 1);
+    newHistory.push(newState);
+    
+    // Keep only last 50 states
+    if (newHistory.length > 50) {
+      newHistory.shift();
+    } else {
+      setHistoryIndex(historyIndex + 1);
+    }
+    
+    setHistory(newHistory);
+  };
+
+  const undo = () => {
+    if (historyIndex > 0) {
+      const prevIndex = historyIndex - 1;
+      const prevState = history[prevIndex];
+      
+      onPositionChange('photo', prevState.photoPosition);
+      onPositionChange('qr', prevState.qrPosition);
+      
+      Object.keys(prevState.textPositions).forEach((field) => {
+        onPositionChange(`text_${field}`, prevState.textPositions[field as keyof TextPositions]!);
+      });
+      
+      setHistoryIndex(prevIndex);
+      toast.success("Undo successful");
+    } else {
+      toast.info("No more undo steps");
+    }
+  };
+
+  const redo = () => {
+    if (historyIndex < history.length - 1) {
+      const nextIndex = historyIndex + 1;
+      const nextState = history[nextIndex];
+      
+      onPositionChange('photo', nextState.photoPosition);
+      onPositionChange('qr', nextState.qrPosition);
+      
+      Object.keys(nextState.textPositions).forEach((field) => {
+        onPositionChange(`text_${field}`, nextState.textPositions[field as keyof TextPositions]!);
+      });
+      
+      setHistoryIndex(nextIndex);
+      toast.success("Redo successful");
+    } else {
+      toast.info("No more redo steps");
+    }
+  };
+
+  const snapToGrid = (value: number) => {
+    return Math.round(value / gridSize) * gridSize;
+  };
+
+  const centerHorizontally = (type: 'photo' | 'qr') => {
+    if (type === 'photo' && photoPosition.width) {
+      const centeredX = (imageSize.width - photoPosition.width) / 2;
+      onPositionChange('photo', { ...photoPosition, x: centeredX });
+      saveToHistory();
+      toast.success("Photo centered horizontally");
+    } else if (type === 'qr') {
+      const centeredX = (imageSize.width - 150) / 2;
+      onPositionChange('qr', { ...qrPosition, x: centeredX });
+      saveToHistory();
+      toast.success("QR centered horizontally");
+    }
+  };
+
+  const centerVertically = (type: 'photo' | 'qr') => {
+    if (type === 'photo' && photoPosition.height) {
+      const centeredY = (imageSize.height - photoPosition.height) / 2;
+      onPositionChange('photo', { ...photoPosition, y: centeredY });
+      saveToHistory();
+      toast.success("Photo centered vertically");
+    } else if (type === 'qr') {
+      const centeredY = (imageSize.height - 150) / 2;
+      onPositionChange('qr', { ...qrPosition, y: centeredY });
+      saveToHistory();
+      toast.success("QR centered vertically");
+    }
+  };
+
+  const alignToGrid = (type: 'photo' | 'qr') => {
+    if (type === 'photo') {
+      onPositionChange('photo', {
+        ...photoPosition,
+        x: snapToGrid(photoPosition.x),
+        y: snapToGrid(photoPosition.y),
+      });
+      saveToHistory();
+      toast.success("Photo aligned to grid");
+    } else if (type === 'qr') {
+      onPositionChange('qr', {
+        x: snapToGrid(qrPosition.x),
+        y: snapToGrid(qrPosition.y),
+      });
+      saveToHistory();
+      toast.success("QR aligned to grid");
+    }
+  };
 
   const handleMouseDown = (
     e: React.MouseEvent,
@@ -70,6 +208,7 @@ export function TemplatePreviewEditor({
     field?: string
   ) => {
     e.preventDefault();
+    e.stopPropagation();
     const rect = e.currentTarget.getBoundingClientRect();
     setDragging({
       type,
@@ -79,8 +218,117 @@ export function TemplatePreviewEditor({
     });
   };
 
+  const handleResizeStart = (
+    e: React.MouseEvent,
+    type: 'photo' | 'qr',
+    corner: 'tl' | 'tr' | 'bl' | 'br'
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    if (type === 'photo' && photoPosition.width && photoPosition.height) {
+      setResizing({
+        type,
+        corner,
+        initialX: e.clientX,
+        initialY: e.clientY,
+        initialWidth: photoPosition.width,
+        initialHeight: photoPosition.height,
+        initialPosX: photoPosition.x,
+        initialPosY: photoPosition.y,
+      });
+    } else if (type === 'qr') {
+      setResizing({
+        type,
+        corner,
+        initialX: e.clientX,
+        initialY: e.clientY,
+        initialWidth: 150,
+        initialHeight: 150,
+        initialPosX: qrPosition.x,
+        initialPosY: qrPosition.y,
+      });
+    }
+  };
+
   const handleMouseMove = (e: React.MouseEvent) => {
-    if (!dragging || !containerRef.current) return;
+    if (!containerRef.current) return;
+
+    if (resizing) {
+      const deltaX = (e.clientX - resizing.initialX) / scale;
+      const deltaY = (e.clientY - resizing.initialY) / scale;
+
+      if (resizing.type === 'photo') {
+        let newWidth = resizing.initialWidth;
+        let newHeight = resizing.initialHeight;
+        let newX = resizing.initialPosX;
+        let newY = resizing.initialPosY;
+
+        // Maintain aspect ratio
+        const aspectRatio = resizing.initialWidth / resizing.initialHeight;
+
+        switch (resizing.corner) {
+          case 'br': // bottom-right
+            newWidth = Math.max(50, resizing.initialWidth + deltaX);
+            newHeight = newWidth / aspectRatio;
+            break;
+          case 'bl': // bottom-left
+            newWidth = Math.max(50, resizing.initialWidth - deltaX);
+            newHeight = newWidth / aspectRatio;
+            newX = resizing.initialPosX + (resizing.initialWidth - newWidth);
+            break;
+          case 'tr': // top-right
+            newWidth = Math.max(50, resizing.initialWidth + deltaX);
+            newHeight = newWidth / aspectRatio;
+            newY = resizing.initialPosY + (resizing.initialHeight - newHeight);
+            break;
+          case 'tl': // top-left
+            newWidth = Math.max(50, resizing.initialWidth - deltaX);
+            newHeight = newWidth / aspectRatio;
+            newX = resizing.initialPosX + (resizing.initialWidth - newWidth);
+            newY = resizing.initialPosY + (resizing.initialHeight - newHeight);
+            break;
+        }
+
+        onPositionChange('photo', {
+          x: Math.max(0, Math.min(newX, imageSize.width - newWidth)),
+          y: Math.max(0, Math.min(newY, imageSize.height - newHeight)),
+          width: newWidth,
+          height: newHeight,
+        });
+      } else if (resizing.type === 'qr') {
+        let newSize = resizing.initialWidth;
+        let newX = resizing.initialPosX;
+        let newY = resizing.initialPosY;
+
+        switch (resizing.corner) {
+          case 'br':
+            newSize = Math.max(50, Math.max(resizing.initialWidth + deltaX, resizing.initialHeight + deltaY));
+            break;
+          case 'bl':
+            newSize = Math.max(50, Math.max(resizing.initialWidth - deltaX, resizing.initialHeight + deltaY));
+            newX = resizing.initialPosX + (resizing.initialWidth - newSize);
+            break;
+          case 'tr':
+            newSize = Math.max(50, Math.max(resizing.initialWidth + deltaX, resizing.initialHeight - deltaY));
+            newY = resizing.initialPosY + (resizing.initialHeight - newSize);
+            break;
+          case 'tl':
+            newSize = Math.max(50, Math.max(resizing.initialWidth - deltaX, resizing.initialHeight - deltaY));
+            newX = resizing.initialPosX + (resizing.initialWidth - newSize);
+            newY = resizing.initialPosY + (resizing.initialHeight - newSize);
+            break;
+        }
+
+        onPositionChange('qr', {
+          x: Math.max(0, Math.min(newX, imageSize.width - newSize)),
+          y: Math.max(0, Math.min(newY, imageSize.height - newSize)),
+        });
+      }
+      return;
+    }
+
+    if (!dragging) return;
 
     const containerRect = containerRef.current.getBoundingClientRect();
     const x = (e.clientX - containerRect.left - dragging.offsetX) / scale;
@@ -110,7 +358,11 @@ export function TemplatePreviewEditor({
   };
 
   const handleMouseUp = () => {
+    if (dragging || resizing) {
+      saveToHistory();
+    }
     setDragging(null);
+    setResizing(null);
   };
 
   const textFields = [
@@ -133,9 +385,121 @@ export function TemplatePreviewEditor({
     );
   }
 
+  const ResizeHandle = ({ corner, type }: { corner: 'tl' | 'tr' | 'bl' | 'br'; type: 'photo' | 'qr' }) => {
+    const positions = {
+      tl: { top: -4, left: -4 },
+      tr: { top: -4, right: -4 },
+      bl: { bottom: -4, left: -4 },
+      br: { bottom: -4, right: -4 },
+    };
+
+    return (
+      <div
+        className="absolute w-3 h-3 bg-white border-2 border-blue-600 rounded-full cursor-nwse-resize hover:scale-150 transition-transform z-10"
+        style={positions[corner]}
+        onMouseDown={(e) => handleResizeStart(e, type, corner)}
+      />
+    );
+  };
+
   return (
     <div className="space-y-4">
-      <Label>Drag & Drop Preview - Adjust Component Positions</Label>
+      <div className="flex items-center justify-between">
+        <Label>Drag & Drop Preview - Adjust Component Positions</Label>
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={undo}
+            disabled={historyIndex <= 0}
+            title="Undo (Ctrl+Z)"
+          >
+            <Undo className="h-4 w-4" />
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={redo}
+            disabled={historyIndex >= history.length - 1}
+            title="Redo (Ctrl+Y)"
+          >
+            <Redo className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+      
+      <div className="grid grid-cols-2 gap-2">
+        <div className="space-y-2">
+          <Label className="text-xs">Photo Alignment</Label>
+          <div className="flex gap-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => centerHorizontally('photo')}
+              title="Center Horizontally"
+              disabled={!photoPosition.width}
+            >
+              <AlignHorizontalDistributeCenter className="h-3 w-3" />
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => centerVertically('photo')}
+              title="Center Vertically"
+              disabled={!photoPosition.height}
+            >
+              <AlignVerticalDistributeCenter className="h-3 w-3" />
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => alignToGrid('photo')}
+              title="Snap to Grid"
+            >
+              <Grid3x3 className="h-3 w-3" />
+            </Button>
+          </div>
+        </div>
+        
+        <div className="space-y-2">
+          <Label className="text-xs">QR Alignment</Label>
+          <div className="flex gap-1">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => centerHorizontally('qr')}
+              title="Center Horizontally"
+            >
+              <AlignHorizontalDistributeCenter className="h-3 w-3" />
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => centerVertically('qr')}
+              title="Center Vertically"
+            >
+              <AlignVerticalDistributeCenter className="h-3 w-3" />
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => alignToGrid('qr')}
+              title="Snap to Grid"
+            >
+              <Grid3x3 className="h-3 w-3" />
+            </Button>
+          </div>
+        </div>
+      </div>
+
       <Card className="p-4 overflow-auto">
         <div
           ref={containerRef}
@@ -158,10 +522,10 @@ export function TemplatePreviewEditor({
             }}
           />
 
-          {/* Photo Position */}
+          {/* Photo Position with Resize Handles */}
           {photoPosition.width && photoPosition.height && (
             <div
-              className="absolute border-2 border-blue-500 bg-blue-500/20 rounded-full cursor-move hover:bg-blue-500/30 transition-colors"
+              className="absolute border-2 border-blue-500 bg-blue-500/20 rounded-full cursor-move hover:bg-blue-500/30 transition-colors group"
               style={{
                 left: photoPosition.x * scale,
                 top: photoPosition.y * scale,
@@ -170,15 +534,21 @@ export function TemplatePreviewEditor({
               }}
               onMouseDown={(e) => handleMouseDown(e, 'photo')}
             >
-              <div className="absolute inset-0 flex items-center justify-center text-xs font-semibold text-white bg-black/50 rounded-full">
+              <div className="absolute inset-0 flex items-center justify-center text-xs font-semibold text-white bg-black/50 rounded-full pointer-events-none">
                 Photo
+              </div>
+              <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                <ResizeHandle corner="tl" type="photo" />
+                <ResizeHandle corner="tr" type="photo" />
+                <ResizeHandle corner="bl" type="photo" />
+                <ResizeHandle corner="br" type="photo" />
               </div>
             </div>
           )}
 
-          {/* QR Position */}
+          {/* QR Position with Resize Handles */}
           <div
-            className="absolute border-2 border-green-500 bg-green-500/20 cursor-move hover:bg-green-500/30 transition-colors"
+            className="absolute border-2 border-green-500 bg-green-500/20 cursor-move hover:bg-green-500/30 transition-colors group"
             style={{
               left: qrPosition.x * scale,
               top: qrPosition.y * scale,
@@ -187,8 +557,14 @@ export function TemplatePreviewEditor({
             }}
             onMouseDown={(e) => handleMouseDown(e, 'qr')}
           >
-            <div className="absolute inset-0 flex items-center justify-center text-xs font-semibold text-white bg-black/50">
+            <div className="absolute inset-0 flex items-center justify-center text-xs font-semibold text-white bg-black/50 pointer-events-none">
               QR Code
+            </div>
+            <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+              <ResizeHandle corner="tl" type="qr" />
+              <ResizeHandle corner="tr" type="qr" />
+              <ResizeHandle corner="bl" type="qr" />
+              <ResizeHandle corner="br" type="qr" />
             </div>
           </div>
 
