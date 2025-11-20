@@ -83,6 +83,7 @@ export default function Studio() {
   const [compressionProgress, setCompressionProgress] = useState(0);
   const [isCompressing, setIsCompressing] = useState(false);
   const [compressingFileName, setCompressingFileName] = useState("");
+  const [isDetectingGender, setIsDetectingGender] = useState(false);
   const [customPrompt, setCustomPrompt] = useState(() => {
     return sessionStorage.getItem("studio_prompt") || "";
   });
