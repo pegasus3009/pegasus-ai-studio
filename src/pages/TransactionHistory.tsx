@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/Header";
+import { PageBreadcrumb } from "@/components/PageBreadcrumb";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -163,7 +164,8 @@ export default function TransactionHistory() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <div className="container mx-auto px-4 py-8 mt-16">
+      <PageBreadcrumb />
+      <div className="container mx-auto px-4 py-8 mt-2">
         <div className="max-w-4xl mx-auto">
           <h1 className="text-3xl font-bold mb-2">{t('credits.transaction_history', 'Lịch sử giao dịch')}</h1>
           <p className="text-muted-foreground mb-8">

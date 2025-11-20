@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Download, Trash2, Image as ImageIcon } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Header } from "@/components/Header";
+import { PageBreadcrumb } from "@/components/PageBreadcrumb";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 interface ProcessedImage {
@@ -159,6 +160,7 @@ const History = () => {
   return (
     <div className="min-h-screen bg-background">
       <Header />
+      <PageBreadcrumb />
       
       <main className="container mx-auto px-4 py-8">
         <div className="mb-8">

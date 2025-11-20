@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Header } from "@/components/Header";
+import { PageBreadcrumb } from "@/components/PageBreadcrumb";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -150,6 +151,7 @@ export default function Referral() {
     return (
       <div className="min-h-screen bg-background">
         <Header />
+        <PageBreadcrumb />
         <main className="container mx-auto px-4 py-8">
           <div className="text-center">{t('referral.loading', 'Đang tải...')}</div>
         </main>
@@ -160,7 +162,8 @@ export default function Referral() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main className="container mx-auto px-4 pt-24 pb-8 max-w-6xl">
+      <PageBreadcrumb />
+      <main className="container mx-auto px-4 pt-6 pb-8 max-w-6xl">
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold mb-2">{t('referral.title', 'Giới thiệu bạn bè')}</h1>
           <p className="text-muted-foreground">{t('referral.subtitle', 'Mời bạn bè và nhận 20 credits + 20% mỗi khi họ nạp tiền!')}</p>
