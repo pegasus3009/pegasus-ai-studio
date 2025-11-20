@@ -55,6 +55,7 @@ import { SmartCropResize } from "@/components/SmartCropResize";
 import { FaceEnhancement } from "@/components/FaceEnhancement";
 import { ImageToPrompt } from "@/components/ImageToPrompt";
 import { ArtStyleMixer } from "@/components/ArtStyleMixer";
+import { CouplePhotoEditor } from "@/components/CouplePhotoEditor";
 
 export default function Studio() {
   const { user } = useAuth();
@@ -71,10 +72,10 @@ export default function Studio() {
   const tabFromUrl = searchParams.get("tab");
 
   const [activeTab, setActiveTab] = useState<
-    "studio" | "restoration" | "id-photo" | "trends" | "generate" | "prompt-enhancer" | "bg-removal" | "variations" | "batch" | "smart-crop" | "face-enhance" | "image-to-prompt" | "style-mixer"
+    "studio" | "restoration" | "id-photo" | "trends" | "generate" | "prompt-enhancer" | "bg-removal" | "variations" | "batch" | "smart-crop" | "face-enhance" | "image-to-prompt" | "style-mixer" | "couple-photo"
   >(() => {
     const savedTab = tabFromUrl || sessionStorage.getItem("studio_active_tab") || "studio";
-    const validTabs = ["studio", "restoration", "id-photo", "trends", "generate", "prompt-enhancer", "bg-removal", "variations", "batch", "smart-crop", "face-enhance", "image-to-prompt", "style-mixer"];
+    const validTabs = ["studio", "restoration", "id-photo", "trends", "generate", "prompt-enhancer", "bg-removal", "variations", "batch", "smart-crop", "face-enhance", "image-to-prompt", "style-mixer", "couple-photo"];
     return validTabs.includes(savedTab) ? (savedTab as typeof activeTab) : "studio";
   });
 
@@ -1147,7 +1148,7 @@ export default function Studio() {
                   <Label className="text-xs text-muted-foreground px-2">
                     {language === "vi" ? "Sáng tạo & Biên tập" : "Creation & Editing"}
                   </Label>
-                  <TabsList className="grid grid-cols-2 sm:grid-cols-4 w-full p-1 h-auto gap-2 bg-muted/50 backdrop-blur-sm">
+                  <TabsList className="grid grid-cols-2 sm:grid-cols-5 w-full p-1 h-auto gap-2 bg-muted/50 backdrop-blur-sm">
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <TabsTrigger
@@ -1228,6 +1229,27 @@ export default function Studio() {
                           {language === "vi"
                             ? "Xử lý nhiều ảnh cùng lúc"
                             : "Process multiple images at once"}
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
+
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <TabsTrigger
+                          value="couple-photo"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-pink-500 data-[state=active]:to-rose-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                        >
+                          <Heart className="w-4 h-4 shrink-0" />
+                          <span className="text-xs sm:text-sm truncate">
+                            {language === "vi" ? "Ảnh Đôi" : "Couple Photo"}
+                          </span>
+                        </TabsTrigger>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="max-w-xs">
+                        <p className="text-sm">
+                          {language === "vi"
+                            ? "Tạo ảnh đôi với phong cách đặc biệt"
+                            : "Create couple photos with special styles"}
                         </p>
                       </TooltipContent>
                     </Tooltip>
@@ -1952,6 +1974,10 @@ export default function Studio() {
                   </div>
                   <ImageToPrompt />
                 </div>
+              </TabsContent>
+
+              <TabsContent value="couple-photo" className="animate-in slide-in-from-bottom-4 fade-in duration-300">
+                <CouplePhotoEditor t={t} language={language} credits={credits.credits} />
               </TabsContent>
 
               <TabsContent value="style-mixer" className="animate-in slide-in-from-bottom-4 fade-in duration-300">
