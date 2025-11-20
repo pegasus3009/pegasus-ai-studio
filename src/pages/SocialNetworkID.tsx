@@ -269,7 +269,26 @@ export default function SocialNetworkID() {
   const callAIEnhancement = async (baseImage: string, qrCodeURL: string) => {
     try {
       const platform = PLATFORMS.find(p => p.value === selectedPlatform);
-      const prompt = `Create a professional ${platform?.label} social media ID card with decorative patterns matching the platform's brand colors. The design should include elegant ${platform?.label} themed background patterns, the platform logo watermarks, and maintain high visual quality. Overlay the user information and QR code on the design.`;
+      
+      // Use AI analysis from template if available
+      let prompt = '';
+      if (selectedTemplate.ai_analysis && selectedTemplate.design_patterns) {
+        prompt = `Create a professional ${platform?.label} social media ID card based on this design analysis:
+
+**Background & Colors**: ${selectedTemplate.texture_description || 'Use platform brand colors'}
+**Design Patterns**: ${selectedTemplate.design_patterns}
+**Style**: ${selectedTemplate.ai_analysis.designStyle?.overall || 'Professional and modern'}
+
+Recreate the background, textures, and decorative elements from the original template. The user photo and information are already overlaid on the base image, so focus on enhancing the background design with:
+- Platform-specific brand colors and styling for ${platform?.label}
+- Decorative patterns and watermarks matching the template
+- High visual quality and professional appearance
+
+Maintain the layout and composition while enhancing the visual design.`;
+      } else {
+        // Fallback prompt if no AI analysis
+        prompt = `Create a professional ${platform?.label} social media ID card with decorative patterns matching the platform's brand colors. The design should include elegant ${platform?.label} themed background patterns, the platform logo watermarks, and maintain high visual quality. Overlay the user information and QR code on the design.`;
+      }
 
       const { data, error } = await supabase.functions.invoke('generate-social-id', {
         body: {

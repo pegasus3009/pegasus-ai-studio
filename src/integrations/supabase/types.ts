@@ -1035,9 +1035,11 @@ export type Database = {
       social_id_templates: {
         Row: {
           accent_color: string | null
+          ai_analysis: Json | null
           background_color: string | null
           created_at: string | null
           created_by: string | null
+          design_patterns: string | null
           display_order: number | null
           id: string
           is_active: boolean | null
@@ -1048,13 +1050,16 @@ export type Database = {
           template_image_url: string
           text_color: string | null
           text_positions: Json | null
+          texture_description: string | null
           updated_at: string | null
         }
         Insert: {
           accent_color?: string | null
+          ai_analysis?: Json | null
           background_color?: string | null
           created_at?: string | null
           created_by?: string | null
+          design_patterns?: string | null
           display_order?: number | null
           id?: string
           is_active?: boolean | null
@@ -1065,13 +1070,16 @@ export type Database = {
           template_image_url: string
           text_color?: string | null
           text_positions?: Json | null
+          texture_description?: string | null
           updated_at?: string | null
         }
         Update: {
           accent_color?: string | null
+          ai_analysis?: Json | null
           background_color?: string | null
           created_at?: string | null
           created_by?: string | null
+          design_patterns?: string | null
           display_order?: number | null
           id?: string
           is_active?: boolean | null
@@ -1082,6 +1090,7 @@ export type Database = {
           template_image_url?: string
           text_color?: string | null
           text_positions?: Json | null
+          texture_description?: string | null
           updated_at?: string | null
         }
         Relationships: []
