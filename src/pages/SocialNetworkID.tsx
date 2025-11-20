@@ -82,6 +82,28 @@ interface SavedID {
   is_public?: boolean | null;
 }
 
+interface TemplatePreset {
+  id: string;
+  name: string;
+  cardType: CardType;
+  template: TemplateStyle;
+  customization: {
+    primaryColor: string;
+    textColor: string;
+    fontFamily: string;
+  };
+  formData: {
+    fullName: string;
+    phone: string;
+    email: string;
+    company: string;
+    jobTitle: string;
+    address: string;
+    website: string;
+  };
+  createdAt: string;
+}
+
 export default function SocialNetworkID() {
   const { t } = useLanguage();
   const { user } = useAuth();
@@ -133,9 +155,14 @@ export default function SocialNetworkID() {
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const [exportFormat, setExportFormat] = useState<ExportFormat>("png");
   const [shareUrl, setShareUrl] = useState<string>("");
+  
+  const [templatePresets, setTemplatePresets] = useState<TemplatePreset[]>([]);
+  const [presetDialogOpen, setPresetDialogOpen] = useState(false);
+  const [newPresetName, setNewPresetName] = useState("");
 
   useEffect(() => {
     if (user) loadSavedIDs();
+    loadTemplatePresets();
   }, [user]);
 
   useEffect(() => {
@@ -183,6 +210,74 @@ export default function SocialNetworkID() {
     } finally {
       setIsLoadingGallery(false);
     }
+  };
+
+  const loadTemplatePresets = () => {
+    try {
+      const saved = localStorage.getItem('cardTemplatePresets');
+      if (saved) {
+        setTemplatePresets(JSON.parse(saved));
+      }
+    } catch (err) {
+      console.error('Error loading presets:', err);
+    }
+  };
+
+  const saveTemplatePreset = () => {
+    if (!newPresetName.trim()) {
+      toast.error('Nhập tên mẫu');
+      return;
+    }
+
+    const preset: TemplatePreset = {
+      id: Date.now().toString(),
+      name: newPresetName.trim(),
+      cardType,
+      template: selectedTemplate,
+      customization: { ...customization },
+      formData: {
+        fullName: formData.fullName,
+        phone: formData.phone,
+        email: formData.email,
+        company: formData.company,
+        jobTitle: formData.jobTitle,
+        address: formData.address,
+        website: formData.website,
+      },
+      createdAt: new Date().toISOString(),
+    };
+
+    const updatedPresets = [...templatePresets, preset];
+    setTemplatePresets(updatedPresets);
+    localStorage.setItem('cardTemplatePresets', JSON.stringify(updatedPresets));
+    
+    setNewPresetName("");
+    setPresetDialogOpen(false);
+    toast.success('Đã lưu mẫu!');
+  };
+
+  const loadTemplatePreset = (preset: TemplatePreset) => {
+    setCardType(preset.cardType);
+    setSelectedTemplate(preset.template);
+    setCustomization(preset.customization);
+    setFormData(prev => ({
+      ...prev,
+      fullName: preset.formData.fullName,
+      phone: preset.formData.phone,
+      email: preset.formData.email,
+      company: preset.formData.company,
+      jobTitle: preset.formData.jobTitle,
+      address: preset.formData.address,
+      website: preset.formData.website,
+    }));
+    toast.success(`Đã tải mẫu: ${preset.name}`);
+  };
+
+  const deleteTemplatePreset = (presetId: string) => {
+    const updatedPresets = templatePresets.filter(p => p.id !== presetId);
+    setTemplatePresets(updatedPresets);
+    localStorage.setItem('cardTemplatePresets', JSON.stringify(updatedPresets));
+    toast.success('Đã xóa mẫu');
   };
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -674,6 +769,34 @@ export default function SocialNetworkID() {
                 </div>
               </div>
 
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <Label className="flex items-center gap-2"><Type className="w-5 h-5" />Mẫu đã lưu</Label>
+                  <Button size="sm" variant="outline" onClick={() => setPresetDialogOpen(true)}>
+                    + Lưu mẫu hiện tại
+                  </Button>
+                </div>
+                {templatePresets.length > 0 ? (
+                  <div className="space-y-2 max-h-40 overflow-y-auto">
+                    {templatePresets.map((preset) => (
+                      <div key={preset.id} className="flex items-center gap-2 p-2 border rounded-lg hover:bg-accent">
+                        <button 
+                          onClick={() => loadTemplatePreset(preset)}
+                          className="flex-1 text-left text-sm font-medium"
+                        >
+                          {preset.name}
+                        </button>
+                        <button onClick={() => deleteTemplatePreset(preset.id)} className="text-destructive hover:bg-destructive/10 p-1 rounded">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground text-center py-4">Chưa có mẫu nào được lưu</p>
+                )}
+              </div>
+
               {cardType === "social" && (
                 <div>
                   <Label className="mb-3 block">Nền tảng *</Label>
@@ -908,6 +1031,39 @@ export default function SocialNetworkID() {
             <div className="pt-4 border-t text-center">
               <p className="text-sm text-muted-foreground mb-2">QR code:</p>
               <div className="flex justify-center bg-white p-4 rounded"><div id="share-qr" /></div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={presetDialogOpen} onOpenChange={setPresetDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Lưu mẫu thiết kế</DialogTitle>
+            <DialogDescription>Lưu cài đặt hiện tại để sử dụng lại sau</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label>Tên mẫu *</Label>
+              <Input 
+                value={newPresetName}
+                onChange={(e) => setNewPresetName(e.target.value)}
+                placeholder="VD: Thẻ công ty chính thức"
+                className="mt-2"
+              />
+            </div>
+            <div className="p-4 bg-muted rounded-lg space-y-2 text-sm">
+              <p className="font-semibold">Thông tin sẽ được lưu:</p>
+              <ul className="list-disc list-inside text-muted-foreground space-y-1">
+                <li>Loại thẻ: <span className="font-medium">{CARD_TYPES.find(t => t.value === cardType)?.label}</span></li>
+                <li>Template: <span className="font-medium">{TEMPLATES.find(t => t.value === selectedTemplate)?.label}</span></li>
+                <li>Màu sắc & font chữ</li>
+                <li>Thông tin cơ bản: Họ tên, SĐT, Email, v.v.</li>
+              </ul>
+            </div>
+            <div className="flex gap-2">
+              <Button onClick={saveTemplatePreset} className="flex-1">Lưu mẫu</Button>
+              <Button onClick={() => setPresetDialogOpen(false)} variant="outline" className="flex-1">Hủy</Button>
             </div>
           </div>
         </DialogContent>
