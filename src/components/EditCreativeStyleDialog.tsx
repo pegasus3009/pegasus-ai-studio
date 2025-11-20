@@ -54,6 +54,7 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSynthesizing, setIsSynthesizing] = useState(false);
   const [isOptimizing, setIsOptimizing] = useState(false);
+  const [isRegeneratingPrompt, setIsRegeneratingPrompt] = useState(false);
   const [imageValidation, setImageValidation] = useState<{ warning?: string; size?: number; format?: string } | null>(null);
 
   useEffect(() => {
@@ -209,6 +210,39 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
       toast.error(error.message || 'Không thể tổng hợp prompt');
     } finally {
       setIsSynthesizing(false);
+    }
+  };
+
+  const handleRegeneratePrompt = async () => {
+    const imageToAnalyze = imagePreview || currentImageSignedUrl;
+    
+    if (!imageToAnalyze) {
+      toast.error('Không có ảnh để phân tích');
+      return;
+    }
+
+    setIsRegeneratingPrompt(true);
+    try {
+      // Call analyze-image-prompt function (same as Image to Prompt)
+      const { data, error } = await supabase.functions.invoke('analyze-image-prompt', {
+        body: {
+          imageUrl: imageToAnalyze,
+          language: 'vi'
+        }
+      });
+
+      if (error) throw error;
+
+      if (data?.prompt) {
+        setPrompt(data.prompt);
+        setOriginalPrompt(data.prompt);
+        toast.success('Đã tạo lại prompt từ ảnh!');
+      }
+    } catch (error: any) {
+      console.error('Error regenerating prompt:', error);
+      toast.error(error.message || 'Không thể phân tích ảnh');
+    } finally {
+      setIsRegeneratingPrompt(false);
     }
   };
 
@@ -388,6 +422,28 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
                 <span className={`text-xs ${prompt.length > 2500 ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}>
                   {prompt.length} / 2500
                 </span>
+                {(currentImageSignedUrl || imagePreview) && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={handleRegeneratePrompt}
+                    disabled={isRegeneratingPrompt}
+                    className="h-6 px-2 text-xs"
+                  >
+                    {isRegeneratingPrompt ? (
+                      <>
+                        <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                        Đang phân tích...
+                      </>
+                    ) : (
+                      <>
+                        <ImageIcon className="w-3 h-3 mr-1" />
+                        Tạo lại Prompt
+                      </>
+                    )}
+                  </Button>
+                )}
                 {prompt.length > 2500 && (
                   <Button
                     type="button"
