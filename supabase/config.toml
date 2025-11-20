@@ -115,3 +115,12 @@ verify_jwt = false
 
 [functions.smart-crop]
 verify_jwt = false
+
+[functions.detect-faces]
+verify_jwt = false
+
+[functions.analyze-image-prompt]
+verify_jwt = false
+
+[functions.mix-art-styles]
+verify_jwt = false

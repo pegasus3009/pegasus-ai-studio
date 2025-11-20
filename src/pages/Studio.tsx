@@ -17,6 +17,9 @@ import {
   History as HistoryIcon,
   Image as ImageIcon2,
   TrendingUp,
+  FileText,
+  Palette,
+  Crop,
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
@@ -49,6 +52,9 @@ import { BackgroundRemoval } from "@/components/BackgroundRemoval";
 import { ImageVariations } from "@/components/ImageVariations";
 import { BatchProcessing } from "@/components/BatchProcessing";
 import { SmartCropResize } from "@/components/SmartCropResize";
+import { FaceEnhancement } from "@/components/FaceEnhancement";
+import { ImageToPrompt } from "@/components/ImageToPrompt";
+import { ArtStyleMixer } from "@/components/ArtStyleMixer";
 
 export default function Studio() {
   const { user } = useAuth();
@@ -65,10 +71,10 @@ export default function Studio() {
   const tabFromUrl = searchParams.get("tab");
 
   const [activeTab, setActiveTab] = useState<
-    "studio" | "restoration" | "id-photo" | "trends" | "generate" | "prompt-enhancer" | "bg-removal" | "variations" | "batch" | "smart-crop"
+    "studio" | "restoration" | "id-photo" | "trends" | "generate" | "prompt-enhancer" | "bg-removal" | "variations" | "batch" | "smart-crop" | "face-enhance" | "image-to-prompt" | "style-mixer"
   >(() => {
     const savedTab = tabFromUrl || sessionStorage.getItem("studio_active_tab") || "studio";
-    const validTabs = ["studio", "restoration", "id-photo", "trends", "generate", "prompt-enhancer", "bg-removal", "variations", "batch", "smart-crop"];
+    const validTabs = ["studio", "restoration", "id-photo", "trends", "generate", "prompt-enhancer", "bg-removal", "variations", "batch", "smart-crop", "face-enhance", "image-to-prompt", "style-mixer"];
     return validTabs.includes(savedTab) ? (savedTab as typeof activeTab) : "studio";
   });
 
@@ -969,7 +975,7 @@ export default function Studio() {
 
             <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
               <div className="flex flex-col sm:flex-row gap-2 mb-6">
-                <TabsList className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-10 flex-1 p-1 h-auto gap-2 bg-muted/50 backdrop-blur-sm">
+                <TabsList className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-13 flex-1 p-1 h-auto gap-2 bg-muted/50 backdrop-blur-sm">
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <TabsTrigger
@@ -1137,6 +1143,69 @@ export default function Studio() {
                         {language === "vi"
                           ? "Crop thông minh cho các nền tảng social"
                           : "Smart crop for social platforms"}
+                      </p>
+                    </TooltipContent>
+                  </Tooltip>
+
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <TabsTrigger
+                        value="face-enhance"
+                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-pink-500 data-[state=active]:to-rose-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                      >
+                        <Sparkles className="w-4 h-4 shrink-0" />
+                        <span className="text-xs sm:text-sm truncate">
+                          {language === "vi" ? "Nâng cấp mặt" : "Face Enhance"}
+                        </span>
+                      </TabsTrigger>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="max-w-xs">
+                      <p className="text-sm">
+                        {language === "vi"
+                          ? "Nâng cấp chân dung với AI"
+                          : "Enhance portraits with AI"}
+                      </p>
+                    </TooltipContent>
+                  </Tooltip>
+
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <TabsTrigger
+                        value="image-to-prompt"
+                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-500 data-[state=active]:to-blue-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                      >
+                        <FileText className="w-4 h-4 shrink-0" />
+                        <span className="text-xs sm:text-sm truncate">
+                          {language === "vi" ? "Ảnh→Prompt" : "Image→Prompt"}
+                        </span>
+                      </TabsTrigger>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="max-w-xs">
+                      <p className="text-sm">
+                        {language === "vi"
+                          ? "Tạo prompt từ ảnh"
+                          : "Generate prompt from image"}
+                      </p>
+                    </TooltipContent>
+                  </Tooltip>
+
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <TabsTrigger
+                        value="style-mixer"
+                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-violet-500 data-[state=active]:to-purple-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                      >
+                        <Palette className="w-4 h-4 shrink-0" />
+                        <span className="text-xs sm:text-sm truncate">
+                          {language === "vi" ? "Trộn Style" : "Style Mixer"}
+                        </span>
+                      </TabsTrigger>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="max-w-xs">
+                      <p className="text-sm">
+                        {language === "vi"
+                          ? "Trộn nhiều phong cách nghệ thuật"
+                          : "Mix multiple art styles"}
                       </p>
                     </TooltipContent>
                   </Tooltip>
@@ -1824,6 +1893,54 @@ export default function Studio() {
                     </p>
                   </div>
                   <SmartCropResize />
+                </div>
+              </TabsContent>
+
+              <TabsContent value="face-enhance" className="animate-in slide-in-from-bottom-4 fade-in duration-300">
+                <div>
+                  <div className="mb-6">
+                    <h2 className="text-2xl font-bold">
+                      {language === "vi" ? "Nâng cấp khuôn mặt AI" : "AI Face Enhancement"}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      {language === "vi"
+                        ? "Nâng cấp chân dung chuyên nghiệp với AI"
+                        : "Professional portrait enhancement with AI"}
+                    </p>
+                  </div>
+                  <FaceEnhancement />
+                </div>
+              </TabsContent>
+
+              <TabsContent value="image-to-prompt" className="animate-in slide-in-from-bottom-4 fade-in duration-300">
+                <div>
+                  <div className="mb-6">
+                    <h2 className="text-2xl font-bold">
+                      {language === "vi" ? "Ảnh sang Prompt" : "Image to Prompt"}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      {language === "vi"
+                        ? "Tạo prompt mô tả từ ảnh với AI"
+                        : "Generate descriptive prompts from images with AI"}
+                    </p>
+                  </div>
+                  <ImageToPrompt />
+                </div>
+              </TabsContent>
+
+              <TabsContent value="style-mixer" className="animate-in slide-in-from-bottom-4 fade-in duration-300">
+                <div>
+                  <div className="mb-6">
+                    <h2 className="text-2xl font-bold">
+                      {language === "vi" ? "Trộn phong cách nghệ thuật" : "Art Style Mixer"}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      {language === "vi"
+                        ? "Trộn nhiều phong cách nghệ thuật vào một ảnh"
+                        : "Mix multiple art styles into one image"}
+                    </p>
+                  </div>
+                  <ArtStyleMixer />
                 </div>
               </TabsContent>
 
