@@ -17,7 +17,6 @@ import {
   History as HistoryIcon,
   Image as ImageIcon2,
   TrendingUp,
-  CreditCard,
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
@@ -43,60 +42,16 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { CreativeStylesLibrary } from "@/components/CreativeStylesLibrary";
 import { ImageComparisonSlider } from "@/components/ImageComparisonSlider";
 import { StudioTab } from "./Studio-studio-tab";
-import { SocialIDTemplates } from "./Studio-social-id-templates";
 import { useCredits } from "@/hooks/useCredits";
-import confetti from "canvas-confetti";
 
 export default function Studio() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { t, language } = useLanguage();
 
-  // Track first-time Social ID tab click
-  const [hasSeenSocialIdAnimation, setHasSeenSocialIdAnimation] = useState(() => {
-    return localStorage.getItem("hasSeenSocialIdAnimation") === "true";
-  });
-
-  const triggerConfetti = () => {
-    const duration = 3000;
-    const animationEnd = Date.now() + duration;
-    const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
-
-    const randomInRange = (min: number, max: number) => {
-      return Math.random() * (max - min) + min;
-    };
-
-    const interval: NodeJS.Timeout = setInterval(() => {
-      const timeLeft = animationEnd - Date.now();
-
-      if (timeLeft <= 0) {
-        return clearInterval(interval);
-      }
-
-      const particleCount = 50 * (timeLeft / duration);
-      
-      confetti({
-        ...defaults,
-        particleCount,
-        origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 }
-      });
-      confetti({
-        ...defaults,
-        particleCount,
-        origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 }
-      });
-    }, 250);
-  };
 
   const handleTabChange = (value: string) => {
     setActiveTab(value as typeof activeTab);
-    
-    if (value === "social-network-id" && !hasSeenSocialIdAnimation) {
-      triggerConfetti();
-      localStorage.setItem("hasSeenSocialIdAnimation", "true");
-      setHasSeenSocialIdAnimation(true);
-      toast.success(t("editor.social_id_welcome", "🎉 Chào mừng đến với tính năng mới! Tạo thẻ ID mạng xã hội chuyên nghiệp ngay!"));
-    }
   };
 
   // Read tab from URL query params
@@ -104,10 +59,10 @@ export default function Studio() {
   const tabFromUrl = searchParams.get("tab");
 
   const [activeTab, setActiveTab] = useState<
-    "studio" | "restoration" | "id-photo" | "trends" | "social-network-id"
+    "studio" | "restoration" | "id-photo" | "trends"
   >(() => {
     const savedTab = tabFromUrl || sessionStorage.getItem("studio_active_tab") || "studio";
-    const validTabs = ["studio", "restoration", "id-photo", "trends", "social-network-id"];
+    const validTabs = ["studio", "restoration", "id-photo", "trends"];
     return validTabs.includes(savedTab) ? (savedTab as typeof activeTab) : "studio";
   });
 
@@ -1050,20 +1005,6 @@ export default function Studio() {
                     </TooltipContent>
                   </Tooltip>
 
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <TabsTrigger
-                        value="social-network-id"
-                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-social-id))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-social-id))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--feature-social-id))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
-                      >
-                        <CreditCard className="w-4 h-4 shrink-0" />
-                        <span className="text-xs sm:text-sm truncate">{t("editor.tab.social_id")}</span>
-                      </TabsTrigger>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom" className="max-w-xs">
-                      <p className="text-sm">{t("editor.tab.social_id_tooltip", "Tạo thẻ ID và danh thiếp mạng xã hội chuyên nghiệp")}</p>
-                    </TooltipContent>
-                  </Tooltip>
                 </TabsList>
 
                 <Tooltip>
@@ -1646,23 +1587,6 @@ export default function Studio() {
                 </div>
               </TabsContent>
 
-              <TabsContent value="social-network-id" className="animate-in slide-in-from-bottom-4 fade-in duration-300">
-                <div className="space-y-6">
-                  <SocialIDTemplates />
-
-                  {/* CTA Button */}
-                  <div className="text-center pt-4">
-                    <Button
-                      onClick={() => navigate("/social-network-id")}
-                      size="lg"
-                      className="bg-[hsl(var(--feature-social-id))] hover:bg-[hsl(var(--feature-social-id))]/90 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105"
-                    >
-                      <CreditCard className="w-5 h-5 mr-2" />
-                      {t("editor.create_social_id", "Tạo Thẻ ID Ngay")}
-                    </Button>
-                  </div>
-                </div>
-              </TabsContent>
             </Tabs>
           </div>
         </main>
