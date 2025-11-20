@@ -93,12 +93,6 @@ export default function Trends() {
   } | null>(null);
   const [editedPrompt, setEditedPrompt] = useState("");
   const [extraPrompt, setExtraPrompt] = useState("");
-  const [selectedCustomOption, setSelectedCustomOption] = useState<CustomPromptOption | null>(null);
-  const [lastUsedCustomOptions, setLastUsedCustomOptions] = useState<{
-    transformMode?: 1 | 2 | 3;
-    intensity?: number;
-    operation?: 'apply-style' | 'mimic-style';
-  } | undefined>(undefined);
   
   // Transform options - set default to mode 1
   const transformMode = "1";
@@ -321,7 +315,7 @@ export default function Trends() {
           setLastUsedPrompt(trendPrompt);
           setLastUsedTrendId(trendId || null);
           setLastUsedStyleId(styleId || null);
-          setLastUsedCustomOptions(customOptions); // Save custom options for regeneration
+          
           setProgress(100);
           
           // Track usage after successful processing
@@ -703,7 +697,7 @@ export default function Trends() {
                             undefined,
                             lastUsedTrendId || undefined,
                             lastUsedStyleId || undefined,
-                            lastUsedCustomOptions
+                            undefined
                           )}
                           disabled={isProcessing}
                           className="bg-gradient-primary"
@@ -758,58 +752,6 @@ export default function Trends() {
                       {t('trends.prompt.custom_title', '2. Prompt tùy chỉnh')} - {selectedTrendForPreview.title}
                     </h3>
                     
-                    {/* Custom prompt options */}
-                    {selectedTrendForPreview.custom_prompts && selectedTrendForPreview.custom_prompts.length > 0 && (
-                      <div className="mb-4 space-y-3">
-                        <p className="text-sm font-medium mb-2">{t('trends.prompt.select_version', 'Chọn phiên bản prompt:')}</p>
-                        <div className="flex flex-wrap gap-2">
-                          <Button
-                            variant={!selectedCustomOption ? "default" : "outline"}
-                            size="sm"
-                            onClick={() => {
-                              setSelectedCustomOption(null);
-                              setEditedPrompt(tDynamic('trend_template', selectedTrendForPreview.id, 'base_prompt', selectedTrendForPreview.base_prompt));
-                            }}
-                          >
-                            {t('trends.prompt.original_mode', 'Prompt gốc (Mode 1)')}
-                          </Button>
-                          {selectedTrendForPreview.custom_prompts.map((customPrompt, index) => {
-                            const translatedPrompt = tDynamic('trend_template', selectedTrendForPreview.id, `custom_prompt_${index}`, customPrompt.prompt);
-                            return (
-                              <Button
-                                key={index}
-                                variant={selectedCustomOption === customPrompt ? "default" : "outline"}
-                                size="sm"
-                                onClick={() => {
-                                  setSelectedCustomOption(customPrompt);
-                                  setEditedPrompt(translatedPrompt);
-                                }}
-                              >
-                                Option {index + 1} (Mode {customPrompt.transformMode || 1})
-                              </Button>
-                            );
-                          })}
-                        </div>
-                        
-                        {/* Show selected option details */}
-                        {selectedCustomOption && (
-                          <div className="p-3 bg-muted/50 rounded-md border border-border">
-                            <p className="text-sm font-semibold mb-1">{t('trends.prompt.algorithm_selected', 'Thuật toán đã chọn:')}</p>
-                            <div className="flex flex-wrap gap-3 text-xs">
-                              <Badge variant="secondary">
-                                {t('trends.prompt.transform_mode', 'Transform Mode')}: {selectedCustomOption.transformMode}
-                              </Badge>
-                              <Badge variant="secondary">
-                                {t('trends.prompt.intensity', 'Intensity')}: {selectedCustomOption.intensity}%
-                              </Badge>
-                              <Badge variant="secondary">
-                                {t('trends.prompt.operation', 'Operation')}: {selectedCustomOption.operation}
-                              </Badge>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
                     
                     <Textarea
                       value={editedPrompt}
@@ -852,13 +794,6 @@ export default function Trends() {
                           ? `${editedPrompt}\n\n${extraPrompt}` 
                           : editedPrompt;
                         
-                        // Use custom options if an option is selected
-                        const customOptions = selectedCustomOption ? {
-                          transformMode: selectedCustomOption.transformMode,
-                          intensity: selectedCustomOption.intensity,
-                          operation: selectedCustomOption.operation
-                        } : undefined;
-                        
                         handleApplyStyle(
                           selectedTrendForPreview.title, 
                           finalPrompt, 
@@ -866,7 +801,7 @@ export default function Trends() {
                           undefined,
                           selectedTrendForPreview.id,
                           undefined,
-                          customOptions
+                          undefined
                         );
                       }}
                       disabled={isProcessing}
@@ -927,16 +862,9 @@ export default function Trends() {
                             };
                             setSelectedTrendForPreview(trendInfo);
                             
-                            // Default to Option 2 if available (index 1), otherwise use base prompt
-                            if (trend.custom_prompts && trend.custom_prompts.length >= 2 && trend.custom_prompts[1].prompt) {
-                              setSelectedCustomOption(trend.custom_prompts[1]); // Option 2
-                              const translatedPrompt = tDynamic('trend_template', trend.id, 'custom_prompt_1', trend.custom_prompts[1].prompt);
-                              setEditedPrompt(translatedPrompt);
-                            } else {
-                              setSelectedCustomOption(null);
-                              const translatedBasePrompt = tDynamic('trend_template', trend.id, 'base_prompt', trend.base_prompt);
-                              setEditedPrompt(translatedBasePrompt);
-                            }
+                            // Use base prompt by default
+                            const translatedBasePrompt = tDynamic('trend_template', trend.id, 'base_prompt', trend.base_prompt);
+                            setEditedPrompt(translatedBasePrompt);
                             
                             // Scroll to Section 2 after a short delay
                             setTimeout(() => {
@@ -951,44 +879,42 @@ export default function Trends() {
                           }
                         }}
                        >
-                         <TooltipProvider>
-                           <Tooltip>
-                             <TooltipTrigger asChild>
-                               <div className="mb-4 overflow-hidden rounded-lg relative cursor-help">
-                                 {trend.preview_image_url ? (
-                                   <img 
-                                     src={trend.preview_image_url} 
-                                     alt={tDynamic('trend_template', trend.id, 'title', trend.title)}
-                                     className={`w-full h-40 object-cover transition-transform duration-300 ${
-                                       uploadedImage && !isProcessing ? 'group-hover:scale-105' : ''
-                                     }`}
-                                     onError={(e) => {
-                                       e.currentTarget.style.display = 'none';
-                                       const parent = e.currentTarget.parentElement;
-                                       if (parent) {
-                                         parent.innerHTML = '<div class="w-full h-40 bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center"><svg class="w-12 h-12 text-primary/40" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg></div>';
-                                       }
-                                     }}
-                                   />
-                                 ) : (
-                                   <div className="w-full h-40 bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
-                                     <TrendingUp className="w-12 h-12 text-primary/40" />
-                                   </div>
-                                 )}
-                               </div>
-                             </TooltipTrigger>
-                             <TooltipContent side="top" className="max-w-xs">
-                               <div className="space-y-1">
-                                 <p className="font-semibold">{tDynamic('trend_template', trend.id, 'title', trend.title)}</p>
-                                    <p className="text-sm text-muted-foreground">{tDynamic('trend_template', trend.id, 'description', trend.description)}</p>
-                                    {trend.custom_prompts && trend.custom_prompts.length > 0 && (
-                                      <p className="text-xs text-primary mt-2">
-                                        {trend.custom_prompts.length} biến thể có sẵn
-                                      </p>
-                                    )}
-                                  </div>
-                                </TooltipContent>
-                            </Tooltip>
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <div className="mb-4 overflow-hidden rounded-lg relative cursor-help">
+                                  {trend.preview_image_url ? (
+                                    <img 
+                                      src={trend.preview_image_url} 
+                                      alt={tDynamic('trend_template', trend.id, 'title', trend.title)}
+                                      className={`w-full h-40 object-cover transition-transform duration-300 ${
+                                        uploadedImage && !isProcessing ? 'group-hover:scale-105' : ''
+                                      }`}
+                                      onError={(e) => {
+                                        e.currentTarget.style.display = 'none';
+                                        const parent = e.currentTarget.parentElement;
+                                        if (parent) {
+                                          parent.innerHTML = '<div class="w-full h-40 bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center"><svg class="w-12 h-12 text-primary/40" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg></div>';
+                                        }
+                                      }}
+                                    />
+                                  ) : (
+                                    <div className="w-full h-40 bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
+                                      <TrendingUp className="w-12 h-12 text-primary/40" />
+                                    </div>
+                                  )}
+                                </div>
+                              </TooltipTrigger>
+                              <TooltipContent side="right" className="p-0 border-0 bg-transparent shadow-2xl">
+                                {trend.preview_image_url && (
+                                  <img 
+                                    src={trend.preview_image_url} 
+                                    alt={`${tDynamic('trend_template', trend.id, 'title', trend.title)} - Full preview`}
+                                    className="w-[400px] h-auto object-contain rounded-lg"
+                                  />
+                                )}
+                              </TooltipContent>
+                             </Tooltip>
                           <div className="flex items-start justify-between mb-3">
                            <div>
                              <div className="flex items-center gap-2 mb-2">
