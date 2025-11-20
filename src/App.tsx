@@ -10,8 +10,6 @@ import Index from "./pages/Index";
 import Studio from "./pages/Studio";
 import Trends from "./pages/Trends";
 import Restoration from "./pages/Restoration";
-import SocialNetworkID from "./pages/SocialNetworkID";
-import SharedCard from "./pages/SharedCard";
 import History from "./pages/History";
 import Admin from "./pages/Admin";
 import AdminDashboard from "./pages/AdminDashboard";
@@ -48,7 +46,6 @@ import AdminCreativeLibrary from "./pages/AdminCreativeLibrary";
 import AdminImageHistory from "./pages/AdminImageHistory";
 import AdminFraudAlerts from "./pages/AdminFraudAlerts";
 import AdminErrorLogs from "./pages/AdminErrorLogs";
-import AdminSocialIDTemplates from "./pages/AdminSocialIDTemplates";
 import PaymentStatus from "./pages/PaymentStatus";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
@@ -76,8 +73,6 @@ const App = () => (
               <Route path="/studio" element={<Studio />} />
               <Route path="/trends" element={<Trends />} />
               <Route path="/restoration" element={<Restoration />} />
-              <Route path="/social-network-id" element={<SocialNetworkID />} />
-              <Route path="/share/:token" element={<SharedCard />} />
               <Route path="/history" element={<History />} />
               
               <Route path="/admin" element={<AdminLayout><Admin /></AdminLayout>} />
@@ -108,7 +103,6 @@ const App = () => (
               <Route path="/admin/style-analytics" element={<AdminLayout><AdminStyleAnalytics /></AdminLayout>} />
               <Route path="/admin/creative-library" element={<AdminLayout><AdminCreativeLibrary /></AdminLayout>} />
               <Route path="/admin/image-history" element={<AdminLayout><AdminImageHistory /></AdminLayout>} />
-              <Route path="/admin/social-id-templates" element={<AdminLayout><AdminSocialIDTemplates /></AdminLayout>} />
               
               <Route path="/auth" element={<Auth />} />
               <Route path="/auth/callback" element={<AuthCallback />} />
