@@ -48,6 +48,7 @@ export default function TopUp() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [activeTab, setActiveTab] = useState<string>("");
   const [vnpayConfigured, setVnpayConfigured] = useState<boolean>(false);
+  const [cryptoPaymentUrl, setCryptoPaymentUrl] = useState<string | null>(null);
   const [paymentSettings, setPaymentSettings] = useState<{
     vnpay: boolean;
     vietqr: boolean;
@@ -63,6 +64,9 @@ export default function TopUp() {
   // Auto-select valid package when switching to crypto tab
   useEffect(() => {
     if (activeTab === 'crypto' && selectedPackage && selectedPackage.price_usd < 20) {
+      // Reset crypto payment URL when changing package
+      setCryptoPaymentUrl(null);
+      
       // Find first package >= $20
       const validPackage = creditPackages.find(pkg => pkg.price_usd >= 20);
       if (validPackage) {
@@ -73,6 +77,11 @@ export default function TopUp() {
       }
     }
   }, [activeTab, selectedPackage, creditPackages, t]);
+
+  // Reset crypto payment URL when package changes
+  useEffect(() => {
+    setCryptoPaymentUrl(null);
+  }, [selectedPackage?.id]);
 
   // Fetch payment settings and detect default tab
   useEffect(() => {
@@ -480,6 +489,8 @@ export default function TopUp() {
                     amountUSD={selectedPackage.price_usd}
                     plan={`${selectedPackage.name} (${getTotalCredits(selectedPackage)} credits)`}
                     minUsd={10}
+                    paymentUrl={cryptoPaymentUrl}
+                    onPaymentUrlChange={setCryptoPaymentUrl}
                   />
                 ) : (
                   <Alert variant="destructive">
