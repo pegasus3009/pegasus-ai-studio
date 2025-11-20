@@ -31,34 +31,106 @@ serve(async (req) => {
 
     console.log('Analyzing template design with AI...');
 
-    const analysisPrompt = `Analyze this ${platform || 'social media'} ID card template image in detail. Extract and describe:
+    const analysisPrompt = `Analyze this ${platform || 'social media'} ID card template image in EXTREME DETAIL. I need precise measurements and exact positions.
 
-1. **Background Design**: 
-   - Color scheme (primary, secondary, accent colors with hex codes)
-   - Gradient patterns (direction, color stops)
-   - Texture details (smooth, grainy, pattern-based)
-   
-2. **Visual Patterns**:
-   - Geometric shapes or decorative elements
-   - Brand-specific patterns or watermarks
-   - Layout structure and composition
-   
-3. **Design Style**:
-   - Overall aesthetic (modern, minimalist, professional, creative)
-   - Typography style hints
-   - Visual hierarchy
-   
-4. **Platform-Specific Elements**:
-   - Brand colors and styling
-   - Logo placement suggestions
-   - Icon styles
+Provide a comprehensive JSON analysis with this EXACT structure:
 
-5. **Recommended Positions** (in pixels from top-left, assume 1200x1200 canvas):
-   - Profile photo position and size (circular area)
-   - QR code position and size
-   - Name/title text positions
-   
-Please provide a detailed JSON response that can be used to recreate this design programmatically.`;
+{
+  "backgroundDesign": {
+    "primaryColor": "#hexcode",
+    "secondaryColor": "#hexcode",
+    "accentColor": "#hexcode",
+    "gradientType": "linear/radial/none/solid",
+    "gradientDirection": "describe direction"
+  },
+  "visualPatterns": "Detailed description of ALL decorative patterns, watermarks, geometric shapes, lines, borders. Include their positions and visual style.",
+  "texture": "Precise description of background texture with details about intensity and visual effect",
+  "designStyle": "Overall aesthetic style",
+  "platformElements": "Platform-specific branding elements",
+  "colors": {
+    "primary": "#hexcode",
+    "accent": "#hexcode", 
+    "text": "#hexcode",
+    "textSecondary": "#hexcode"
+  },
+  "recommendedPositions": {
+    "photo": {
+      "x": 0,
+      "y": 0,
+      "width": 0,
+      "height": 0,
+      "description": "Where profile photo should be placed"
+    },
+    "qrCode": {
+      "x": 0,
+      "y": 0,
+      "size": 120,
+      "description": "Optimal QR code position"
+    },
+    "textFields": {
+      "full_name": {
+        "x": 0,
+        "y": 0,
+        "fontSize": 24,
+        "maxWidth": 300,
+        "alignment": "left"
+      },
+      "username": {
+        "x": 0,
+        "y": 0,
+        "fontSize": 16,
+        "maxWidth": 250,
+        "alignment": "left"
+      },
+      "title": {
+        "x": 0,
+        "y": 0,
+        "fontSize": 14,
+        "maxWidth": 250,
+        "alignment": "left"
+      },
+      "email": {
+        "x": 0,
+        "y": 0,
+        "fontSize": 12,
+        "maxWidth": 250,
+        "alignment": "left"
+      },
+      "phone": {
+        "x": 0,
+        "y": 0,
+        "fontSize": 12,
+        "maxWidth": 200,
+        "alignment": "left"
+      },
+      "website": {
+        "x": 0,
+        "y": 0,
+        "fontSize": 12,
+        "maxWidth": 250,
+        "alignment": "left"
+      },
+      "bio": {
+        "x": 0,
+        "y": 0,
+        "fontSize": 12,
+        "maxWidth": 300,
+        "maxLines": 3,
+        "alignment": "left"
+      }
+    }
+  },
+  "layoutAnalysis": "Overall layout description and recommendations"
+}
+
+CRITICAL INSTRUCTIONS:
+- Provide EXACT pixel coordinates by analyzing the image dimensions
+- Suggest realistic font sizes (12-48px)
+- Consider visual hierarchy - name largest, supporting info smaller
+- Avoid overlapping positions
+- Extract exact hex color codes from the design
+- Consider decorative patterns when suggesting text positions
+- All measurements in pixels relative to image dimensions`;
 
     // Call Lovable AI with vision model
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
