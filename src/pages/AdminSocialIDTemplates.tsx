@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { Textarea } from "@/components/ui/textarea";
 import { Plus, Pencil, Trash2, Upload, Sparkles, Loader2 } from "lucide-react";
 import { TemplatePreviewEditor } from "@/components/TemplatePreviewEditor";
+import { ImageCropDialog } from "@/components/ImageCropDialog";
 import {
   Dialog,
   DialogContent,
@@ -39,6 +40,8 @@ export default function AdminSocialIDTemplates() {
   const [editingTemplate, setEditingTemplate] = useState<any>(null);
   const [uploading, setUploading] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
+  const [cropDialogOpen, setCropDialogOpen] = useState(false);
+  const [tempImageUrl, setTempImageUrl] = useState("");
 
   const [formData, setFormData] = useState({
     platform: "",
@@ -129,15 +132,28 @@ export default function AdminSocialIDTemplates() {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    // Create temporary URL for crop dialog
+    const imageUrl = URL.createObjectURL(file);
+    setTempImageUrl(imageUrl);
+    setCropDialogOpen(true);
+  };
+
+  const handleCropConfirm = async (croppedImageUrl: string) => {
+    setCropDialogOpen(false);
     setUploading(true);
+    
     try {
-      const fileExt = file.name.split(".").pop();
+      // Convert base64 to blob
+      const response = await fetch(croppedImageUrl);
+      const blob = await response.blob();
+      
+      const fileExt = "jpg";
       const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
       const filePath = `${fileName}`;
 
       const { error: uploadError } = await supabase.storage
         .from("social-id-templates")
-        .upload(filePath, file);
+        .upload(filePath, blob);
 
       if (uploadError) throw uploadError;
 
@@ -154,6 +170,7 @@ export default function AdminSocialIDTemplates() {
       toast.error(error.message);
     } finally {
       setUploading(false);
+      URL.revokeObjectURL(tempImageUrl);
     }
   };
 
@@ -771,6 +788,16 @@ export default function AdminSocialIDTemplates() {
           </div>
         )}
       </div>
+
+      <ImageCropDialog
+        open={cropDialogOpen}
+        imageUrl={tempImageUrl}
+        onClose={() => {
+          setCropDialogOpen(false);
+          URL.revokeObjectURL(tempImageUrl);
+        }}
+        onConfirm={handleCropConfirm}
+      />
     </AdminLayout>
   );
 }
