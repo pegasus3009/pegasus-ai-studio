@@ -59,41 +59,93 @@ const handler = async (req: Request): Promise<Response> => {
             content: [
               {
                 type: "text",
-                text: `Analyze this image in extreme detail and provide:
+                text: `Phân tích hình ảnh này CỰC KỲ CHI TIẾT và cung cấp:
 
-1. A creative style name (2-4 words that capture the essence)
-2. A COMPREHENSIVE artistic prompt that describes how to recreate this exact style, including:
-   - Overall composition and framing
-   - Subject matter and positioning
-   - Lighting setup (direction, quality, color temperature, shadows, highlights)
-   - Color palette (specific colors, saturation, harmony, contrast)
-   - Artistic technique and medium (digital, oil paint, watercolor, 3D render, photography, etc.)
-   - Texture and detail level
-   - Mood and atmosphere
-   - Visual effects or special elements
-   - Camera settings if photographic (aperture, focal length, depth of field)
-   - Post-processing style if applicable
-3. A brief description (1-2 sentences) summarizing the visual style
-4. Up to 5 relevant tags (e.g., anime, watercolor, vibrant, portrait, landscape, cinematic)
-5. A category (e.g., Art, Photography, Illustration, Design, Anime, Realistic, 3D Render)
+1. Tên phong cách sáng tạo (2-4 từ thể hiện bản chất)
+2. Một prompt nghệ thuật CỰC KỲ CHI TIẾT mô tả cách tái tạo chính xác phong cách này, bao gồm:
+   
+   **CHỦ ĐỀ VÀ HÀNH ĐỘNG:**
+   - Chủ thể chính là gì (người, vật, phong cảnh)
+   - Hành động hoặc tư thế cụ thể
+   - Biểu cảm và cảm xúc
+   
+   **BỐ CỤC VÀ KHUNG HÌNH:**
+   - Góc chụp (eye level, high angle, low angle, bird's eye, worm's eye)
+   - Khoảng cách (close-up, medium shot, wide shot, extreme close-up)
+   - Quy tắc composition (rule of thirds, golden ratio, symmetry, leading lines)
+   - Tỷ lệ khung hình và vị trí các yếu tố
+   
+   **ÁNH SÁNG:**
+   - Hướng ánh sáng (front light, backlight, side light, rim light)
+   - Chất lượng ánh sáng (soft, hard, diffused, dramatic)
+   - Nhiệt độ màu (warm, cool, golden hour, blue hour)
+   - Độ tương phản giữa sáng và tối
+   - Vị trí bóng đổ và highlight
+   - Nguồn sáng (natural sunlight, studio lighting, neon, candlelight)
+   
+   **BẢN MÀU:**
+   - Màu sắc chính và màu phụ (tên màu cụ thể: crimson red, cerulean blue, emerald green)
+   - Độ bão hòa (vibrant, muted, pastel, desaturated)
+   - Harmony màu sắc (complementary, analogous, monochromatic, triadic)
+   - Độ tương phản màu
+   - Gradient và chuyển màu
+   
+   **KỸ THUẬT VÀ PHƯƠNG TIỆN:**
+   - Medium cụ thể (digital art, oil painting, watercolor, acrylic, pencil sketch, 3D render, photography, mixed media)
+   - Kỹ thuật vẽ/chụp (brush strokes, impasto, glazing, wet-on-wet, ray tracing, photorealistic rendering)
+   - Phong cách nghệ thuật (realistic, anime, manga, cartoon, impressionist, expressionist, surreal, abstract, hyperrealistic)
+   
+   **KẾT CẤU VÀ CHI TIẾT:**
+   - Độ chi tiết (highly detailed, minimalist, intricate patterns)
+   - Texture (smooth, rough, glossy, matte, metallic, fabric, skin texture)
+   - Độ sắc nét (sharp focus, soft focus, bokeh, depth of field)
+   - Các chi tiết quan trọng (accessories, background elements, environmental details)
+   
+   **TÂM TRẠNG VÀ BẦU KHÔNG KHÍ:**
+   - Cảm xúc tổng thể (peaceful, dramatic, energetic, melancholic, mysterious, joyful)
+   - Atmosphere (dreamy, gritty, ethereal, dark, bright, foggy, clear)
+   - Storytelling elements
+   
+   **HIỆU ỨNG ĐẶC BIỆT:**
+   - Effects (motion blur, lens flare, god rays, particles, smoke, fog)
+   - Post-processing (color grading, vignette, film grain, chromatic aberration)
+   - Stylization effects
+   
+   **CÀI ĐẶT CAMERA (nếu là photography):**
+   - Focal length (wide angle, telephoto, macro, fisheye)
+   - Aperture (f/1.4, f/2.8, f/8) và depth of field
+   - ISO và grain quality
+   - Shutter speed effects
+   
+   **TÀI LIỆU THAM KHẢO:**
+   - Nghệ sĩ hoặc phong cách tương tự (in the style of...)
+   - Thời đại hoặc xu hướng (vintage, modern, futuristic, retro)
+   - Chất lượng render (8K, ultra detailed, masterpiece, best quality)
 
-CRITICAL REQUIREMENTS:
-- Return ONLY a valid JSON object
-- Do NOT include any introductory text, greetings, explanations, or markdown formatting
-- Start immediately with { and end with }
-- The prompt field must be EXTREMELY detailed (200-500 words)
-- Include specific artistic terminology and technical details
+3. Mô tả ngắn gọn (1-2 câu) tóm tắt phong cách thị giác
+4. Tối đa 5 tags liên quan (ví dụ: anime, watercolor, vibrant, portrait, landscape, cinematic)
+5. Danh mục (ví dụ: Art, Photography, Illustration, Design, Anime, Realistic, 3D Render)
 
-JSON structure:
+YÊU CẦU BẮT BUỘC:
+- Trả về CHỈ một JSON object hợp lệ
+- KHÔNG bao gồm bất kỳ văn bản giới thiệu, lời chào, giải thích hoặc markdown formatting
+- Bắt đầu ngay với { và kết thúc với }
+- Trường prompt PHẢI CỰC KỲ CHI TIẾT (300-600 từ)
+- Bao gồm thuật ngữ nghệ thuật cụ thể và chi tiết kỹ thuật
+- Mô tả prompt PHẢI bằng TIẾNG VIỆT và chi tiết như một công thức để AI có thể tái tạo chính xác
+
+Cấu trúc JSON:
 {
-  "name": "style name here",
-  "prompt": "ultra-detailed artistic prompt covering all visual aspects mentioned above",
-  "description": "brief description here",
+  "name": "tên phong cách",
+  "prompt": "prompt nghệ thuật cực kỳ chi tiết bao gồm TẤT CẢ các khía cạnh thị giác đã đề cập ở trên, mô tả bằng tiếng Việt",
+  "description": "mô tả ngắn gọn",
   "tags": ["tag1", "tag2", "tag3", "tag4", "tag5"],
-  "category": "category here"
+  "category": "danh mục"
 }
 
-Analyze every visual element: colors (exact shades), lighting (direction, quality, shadows), composition (rule of thirds, symmetry), textures (smooth, rough, glossy), atmosphere (dreamy, dramatic, serene), techniques (brush strokes, rendering style), and any unique characteristics that define this style.`
+Phân tích TỪNG yếu tố thị giác: màu sắc (tông màu chính xác), ánh sáng (hướng, chất lượng, bóng đổ), bố cục (rule of thirds, symmetry), texture (mịn, nhám, bóng), atmosphere (mơ màng, kịch tính, thanh bình), kỹ thuật (nét vẽ, phong cách render), và mọi đặc điểm độc đáo định nghĩa phong cách này.
+
+LƯU Ý: Prompt phải chi tiết đến mức một AI khác có thể tạo ra hình ảnh gần giống y hệt dựa trên prompt này!`
               },
               {
                 type: "image_url",
