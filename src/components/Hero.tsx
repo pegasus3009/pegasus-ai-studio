@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Sparkles, Wand2, Image, Copy } from "lucide-react";
+import { ArrowRight, Sparkles, Wand2, Image, CreditCard } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -60,8 +60,8 @@ export const Hero = () => {
             </Link>
           </div>
 
-          {/* Feature Cards - 4 Blocks */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 pt-12 max-w-6xl mx-auto">
+          {/* Feature Cards - 5 Blocks */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 pt-12 max-w-7xl mx-auto">
             <Link to="/studio" className="group">
               <div className="flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-[hsl(var(--feature-remix))]/30 hover:border-[hsl(var(--feature-remix))] hover:shadow-xl transition-all bg-gradient-to-br from-[hsl(var(--feature-remix))]/10 to-[hsl(var(--feature-remix))]/5 hover:from-[hsl(var(--feature-remix))]/20 hover:to-[hsl(var(--feature-remix))]/10 hover:scale-105 animate-fade-in">
                 <div className="p-4 rounded-xl bg-[hsl(var(--feature-remix))]/20 group-hover:bg-[hsl(var(--feature-remix))]/30 transition-colors group-hover:scale-110">
@@ -131,6 +131,25 @@ export const Hero = () => {
                 <Button 
                   size="sm" 
                   className="mt-2 bg-[hsl(var(--feature-id-photo))] hover:bg-[hsl(var(--feature-id-photo))]/90 text-white shadow-lg hover:shadow-[0_0_24px_hsl(var(--feature-id-photo)/0.5)]"
+                >
+                  {t('home.features.get_started')}
+                  <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
+                </Button>
+              </div>
+            </Link>
+
+            <Link to="/social-network-id" className="group">
+              <div className="flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-[hsl(var(--feature-social-id))]/30 hover:border-[hsl(var(--feature-social-id))] hover:shadow-xl transition-all bg-gradient-to-br from-[hsl(var(--feature-social-id))]/10 to-[hsl(var(--feature-social-id))]/5 hover:from-[hsl(var(--feature-social-id))]/20 hover:to-[hsl(var(--feature-social-id))]/10 hover:scale-105 animate-fade-in">
+                <div className="p-4 rounded-xl bg-[hsl(var(--feature-social-id))]/20 group-hover:bg-[hsl(var(--feature-social-id))]/30 transition-colors group-hover:scale-110">
+                  <CreditCard className="w-8 h-8 text-[hsl(var(--feature-social-id))]" />
+                </div>
+                <h3 className="font-semibold text-lg text-foreground">{t('home.features.social_id.title', 'Thẻ ID Mạng Xã Hội')}</h3>
+                <p className="text-sm text-muted-foreground text-center line-clamp-2">
+                  {t('home.features.social_id.description', 'Tạo thẻ ID và danh thiếp chuyên nghiệp cho mạng xã hội')}
+                </p>
+                <Button 
+                  size="sm" 
+                  className="mt-2 bg-[hsl(var(--feature-social-id))] hover:bg-[hsl(var(--feature-social-id))]/90 text-white shadow-lg hover:shadow-[0_0_24px_hsl(var(--feature-social-id)/0.5)]"
                 >
                   {t('home.features.get_started')}
                   <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
