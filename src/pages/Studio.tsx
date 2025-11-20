@@ -515,6 +515,7 @@ export default function Studio() {
   };
 
   const detectGender = async (imageUrl: string) => {
+    setIsDetectingGender(true);
     try {
       const {
         data: { session },
@@ -538,6 +539,8 @@ export default function Studio() {
       }
     } catch (error) {
       console.error("Gender detection error:", error);
+    } finally {
+      setIsDetectingGender(false);
     }
   };
 
@@ -1068,10 +1071,18 @@ export default function Studio() {
                         className="sr-only"
                       />
                       <label htmlFor="id-photo-input" className="w-full block">
-                        <Button className="w-full pointer-events-none" variant="outline" asChild>
-                          <span className="cursor-pointer pointer-events-auto">
+                        <Button 
+                          className="w-full pointer-events-none" 
+                          variant="outline" 
+                          asChild
+                          disabled={isDetectingGender}
+                        >
+                          <span className={`${isDetectingGender ? 'pointer-events-none opacity-50' : 'cursor-pointer pointer-events-auto'}`}>
                             <Upload className="w-4 h-4 mr-2" />
-                            {idPhotoImage ? `✓ ${t("id_photo.upload.button")}` : t("id_photo.upload.button")}
+                            {isDetectingGender 
+                              ? (language === "vi" ? "Chờ phân tích..." : "Analyzing...")
+                              : (idPhotoImage ? `✓ ${t("id_photo.upload.button")}` : t("id_photo.upload.button"))
+                            }
                           </span>
                         </Button>
                       </label>
