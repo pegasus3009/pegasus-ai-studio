@@ -15,6 +15,11 @@ import { useNavigate } from "react-router-dom";
 import { Header } from "@/components/Header";
 import { PageBreadcrumb } from "@/components/PageBreadcrumb";
 import { useQuery } from "@tanstack/react-query";
+import { pipeline, env } from '@huggingface/transformers';
+
+// Configure transformers.js
+env.allowLocalModels = false;
+env.useBrowserCache = true;
 
 type SocialPlatform = "youtube" | "whatsapp" | "telegram" | "linkedin" | "twitter" | "tiktok" | "facebook" | "instagram" | "zalo";
 
@@ -40,6 +45,8 @@ export default function SocialNetworkID() {
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string>("");
   const [generatedImage, setGeneratedImage] = useState<string>("");
+  const [faceBox, setFaceBox] = useState<{ x: number; y: number; width: number; height: number } | null>(null);
+  const [isDetectingFace, setIsDetectingFace] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   
   const [formData, setFormData] = useState({
@@ -68,12 +75,71 @@ export default function SocialNetworkID() {
     },
   });
 
+  // Detect face when photo changes
+  useEffect(() => {
+    if (photoPreview) {
+      detectFaceInPhoto(photoPreview);
+    }
+  }, [photoPreview]);
+
   // Only show preview when template is selected
   useEffect(() => {
     if (selectedTemplate && photoPreview) {
       renderPreview();
     }
-  }, [selectedTemplate, photoPreview, formData]);
+  }, [selectedTemplate, photoPreview, formData, faceBox]);
+
+  const detectFaceInPhoto = async (imageUrl: string) => {
+    setIsDetectingFace(true);
+    try {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.src = imageUrl;
+      
+      await new Promise((resolve) => {
+        img.onload = resolve;
+      });
+
+      // Use object detection model for face/person detection
+      const detector = await pipeline(
+        'object-detection',
+        'Xenova/detr-resnet-50',
+        { device: 'webgpu' }
+      );
+
+      const results = await detector(imageUrl, {
+        threshold: 0.5,
+        percentage: true,
+      }) as any[];
+
+      // Filter for person detections (approximation for faces)
+      const personDetections = results.filter((r: any) => 
+        r.label === 'person' && r.score > 0.6
+      );
+
+      if (personDetections.length > 0) {
+        // Use the first detected person
+        const detection = personDetections[0];
+        const box = {
+          x: detection.box.xmin * img.naturalWidth,
+          y: detection.box.ymin * img.naturalHeight,
+          width: (detection.box.xmax - detection.box.xmin) * img.naturalWidth,
+          height: (detection.box.ymax - detection.box.ymin) * img.naturalHeight,
+        };
+        setFaceBox(box);
+        toast.success("Đã phát hiện khuôn mặt trong ảnh");
+      } else {
+        setFaceBox(null);
+        toast.info("Không phát hiện khuôn mặt, sử dụng center crop");
+      }
+    } catch (error) {
+      console.error('Face detection error:', error);
+      setFaceBox(null);
+      toast.error("Không thể phát hiện khuôn mặt, sử dụng center crop");
+    } finally {
+      setIsDetectingFace(false);
+    }
+  };
 
   const renderPreview = () => {
     if (!canvasRef.current || !selectedTemplate) return;
@@ -102,32 +168,65 @@ export default function SocialNetworkID() {
       
       ctx.drawImage(img, offsetX, offsetY, scaledWidth, scaledHeight);
 
-      // Draw photo if available (center crop like ID standard)
+      // Draw photo if available (face-centered crop if face detected)
       if (photoPreview && selectedTemplate.photo_position) {
         const photoImg = new Image();
         photoImg.crossOrigin = 'anonymous';
         photoImg.onload = () => {
           const pos = selectedTemplate.photo_position;
           
-          // Calculate photo dimensions and crop (face-centered)
-          const photoAspect = photoImg.width / photoImg.height;
-          const targetAspect = pos.width / pos.height;
-          
           let sourceWidth, sourceHeight, sourceX, sourceY;
           
-          if (photoAspect > targetAspect) {
-            // Photo is wider, crop sides
-            sourceHeight = photoImg.height;
-            sourceWidth = sourceHeight * targetAspect;
-            sourceX = (photoImg.width - sourceWidth) / 2;
-            sourceY = 0;
+          if (faceBox) {
+            // Use face detection to crop
+            const targetAspect = pos.width / pos.height;
+            const faceAspect = faceBox.width / faceBox.height;
+            
+            // Expand the face box to include some margin
+            const margin = 1.5; // 50% more area around face
+            const expandedWidth = faceBox.width * margin;
+            const expandedHeight = faceBox.height * margin;
+            const expandedX = Math.max(0, faceBox.x - (expandedWidth - faceBox.width) / 2);
+            const expandedY = Math.max(0, faceBox.y - (expandedHeight - faceBox.height) / 2);
+            
+            // Calculate crop based on target aspect ratio
+            if (faceAspect > targetAspect) {
+              // Face area is wider, fit height and crop width
+              sourceHeight = Math.min(expandedHeight, photoImg.height - expandedY);
+              sourceWidth = sourceHeight * targetAspect;
+              sourceX = expandedX + (expandedWidth - sourceWidth) / 2;
+              sourceY = expandedY;
+            } else {
+              // Face area is taller, fit width and crop height
+              sourceWidth = Math.min(expandedWidth, photoImg.width - expandedX);
+              sourceHeight = sourceWidth / targetAspect;
+              sourceX = expandedX;
+              sourceY = expandedY + (expandedHeight - sourceHeight) / 2;
+            }
+            
+            // Ensure source coordinates are within image bounds
+            sourceX = Math.max(0, Math.min(sourceX, photoImg.width - sourceWidth));
+            sourceY = Math.max(0, Math.min(sourceY, photoImg.height - sourceHeight));
+            sourceWidth = Math.min(sourceWidth, photoImg.width - sourceX);
+            sourceHeight = Math.min(sourceHeight, photoImg.height - sourceY);
           } else {
-            // Photo is taller, crop top/bottom (keep face area)
-            sourceWidth = photoImg.width;
-            sourceHeight = sourceWidth / targetAspect;
-            sourceX = 0;
-            // Crop from top third to keep face visible
-            sourceY = Math.min(photoImg.height * 0.1, photoImg.height - sourceHeight);
+            // Fallback to center crop
+            const photoAspect = photoImg.width / photoImg.height;
+            const targetAspect = pos.width / pos.height;
+            
+            if (photoAspect > targetAspect) {
+              // Photo is wider, crop sides
+              sourceHeight = photoImg.height;
+              sourceWidth = sourceHeight * targetAspect;
+              sourceX = (photoImg.width - sourceWidth) / 2;
+              sourceY = 0;
+            } else {
+              // Photo is taller, crop top/bottom
+              sourceWidth = photoImg.width;
+              sourceHeight = sourceWidth / targetAspect;
+              sourceX = 0;
+              sourceY = Math.min(photoImg.height * 0.1, photoImg.height - sourceHeight);
+            }
           }
           
           ctx.drawImage(
@@ -352,25 +451,58 @@ export default function SocialNetworkID() {
           photoImg.onload = () => {
             const pos = selectedTemplate.photo_position;
             
-            // Calculate photo dimensions and crop (face-centered)
-            const photoAspect = photoImg.width / photoImg.height;
-            const targetAspect = pos.width / pos.height;
-            
             let sourceWidth, sourceHeight, sourceX, sourceY;
             
-            if (photoAspect > targetAspect) {
-              // Photo is wider, crop sides
-              sourceHeight = photoImg.height;
-              sourceWidth = sourceHeight * targetAspect;
-              sourceX = (photoImg.width - sourceWidth) / 2;
-              sourceY = 0;
+            if (faceBox) {
+              // Use face detection to crop
+              const targetAspect = pos.width / pos.height;
+              const faceAspect = faceBox.width / faceBox.height;
+              
+              // Expand the face box to include some margin
+              const margin = 1.5; // 50% more area around face
+              const expandedWidth = faceBox.width * margin;
+              const expandedHeight = faceBox.height * margin;
+              const expandedX = Math.max(0, faceBox.x - (expandedWidth - faceBox.width) / 2);
+              const expandedY = Math.max(0, faceBox.y - (expandedHeight - faceBox.height) / 2);
+              
+              // Calculate crop based on target aspect ratio
+              if (faceAspect > targetAspect) {
+                // Face area is wider, fit height and crop width
+                sourceHeight = Math.min(expandedHeight, photoImg.height - expandedY);
+                sourceWidth = sourceHeight * targetAspect;
+                sourceX = expandedX + (expandedWidth - sourceWidth) / 2;
+                sourceY = expandedY;
+              } else {
+                // Face area is taller, fit width and crop height
+                sourceWidth = Math.min(expandedWidth, photoImg.width - expandedX);
+                sourceHeight = sourceWidth / targetAspect;
+                sourceX = expandedX;
+                sourceY = expandedY + (expandedHeight - sourceHeight) / 2;
+              }
+              
+              // Ensure source coordinates are within image bounds
+              sourceX = Math.max(0, Math.min(sourceX, photoImg.width - sourceWidth));
+              sourceY = Math.max(0, Math.min(sourceY, photoImg.height - sourceHeight));
+              sourceWidth = Math.min(sourceWidth, photoImg.width - sourceX);
+              sourceHeight = Math.min(sourceHeight, photoImg.height - sourceY);
             } else {
-              // Photo is taller, crop top/bottom (keep face area)
-              sourceWidth = photoImg.width;
-              sourceHeight = sourceWidth / targetAspect;
-              sourceX = 0;
-              // Crop from top third to keep face visible
-              sourceY = Math.min(photoImg.height * 0.1, photoImg.height - sourceHeight);
+              // Fallback to center crop
+              const photoAspect = photoImg.width / photoImg.height;
+              const targetAspect = pos.width / pos.height;
+              
+              if (photoAspect > targetAspect) {
+                // Photo is wider, crop sides
+                sourceHeight = photoImg.height;
+                sourceWidth = sourceHeight * targetAspect;
+                sourceX = (photoImg.width - sourceWidth) / 2;
+                sourceY = 0;
+              } else {
+                // Photo is taller, crop top/bottom
+                sourceWidth = photoImg.width;
+                sourceHeight = sourceWidth / targetAspect;
+                sourceX = 0;
+                sourceY = Math.min(photoImg.height * 0.1, photoImg.height - sourceHeight);
+              }
             }
             
             ctx.drawImage(
