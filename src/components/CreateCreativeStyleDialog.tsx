@@ -424,6 +424,17 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
                       />
                       <div className="absolute top-2 right-2 flex gap-2">
                         <Button
+                          variant="destructive"
+                          size="icon"
+                          className="h-8 w-8 rounded-full opacity-80 hover:opacity-100"
+                          onClick={() => {
+                            setImageFile(null);
+                            setImagePreview(null);
+                          }}
+                        >
+                          <X className="w-4 h-4" />
+                        </Button>
+                        <Button
                           variant="ghost"
                           size="sm"
                           className="bg-background/80 hover:bg-background"

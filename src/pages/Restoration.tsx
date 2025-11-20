@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Upload, Wand2, Download, ImageIcon, Sparkles, Share2 } from "lucide-react";
+import { Upload, Wand2, Download, ImageIcon, Sparkles, Share2, X } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
 import { useState, useEffect, useRef } from "react";
@@ -445,12 +445,26 @@ export default function Restoration() {
                     <ImageIcon className="w-4 h-4 text-muted-foreground" />
                     <span className="text-sm font-medium text-muted-foreground">{t('restoration.comparison.original')}</span>
                   </div>
-                  <div className="aspect-square bg-muted rounded-lg overflow-hidden">
+                  <div className="aspect-square bg-muted rounded-lg overflow-hidden relative">
                     <img
                       src={originalImage}
                       alt="Original"
                       className="w-full h-full object-cover"
                     />
+                    <Button
+                      variant="destructive"
+                      size="icon"
+                      className="absolute top-2 right-2 h-8 w-8 rounded-full opacity-80 hover:opacity-100"
+                      onClick={() => {
+                        setOriginalImage(null);
+                        setRestoredImage(null);
+                        setAdjustedVersions([]);
+                        sessionStorage.removeItem('restoration_original');
+                        sessionStorage.removeItem('restoration_restored');
+                      }}
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
                   </div>
                 </Card>
 

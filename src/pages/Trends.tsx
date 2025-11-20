@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
-import { Sparkles, TrendingUp, Upload, ImageIcon, Loader2, Crown } from "lucide-react";
+import { Sparkles, TrendingUp, Upload, ImageIcon, Loader2, Crown, X } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -610,12 +610,23 @@ export default function Trends() {
                         onChange={handleImageUpload}
                       />
                     </div>
-                    <div className="max-w-md mx-auto">
+                    <div className="max-w-md mx-auto relative">
                       <img 
                         src={uploadedImage} 
                         alt="Uploaded" 
                         className="w-full rounded-lg shadow-lg"
                       />
+                      <Button
+                        variant="destructive"
+                        size="icon"
+                        className="absolute top-2 right-2 h-8 w-8 rounded-full opacity-80 hover:opacity-100"
+                        onClick={() => {
+                          setUploadedImage(null);
+                          sessionStorage.removeItem('trends_uploaded');
+                        }}
+                      >
+                        <X className="w-4 h-4" />
+                      </Button>
                     </div>
                   </Card>
                 )}

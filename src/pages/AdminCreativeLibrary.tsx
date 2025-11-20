@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Upload, Sparkles, Loader2, Image as ImageIcon, AlertTriangle } from "lucide-react";
+import { Upload, Sparkles, Loader2, Image as ImageIcon, AlertTriangle, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { saveBilingualTranslations } from "@/lib/translationUtils";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -508,6 +508,18 @@ const AdminCreativeLibrary = () => {
                       alt="Preview"
                       className="w-full h-full object-contain bg-muted"
                     />
+                    <Button
+                      variant="destructive"
+                      size="icon"
+                      className="absolute top-2 right-2 h-8 w-8 rounded-full opacity-80 hover:opacity-100"
+                      onClick={() => {
+                        setSelectedImage(null);
+                        setPreviewUrl("");
+                        setImageValidation(null);
+                      }}
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
                     {isAnalyzing && (
                       <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center">
                         <div className="flex items-center gap-2 text-foreground">
