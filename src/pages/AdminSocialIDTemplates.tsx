@@ -228,6 +228,49 @@ export default function AdminSocialIDTemplates() {
     }
   };
 
+  const handleRegenerateImage = async () => {
+    if (!formData.prompt) {
+      toast.error("Vui lòng có prompt trước khi tạo ảnh");
+      return;
+    }
+
+    setAnalyzing(true);
+    toast.info("Đang tạo ảnh với AI...");
+    
+    try {
+      // Call edge function to generate image using Lovable AI
+      const { data, error } = await supabase.functions.invoke(
+        "generate-style-preview",
+        {
+          body: { 
+            prompt: formData.prompt,
+            width: 1024,
+            height: 1024
+          },
+        }
+      );
+
+      if (error) throw error;
+
+      if (!data?.imageUrl) {
+        throw new Error("Không nhận được URL ảnh từ AI");
+      }
+
+      // Update form with new generated image
+      setFormData((prev) => ({
+        ...prev,
+        template_image_url: data.imageUrl,
+      }));
+
+      toast.success("Đã tạo ảnh thành công!");
+    } catch (error: any) {
+      console.error("Error regenerating image:", error);
+      toast.error(error.message || "Lỗi khi tạo ảnh");
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -395,6 +438,25 @@ export default function AdminSocialIDTemplates() {
                   <p className="text-xs text-muted-foreground">
                     This prompt will be used by AI to generate the final card design. AI will suggest one after analyzing the template, or you can write your own.
                   </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleRegenerateImage}
+                    disabled={!formData.prompt || analyzing}
+                    className="w-full"
+                  >
+                    {analyzing ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Đang tạo ảnh...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="mr-2 h-4 w-4" />
+                        Tái tạo Ảnh dựa trên Prompt
+                      </>
+                    )}
+                  </Button>
                 </div>
 
                 {/* AI Analysis Results */}
