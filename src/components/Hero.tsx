@@ -141,7 +141,7 @@ export const Hero = () => {
             <Link to="/social-network-id" className="group">
               <div className="flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-[hsl(var(--feature-social-id))]/30 hover:border-[hsl(var(--feature-social-id))] hover:shadow-xl transition-all bg-gradient-to-br from-[hsl(var(--feature-social-id))]/10 to-[hsl(var(--feature-social-id))]/5 hover:from-[hsl(var(--feature-social-id))]/20 hover:to-[hsl(var(--feature-social-id))]/10 hover:scale-105 animate-fade-in">
                 <div className="p-4 rounded-xl bg-[hsl(var(--feature-social-id))]/20 group-hover:bg-[hsl(var(--feature-social-id))]/30 transition-colors group-hover:scale-110">
-                  <CreditCard className="w-8 h-8 text-[hsl(var(--feature-social-id))]" />
+                  <CreditCard className="w-8 h-8 text-[hsl(var(--feature-social-id))] animate-pulse" />
                 </div>
                 <h3 className="font-semibold text-lg text-foreground">{t('home.features.social_id.title', 'Thẻ ID Mạng Xã Hội')}</h3>
                 <p className="text-sm text-muted-foreground text-center line-clamp-2">

@@ -17,6 +17,7 @@ import {
   History as HistoryIcon,
   Image as ImageIcon2,
   TrendingUp,
+  CreditCard,
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
@@ -950,7 +951,7 @@ export default function Studio() {
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
               <div className="flex flex-col sm:flex-row gap-2 mb-6">
-                <TabsList className="grid grid-cols-3 flex-1 p-1 h-auto gap-2 bg-muted/50 backdrop-blur-sm">
+                <TabsList className="grid grid-cols-4 flex-1 p-1 h-auto gap-2 bg-muted/50 backdrop-blur-sm">
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <TabsTrigger
@@ -993,6 +994,21 @@ export default function Studio() {
                     </TooltipTrigger>
                     <TooltipContent side="bottom" className="max-w-xs">
                       <p className="text-sm">Create professional ID photos with custom background</p>
+                    </TooltipContent>
+                  </Tooltip>
+
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <TabsTrigger
+                        value="social-network-id"
+                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-social-id))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-social-id))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--feature-social-id))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                      >
+                        <CreditCard className="w-4 h-4 shrink-0" />
+                        <span className="text-xs sm:text-sm truncate">{t("editor.tab.social_id")}</span>
+                      </TabsTrigger>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="max-w-xs">
+                      <p className="text-sm">{t("editor.tab.social_id_tooltip", "Tạo thẻ ID và danh thiếp mạng xã hội chuyên nghiệp")}</p>
                     </TooltipContent>
                   </Tooltip>
                 </TabsList>
@@ -1575,6 +1591,17 @@ export default function Studio() {
                     )}
                   </div>
                 </div>
+              </TabsContent>
+
+              <TabsContent value="social-network-id" className="animate-in slide-in-from-bottom-4 fade-in duration-300">
+                {activeTab === "social-network-id" && (
+                  <>
+                    {(() => {
+                      navigate("/social-network-id");
+                      return null;
+                    })()}
+                  </>
+                )}
               </TabsContent>
             </Tabs>
           </div>
