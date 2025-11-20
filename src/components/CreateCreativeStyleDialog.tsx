@@ -99,14 +99,13 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
         const preview = event.target?.result as string;
         setImagePreview(preview);
         
-        // Auto-analyze after image is loaded
+        // Auto-analyze after image is loaded using Image to Prompt algorithm
         setIsAnalyzing(true);
         try {
-          const { data, error } = await supabase.functions.invoke('process-image', {
+          const { data, error } = await supabase.functions.invoke('analyze-image-prompt', {
             body: {
               imageUrl: preview,
-              operation: 'analyze-style',
-              language
+              language: language === 'vi' ? 'vi' : 'en'
             }
           });
 
@@ -173,12 +172,11 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
 
     setIsAnalyzing(true);
     try {
-      // Reanalyze the image
-      const { data, error } = await supabase.functions.invoke('process-image', {
+      // Reanalyze the image using Image to Prompt algorithm
+      const { data, error } = await supabase.functions.invoke('analyze-image-prompt', {
         body: {
           imageUrl: imagePreview,
-          operation: 'analyze-style',
-          language
+          language: language === 'vi' ? 'vi' : 'en'
         }
       });
 
