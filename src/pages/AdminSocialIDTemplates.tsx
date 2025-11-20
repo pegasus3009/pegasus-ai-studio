@@ -9,7 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { Plus, Pencil, Trash2, Upload } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { Plus, Pencil, Trash2, Upload, Sparkles, Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -36,6 +37,7 @@ export default function AdminSocialIDTemplates() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<any>(null);
   const [uploading, setUploading] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
 
   const [formData, setFormData] = useState({
     platform: "",
@@ -49,6 +51,9 @@ export default function AdminSocialIDTemplates() {
     text_positions: {},
     is_active: true,
     display_order: 0,
+    ai_analysis: {},
+    design_patterns: "",
+    texture_description: "",
   });
 
   const { data: templates, isLoading } = useQuery({
@@ -125,8 +130,8 @@ export default function AdminSocialIDTemplates() {
     setUploading(true);
     try {
       const fileExt = file.name.split(".").pop();
-      const fileName = `${Math.random()}.${fileExt}`;
-      const filePath = `social-id-templates/${fileName}`;
+      const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+      const filePath = `${fileName}`;
 
       const { error: uploadError } = await supabase.storage
         .from("social-id-templates")
@@ -140,10 +145,61 @@ export default function AdminSocialIDTemplates() {
 
       setFormData({ ...formData, template_image_url: publicUrl });
       toast.success("Image uploaded successfully");
+
+      // Automatically analyze the uploaded template
+      await analyzeTemplate(publicUrl);
     } catch (error: any) {
       toast.error(error.message);
     } finally {
       setUploading(false);
+    }
+  };
+
+  const analyzeTemplate = async (imageUrl: string) => {
+    if (!imageUrl) {
+      toast.error("Please upload a template image first");
+      return;
+    }
+
+    setAnalyzing(true);
+    toast.info("Analyzing template design with AI...");
+
+    try {
+      const { data, error } = await supabase.functions.invoke('analyze-template-design', {
+        body: {
+          templateImageUrl: imageUrl,
+          platform: formData.platform
+        }
+      });
+
+      if (error) throw error;
+
+      if (data?.analysis) {
+        // Update form data with AI analysis
+        setFormData(prev => ({
+          ...prev,
+          ai_analysis: data.analysis,
+          design_patterns: data.analysis.visualPatterns || data.analysis.patterns || "",
+          texture_description: data.analysis.backgroundDesign?.texture || data.analysis.texture || "",
+          // Try to extract colors if provided
+          background_color: data.analysis.backgroundDesign?.primaryColor || 
+                           data.analysis.colors?.primary || 
+                           prev.background_color,
+          accent_color: data.analysis.backgroundDesign?.accentColor || 
+                       data.analysis.colors?.accent || 
+                       prev.accent_color,
+          // Extract position recommendations if provided
+          photo_position: data.analysis.recommendedPositions?.photo || prev.photo_position,
+          qr_position: data.analysis.recommendedPositions?.qrCode || prev.qr_position,
+        }));
+
+        toast.success("Template analyzed successfully! Review and adjust the extracted information.");
+      }
+    } catch (error: any) {
+      console.error('Analysis error:', error);
+      toast.error(error.message || "Failed to analyze template");
+    } finally {
+      setAnalyzing(false);
     }
   };
 
@@ -171,6 +227,9 @@ export default function AdminSocialIDTemplates() {
       text_positions: template.text_positions || {},
       is_active: template.is_active,
       display_order: template.display_order,
+      ai_analysis: template.ai_analysis || {},
+      design_patterns: template.design_patterns || "",
+      texture_description: template.texture_description || "",
     });
     setDialogOpen(true);
   };
@@ -189,6 +248,9 @@ export default function AdminSocialIDTemplates() {
       text_positions: {},
       is_active: true,
       display_order: 0,
+      ai_analysis: {},
+      design_patterns: "",
+      texture_description: "",
     });
   };
 
@@ -257,20 +319,66 @@ export default function AdminSocialIDTemplates() {
                       type="file"
                       accept="image/*"
                       onChange={handleImageUpload}
-                      disabled={uploading}
+                      disabled={uploading || analyzing}
                     />
-                    <Button type="button" disabled={uploading} variant="outline">
-                      <Upload className="h-4 w-4" />
-                    </Button>
+                    {formData.template_image_url && (
+                      <Button 
+                        type="button" 
+                        onClick={() => analyzeTemplate(formData.template_image_url)}
+                        disabled={analyzing}
+                        variant="secondary"
+                      >
+                        {analyzing ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                            Analyzing...
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="h-4 w-4 mr-2" />
+                            Re-analyze
+                          </>
+                        )}
+                      </Button>
+                    )}
                   </div>
+                  {uploading && <p className="text-sm text-muted-foreground">Uploading image...</p>}
+                  {analyzing && <p className="text-sm text-primary">AI is analyzing the template design...</p>}
                   {formData.template_image_url && (
-                    <img
-                      src={formData.template_image_url}
-                      alt="Preview"
-                      className="w-32 h-32 object-cover rounded"
-                    />
+                    <div className="space-y-2">
+                      <img
+                        src={formData.template_image_url}
+                        alt="Preview"
+                        className="w-full max-w-xs h-auto object-cover rounded border"
+                      />
+                    </div>
                   )}
                 </div>
+
+                {/* AI Analysis Results */}
+                {formData.design_patterns && (
+                  <div className="space-y-2">
+                    <Label>Design Patterns (AI Detected)</Label>
+                    <Textarea
+                      value={formData.design_patterns}
+                      onChange={(e) => setFormData({ ...formData, design_patterns: e.target.value })}
+                      rows={3}
+                      placeholder="Decorative patterns, watermarks, geometric shapes..."
+                    />
+                  </div>
+                )}
+
+                {formData.texture_description && (
+                  <div className="space-y-2">
+                    <Label>Texture Description (AI Detected)</Label>
+                    <Textarea
+                      value={formData.texture_description}
+                      onChange={(e) => setFormData({ ...formData, texture_description: e.target.value })}
+                      rows={2}
+                      placeholder="Background texture details..."
+                    />
+                  </div>
+                )}
 
                 <div className="grid grid-cols-3 gap-4">
                   <div className="space-y-2">
