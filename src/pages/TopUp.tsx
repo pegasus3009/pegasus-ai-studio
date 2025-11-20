@@ -221,7 +221,9 @@ export default function TopUp() {
 
         {/* Credit Package Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-          {creditPackages.map((pkg) => {
+          {creditPackages
+            .filter(pkg => activeTab !== 'crypto' || pkg.price_usd >= 20)
+            .map((pkg) => {
             const totalCredits = getTotalCredits(pkg);
             const isSelected = selectedPackage?.id === pkg.id;
             const isCryptoEligible = pkg.price_usd >= 10;
