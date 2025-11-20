@@ -59,93 +59,126 @@ const handler = async (req: Request): Promise<Response> => {
             content: [
               {
                 type: "text",
-                text: `Phân tích hình ảnh này CỰC KỲ CHI TIẾT và cung cấp:
+                text: `Phân tích hình ảnh này với mức độ chi tiết TUYỆT ĐỐI và cung cấp:
 
 1. Tên phong cách sáng tạo (2-4 từ thể hiện bản chất)
-2. Một prompt nghệ thuật CỰC KỲ CHI TIẾT mô tả cách tái tạo chính xác phong cách này, bao gồm:
-   
-   **CHỦ ĐỀ VÀ HÀNH ĐỘNG:**
-   - Chủ thể chính là gì (người, vật, phong cảnh)
-   - Hành động hoặc tư thế cụ thể
-   - Biểu cảm và cảm xúc
-   
-   **BỐ CỤC VÀ KHUNG HÌNH:**
-   - Góc chụp (eye level, high angle, low angle, bird's eye, worm's eye)
-   - Khoảng cách (close-up, medium shot, wide shot, extreme close-up)
-   - Quy tắc composition (rule of thirds, golden ratio, symmetry, leading lines)
-   - Tỷ lệ khung hình và vị trí các yếu tố
-   
-   **ÁNH SÁNG:**
-   - Hướng ánh sáng (front light, backlight, side light, rim light)
-   - Chất lượng ánh sáng (soft, hard, diffused, dramatic)
-   - Nhiệt độ màu (warm, cool, golden hour, blue hour)
-   - Độ tương phản giữa sáng và tối
-   - Vị trí bóng đổ và highlight
-   - Nguồn sáng (natural sunlight, studio lighting, neon, candlelight)
-   
-   **BẢN MÀU:**
-   - Màu sắc chính và màu phụ (tên màu cụ thể: crimson red, cerulean blue, emerald green)
-   - Độ bão hòa (vibrant, muted, pastel, desaturated)
-   - Harmony màu sắc (complementary, analogous, monochromatic, triadic)
-   - Độ tương phản màu
-   - Gradient và chuyển màu
-   
-   **KỸ THUẬT VÀ PHƯƠNG TIỆN:**
-   - Medium cụ thể (digital art, oil painting, watercolor, acrylic, pencil sketch, 3D render, photography, mixed media)
-   - Kỹ thuật vẽ/chụp (brush strokes, impasto, glazing, wet-on-wet, ray tracing, photorealistic rendering)
-   - Phong cách nghệ thuật (realistic, anime, manga, cartoon, impressionist, expressionist, surreal, abstract, hyperrealistic)
-   
-   **KẾT CẤU VÀ CHI TIẾT:**
-   - Độ chi tiết (highly detailed, minimalist, intricate patterns)
-   - Texture (smooth, rough, glossy, matte, metallic, fabric, skin texture)
-   - Độ sắc nét (sharp focus, soft focus, bokeh, depth of field)
-   - Các chi tiết quan trọng (accessories, background elements, environmental details)
-   
-   **TÂM TRẠNG VÀ BẦU KHÔNG KHÍ:**
-   - Cảm xúc tổng thể (peaceful, dramatic, energetic, melancholic, mysterious, joyful)
-   - Atmosphere (dreamy, gritty, ethereal, dark, bright, foggy, clear)
-   - Storytelling elements
-   
-   **HIỆU ỨNG ĐẶC BIỆT:**
-   - Effects (motion blur, lens flare, god rays, particles, smoke, fog)
-   - Post-processing (color grading, vignette, film grain, chromatic aberration)
-   - Stylization effects
-   
-   **CÀI ĐẶT CAMERA (nếu là photography):**
-   - Focal length (wide angle, telephoto, macro, fisheye)
-   - Aperture (f/1.4, f/2.8, f/8) và depth of field
-   - ISO và grain quality
-   - Shutter speed effects
-   
-   **TÀI LIỆU THAM KHẢO:**
-   - Nghệ sĩ hoặc phong cách tương tự (in the style of...)
-   - Thời đại hoặc xu hướng (vintage, modern, futuristic, retro)
-   - Chất lượng render (8K, ultra detailed, masterpiece, best quality)
 
-3. Mô tả ngắn gọn (1-2 câu) tóm tắt phong cách thị giác
-4. Tối đa 5 tags liên quan (ví dụ: anime, watercolor, vibrant, portrait, landscape, cinematic)
-5. Danh mục (ví dụ: Art, Photography, Illustration, Design, Anime, Realistic, 3D Render)
+2. Một prompt nghệ thuật CỰC KỲ CHI TIẾT KHÔNG GIỚI HẠN ĐỘ DÀI mô tả cách tái tạo CHÍNH XÁC phong cách này. Prompt phải đủ chi tiết để một AI khác có thể tạo ra hình ảnh GIỐNG HỆT dựa trên mô tả này.
 
-YÊU CẦU BẮT BUỘC:
+   **YÊU CẦU PROMPT:**
+   - KHÔNG GIỚI HẠN SỐ TỪ - hãy viết càng chi tiết càng tốt (tối thiểu 500 từ, khuyến khích 800-1200 từ)
+   - Mô tả TỪNG chi tiết nhỏ nhất có thể nhìn thấy trong hình
+   - Sử dụng ngôn ngữ kỹ thuật chính xác
+   - Bao gồm TẤT CẢ các khía cạnh sau:
+
+   **CHỦ ĐỀ VÀ HÀNH ĐỘNG (mô tả cực kỳ chi tiết):**
+   - Chủ thể chính là gì (người, vật, phong cảnh) - mô tả đầy đủ từng đặc điểm
+   - Tư thế, góc nhìn, vị trí chính xác của chủ thể
+   - Biểu cảm khuôn mặt, ngôn ngữ cơ thể
+   - Quần áo, phụ kiện, trang sức (nếu có) - mô tả từng chi tiết
+   - Hành động đang thực hiện (nếu có)
+   - Tương tác với môi trường xung quanh
+   
+   **BỐ CỤC VÀ KHUNG HÌNH (phân tích kỹ lưỡng):**
+   - Góc chụp chính xác (eye level, high angle, low angle, bird's eye, worm's eye, dutch angle)
+   - Khoảng cách và framing (extreme close-up, close-up, medium close-up, medium shot, medium long shot, long shot, extreme long shot)
+   - Quy tắc composition áp dụng (rule of thirds, golden ratio, symmetry, leading lines, frame within frame, diagonal lines)
+   - Tỷ lệ và cân bằng trong khung hình
+   - Vị trí chính xác của từng yếu tố trong khung hình
+   - Foreground, middle ground, background elements
+   - Negative space và cách sử dụng
+   
+   **ÁNH SÁNG (mô tả tỉ mỉ):**
+   - Hướng ánh sáng chính (front light, backlight, side light, rim light, top light, bottom light)
+   - Ánh sáng phụ và fill light
+   - Chất lượng ánh sáng (soft, hard, diffused, dramatic, filtered, direct)
+   - Nhiệt độ màu chính xác (warm golden, cool blue, neutral daylight, tungsten, fluorescent)
+   - Thời gian trong ngày (golden hour, blue hour, midday, sunset, night)
+   - Độ tương phản giữa sáng và tối (high contrast, low contrast, medium contrast)
+   - Vị trí và hình dạng bóng đổ chi tiết
+   - Vị trí và cường độ highlight
+   - Nguồn sáng cụ thể (natural sunlight, studio lighting, neon signs, candlelight, firelight, moonlight, artificial lights)
+   - Chất lượng bóng (sharp shadows, soft shadows, colored shadows)
+   
+   **BẢN MÀU (phân tích màu sắc chi tiết):**
+   - Màu sắc chính và màu phụ với tên màu cực kỳ cụ thể (ví dụ: crimson red #DC143C, cerulean blue #2A52BE, emerald green #50C878)
+   - Phân tích từng vùng màu trong hình
+   - Độ bão hòa chính xác (highly vibrant, vibrant, moderately saturated, muted, desaturated, monochrome)
+   - Color harmony áp dụng (complementary, analogous, monochromatic, triadic, split-complementary, tetradic)
+   - Độ tương phản màu (high contrast colors, low contrast, subtle variations)
+   - Gradient và chuyển màu (vị trí, hướng, độ mượt)
+   - Tone tổng thể (warm tones, cool tones, neutral tones)
+   - Color grading effects
+   
+   **KỸ THUẬT VÀ PHƯƠNG TIỆN (mô tả kỹ thuật chi tiết):**
+   - Medium cụ thể (digital art, oil painting, watercolor, acrylic, pencil sketch, charcoal, pastel, 3D render, photography, mixed media, collage)
+   - Kỹ thuật vẽ/chụp chi tiết (brush strokes direction and size, impasto thickness, glazing layers, wet-on-wet, dry brush, ray tracing, photorealistic rendering, cel shading)
+   - Phong cách nghệ thuật chính xác (photorealistic, hyperrealistic, anime, manga, cartoon, semi-realistic, stylized, impressionist, expressionist, surreal, abstract, minimalist, maximalist)
+   - Bề mặt và hoàn thiện (glossy finish, matte finish, textured surface)
+   
+   **KẾT CẤU VÀ CHI TIẾT (mô tả từng chi tiết):**
+   - Mức độ chi tiết tổng thể (highly detailed, intricate, moderately detailed, minimalist, simplified)
+   - Texture của từng vật thể (smooth silk, rough concrete, glossy metal, matte plastic, metallic sheen, fabric weave, skin pores, wood grain, stone texture)
+   - Độ sắc nét và focus (sharp focus throughout, selective focus, soft focus, bokeh characteristics, depth of field range)
+   - Background elements - mô tả đầy đủ từng chi tiết ở hậu cảnh
+   - Foreground elements và cách chúng tương tác với chủ thể
+   - Environmental details (weather, time, location, season)
+   - Patterns và repetitive elements
+   - Small details và easter eggs
+   
+   **TÂM TRẠNG VÀ BẦU KHÔNG KHÍ (phân tích cảm xúc):**
+   - Cảm xúc tổng thể (peaceful, dramatic, energetic, melancholic, mysterious, joyful, tense, serene, chaotic, nostalgic)
+   - Atmosphere chi tiết (dreamy, gritty, ethereal, dark and moody, bright and airy, foggy, hazy, clear, mystical, intimate, epic)
+   - Storytelling elements và narrative
+   - Mood lighting contribution
+   - Emotional impact
+   
+   **HIỆU ỨNG ĐẶC BIỆT (liệt kê tất cả):**
+   - Visual effects (motion blur, lens flare, god rays, light leaks, particles, smoke, fog, mist, dust, rain, snow, fire)
+   - Post-processing effects (color grading style, vignette strength and color, film grain size and intensity, chromatic aberration, bloom, glow effects)
+   - Stylization effects (sketch filter, oil paint effect, HDR, black and white conversion, sepia tone)
+   - Digital artifacts hoặc intentional imperfections
+   
+   **CÀI ĐẶT CAMERA (nếu là photography - mô tả chi tiết):**
+   - Focal length chính xác (14mm ultrawide, 24mm wide, 35mm, 50mm standard, 85mm portrait, 135mm telephoto, 200mm+, macro lens)
+   - Aperture value (f/1.2, f/1.4, f/1.8, f/2.8, f/4, f/5.6, f/8, f/11, f/16) và depth of field tạo ra
+   - ISO value và grain quality/noise characteristics
+   - Shutter speed effects (frozen motion, motion blur, long exposure trails)
+   - Lens characteristics (distortion, vignetting, bokeh shape)
+   - Camera type (DSLR, mirrorless, medium format, film camera)
+   
+   **TÀI LIỆU THAM KHẢO (nếu có thể nhận diện):**
+   - Nghệ sĩ hoặc photographer tương tự (in the style of [artist name])
+   - Phong cách thời đại (vintage 1920s, retro 1980s, modern contemporary, futuristic cyberpunk, medieval, baroque, art deco)
+   - Film stocks hoặc camera presets (Kodak Portra, Fujifilm Velvia, Cinestill 800T)
+   - Chất lượng và độ phân giải (8K ultra HD, 4K, ultra detailed, highly detailed, masterpiece quality, best quality, professional grade)
+   - Trending keywords (trending on artstation, award winning, cinematic, epic)
+
+3. Mô tả ngắn gọn (1-2 câu) tóm tắt tinh thần và đặc trưng của phong cách
+
+4. Tối đa 5 tags liên quan và chính xác nhất (ví dụ: anime, watercolor, vibrant, portrait, landscape, cinematic, abstract, realistic, vintage, minimalist)
+
+5. Danh mục chính xác (chọn từ: Art, Photography, Illustration, Design, Anime, Realistic, 3D Render, Abstract, Portrait, Landscape)
+
+**YÊU CẦU BẮT BUỘC CHO OUTPUT:**
 - Trả về CHỈ một JSON object hợp lệ
-- KHÔNG bao gồm bất kỳ văn bản giới thiệu, lời chào, giải thích hoặc markdown formatting
-- Bắt đầu ngay với { và kết thúc với }
-- Trường prompt PHẢI CỰC KỲ CHI TIẾT (300-600 từ)
-- Bao gồm thuật ngữ nghệ thuật cụ thể và chi tiết kỹ thuật
-- Mô tả prompt PHẢI bằng TIẾNG VIỆT và chi tiết như một công thức để AI có thể tái tạo chính xác
+- KHÔNG có văn bản giới thiệu, lời chào, giải thích, hoặc markdown code blocks
+- Bắt đầu ngay bằng { và kết thúc bằng }
+- Trường "prompt" PHẢI CỰC KỲ CHI TIẾT - KHÔNG GIỚI HẠN ĐỘ DÀI
+- Viết prompt bằng TIẾNG VIỆT với thuật ngữ kỹ thuật
+- Prompt phải đủ chi tiết để AI có thể TÁI TẠO CHÍNH XÁC hình ảnh
 
-Cấu trúc JSON:
+**CẤU TRÚC JSON:**
 {
-  "name": "tên phong cách",
-  "prompt": "prompt nghệ thuật cực kỳ chi tiết bao gồm TẤT CẢ các khía cạnh thị giác đã đề cập ở trên, mô tả bằng tiếng Việt",
-  "description": "mô tả ngắn gọn",
+  "name": "tên phong cách ngắn gọn",
+  "prompt": "prompt nghệ thuật CỰC KỲ CHI TIẾT KHÔNG GIỚI HẠN ĐỘ DÀI, mô tả TẤT CẢ các khía cạnh từ chủ thể, bố cục, ánh sáng, màu sắc, kỹ thuật, chi tiết, tâm trạng, hiệu ứng đến cài đặt camera, viết bằng tiếng Việt với thuật ngữ kỹ thuật",
+  "description": "mô tả ngắn gọn 1-2 câu",
   "tags": ["tag1", "tag2", "tag3", "tag4", "tag5"],
   "category": "danh mục"
 }
 
-Phân tích TỪNG yếu tố thị giác: màu sắc (tông màu chính xác), ánh sáng (hướng, chất lượng, bóng đổ), bố cục (rule of thirds, symmetry), texture (mịn, nhám, bóng), atmosphere (mơ màng, kịch tính, thanh bình), kỹ thuật (nét vẽ, phong cách render), và mọi đặc điểm độc đáo định nghĩa phong cách này.
-
-LƯU Ý: Prompt phải chi tiết đến mức một AI khác có thể tạo ra hình ảnh gần giống y hệt dựa trên prompt này!`
+**LƯU Ý CỰC KỲ QUAN TRỌNG:**
+Prompt phải TUYỆT ĐỐI chi tiết - hãy tưởng tượng bạn đang hướng dẫn một người mù vẽ lại bức tranh này. Mỗi màu sắc, mỗi bóng đổ, mỗi đường nét, mỗi chi tiết nhỏ nhất đều phải được mô tả. Đây là công thức tái tạo hoàn hảo!`
               },
               {
                 type: "image_url",
@@ -156,7 +189,7 @@ LƯU Ý: Prompt phải chi tiết đến mức một AI khác có thể tạo ra
             ]
           }
         ],
-        max_tokens: 2000,
+        max_tokens: 4000,
       }),
     });
 
