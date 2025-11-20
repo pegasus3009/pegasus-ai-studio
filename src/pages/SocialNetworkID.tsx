@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -8,27 +8,52 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Loader2, Upload, Download, RefreshCw, X } from "lucide-react";
+import { Loader2, Upload, Download, RefreshCw, X, Trash2, Image as ImageIcon } from "lucide-react";
 
 type SocialPlatform = "youtube" | "whatsapp" | "telegram" | "linkedin" | "twitter" | "tiktok" | "facebook" | "instagram" | "zalo";
+type ExportSize = "standard" | "a4" | "custom";
 
-const PLATFORMS: { value: SocialPlatform; label: string; color: string }[] = [
-  { value: "youtube", label: "YouTube", color: "bg-red-600" },
-  { value: "whatsapp", label: "WhatsApp", color: "bg-green-600" },
-  { value: "telegram", label: "Telegram", color: "bg-blue-500" },
-  { value: "linkedin", label: "LinkedIn", color: "bg-blue-700" },
-  { value: "twitter", label: "X (Twitter)", color: "bg-gray-900" },
-  { value: "tiktok", label: "TikTok", color: "bg-black" },
-  { value: "facebook", label: "Facebook", color: "bg-blue-600" },
-  { value: "instagram", label: "Instagram", color: "bg-gradient-to-r from-purple-500 via-pink-500 to-orange-500" },
-  { value: "zalo", label: "Zalo", color: "bg-blue-500" },
+const PLATFORMS: { value: SocialPlatform; label: string; color: string; profileUrl: string }[] = [
+  { value: "youtube", label: "YouTube", color: "bg-red-600", profileUrl: "https://youtube.com/@" },
+  { value: "whatsapp", label: "WhatsApp", color: "bg-green-600", profileUrl: "https://wa.me/" },
+  { value: "telegram", label: "Telegram", color: "bg-blue-500", profileUrl: "https://t.me/" },
+  { value: "linkedin", label: "LinkedIn", color: "bg-blue-700", profileUrl: "https://linkedin.com/in/" },
+  { value: "twitter", label: "X (Twitter)", color: "bg-gray-900", profileUrl: "https://twitter.com/" },
+  { value: "tiktok", label: "TikTok", color: "bg-black", profileUrl: "https://tiktok.com/@" },
+  { value: "facebook", label: "Facebook", color: "bg-blue-600", profileUrl: "https://facebook.com/" },
+  { value: "instagram", label: "Instagram", color: "bg-gradient-to-r from-purple-500 via-pink-500 to-orange-500", profileUrl: "https://instagram.com/" },
+  { value: "zalo", label: "Zalo", color: "bg-blue-500", profileUrl: "https://zalo.me/" },
 ];
+
+const SIZE_OPTIONS: { value: ExportSize; label: string; dimensions: string }[] = [
+  { value: "standard", label: "Tiêu chuẩn", dimensions: "1050x600px (3.5\" x 2\")" },
+  { value: "a4", label: "A4", dimensions: "2480x3508px (210mm x 297mm)" },
+  { value: "custom", label: "Tùy chỉnh", dimensions: "Kích thước tùy chỉnh" },
+];
+
+interface SavedID {
+  id: string;
+  platform: string;
+  full_name: string;
+  username: string | null;
+  title: string | null;
+  phone: string | null;
+  email: string | null;
+  website: string | null;
+  bio: string | null;
+  cta: string;
+  export_size: string;
+  photo_url: string;
+  result_url: string;
+  created_at: string;
+}
 
 export default function SocialNetworkID() {
   const { t } = useLanguage();
   const { user } = useAuth();
   
   const [selectedPlatform, setSelectedPlatform] = useState<SocialPlatform | null>(null);
+  const [exportSize, setExportSize] = useState<ExportSize>("standard");
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string>("");
   const [formData, setFormData] = useState({
@@ -39,11 +64,34 @@ export default function SocialNetworkID() {
     email: "",
     website: "",
     bio: "",
-    ageExperience: "",
     cta: "follow" as "follow" | "subscribe" | "connect" | "message",
   });
   const [isGenerating, setIsGenerating] = useState(false);
   const [resultImage, setResultImage] = useState<string>("");
+  const [savedIDs, setSavedIDs] = useState<SavedID[]>([]);
+  const [isLoadingGallery, setIsLoadingGallery] = useState(true);
+
+  useEffect(() => {
+    if (user) {
+      loadSavedIDs();
+    }
+  }, [user]);
+
+  const loadSavedIDs = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('social_network_ids')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setSavedIDs(data || []);
+    } catch (error) {
+      console.error('Error loading saved IDs:', error);
+    } finally {
+      setIsLoadingGallery(false);
+    }
+  };
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -96,7 +144,23 @@ export default function SocialNetworkID() {
         message: "Message"
       };
 
-      const prompt = `Create a high-quality, professional ${selectedPlatform.toUpperCase()} social network ID card with these specifications:
+      const sizeSpecs: Record<ExportSize, string> = {
+        standard: "1050x600 pixels (3.5 inch x 2 inch business card size)",
+        a4: "2480x3508 pixels (A4 paper size, 210mm x 297mm)",
+        custom: "1200x1200 pixels (square format)"
+      };
+
+      // Generate QR code URL
+      const qrCodeURL = formData.username 
+        ? PLATFORMS.find(p => p.value === selectedPlatform)!.profileUrl + formData.username
+        : PLATFORMS.find(p => p.value === selectedPlatform)!.profileUrl + formData.fullName.replace(/\s+/g, '').toLowerCase();
+
+      const prompt = `Create a high-quality, professional ${selectedPlatform.toUpperCase()} social network ID card with these CRITICAL specifications:
+
+EXPORT SIZE & RESOLUTION:
+- Exact dimensions: ${sizeSpecs[exportSize]}
+- High resolution: 300 DPI for print quality
+- Format: PNG with solid background
 
 PLATFORM BRANDING:
 - Platform: ${selectedPlatform.toUpperCase()}
@@ -105,41 +169,59 @@ PLATFORM BRANDING:
 - Include iconic platform visual elements and patterns
 
 PERSONAL INFORMATION:
-- Full Name: ${formData.fullName} (prominently displayed)
+- Full Name: ${formData.fullName} (prominently displayed in large, bold text)
 ${formData.username ? `- Username/Handle: @${formData.username} (${['telegram', 'twitter', 'instagram', 'tiktok'].includes(selectedPlatform) ? 'REQUIRED - displayed prominently' : 'displayed clearly'})` : ''}
-${formData.title ? `- Title/Role: ${formData.title} (professional description)` : ''}
-${formData.phone ? `- Phone: ${formData.phone} (${selectedPlatform === 'whatsapp' ? 'PROMINENTLY for WhatsApp' : 'contact info'})` : ''}
-${formData.email ? `- Email: ${formData.email} (${selectedPlatform === 'linkedin' ? 'IMPORTANT for professional contact' : 'contact info'})` : ''}
-${formData.website ? `- Website: ${formData.website} (displayed as clickable link style)` : ''}
-${formData.ageExperience ? `- Age/Experience: ${formData.ageExperience} (additional credential)` : ''}
-${formData.bio ? `- Bio: ${formData.bio} (brief professional description)` : ''}
+${formData.title ? `- Title/Role: ${formData.title} (professional description below name)` : ''}
+${formData.phone ? `- Phone: ${formData.phone} (${selectedPlatform === 'whatsapp' ? 'PROMINENTLY for WhatsApp' : 'contact info with phone icon'})` : ''}
+${formData.email ? `- Email: ${formData.email} (${selectedPlatform === 'linkedin' ? 'IMPORTANT for professional contact' : 'contact info with email icon'})` : ''}
+${formData.website ? `- Website: ${formData.website} (displayed with globe icon)` : ''}
+${formData.bio ? `- Bio: ${formData.bio} (brief description in smaller text)` : ''}
+
+CRITICAL QR CODE REQUIREMENTS:
+- QR Code URL: ${qrCodeURL}
+- QR CODE MUST BE LARGE: Minimum 180x180 pixels (at least 15-20% of card width)
+- Position: Bottom right corner or center bottom of the card
+- Must be FULLY SCANNABLE with high contrast (black QR on white square background)
+- Include "Quét để kết nối" or "Scan to Connect" text label below QR code
+- The QR code MUST encode this exact URL: ${qrCodeURL}
+- Add a white square padding/border (20px) around QR code for better scanning
+- QR code should be PROMINENT and EASY to scan from phone camera at arm's length
+- Use high error correction level (30% redundancy)
 
 VISUAL ELEMENTS:
-- Professional Photo: Place user's photo in a large, high-quality circular frame with platform color border (3-4px)
-- QR Code: Include a realistic QR code in corner (labeled "Scan to Connect" or "Scan to Follow")
-- Barcode Element: Add a small decorative barcode at bottom edge
-- Call-to-Action Button: Large, prominent "${ctaButtons[formData.cta]}" button in platform's brand color
-- Platform Logo: Official ${selectedPlatform} logo positioned prominently
-- Icons: Use relevant icons for contact info (phone icon, email icon, web icon)
+- Professional Photo: Large circular frame (140-180px diameter) with 4px platform color border
+- Platform Logo: Official logo positioned prominently (top corner, 60x60px minimum)
+- Barcode Element: Small decorative barcode at bottom edge (optional, 100x30px)
+- Call-to-Action Button: Large "${ctaButtons[formData.cta]}" button in platform's brand color (minimum 140x45px)
+- Icons: Modern line icons for contact info (20x20px phone, email, web icons)
 
 DESIGN REQUIREMENTS:
-- High resolution, print-ready quality (300 DPI equivalent)
-- Professional business card format (landscape orientation, 3.5" x 2" aspect ratio)
-- Clean, modern layout with proper hierarchy
-- Balanced white space and organized sections
-- Platform-authentic color scheme and typography
-- Rounded corners for modern look
-- Subtle gradients or patterns matching platform style
-- All text must be clearly legible
+- High resolution ${sizeSpecs[exportSize]}
+- Professional business card format (landscape orientation for standard size)
+- Clean, modern layout with proper visual hierarchy
+- Balanced white space and organized grid layout
+- Platform-authentic color scheme and sans-serif typography
+- Rounded corners for modern look (12px radius)
+- Subtle gradients matching platform style
+- All text clearly legible (minimum 14pt for body text, 28pt for name)
 - Professional, polished aesthetic suitable for business use
 
 LAYOUT STRUCTURE:
-- Left side: Large circular photo with decorative border
-- Right side: Name, username, title, and contact details
-- Bottom section: QR code, barcode, and CTA button
-- Platform logo positioned strategically for brand recognition
+- Left section: Large circular photo with decorative border
+- Center section: Name, username, title, and contact details in organized hierarchy
+- Right section: Platform logo and brand elements
+- Bottom section: LARGE SCANNABLE QR CODE (prominent, 180x180px minimum) and optional decorative barcode
+- CTA button positioned strategically for high visibility
 
-Create a realistic, high-quality ID card that captures the authentic essence of ${selectedPlatform} while maintaining professional standards.`;
+QUALITY STANDARDS:
+- Output must be exactly ${sizeSpecs[exportSize]} 
+- 300 DPI print quality
+- Sharp text and graphics
+- Professional color accuracy
+- Ready for print or digital use
+- QR code MUST be large enough to scan easily
+
+Create a realistic, high-quality ID card that captures the authentic essence of ${selectedPlatform} with a LARGE, EASILY SCANNABLE QR code (minimum 180x180px) that directs to: ${qrCodeURL}`;
 
       const { data, error } = await supabase.functions.invoke('generate-social-id', {
         body: {
@@ -152,6 +234,33 @@ Create a realistic, high-quality ID card that captures the authentic essence of 
 
       if (data?.previewImage) {
         setResultImage(data.previewImage);
+        
+        // Save to database
+        const { error: saveError } = await supabase
+          .from('social_network_ids')
+          .insert({
+            user_id: user?.id,
+            platform: selectedPlatform,
+            full_name: formData.fullName,
+            username: formData.username || null,
+            title: formData.title || null,
+            phone: formData.phone || null,
+            email: formData.email || null,
+            website: formData.website || null,
+            bio: formData.bio || null,
+            cta: formData.cta,
+            export_size: exportSize,
+            photo_url: photoPreview,
+            result_url: data.previewImage,
+          });
+
+        if (saveError) {
+          console.error('Error saving ID:', saveError);
+        } else {
+          toast.success(t('social_id.save_success', 'Đã lưu ID thành công!'));
+          loadSavedIDs();
+        }
+        
         toast.success(t('social_id.success', 'ID đã được tạo thành công!'));
       } else {
         throw new Error('No preview image returned');
@@ -178,6 +287,7 @@ Create a realistic, high-quality ID card that captures the authentic essence of 
 
   const handleClear = () => {
     setSelectedPlatform(null);
+    setExportSize("standard");
     setPhoto(null);
     setPhotoPreview("");
     setFormData({
@@ -188,10 +298,48 @@ Create a realistic, high-quality ID card that captures the authentic essence of 
       email: "",
       website: "",
       bio: "",
-      ageExperience: "",
       cta: "follow",
     });
     setResultImage("");
+  };
+
+  const handleLoadSavedID = (savedID: SavedID) => {
+    setSelectedPlatform(savedID.platform as SocialPlatform);
+    setExportSize(savedID.export_size as ExportSize);
+    setPhotoPreview(savedID.photo_url);
+    setFormData({
+      fullName: savedID.full_name,
+      username: savedID.username || "",
+      title: savedID.title || "",
+      phone: savedID.phone || "",
+      email: savedID.email || "",
+      website: savedID.website || "",
+      bio: savedID.bio || "",
+      cta: savedID.cta as any,
+    });
+    setResultImage(savedID.result_url);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleDeleteSavedID = async (id: string) => {
+    if (!confirm(t('social_id.delete_confirm', 'Bạn có chắc muốn xóa ID này?'))) {
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('social_network_ids')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+
+      toast.success(t('social_id.delete', 'Đã xóa'));
+      loadSavedIDs();
+    } catch (error) {
+      console.error('Error deleting ID:', error);
+      toast.error(t('social_id.error', 'Có lỗi xảy ra'));
+    }
   };
 
   if (!user) {
@@ -244,6 +392,21 @@ Create a realistic, high-quality ID card that captures the authentic essence of 
                       </button>
                     ))}
                   </div>
+                </div>
+
+                <div>
+                  <Label>{t('social_id.export_size', 'Kích thước xuất')}</Label>
+                  <select
+                    value={exportSize}
+                    onChange={(e) => setExportSize(e.target.value as ExportSize)}
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 mt-2"
+                  >
+                    {SIZE_OPTIONS.map((size) => (
+                      <option key={size.value} value={size.value}>
+                        {size.label} - {size.dimensions}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div>
@@ -339,7 +502,9 @@ Create a realistic, high-quality ID card that captures the authentic essence of 
                 </div>
 
                 <div>
-                  <Label htmlFor="website">{t('social_id.website', 'Website')}</Label>
+                  <Label htmlFor="website">
+                    {t('social_id.website', 'Website')} <span className="text-muted-foreground text-xs">{t('social_id.optional', '(Tùy chọn)')}</span>
+                  </Label>
                   <Input
                     id="website"
                     value={formData.website}
@@ -349,23 +514,15 @@ Create a realistic, high-quality ID card that captures the authentic essence of 
                 </div>
 
                 <div>
-                  <Label htmlFor="bio">{t('social_id.bio', 'Giới thiệu')}</Label>
+                  <Label htmlFor="bio">
+                    {t('social_id.bio', 'Giới thiệu')} <span className="text-muted-foreground text-xs">{t('social_id.optional', '(Tùy chọn)')}</span>
+                  </Label>
                   <Textarea
                     id="bio"
                     value={formData.bio}
                     onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
                     placeholder={t('social_id.bio', 'Giới thiệu ngắn về bạn')}
                     rows={3}
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="ageExperience">{t('social_id.age_experience', 'Tuổi/Kinh nghiệm')}</Label>
-                  <Input
-                    id="ageExperience"
-                    value={formData.ageExperience}
-                    onChange={(e) => setFormData({ ...formData, ageExperience: e.target.value })}
-                    placeholder="30 years old / 5 years experience"
                   />
                 </div>
 

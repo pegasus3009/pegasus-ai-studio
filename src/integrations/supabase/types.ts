@@ -1032,6 +1032,63 @@ export type Database = {
           },
         ]
       }
+      social_network_ids: {
+        Row: {
+          bio: string | null
+          created_at: string
+          cta: string
+          email: string | null
+          export_size: string
+          full_name: string
+          id: string
+          phone: string | null
+          photo_url: string
+          platform: string
+          result_url: string
+          title: string | null
+          updated_at: string
+          user_id: string
+          username: string | null
+          website: string | null
+        }
+        Insert: {
+          bio?: string | null
+          created_at?: string
+          cta?: string
+          email?: string | null
+          export_size?: string
+          full_name: string
+          id?: string
+          phone?: string | null
+          photo_url: string
+          platform: string
+          result_url: string
+          title?: string | null
+          updated_at?: string
+          user_id: string
+          username?: string | null
+          website?: string | null
+        }
+        Update: {
+          bio?: string | null
+          created_at?: string
+          cta?: string
+          email?: string | null
+          export_size?: string
+          full_name?: string
+          id?: string
+          phone?: string | null
+          photo_url?: string
+          platform?: string
+          result_url?: string
+          title?: string | null
+          updated_at?: string
+          user_id?: string
+          username?: string | null
+          website?: string | null
+        }
+        Relationships: []
+      }
       system_settings: {
         Row: {
           id: string
