@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/Header";
+import { PageBreadcrumb } from "@/components/PageBreadcrumb";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -139,7 +140,8 @@ export default function PaymentHistory() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <div className="container mx-auto px-4 py-8 mt-16">
+      <PageBreadcrumb />
+      <div className="container mx-auto px-4 py-8 mt-2">
         <div className="max-w-5xl mx-auto">
           <div className="flex items-center gap-3 mb-2">
             <Receipt className="w-8 h-8 text-primary" />

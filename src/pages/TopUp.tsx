@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Header } from "@/components/Header";
+import { PageBreadcrumb } from "@/components/PageBreadcrumb";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -195,6 +196,7 @@ export default function TopUp() {
     return (
       <div className="min-h-screen bg-background">
         <Header />
+        <PageBreadcrumb />
         <main className="container mx-auto px-4 py-8 flex items-center justify-center">
           <p className="text-muted-foreground">{t('common.loading', 'Đang tải...')}</p>
         </main>
@@ -205,6 +207,7 @@ export default function TopUp() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
+      <PageBreadcrumb />
       <main className="container mx-auto px-4 py-8 max-w-6xl">
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold mb-2 flex items-center justify-center gap-2">

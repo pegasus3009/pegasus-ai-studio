@@ -1,4 +1,5 @@
 import { Header } from "@/components/Header";
+import { PageBreadcrumb } from "@/components/PageBreadcrumb";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,8 +55,9 @@ export default function Profile() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
+      <PageBreadcrumb />
       
-      <main className="pt-24 pb-12 px-4">
+      <main className="pt-6 pb-12 px-4">
         <div className="container mx-auto max-w-4xl">
           <div className="mb-8 animate-slide-up">
             <h1 className="text-4xl font-bold mb-2">{tDynamic('profile', 'page_title', 'text', 'Profile Settings')}</h1>

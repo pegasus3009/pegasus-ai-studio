@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Header } from "@/components/Header";
+import { PageBreadcrumb } from "@/components/PageBreadcrumb";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -91,6 +92,7 @@ export default function QuotaDashboard() {
     return (
       <div className="min-h-screen bg-background">
         <Header />
+        <PageBreadcrumb />
         <main className="container mx-auto px-4 py-8">
           <div className="text-center">Đang tải...</div>
         </main>
@@ -101,6 +103,7 @@ export default function QuotaDashboard() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
+      <PageBreadcrumb />
       <main className="container mx-auto px-4 py-8 max-w-6xl">
         <div className="flex items-center justify-between mb-8">
           <h1 className="text-4xl font-bold">Thống kê Quota</h1>

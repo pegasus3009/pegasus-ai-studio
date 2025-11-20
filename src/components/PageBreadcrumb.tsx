@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { Home } from "lucide-react";
+import { Home, Shield } from "lucide-react";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -27,6 +27,37 @@ const routeTranslations: Record<string, { vi: string; en: string }> = {
   "/faq": { vi: "Câu hỏi thường gặp", en: "FAQ" },
   "/privacy-policy": { vi: "Chính sách bảo mật", en: "Privacy Policy" },
   "/terms-of-service": { vi: "Điều khoản dịch vụ", en: "Terms of Service" },
+  "/payment-history": { vi: "Lịch sử thanh toán", en: "Payment History" },
+  "/transaction-history": { vi: "Lịch sử giao dịch", en: "Transaction History" },
+  "/payment-status": { vi: "Trạng thái thanh toán", en: "Payment Status" },
+  // Admin routes
+  "/admin": { vi: "Quản trị", en: "Admin" },
+  "/admin/dashboard": { vi: "Bảng điều khiển", en: "Dashboard" },
+  "/admin/users": { vi: "Quản lý người dùng", en: "User Management" },
+  "/admin/credits": { vi: "Quản lý Credits", en: "Credits Management" },
+  "/admin/credits-management": { vi: "Quản lý gói Credits", en: "Credits Package Management" },
+  "/admin/payments": { vi: "Quản lý thanh toán", en: "Payment Management" },
+  "/admin/payment-config": { vi: "Cấu hình thanh toán", en: "Payment Configuration" },
+  "/admin/payment-methods": { vi: "Phương thức thanh toán", en: "Payment Methods" },
+  "/admin/revenue": { vi: "Báo cáo doanh thu", en: "Revenue Report" },
+  "/admin/banners": { vi: "Quản lý Banner", en: "Banner Management" },
+  "/admin/trends": { vi: "Quản lý xu hướng", en: "Trends Management" },
+  "/admin/creative-styles": { vi: "Quản lý phong cách sáng tạo", en: "Creative Styles Management" },
+  "/admin/creative-library": { vi: "Thư viện sáng tạo", en: "Creative Library" },
+  "/admin/style-analytics": { vi: "Phân tích phong cách", en: "Style Analytics" },
+  "/admin/image-history": { vi: "Lịch sử xử lý ảnh", en: "Image History" },
+  "/admin/error-logs": { vi: "Nhật ký lỗi", en: "Error Logs" },
+  "/admin/fraud-alerts": { vi: "Cảnh báo gian lận", en: "Fraud Alerts" },
+  "/admin/credit-codes": { vi: "Mã tín dụng", en: "Credit Codes" },
+  "/admin/translations": { vi: "Quản lý dịch thuật", en: "Translation Management" },
+  "/admin/navigation-settings": { vi: "Cài đặt điều hướng", en: "Navigation Settings" },
+  "/admin/domain": { vi: "Quản lý tên miền", en: "Domain Management" },
+  "/admin/vnpay-config": { vi: "Cấu hình VNPay", en: "VNPay Configuration" },
+  "/admin/vietqr-logs": { vi: "Nhật ký VietQR", en: "VietQR Logs" },
+  "/admin/payos-config": { vi: "Cấu hình PayOS", en: "PayOS Configuration" },
+  "/admin/payos-transactions": { vi: "Giao dịch PayOS", en: "PayOS Transactions" },
+  "/admin/nowpayments": { vi: "NowPayments", en: "NowPayments" },
+  "/admin/nowpayments-config": { vi: "Cấu hình NowPayments", en: "NowPayments Configuration" },
 };
 
 export function PageBreadcrumb() {
@@ -34,6 +65,7 @@ export function PageBreadcrumb() {
   const { language } = useLanguage();
   
   const pathSegments = location.pathname.split("/").filter(Boolean);
+  const isAdminRoute = location.pathname.startsWith('/admin');
   
   // Build breadcrumb items
   const breadcrumbItems = [];
@@ -59,15 +91,31 @@ export function PageBreadcrumb() {
   
   const homeLabel = language === "vi" ? "Trang chủ" : "Home";
   
+  const handleSmoothScroll = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  
   return (
-    <div className="sticky top-[73px] z-40 bg-background/95 backdrop-blur-sm border-b border-border py-3 px-4">
+    <div className={`sticky top-[73px] z-40 backdrop-blur-sm border-b py-3 px-4 animate-fade-in ${
+      isAdminRoute 
+        ? 'bg-gradient-to-r from-primary/10 via-purple-500/10 to-primary/10 border-primary/20' 
+        : 'bg-background/95 border-border'
+    }`}>
       <div className="max-w-7xl mx-auto">
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link to="/" className="flex items-center gap-1 hover:text-primary transition-colors">
-                  <Home className="h-4 w-4" />
+                <Link 
+                  to="/" 
+                  onClick={handleSmoothScroll}
+                  className="flex items-center gap-1 hover:text-primary transition-colors"
+                >
+                  {isAdminRoute ? (
+                    <Shield className="h-4 w-4" />
+                  ) : (
+                    <Home className="h-4 w-4" />
+                  )}
                   <span>{homeLabel}</span>
                 </Link>
               </BreadcrumbLink>
@@ -75,15 +123,21 @@ export function PageBreadcrumb() {
             
             {breadcrumbItems.map((item, index) => (
               <div key={item.path} className="contents">
-                <BreadcrumbSeparator />
+                <BreadcrumbSeparator className={isAdminRoute ? "text-primary/50" : ""} />
                 <BreadcrumbItem>
                   {item.isLast ? (
-                    <BreadcrumbPage className="text-foreground font-medium">
+                    <BreadcrumbPage className={`font-medium ${
+                      isAdminRoute ? 'text-primary' : 'text-foreground'
+                    }`}>
                       {item.label}
                     </BreadcrumbPage>
                   ) : (
                     <BreadcrumbLink asChild>
-                      <Link to={item.path} className="hover:text-primary transition-colors">
+                      <Link 
+                        to={item.path}
+                        onClick={handleSmoothScroll}
+                        className="hover:text-primary transition-colors"
+                      >
                         {item.label}
                       </Link>
                     </BreadcrumbLink>

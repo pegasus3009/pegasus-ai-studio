@@ -5,6 +5,7 @@ import { useCredits } from "@/hooks/useCredits";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/Header";
+import { PageBreadcrumb } from "@/components/PageBreadcrumb";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Coins, TrendingUp, Gift, History } from "lucide-react";
@@ -39,7 +40,8 @@ export default function CreditsDashboard() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <div className="container mx-auto px-4 py-8 pt-24">
+      <PageBreadcrumb />
+      <div className="container mx-auto px-4 py-8 pt-6">
         <h1 className="text-3xl font-bold mb-8">{t('credits.dashboard', 'Credits Dashboard')}</h1>
 
         <div className="grid md:grid-cols-3 gap-6 mb-8">

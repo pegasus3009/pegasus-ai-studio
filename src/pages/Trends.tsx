@@ -1,4 +1,5 @@
 import { Header } from "@/components/Header";
+import { PageBreadcrumb } from "@/components/PageBreadcrumb";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -516,8 +517,9 @@ export default function Trends() {
     <TooltipProvider>
       <div className="min-h-screen bg-background">
         <Header />
+        <PageBreadcrumb />
         
-        <main className="pt-24 pb-12 px-4">
+        <main className="pt-6 pb-12 px-4">
           <div className="container mx-auto max-w-7xl">
             {/* Page Header */}
             <div className="mb-12 text-center animate-slide-up">

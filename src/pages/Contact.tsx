@@ -1,4 +1,5 @@
 import { Header } from "@/components/Header";
+import { PageBreadcrumb } from "@/components/PageBreadcrumb";
 import { Footer } from "@/components/Footer";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -71,6 +72,7 @@ const Contact = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <Header />
+      <PageBreadcrumb />
       <main className="flex-1 container mx-auto px-4 py-8 max-w-4xl">
         <Card>
           <CardHeader>
