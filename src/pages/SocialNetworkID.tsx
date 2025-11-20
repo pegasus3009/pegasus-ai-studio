@@ -377,10 +377,46 @@ export default function SocialNetworkID() {
     return prompts[selectedTemplate];
   };
 
+  const getPlatformBackgroundDescription = (platform: SocialPlatform): string => {
+    const descriptions: Record<SocialPlatform, string> = {
+      youtube: "Red and dark burgundy gradient (#FF0000, #8B0000) with subtle video patterns, play button watermarks",
+      whatsapp: "Vibrant green gradient (#25D366, #128C7E) with chat bubbles, phone icons",
+      telegram: "Blue gradient (#0088cc, #0066aa) with paper plane icons, cloud symbols",
+      linkedin: "Professional gray-blue gradient (#0A66C2, #004182) with network patterns, briefcase icons",
+      twitter: "Black gradient (#000000, #14171A) with X logo patterns, bird silhouettes",
+      tiktok: "Pink-purple gradient (#FF0050, #00F2EA) with music notes, sparkle effects",
+      facebook: "Blue gradient (#1877F2, #0C5CBE) with like icons, thumbs up patterns",
+      instagram: "Pink-purple-orange gradient (#E1306C, #C13584, #F56040) with camera icons, hearts",
+      zalo: "Blue gradient (#0068FF, #0052CC) with Z logo, chat bubbles"
+    };
+    return descriptions[platform];
+  };
+
+  const getPlatformDecorations = (platform: SocialPlatform): string => {
+    const decorations: Record<SocialPlatform, string> = {
+      youtube: "- YouTube play button icons, subscribe button, video thumbnails\n- Red accent lines\n- Bold content creator typography",
+      whatsapp: "- Chat bubble icons, phone icons, message checkmarks\n- Green connectivity symbols\n- Friendly communication design",
+      telegram: "- Paper plane icons, cloud symbols, lock icons\n- Blue security indicators\n- Clean modern tech aesthetic",
+      linkedin: "- Briefcase icons, network nodes, professional badges\n- Blue corporate accents\n- Professional business typography",
+      twitter: "- X logo, bird silhouettes, hashtag symbols\n- Dynamic conversation lines\n- Bold social media aesthetic",
+      tiktok: "- Music notes, sparkle effects, play symbols\n- Pink-purple glowing accents\n- Energetic creative typography",
+      facebook: "- Thumbs up, like symbols, share patterns\n- Blue friend connection graphics\n- Friendly community design",
+      instagram: "- Camera icons, heart symbols, story circles\n- Colorful gradient accents\n- Vibrant visual aesthetic",
+      zalo: "- Z logo, chat icons, Vietnamese elements\n- Blue messaging symbols\n- Friendly localized design"
+    };
+    return decorations[platform];
+  };
+
   const handleGenerate = async () => {
     if (cardType === "social" && !selectedPlatform) return toast.error('Chọn nền tảng');
     if (!photo) return toast.error('Tải ảnh lên');
     if (!formData.fullName.trim()) return toast.error('Nhập họ tên');
+    if (cardType === "social" && selectedPlatform === "whatsapp" && !formData.phone) {
+      return toast.error('Nhập số điện thoại cho WhatsApp');
+    }
+    if (cardType === "social" && selectedPlatform !== "whatsapp" && !formData.username) {
+      return toast.error('Nhập username');
+    }
 
     setIsGenerating(true);
 
@@ -389,9 +425,15 @@ export default function SocialNetworkID() {
       let qrCodeURL = "";
       
       if (cardType === "social") {
-        qrCodeURL = formData.username 
-          ? PLATFORMS.find(p => p.value === selectedPlatform)!.profileUrl + formData.username
-          : PLATFORMS.find(p => p.value === selectedPlatform)!.profileUrl + formData.fullName.replace(/\s+/g, '').toLowerCase();
+        const platform = PLATFORMS.find(p => p.value === selectedPlatform)!;
+        // For WhatsApp use phone, for others use username
+        if (selectedPlatform === "whatsapp") {
+          qrCodeURL = formData.phone ? `${platform.profileUrl}${formData.phone.replace(/\D/g, '')}` : platform.profileUrl;
+        } else {
+          qrCodeURL = formData.username 
+            ? platform.profileUrl + formData.username.replace('@', '')
+            : platform.profileUrl + formData.fullName.replace(/\s+/g, '').toLowerCase();
+        }
       } else if (cardType === "business") {
         qrCodeURL = formData.website || `tel:${formData.phone}`;
       } else if (cardType === "employee") {
@@ -595,7 +637,50 @@ export default function SocialNetworkID() {
       ctx.fillRect(qx - 10, qy - 10, qs + 20, qs + 20);
       ctx.drawImage(qrImg, qx, qy, qs, qs);
 
-      const finalImage = canvas.toDataURL('image/png', 1.0);
+      let finalImage = canvas.toDataURL('image/png', 1.0);
+      
+      // For social cards, enhance with AI-generated platform-specific design
+      if (cardType === "social" && selectedPlatform) {
+        try {
+          const platform = PLATFORMS.find(p => p.value === selectedPlatform)!;
+          const { data: aiData, error: aiError } = await supabase.functions.invoke('generate-social-id', {
+            body: {
+              baseImage: finalImage,
+              prompt: `Transform this ID card into a professional ${platform.label} social network card with these specifications:
+
+PLATFORM DESIGN:
+- Platform: ${platform.label}
+- ${getPlatformBackgroundDescription(selectedPlatform)}
+- Include ${platform.label} logo/branding prominently
+- Platform color: ${platform.color}
+
+DECORATIVE ELEMENTS:
+${getPlatformDecorations(selectedPlatform)}
+
+LAYOUT REQUIREMENTS:
+- Keep the user photo in its circular frame exactly as shown
+- Keep the user name, bio, and QR code in their current positions
+- Add platform-specific decorative patterns around the content
+- Make the background vibrant with platform colors and patterns
+- Ensure all text remains clearly readable
+
+Create a modern, eye-catching design that's instantly recognizable as a ${platform.label} ID card.
+Output a complete, high-quality, ready-to-use design at ${dimensions.width}x${dimensions.height}px.`
+            }
+          });
+
+          if (aiError) {
+            console.error('AI generation error:', aiError);
+            toast.error('Không thể tạo hiệu ứng nền tảng, sử dụng thiết kế cơ bản');
+          } else if (aiData?.previewImage) {
+            finalImage = aiData.previewImage;
+          }
+        } catch (aiErr) {
+          console.error('AI generation failed:', aiErr);
+          toast.error('Lỗi khi tạo hiệu ứng, sử dụng thiết kế cơ bản');
+        }
+      }
+
       setResultImage(finalImage);
         
       const { data: saved, error: saveError } = await supabase
@@ -977,9 +1062,23 @@ export default function SocialNetworkID() {
 
               {cardType === "social" && (
                 <>
-                  <Input placeholder="@username" value={formData.username} onChange={(e) => setFormData({ ...formData, username: e.target.value })} />
+                  {selectedPlatform === "whatsapp" ? (
+                    <Input 
+                      placeholder="Số điện thoại (VD: +84901234567) *" 
+                      value={formData.phone} 
+                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })} 
+                    />
+                  ) : (
+                    <Input 
+                      placeholder="@username *" 
+                      value={formData.username} 
+                      onChange={(e) => setFormData({ ...formData, username: e.target.value })} 
+                    />
+                  )}
                   <Textarea placeholder="Giới thiệu..." value={formData.bio} onChange={(e) => setFormData({ ...formData, bio: e.target.value })} rows={2} />
-                  <Input placeholder="Số điện thoại" value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} />
+                  {selectedPlatform !== "whatsapp" && (
+                    <Input placeholder="Số điện thoại" value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} />
+                  )}
                   <Input placeholder="Email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} />
                 </>
               )}
