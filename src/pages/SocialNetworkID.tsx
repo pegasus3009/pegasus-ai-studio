@@ -102,55 +102,128 @@ export default function SocialNetworkID() {
       
       ctx.drawImage(img, offsetX, offsetY, scaledWidth, scaledHeight);
 
-      // Draw photo if available (crop to fit circle)
-      if (photoPreview) {
+      // Draw photo if available (center crop like ID standard)
+      if (photoPreview && selectedTemplate.photo_position) {
         const photoImg = new Image();
         photoImg.crossOrigin = 'anonymous';
         photoImg.onload = () => {
           const pos = selectedTemplate.photo_position;
           
-          // Scale position to match new canvas size
-          const scaleX = CARD_WIDTH / img.width;
-          const scaleY = CARD_HEIGHT / img.height;
-          const scaledPos = {
-            x: pos.x * scaleX,
-            y: pos.y * scaleY,
-            width: pos.width * scaleX,
-            height: pos.height * scaleY,
-          };
+          // Calculate photo dimensions and crop (face-centered)
+          const photoAspect = photoImg.width / photoImg.height;
+          const targetAspect = pos.width / pos.height;
           
-          const size = Math.min(photoImg.width, photoImg.height);
-          const x = (photoImg.width - size) / 2;
-          const y = (photoImg.height - size) / 2;
+          let sourceWidth, sourceHeight, sourceX, sourceY;
           
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(scaledPos.x + scaledPos.width/2, scaledPos.y + scaledPos.height/2, scaledPos.width/2, 0, Math.PI * 2);
-          ctx.closePath();
-          ctx.clip();
-          ctx.drawImage(photoImg, x, y, size, size, scaledPos.x, scaledPos.y, scaledPos.width, scaledPos.height);
-          ctx.restore();
+          if (photoAspect > targetAspect) {
+            // Photo is wider, crop sides
+            sourceHeight = photoImg.height;
+            sourceWidth = sourceHeight * targetAspect;
+            sourceX = (photoImg.width - sourceWidth) / 2;
+            sourceY = 0;
+          } else {
+            // Photo is taller, crop top/bottom (keep face area)
+            sourceWidth = photoImg.width;
+            sourceHeight = sourceWidth / targetAspect;
+            sourceX = 0;
+            // Crop from top third to keep face visible
+            sourceY = Math.min(photoImg.height * 0.1, photoImg.height - sourceHeight);
+          }
+          
+          ctx.drawImage(
+            photoImg,
+            sourceX, sourceY, sourceWidth, sourceHeight,
+            pos.x, pos.y, pos.width, pos.height
+          );
 
-          drawTextOverlay(ctx, canvas.width, canvas.height);
+          drawOverlays(ctx, CARD_WIDTH, CARD_HEIGHT);
         };
         photoImg.src = photoPreview;
       } else {
-        drawTextOverlay(ctx, canvas.width, canvas.height);
+        drawOverlays(ctx, CARD_WIDTH, CARD_HEIGHT);
       }
     };
     img.src = selectedTemplate.template_image_url;
   };
 
-  const drawTextOverlay = (ctx: CanvasRenderingContext2D, width: number, height: number) => {
-    ctx.fillStyle = selectedTemplate.text_color || '#000000';
-    ctx.font = 'bold 32px Arial';
-    ctx.textAlign = 'center';
-    ctx.fillText(formData.fullName || 'Your Name', width / 2, height - 200);
+  const drawOverlays = async (ctx: CanvasRenderingContext2D, canvasWidth: number, canvasHeight: number) => {
+    // Draw QR code if position is configured
+    if (selectedTemplate.qr_position) {
+      const platform = PLATFORMS.find(p => p.value === selectedPlatform);
+      let qrCodeURL = '';
+      
+      if (selectedPlatform === "whatsapp") {
+        const cleanPhone = formData.phone.replace(/\D/g, '');
+        qrCodeURL = `${platform?.profileUrl}${cleanPhone}`;
+      } else {
+        const username = formData.username || formData.fullName.toLowerCase().replace(/\s+/g, '');
+        qrCodeURL = `${platform?.profileUrl}${username}`;
+      }
 
-    if (formData.title) {
-      ctx.font = '24px Arial';
-      ctx.fillText(formData.title, width / 2, height - 160);
+      if (qrCodeURL) {
+        try {
+          const qrDataUrl = await QRCode.toDataURL(qrCodeURL, {
+            width: 200,
+            margin: 1,
+            color: {
+              dark: selectedTemplate.text_color || '#000000',
+              light: '#ffffff00'
+            }
+          });
+          
+          const qrImg = new Image();
+          qrImg.onload = () => {
+            const qrPos = selectedTemplate.qr_position;
+            const qrSize = 120; // Standard QR size
+            ctx.drawImage(qrImg, qrPos.x, qrPos.y, qrSize, qrSize);
+            
+            // Draw text after QR
+            drawTextFields(ctx);
+          };
+          qrImg.src = qrDataUrl;
+        } catch (error) {
+          console.error('QR code generation failed:', error);
+          drawTextFields(ctx);
+        }
+      } else {
+        drawTextFields(ctx);
+      }
+    } else {
+      drawTextFields(ctx);
     }
+  };
+
+  const drawTextFields = (ctx: CanvasRenderingContext2D) => {
+    if (!selectedTemplate.text_positions) return;
+    
+    const textPositions = selectedTemplate.text_positions as Record<string, { x: number; y: number; fontSize?: number; align?: string }>;
+    const textColor = selectedTemplate.text_color || '#000000';
+    
+    // Map form data to text fields
+    const textData: Record<string, string> = {
+      fullName: formData.fullName,
+      username: formData.username,
+      title: formData.title,
+      phone: formData.phone,
+      email: formData.email,
+      website: formData.website,
+      bio: formData.bio,
+    };
+
+    ctx.fillStyle = textColor;
+    
+    // Draw each text field at configured position
+    Object.entries(textPositions).forEach(([field, position]) => {
+      const text = textData[field];
+      if (!text) return;
+      
+      const fontSize = position.fontSize || 24;
+      const align = position.align || 'left';
+      
+      ctx.font = `${fontSize}px Arial`;
+      ctx.textAlign = align as CanvasTextAlign;
+      ctx.fillText(text, position.x, position.y);
+    });
   };
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -273,40 +346,45 @@ export default function SocialNetworkID() {
         
         ctx.drawImage(img, offsetX, offsetY, scaledWidth, scaledHeight);
 
-        if (photoPreview) {
+        if (photoPreview && selectedTemplate.photo_position) {
           const photoImg = new Image();
           photoImg.crossOrigin = 'anonymous';
           photoImg.onload = () => {
             const pos = selectedTemplate.photo_position;
             
-            // Scale position to match new canvas size
-            const scaleX = CARD_WIDTH / img.width;
-            const scaleY = CARD_HEIGHT / img.height;
-            const scaledPos = {
-              x: pos.x * scaleX,
-              y: pos.y * scaleY,
-              width: pos.width * scaleX,
-              height: pos.height * scaleY,
-            };
+            // Calculate photo dimensions and crop (face-centered)
+            const photoAspect = photoImg.width / photoImg.height;
+            const targetAspect = pos.width / pos.height;
             
-            const size = Math.min(photoImg.width, photoImg.height);
-            const x = (photoImg.width - size) / 2;
-            const y = (photoImg.height - size) / 2;
+            let sourceWidth, sourceHeight, sourceX, sourceY;
             
-            ctx.save();
-            ctx.beginPath();
-            ctx.arc(scaledPos.x + scaledPos.width/2, scaledPos.y + scaledPos.height/2, scaledPos.width/2, 0, Math.PI * 2);
-            ctx.closePath();
-            ctx.clip();
-            ctx.drawImage(photoImg, x, y, size, size, scaledPos.x, scaledPos.y, scaledPos.width, scaledPos.height);
-            ctx.restore();
+            if (photoAspect > targetAspect) {
+              // Photo is wider, crop sides
+              sourceHeight = photoImg.height;
+              sourceWidth = sourceHeight * targetAspect;
+              sourceX = (photoImg.width - sourceWidth) / 2;
+              sourceY = 0;
+            } else {
+              // Photo is taller, crop top/bottom (keep face area)
+              sourceWidth = photoImg.width;
+              sourceHeight = sourceWidth / targetAspect;
+              sourceX = 0;
+              // Crop from top third to keep face visible
+              sourceY = Math.min(photoImg.height * 0.1, photoImg.height - sourceHeight);
+            }
+            
+            ctx.drawImage(
+              photoImg,
+              sourceX, sourceY, sourceWidth, sourceHeight,
+              pos.x, pos.y, pos.width, pos.height
+            );
 
-            drawTextOverlay(ctx, canvas.width, canvas.height);
+            drawOverlays(ctx, canvas.width, canvas.height);
             resolve();
           };
           photoImg.src = photoPreview;
         } else {
-          drawTextOverlay(ctx, canvas.width, canvas.height);
+          drawOverlays(ctx, canvas.width, canvas.height);
           resolve();
         }
       };
