@@ -44,18 +44,70 @@ import { CreativeStylesLibrary } from "@/components/CreativeStylesLibrary";
 import { ImageComparisonSlider } from "@/components/ImageComparisonSlider";
 import { StudioTab } from "./Studio-studio-tab";
 import { useCredits } from "@/hooks/useCredits";
+import confetti from "canvas-confetti";
 
 export default function Studio() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { t, language } = useLanguage();
 
+  // Track first-time Social ID tab click
+  const [hasSeenSocialIdAnimation, setHasSeenSocialIdAnimation] = useState(() => {
+    return localStorage.getItem("hasSeenSocialIdAnimation") === "true";
+  });
+
+  const triggerConfetti = () => {
+    const duration = 3000;
+    const animationEnd = Date.now() + duration;
+    const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+
+    const randomInRange = (min: number, max: number) => {
+      return Math.random() * (max - min) + min;
+    };
+
+    const interval: NodeJS.Timeout = setInterval(() => {
+      const timeLeft = animationEnd - Date.now();
+
+      if (timeLeft <= 0) {
+        return clearInterval(interval);
+      }
+
+      const particleCount = 50 * (timeLeft / duration);
+      
+      confetti({
+        ...defaults,
+        particleCount,
+        origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 }
+      });
+      confetti({
+        ...defaults,
+        particleCount,
+        origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 }
+      });
+    }, 250);
+  };
+
+  const handleTabChange = (value: string) => {
+    setActiveTab(value as typeof activeTab);
+    
+    if (value === "social-network-id" && !hasSeenSocialIdAnimation) {
+      triggerConfetti();
+      localStorage.setItem("hasSeenSocialIdAnimation", "true");
+      setHasSeenSocialIdAnimation(true);
+      toast.success(t("editor.social_id_welcome", "🎉 Chào mừng đến với tính năng mới! Tạo thẻ ID mạng xã hội chuyên nghiệp ngay!"));
+    }
+  };
+
   // Read tab from URL query params
   const [searchParams] = useState(() => new URLSearchParams(window.location.search));
   const tabFromUrl = searchParams.get("tab");
 
-  const [activeTab, setActiveTab] = useState(() => {
-    return tabFromUrl || sessionStorage.getItem("studio_active_tab") || "studio";
+  const [activeTab, setActiveTab] = useState<
+    "studio" | "restoration" | "id-photo" | "trends" | "social-network-id"
+  >(() => {
+    const savedTab = tabFromUrl || sessionStorage.getItem("studio_active_tab") || "studio";
+    const validTabs = ["studio", "restoration", "id-photo", "trends", "social-network-id"];
+    return validTabs.includes(savedTab) ? (savedTab as typeof activeTab) : "studio";
   });
 
   const credits = useCredits();
@@ -949,7 +1001,7 @@ export default function Studio() {
               <p className="text-muted-foreground">{t("editor.description")}</p>
             </div>
 
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
               <div className="flex flex-col sm:flex-row gap-2 mb-6">
                 <TabsList className="grid grid-cols-4 flex-1 p-1 h-auto gap-2 bg-muted/50 backdrop-blur-sm">
                   <Tooltip>
@@ -1594,14 +1646,200 @@ export default function Studio() {
               </TabsContent>
 
               <TabsContent value="social-network-id" className="animate-in slide-in-from-bottom-4 fade-in duration-300">
-                {activeTab === "social-network-id" && (
-                  <>
-                    {(() => {
-                      navigate("/social-network-id");
-                      return null;
-                    })()}
-                  </>
-                )}
+                <div className="space-y-6">
+                  {/* Header */}
+                  <div className="text-center space-y-3 p-6 rounded-xl bg-gradient-to-br from-[hsl(var(--feature-social-id))]/10 to-[hsl(var(--feature-social-id))]/5 border border-[hsl(var(--feature-social-id))]/30">
+                    <div className="inline-flex items-center justify-center p-3 rounded-full bg-[hsl(var(--feature-social-id))]/20">
+                      <CreditCard className="w-8 h-8 text-[hsl(var(--feature-social-id))]" />
+                    </div>
+                    <h2 className="text-2xl font-bold text-foreground">
+                      {t("editor.social_id_title", "Tạo Thẻ ID Mạng Xã Hội")}
+                    </h2>
+                    <p className="text-muted-foreground max-w-2xl mx-auto">
+                      {t("editor.social_id_description", "Tạo danh thiếp và thẻ ID chuyên nghiệp cho các nền tảng mạng xã hội. Chọn mẫu thiết kế phù hợp và tùy chỉnh theo phong cách của bạn.")}
+                    </p>
+                  </div>
+
+                  {/* Template Preview Grid */}
+                  <div>
+                    <h3 className="text-lg font-semibold mb-4 text-foreground">
+                      {t("editor.social_id_templates", "Mẫu Thiết Kế Phổ Biến")}
+                    </h3>
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                      {/* Instagram Style */}
+                      <button
+                        onClick={() => navigate("/social-network-id")}
+                        className="group relative overflow-hidden rounded-lg border-2 border-border hover:border-[hsl(var(--feature-social-id))] transition-all hover:shadow-lg hover:scale-105"
+                      >
+                        <div className="aspect-[3/4] bg-gradient-to-br from-purple-500 via-pink-500 to-orange-500 p-4 flex flex-col justify-between">
+                          <div className="text-white text-xs font-semibold">@username</div>
+                          <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm mx-auto" />
+                          <div className="space-y-1">
+                            <div className="h-3 bg-white/30 rounded-full w-3/4 mx-auto" />
+                            <div className="h-2 bg-white/20 rounded-full w-1/2 mx-auto" />
+                          </div>
+                        </div>
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                          <span className="text-white opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
+                            Instagram
+                          </span>
+                        </div>
+                      </button>
+
+                      {/* Facebook Style */}
+                      <button
+                        onClick={() => navigate("/social-network-id")}
+                        className="group relative overflow-hidden rounded-lg border-2 border-border hover:border-[hsl(var(--feature-social-id))] transition-all hover:shadow-lg hover:scale-105"
+                      >
+                        <div className="aspect-[3/4] bg-gradient-to-br from-blue-600 to-blue-400 p-4 flex flex-col justify-between">
+                          <div className="text-white text-xs font-semibold">Facebook</div>
+                          <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm mx-auto" />
+                          <div className="space-y-1">
+                            <div className="h-3 bg-white/30 rounded-full w-3/4 mx-auto" />
+                            <div className="h-2 bg-white/20 rounded-full w-1/2 mx-auto" />
+                          </div>
+                        </div>
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                          <span className="text-white opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
+                            Facebook
+                          </span>
+                        </div>
+                      </button>
+
+                      {/* LinkedIn Style */}
+                      <button
+                        onClick={() => navigate("/social-network-id")}
+                        className="group relative overflow-hidden rounded-lg border-2 border-border hover:border-[hsl(var(--feature-social-id))] transition-all hover:shadow-lg hover:scale-105"
+                      >
+                        <div className="aspect-[3/4] bg-gradient-to-br from-blue-700 to-blue-500 p-4 flex flex-col justify-between">
+                          <div className="text-white text-xs font-semibold">in</div>
+                          <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm mx-auto" />
+                          <div className="space-y-1">
+                            <div className="h-3 bg-white/30 rounded-full w-3/4 mx-auto" />
+                            <div className="h-2 bg-white/20 rounded-full w-1/2 mx-auto" />
+                          </div>
+                        </div>
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                          <span className="text-white opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
+                            LinkedIn
+                          </span>
+                        </div>
+                      </button>
+
+                      {/* Twitter/X Style */}
+                      <button
+                        onClick={() => navigate("/social-network-id")}
+                        className="group relative overflow-hidden rounded-lg border-2 border-border hover:border-[hsl(var(--feature-social-id))] transition-all hover:shadow-lg hover:scale-105"
+                      >
+                        <div className="aspect-[3/4] bg-gradient-to-br from-black to-gray-700 p-4 flex flex-col justify-between">
+                          <div className="text-white text-xs font-semibold">𝕏</div>
+                          <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm mx-auto" />
+                          <div className="space-y-1">
+                            <div className="h-3 bg-white/30 rounded-full w-3/4 mx-auto" />
+                            <div className="h-2 bg-white/20 rounded-full w-1/2 mx-auto" />
+                          </div>
+                        </div>
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                          <span className="text-white opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
+                            Twitter/X
+                          </span>
+                        </div>
+                      </button>
+
+                      {/* TikTok Style */}
+                      <button
+                        onClick={() => navigate("/social-network-id")}
+                        className="group relative overflow-hidden rounded-lg border-2 border-border hover:border-[hsl(var(--feature-social-id))] transition-all hover:shadow-lg hover:scale-105"
+                      >
+                        <div className="aspect-[3/4] bg-gradient-to-br from-black via-pink-600 to-cyan-400 p-4 flex flex-col justify-between">
+                          <div className="text-white text-xs font-semibold">TikTok</div>
+                          <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm mx-auto" />
+                          <div className="space-y-1">
+                            <div className="h-3 bg-white/30 rounded-full w-3/4 mx-auto" />
+                            <div className="h-2 bg-white/20 rounded-full w-1/2 mx-auto" />
+                          </div>
+                        </div>
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                          <span className="text-white opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
+                            TikTok
+                          </span>
+                        </div>
+                      </button>
+
+                      {/* YouTube Style */}
+                      <button
+                        onClick={() => navigate("/social-network-id")}
+                        className="group relative overflow-hidden rounded-lg border-2 border-border hover:border-[hsl(var(--feature-social-id))] transition-all hover:shadow-lg hover:scale-105"
+                      >
+                        <div className="aspect-[3/4] bg-gradient-to-br from-red-600 to-red-400 p-4 flex flex-col justify-between">
+                          <div className="text-white text-xs font-semibold">▶</div>
+                          <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm mx-auto" />
+                          <div className="space-y-1">
+                            <div className="h-3 bg-white/30 rounded-full w-3/4 mx-auto" />
+                            <div className="h-2 bg-white/20 rounded-full w-1/2 mx-auto" />
+                          </div>
+                        </div>
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                          <span className="text-white opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
+                            YouTube
+                          </span>
+                        </div>
+                      </button>
+
+                      {/* Professional Business Card */}
+                      <button
+                        onClick={() => navigate("/social-network-id")}
+                        className="group relative overflow-hidden rounded-lg border-2 border-border hover:border-[hsl(var(--feature-social-id))] transition-all hover:shadow-lg hover:scale-105"
+                      >
+                        <div className="aspect-[3/4] bg-gradient-to-br from-gray-900 to-gray-700 p-4 flex flex-col justify-between">
+                          <div className="text-white text-xs font-semibold">PRO</div>
+                          <div className="w-16 h-16 rounded-full bg-gradient-to-br from-yellow-400 to-yellow-600 mx-auto" />
+                          <div className="space-y-1">
+                            <div className="h-3 bg-white/30 rounded-full w-3/4 mx-auto" />
+                            <div className="h-2 bg-white/20 rounded-full w-1/2 mx-auto" />
+                          </div>
+                        </div>
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                          <span className="text-white opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
+                            {t("editor.business_card", "Danh Thiếp")}
+                          </span>
+                        </div>
+                      </button>
+
+                      {/* Minimal Style */}
+                      <button
+                        onClick={() => navigate("/social-network-id")}
+                        className="group relative overflow-hidden rounded-lg border-2 border-border hover:border-[hsl(var(--feature-social-id))] transition-all hover:shadow-lg hover:scale-105"
+                      >
+                        <div className="aspect-[3/4] bg-gradient-to-br from-white to-gray-100 p-4 flex flex-col justify-between border border-gray-200">
+                          <div className="text-gray-900 text-xs font-semibold">Minimal</div>
+                          <div className="w-16 h-16 rounded-full bg-gray-300 mx-auto" />
+                          <div className="space-y-1">
+                            <div className="h-3 bg-gray-300 rounded-full w-3/4 mx-auto" />
+                            <div className="h-2 bg-gray-200 rounded-full w-1/2 mx-auto" />
+                          </div>
+                        </div>
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
+                          <span className="text-gray-900 opacity-0 group-hover:opacity-100 transition-opacity font-semibold">
+                            {t("editor.minimal", "Tối Giản")}
+                          </span>
+                        </div>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* CTA Button */}
+                  <div className="text-center pt-4">
+                    <Button
+                      onClick={() => navigate("/social-network-id")}
+                      size="lg"
+                      className="bg-[hsl(var(--feature-social-id))] hover:bg-[hsl(var(--feature-social-id))]/90 text-white shadow-lg hover:shadow-xl transition-all hover:scale-105"
+                    >
+                      <CreditCard className="w-5 h-5 mr-2" />
+                      {t("editor.create_social_id", "Tạo Thẻ ID Ngay")}
+                    </Button>
+                  </div>
+                </div>
               </TabsContent>
             </Tabs>
           </div>
