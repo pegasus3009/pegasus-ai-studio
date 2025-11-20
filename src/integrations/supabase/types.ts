@@ -921,6 +921,42 @@ export type Database = {
         }
         Relationships: []
       }
+      prompt_history: {
+        Row: {
+          category: string | null
+          created_at: string
+          enhanced_prompt: string | null
+          id: string
+          is_favorite: boolean | null
+          original_prompt: string
+          result_image_url: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          enhanced_prompt?: string | null
+          id?: string
+          is_favorite?: boolean | null
+          original_prompt: string
+          result_image_url?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          enhanced_prompt?: string | null
+          id?: string
+          is_favorite?: boolean | null
+          original_prompt?: string
+          result_image_url?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       quota_audit_log: {
         Row: {
           change_type: string
