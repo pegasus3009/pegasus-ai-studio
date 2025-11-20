@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Plus, Upload, Loader2 } from "lucide-react";
+import { Plus, Upload, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -154,8 +154,19 @@ export function AddCustomStyleDialog({ onStyleAdded }: AddCustomStyleDialogProps
               </Button>
             </label>
             {imagePreview && (
-              <div className="mt-2 border rounded-lg overflow-hidden">
+              <div className="mt-2 border rounded-lg overflow-hidden relative">
                 <img src={imagePreview} alt="Preview" className="w-full h-32 object-cover" />
+                <Button
+                  variant="destructive"
+                  size="icon"
+                  className="absolute top-2 right-2 h-6 w-6 rounded-full opacity-80 hover:opacity-100"
+                  onClick={() => {
+                    setImagePreview(null);
+                    setImageFile(null);
+                  }}
+                >
+                  <X className="w-3 h-3" />
+                </Button>
               </div>
             )}
             <p className="text-xs text-muted-foreground">
