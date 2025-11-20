@@ -43,6 +43,7 @@ import { CreativeStylesLibrary } from "@/components/CreativeStylesLibrary";
 import { ImageComparisonSlider } from "@/components/ImageComparisonSlider";
 import { StudioTab } from "./Studio-studio-tab";
 import { useCredits } from "@/hooks/useCredits";
+import { TextToImageTab } from "@/components/TextToImageTab";
 
 export default function Studio() {
   const { user } = useAuth();
@@ -59,10 +60,10 @@ export default function Studio() {
   const tabFromUrl = searchParams.get("tab");
 
   const [activeTab, setActiveTab] = useState<
-    "studio" | "restoration" | "id-photo" | "trends"
+    "studio" | "restoration" | "id-photo" | "trends" | "generate"
   >(() => {
     const savedTab = tabFromUrl || sessionStorage.getItem("studio_active_tab") || "studio";
-    const validTabs = ["studio", "restoration", "id-photo", "trends"];
+    const validTabs = ["studio", "restoration", "id-photo", "trends", "generate"];
     return validTabs.includes(savedTab) ? (savedTab as typeof activeTab) : "studio";
   });
 
@@ -963,7 +964,7 @@ export default function Studio() {
 
             <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
               <div className="flex flex-col sm:flex-row gap-2 mb-6">
-                <TabsList className="grid grid-cols-4 flex-1 p-1 h-auto gap-2 bg-muted/50 backdrop-blur-sm">
+                <TabsList className="grid grid-cols-5 flex-1 p-1 h-auto gap-2 bg-muted/50 backdrop-blur-sm">
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <TabsTrigger
@@ -1006,6 +1007,27 @@ export default function Studio() {
                     </TooltipTrigger>
                     <TooltipContent side="bottom" className="max-w-xs">
                       <p className="text-sm">Create professional ID photos with custom background</p>
+                    </TooltipContent>
+                  </Tooltip>
+
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <TabsTrigger
+                        value="generate"
+                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--primary))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--primary))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--primary))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                      >
+                        <Wand2 className="w-4 h-4 shrink-0" />
+                        <span className="text-xs sm:text-sm truncate">
+                          {language === "vi" ? "Tạo ảnh AI" : "AI Generate"}
+                        </span>
+                      </TabsTrigger>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="max-w-xs">
+                      <p className="text-sm">
+                        {language === "vi"
+                          ? "Tạo ảnh mới từ mô tả văn bản với AI"
+                          : "Generate new images from text descriptions with AI"}
+                      </p>
                     </TooltipContent>
                   </Tooltip>
 
@@ -1596,6 +1618,22 @@ export default function Studio() {
                       </Card>
                     )}
                   </div>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="generate" className="animate-in slide-in-from-bottom-4 fade-in duration-300">
+                <div>
+                  <div className="mb-6">
+                    <h2 className="text-2xl font-bold">
+                      {language === "vi" ? "Tạo ảnh AI từ văn bản" : "AI Text-to-Image Generation"}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      {language === "vi"
+                        ? "Tạo ảnh mới hoàn toàn từ mô tả văn bản với AI"
+                        : "Generate completely new images from text descriptions with AI"}
+                    </p>
+                  </div>
+                  <TextToImageTab credits={credits.credits} />
                 </div>
               </TabsContent>
 
