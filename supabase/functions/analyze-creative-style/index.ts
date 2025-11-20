@@ -44,7 +44,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     console.log("Analyzing image with AI...");
 
-    // Call Lovable AI to analyze the image
+    // Call Lovable AI to analyze the image with detailed analysis
     const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -59,25 +59,41 @@ const handler = async (req: Request): Promise<Response> => {
             content: [
               {
                 type: "text",
-                text: `Analyze this image and provide:
-1. A creative style name (2-4 words that capture the essence of the style)
-2. A detailed artistic prompt that could be used to recreate this style (focusing on artistic elements, colors, techniques, mood)
-3. A brief description (1-2 sentences) of the visual style
-4. Up to 5 relevant tags (e.g., anime, watercolor, vibrant, portrait, landscape)
-5. A category (e.g., Art, Photography, Illustration, Design, Anime, Realistic)
+                text: `Analyze this image in extreme detail and provide:
 
-CRITICAL: Return ONLY a valid JSON object. Do NOT include any introductory phrases, greetings, explanations, or any text before or after the JSON. Start your response immediately with the opening brace { and end with the closing brace }.
+1. A creative style name (2-4 words that capture the essence)
+2. A COMPREHENSIVE artistic prompt that describes how to recreate this exact style, including:
+   - Overall composition and framing
+   - Subject matter and positioning
+   - Lighting setup (direction, quality, color temperature, shadows, highlights)
+   - Color palette (specific colors, saturation, harmony, contrast)
+   - Artistic technique and medium (digital, oil paint, watercolor, 3D render, photography, etc.)
+   - Texture and detail level
+   - Mood and atmosphere
+   - Visual effects or special elements
+   - Camera settings if photographic (aperture, focal length, depth of field)
+   - Post-processing style if applicable
+3. A brief description (1-2 sentences) summarizing the visual style
+4. Up to 5 relevant tags (e.g., anime, watercolor, vibrant, portrait, landscape, cinematic)
+5. A category (e.g., Art, Photography, Illustration, Design, Anime, Realistic, 3D Render)
 
-The JSON must have this exact structure:
+CRITICAL REQUIREMENTS:
+- Return ONLY a valid JSON object
+- Do NOT include any introductory text, greetings, explanations, or markdown formatting
+- Start immediately with { and end with }
+- The prompt field must be EXTREMELY detailed (200-500 words)
+- Include specific artistic terminology and technical details
+
+JSON structure:
 {
-  "name": "creative style name here",
-  "prompt": "detailed artistic prompt here",
+  "name": "style name here",
+  "prompt": "ultra-detailed artistic prompt covering all visual aspects mentioned above",
   "description": "brief description here",
-  "tags": ["tag1", "tag2", "tag3"],
+  "tags": ["tag1", "tag2", "tag3", "tag4", "tag5"],
   "category": "category here"
 }
 
-Be specific about artistic elements like color palettes, lighting, brush strokes, composition, mood, and techniques.`
+Analyze every visual element: colors (exact shades), lighting (direction, quality, shadows), composition (rule of thirds, symmetry), textures (smooth, rough, glossy), atmosphere (dreamy, dramatic, serene), techniques (brush strokes, rendering style), and any unique characteristics that define this style.`
               },
               {
                 type: "image_url",
@@ -88,7 +104,7 @@ Be specific about artistic elements like color palettes, lighting, brush strokes
             ]
           }
         ],
-        max_tokens: 1000,
+        max_tokens: 2000,
       }),
     });
 
