@@ -82,12 +82,25 @@ export default function SocialNetworkID() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    // Standard ID card size: 85.6mm x 53.98mm at 300 DPI = 1012 x 638 pixels
+    const CARD_WIDTH = 1012;
+    const CARD_HEIGHT = 638;
+
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
-      canvas.width = img.width;
-      canvas.height = img.height;
-      ctx.drawImage(img, 0, 0);
+      // Set canvas to standard ID card size
+      canvas.width = CARD_WIDTH;
+      canvas.height = CARD_HEIGHT;
+      
+      // Draw template image to fit card size (crop if needed)
+      const scale = Math.max(CARD_WIDTH / img.width, CARD_HEIGHT / img.height);
+      const scaledWidth = img.width * scale;
+      const scaledHeight = img.height * scale;
+      const offsetX = (CARD_WIDTH - scaledWidth) / 2;
+      const offsetY = (CARD_HEIGHT - scaledHeight) / 2;
+      
+      ctx.drawImage(img, offsetX, offsetY, scaledWidth, scaledHeight);
 
       // Draw photo if available (crop to fit circle)
       if (photoPreview) {
@@ -95,16 +108,27 @@ export default function SocialNetworkID() {
         photoImg.crossOrigin = 'anonymous';
         photoImg.onload = () => {
           const pos = selectedTemplate.photo_position;
+          
+          // Scale position to match new canvas size
+          const scaleX = CARD_WIDTH / img.width;
+          const scaleY = CARD_HEIGHT / img.height;
+          const scaledPos = {
+            x: pos.x * scaleX,
+            y: pos.y * scaleY,
+            width: pos.width * scaleX,
+            height: pos.height * scaleY,
+          };
+          
           const size = Math.min(photoImg.width, photoImg.height);
           const x = (photoImg.width - size) / 2;
           const y = (photoImg.height - size) / 2;
           
           ctx.save();
           ctx.beginPath();
-          ctx.arc(pos.x + pos.width/2, pos.y + pos.height/2, pos.width/2, 0, Math.PI * 2);
+          ctx.arc(scaledPos.x + scaledPos.width/2, scaledPos.y + scaledPos.height/2, scaledPos.width/2, 0, Math.PI * 2);
           ctx.closePath();
           ctx.clip();
-          ctx.drawImage(photoImg, x, y, size, size, pos.x, pos.y, pos.width, pos.height);
+          ctx.drawImage(photoImg, x, y, size, size, scaledPos.x, scaledPos.y, scaledPos.width, scaledPos.height);
           ctx.restore();
 
           drawTextOverlay(ctx, canvas.width, canvas.height);
@@ -229,28 +253,52 @@ export default function SocialNetworkID() {
         return;
       }
 
+      // Standard ID card size: 85.6mm x 53.98mm at 300 DPI = 1012 x 638 pixels
+      const CARD_WIDTH = 1012;
+      const CARD_HEIGHT = 638;
+
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => {
-        canvas.width = img.width;
-        canvas.height = img.height;
-        ctx.drawImage(img, 0, 0);
+        // Set canvas to standard ID card size
+        canvas.width = CARD_WIDTH;
+        canvas.height = CARD_HEIGHT;
+        
+        // Draw template image to fit card size (crop if needed)
+        const scale = Math.max(CARD_WIDTH / img.width, CARD_HEIGHT / img.height);
+        const scaledWidth = img.width * scale;
+        const scaledHeight = img.height * scale;
+        const offsetX = (CARD_WIDTH - scaledWidth) / 2;
+        const offsetY = (CARD_HEIGHT - scaledHeight) / 2;
+        
+        ctx.drawImage(img, offsetX, offsetY, scaledWidth, scaledHeight);
 
         if (photoPreview) {
           const photoImg = new Image();
           photoImg.crossOrigin = 'anonymous';
           photoImg.onload = () => {
             const pos = selectedTemplate.photo_position;
+            
+            // Scale position to match new canvas size
+            const scaleX = CARD_WIDTH / img.width;
+            const scaleY = CARD_HEIGHT / img.height;
+            const scaledPos = {
+              x: pos.x * scaleX,
+              y: pos.y * scaleY,
+              width: pos.width * scaleX,
+              height: pos.height * scaleY,
+            };
+            
             const size = Math.min(photoImg.width, photoImg.height);
             const x = (photoImg.width - size) / 2;
             const y = (photoImg.height - size) / 2;
             
             ctx.save();
             ctx.beginPath();
-            ctx.arc(pos.x + pos.width/2, pos.y + pos.height/2, pos.width/2, 0, Math.PI * 2);
+            ctx.arc(scaledPos.x + scaledPos.width/2, scaledPos.y + scaledPos.height/2, scaledPos.width/2, 0, Math.PI * 2);
             ctx.closePath();
             ctx.clip();
-            ctx.drawImage(photoImg, x, y, size, size, pos.x, pos.y, pos.width, pos.height);
+            ctx.drawImage(photoImg, x, y, size, size, scaledPos.x, scaledPos.y, scaledPos.width, scaledPos.height);
             ctx.restore();
 
             drawTextOverlay(ctx, canvas.width, canvas.height);
