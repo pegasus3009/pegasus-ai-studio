@@ -57,7 +57,7 @@ export default function Profile() {
       <Header />
       <PageBreadcrumb />
       
-      <main className="pt-10 pb-12 px-4">
+      <main className="pt-24 pb-12 px-4">
         <div className="container mx-auto max-w-4xl">
           <div className="mb-8 animate-slide-up">
             <h1 className="text-4xl font-bold mb-2">{tDynamic('profile', 'page_title', 'text', 'Profile Settings')}</h1>

@@ -93,7 +93,7 @@ export default function QuotaDashboard() {
       <div className="min-h-screen bg-background">
         <Header />
         <PageBreadcrumb />
-        <main className="container mx-auto px-4 pt-10 pb-12">
+        <main className="container mx-auto px-4 pt-24 pb-12">
           <div className="text-center">Đang tải...</div>
         </main>
       </div>
@@ -104,7 +104,7 @@ export default function QuotaDashboard() {
     <div className="min-h-screen bg-background">
       <Header />
       <PageBreadcrumb />
-      <main className="container mx-auto px-4 pt-10 pb-12 max-w-6xl">
+      <main className="container mx-auto px-4 pt-24 pb-12 max-w-6xl">
         <div className="flex items-center justify-between mb-8">
           <h1 className="text-4xl font-bold">Thống kê Quota</h1>
         </div>

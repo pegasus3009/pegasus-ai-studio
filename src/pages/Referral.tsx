@@ -163,7 +163,7 @@ export default function Referral() {
     <div className="min-h-screen bg-background">
       <Header />
       <PageBreadcrumb />
-      <main className="container mx-auto px-4 pt-10 pb-12 max-w-6xl">
+      <main className="container mx-auto px-4 pt-24 pb-12 max-w-6xl">
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold mb-2">{t('referral.title', 'Giới thiệu bạn bè')}</h1>
           <p className="text-muted-foreground">{t('referral.subtitle', 'Mời bạn bè và nhận 20 credits + 20% mỗi khi họ nạp tiền!')}</p>
