@@ -34,7 +34,7 @@ type EditMode = 'remix' | 'remove' | 'add' | 'replace' | 'enhance';
 export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
   const [studioFaceImage, setStudioFaceImage] = useState<string | null>(null);
   const [quickPrompt, setQuickPrompt] = useState<string>('');
-  const [viewMode, setViewMode] = useState<'slider' | 'side-by-side'>('side-by-side');
+  const [viewMode, setViewMode] = useState<'result' | 'slider' | 'side-by-side'>('result');
   
   // Detailed Description fields
   const [theme, setTheme] = useState<string>('');
@@ -843,11 +843,10 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
             <div className="flex gap-2">
               <Button
                 size="sm"
-                variant={viewMode === 'slider' ? 'default' : 'outline'}
-                onClick={() => setViewMode('slider')}
+                variant={viewMode === 'result' ? 'default' : 'outline'}
+                onClick={() => setViewMode('result')}
               >
-                <SlidersHorizontal className="w-4 h-4 mr-2" />
-                Slider
+                Result
               </Button>
               <Button
                 size="sm"
@@ -855,16 +854,40 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
                 onClick={() => setViewMode('side-by-side')}
               >
                 <LayoutGrid className="w-4 h-4 mr-2" />
-                2 ảnh
+                Side-by-Side
+              </Button>
+              <Button
+                size="sm"
+                variant={viewMode === 'slider' ? 'default' : 'outline'}
+                onClick={() => setViewMode('slider')}
+              >
+                <SlidersHorizontal className="w-4 h-4 mr-2" />
+                Slider
               </Button>
             </div>
           </div>
-          <div className={`grid gap-4 ${viewMode === 'side-by-side' ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-3'}`}>
+          <div className={`grid gap-4 ${viewMode === 'result' ? 'grid-cols-1 md:grid-cols-3' : 'grid-cols-1'}`}>
             {results.map((imageUrl, index) => (
               <div key={index} className="space-y-2">
                 {studioFaceImage && (
                   <div className="relative group">
-                    {viewMode === 'slider' ? (
+                    {viewMode === 'result' ? (
+                      <>
+                        <img 
+                          src={imageUrl} 
+                          alt="Result" 
+                          className="w-full h-auto rounded-lg border border-border"
+                        />
+                        <Button
+                          size="icon"
+                          variant="secondary"
+                          className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                          onClick={() => setFullscreenImage(imageUrl)}
+                        >
+                          <Maximize2 className="w-4 h-4" />
+                        </Button>
+                      </>
+                    ) : viewMode === 'slider' ? (
                       <>
                         <ImageComparisonSlider
                           beforeImage={studioFaceImage}
@@ -959,12 +982,11 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
             <div className="absolute top-4 right-16 z-50 flex gap-2">
               <Button
                 size="sm"
-                variant={viewMode === 'slider' ? 'default' : 'outline'}
-                onClick={() => setViewMode('slider')}
+                variant={viewMode === 'result' ? 'default' : 'outline'}
+                onClick={() => setViewMode('result')}
                 className="text-white"
               >
-                <SlidersHorizontal className="w-4 h-4 mr-2" />
-                Slider
+                Result
               </Button>
               <Button
                 size="sm"
@@ -973,7 +995,16 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
                 className="text-white"
               >
                 <LayoutGrid className="w-4 h-4 mr-2" />
-                2 ảnh
+                Side-by-Side
+              </Button>
+              <Button
+                size="sm"
+                variant={viewMode === 'slider' ? 'default' : 'outline'}
+                onClick={() => setViewMode('slider')}
+                className="text-white"
+              >
+                <SlidersHorizontal className="w-4 h-4 mr-2" />
+                Slider
               </Button>
             </div>
             <Button

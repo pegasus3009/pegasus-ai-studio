@@ -22,6 +22,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { CreativeStylesLibrary } from "@/components/CreativeStylesLibrary";
+import { ResultImageViewer } from "@/components/ResultImageViewer";
+import { ImageCropDialog } from "@/components/ImageCropDialog";
 
 interface CustomPromptOption {
   prompt: string;
@@ -1324,34 +1326,27 @@ export default function Trends() {
                 )}
 
                 {/* Result Section - Show processed image */}
-                {processedImage && (
+                {processedImage && uploadedImage && (
                   <Card id="creative-result-section" className="p-6 bg-gradient-card border-2 border-accent/50 animate-slide-up">
                     <h3 className="text-xl font-semibold mb-4 flex items-center gap-2">
                       <Sparkles className="w-5 h-5 text-accent" />
                       {t('trends.creative.result_title', 'Kết quả')} - {creativeStyleName}
                     </h3>
                     <div className="space-y-4">
-                      <div className="relative rounded-lg overflow-hidden border-2 border-accent/30">
-                        <img
-                          src={processedImage}
-                          alt={t('trends.creative.result_alt', 'Result')}
-                          className="w-full h-auto"
-                        />
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        <Button
-                          onClick={() => {
-                            const link = document.createElement('a');
-                            link.href = processedImage;
-                            link.download = `creative-${Date.now()}.png`;
-                            link.click();
-                            toast.success(t('trends.creative.downloading', 'Đang tải xuống...'));
-                          }}
-                          className="bg-gradient-primary hover:opacity-90"
-                        >
-                          <Upload className="w-4 h-4 mr-2" />
-                          {t('trends.creative.download', 'Tải xuống')}
-                        </Button>
+                      <ResultImageViewer
+                        originalImage={uploadedImage}
+                        resultImage={processedImage}
+                        beforeLabel={t('trends.original', 'Ảnh gốc')}
+                        afterLabel={t('trends.result', 'Kết quả')}
+                        onDownload={() => {
+                          const link = document.createElement('a');
+                          link.href = processedImage;
+                          link.download = `creative-${Date.now()}.png`;
+                          link.click();
+                          toast.success(t('trends.creative.downloading', 'Đang tải xuống...'));
+                        }}
+                      />
+                      <div className="flex flex-wrap gap-2 justify-center">
                         <Button
                           variant="outline"
                           onClick={() => {
