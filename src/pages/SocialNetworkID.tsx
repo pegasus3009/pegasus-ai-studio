@@ -365,20 +365,11 @@ export default function SocialNetworkID() {
         qrCodeURL = `member:${formData.memberId}`;
       }
 
-      const basePrompt = `${getTemplatePrompt()} ${dimensions.width}x${dimensions.height}px ${customization.primaryColor} 300DPI${logoUrl ? ' with logo' : ''}`;
-
-      const { data, error } = await supabase.functions.invoke('generate-social-id', {
-        body: { baseImage: photoPreview, prompt: basePrompt }
-      });
-
-      if (error) throw error;
-      if (!data?.previewImage) throw new Error('No image');
-
       const qrCodeDataUrl = await QRCode.toDataURL(qrCodeURL, {
         width: 300,
         margin: 1,
         errorCorrectionLevel: 'H',
-        color: { dark: customization.textColor, light: '#FFFFFF' }
+        color: { dark: '#000000', light: '#FFFFFF' }
       });
 
       const canvas = canvasRef.current;
@@ -389,15 +380,46 @@ export default function SocialNetworkID() {
       canvas.width = dimensions.width;
       canvas.height = dimensions.height;
 
-      const baseImg = new Image();
-      baseImg.crossOrigin = 'anonymous';
+      // Draw gradient background
+      const gradient = ctx.createLinearGradient(0, 0, dimensions.width, dimensions.height);
+      const template = TEMPLATES.find(t => t.value === selectedTemplate);
+      if (template) {
+        gradient.addColorStop(0, template.colors[0]);
+        gradient.addColorStop(1, template.colors[1]);
+      } else {
+        gradient.addColorStop(0, customization.primaryColor);
+        gradient.addColorStop(1, customization.primaryColor);
+      }
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, dimensions.width, dimensions.height);
+
+      // Draw user photo in circular frame
+      const photoImg = new Image();
+      photoImg.crossOrigin = 'anonymous';
       await new Promise<void>((resolve, reject) => {
-        baseImg.onload = () => resolve();
-        baseImg.onerror = reject;
-        baseImg.src = data.previewImage;
+        photoImg.onload = () => resolve();
+        photoImg.onerror = reject;
+        photoImg.src = photoPreview;
       });
 
-      ctx.drawImage(baseImg, 0, 0, dimensions.width, dimensions.height);
+      const sf = dimensions.width / 1050;
+      const photoSize = 200 * sf;
+      const photoX = 80 * sf;
+      const photoY = dimensions.height / 2 - photoSize / 2;
+
+      // Draw white circle background for photo
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(photoX + photoSize / 2, photoY + photoSize / 2, photoSize / 2 + 10, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Clip to circle and draw photo
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(photoX + photoSize / 2, photoY + photoSize / 2, photoSize / 2, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(photoImg, photoX, photoY, photoSize, photoSize);
+      ctx.restore();
 
       if (logoUrl || logoPreview) {
         const logoImg = new Image();
@@ -407,14 +429,12 @@ export default function SocialNetworkID() {
           logoImg.onerror = () => resolve();
           logoImg.src = logoUrl || logoPreview;
         });
-        const sf = dimensions.width / 1050;
         const ls = Math.min(80 * sf, 100);
         ctx.fillStyle = 'rgba(255,255,255,0.9)';
         ctx.fillRect(dimensions.width - ls - 40 * sf, 30 * sf - 10, ls + 20, ls + 20);
         ctx.drawImage(logoImg, dimensions.width - ls - 30 * sf, 30 * sf, ls, ls);
       }
 
-      const sf = dimensions.width / 1050;
       ctx.fillStyle = customization.textColor;
       ctx.textAlign = 'left';
       let yPos = dimensions.height * 0.35;
