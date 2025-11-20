@@ -11,11 +11,19 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Loader2, Upload, Download, RefreshCw, X, Trash2, Image as ImageIcon, Palette, Type, Sparkles, Share2, Copy, Facebook, Twitter } from "lucide-react";
+import { Loader2, Upload, Download, RefreshCw, X, Trash2, Image as ImageIcon, Palette, Type, Sparkles, Share2, Copy, Facebook, Twitter, Home } from "lucide-react";
 import QRCode from 'qrcode';
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import jsPDF from 'jspdf';
 import { Header } from "@/components/Header";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
 
 type CardType = "social" | "business" | "employee" | "membership";
 type TemplateStyle = "modern" | "classic" | "minimal" | "luxury";
@@ -812,6 +820,22 @@ export default function SocialNetworkID() {
       <Header />
       <div className="min-h-screen bg-gradient-to-br from-background to-primary/5 py-8 px-4 pt-24">
         <div className="max-w-7xl mx-auto">
+          <Breadcrumb className="mb-6">
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink asChild>
+                  <Link to="/" className="flex items-center gap-1">
+                    <Home className="h-4 w-4" />
+                    <span>Trang chủ</span>
+                  </Link>
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbPage>Tạo thẻ ID chuyên nghiệp</BreadcrumbPage>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-primary to-purple-600 bg-clip-text text-transparent">
             Tạo Thẻ ID Chuyên Nghiệp
