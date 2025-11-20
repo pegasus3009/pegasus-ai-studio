@@ -141,7 +141,7 @@ export default function PaymentHistory() {
     <div className="min-h-screen bg-background">
       <Header />
       <PageBreadcrumb />
-      <div className="container mx-auto px-4 py-8 mt-2">
+      <div className="container mx-auto px-4 pt-10 pb-12">
         <div className="max-w-5xl mx-auto">
           <div className="flex items-center gap-3 mb-2">
             <Receipt className="w-8 h-8 text-primary" />
