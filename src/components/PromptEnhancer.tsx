@@ -5,7 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Sparkles, Copy, History, Heart, Trash2, RefreshCw } from "lucide-react";
+import { Sparkles, Copy, History, Heart, Trash2, RefreshCw, Play } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -95,7 +95,11 @@ interface PromptHistory {
   created_at: string;
 }
 
-export function PromptEnhancer() {
+interface PromptEnhancerProps {
+  onRunPrompt?: (prompt: string) => void;
+}
+
+export function PromptEnhancer({ onRunPrompt }: PromptEnhancerProps) {
   const { t, language } = useLanguage();
   const { user } = useAuth();
   const [prompt, setPrompt] = useState("");
@@ -351,6 +355,18 @@ export function PromptEnhancer() {
               <Card className="p-4 bg-muted/50">
                 <p className="text-sm whitespace-pre-wrap">{enhancedPrompt}</p>
               </Card>
+              
+              {/* Run Prompt Button */}
+              {onRunPrompt && (
+                <Button 
+                  onClick={() => onRunPrompt(enhancedPrompt)} 
+                  className="w-full"
+                  size="lg"
+                >
+                  <Play className="w-4 h-4 mr-2" />
+                  {language === "vi" ? "Chạy Prompt mới" : "Run New Prompt"}
+                </Button>
+              )}
             </div>
           )}
         </div>

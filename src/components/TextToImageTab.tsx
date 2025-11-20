@@ -17,6 +17,7 @@ interface TextToImageTabProps {
     used_credits: number;
     available_credits: number;
   };
+  initialPrompt?: string;
 }
 
 const PRESET_PROMPTS = {
@@ -54,9 +55,9 @@ const ASPECT_RATIOS = [
   { id: "4:3", label: "4:3 (Classic)", width: 1024, height: 768 },
 ];
 
-export function TextToImageTab({ credits }: TextToImageTabProps) {
+export function TextToImageTab({ credits, initialPrompt }: TextToImageTabProps) {
   const { t, language } = useLanguage();
-  const [prompt, setPrompt] = useState("");
+  const [prompt, setPrompt] = useState(initialPrompt || "");
   const [selectedStyle, setSelectedStyle] = useState<string | null>(null);
   const [selectedRatio, setSelectedRatio] = useState(ASPECT_RATIOS[0]);
   const [isGenerating, setIsGenerating] = useState(false);

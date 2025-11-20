@@ -99,6 +99,7 @@ export default function Studio() {
   const [customPrompt, setCustomPrompt] = useState(() => {
     return sessionStorage.getItem("studio_prompt") || "";
   });
+  const [generatedPrompt, setGeneratedPrompt] = useState<string>("");
   const [enhanceOptions, setEnhanceOptions] = useState(() => {
     const saved = sessionStorage.getItem("studio_enhance_options");
     return saved
@@ -1834,7 +1835,7 @@ export default function Studio() {
                         : "Generate completely new images from text descriptions with AI"}
                     </p>
                   </div>
-                  <TextToImageTab credits={credits.credits} />
+                  <TextToImageTab credits={credits.credits} initialPrompt={generatedPrompt} />
                 </div>
               </TabsContent>
 
@@ -1850,7 +1851,10 @@ export default function Studio() {
                         : "Optimize your prompts with AI, save history and templates"}
                     </p>
                   </div>
-                  <PromptEnhancer />
+                  <PromptEnhancer onRunPrompt={(prompt) => {
+                    setGeneratedPrompt(prompt);
+                    setActiveTab("generate");
+                  }} />
                 </div>
               </TabsContent>
 
