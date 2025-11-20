@@ -144,6 +144,12 @@ export const Header = () => {
                     {t('nav.id_photo', 'Tạo ảnh thẻ')}
                   </Link>
                 </DropdownMenuItem>
+                <DropdownMenuItem asChild className="cursor-pointer transition-colors group">
+                  <Link to="/social-network-id" className="flex items-center">
+                    <ImageIcon className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-[-6deg]" />
+                    {t('nav.social_id', 'ID Mạng xã hội')}
+                  </Link>
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
 
