@@ -23,6 +23,8 @@ interface CryptoPaymentProps {
   walletAddress?: string;
   plan: string;
   minUsd?: number;
+  paymentUrl?: string | null;
+  onPaymentUrlChange?: (url: string | null) => void;
 }
 
 const CRYPTO_OPTIONS = [
@@ -32,11 +34,21 @@ const CRYPTO_OPTIONS = [
   { id: 'BNB', name: 'Binance Coin (BNB)', network: 'BSC' },
 ];
 
-export const CryptoPayment = ({ amountUSD, walletAddress, plan, minUsd }: CryptoPaymentProps) => {
+export const CryptoPayment = ({ amountUSD, walletAddress, plan, minUsd, paymentUrl: externalPaymentUrl, onPaymentUrlChange }: CryptoPaymentProps) => {
   const { t } = useLanguage();
   const [selectedCrypto, setSelectedCrypto] = useState<string>('USDT');
   const [loading, setLoading] = useState(false);
-  const [paymentUrl, setPaymentUrl] = useState<string | null>(null);
+  const [internalPaymentUrl, setInternalPaymentUrl] = useState<string | null>(null);
+  
+  // Use external paymentUrl if provided, otherwise use internal
+  const paymentUrl = externalPaymentUrl !== undefined ? externalPaymentUrl : internalPaymentUrl;
+  const setPaymentUrl = (url: string | null) => {
+    if (onPaymentUrlChange) {
+      onPaymentUrlChange(url);
+    } else {
+      setInternalPaymentUrl(url);
+    }
+  };
 
 // NOWPayments minimum varies; enforce dynamic minimum (fallback $10)
 const meetsMinimum = amountUSD >= (minUsd ?? 10);
