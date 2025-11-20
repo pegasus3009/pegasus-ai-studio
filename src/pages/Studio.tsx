@@ -44,6 +44,8 @@ import { ImageComparisonSlider } from "@/components/ImageComparisonSlider";
 import { StudioTab } from "./Studio-studio-tab";
 import { useCredits } from "@/hooks/useCredits";
 import { TextToImageTab } from "@/components/TextToImageTab";
+import { PromptEnhancer } from "@/components/PromptEnhancer";
+import { BackgroundRemoval } from "@/components/BackgroundRemoval";
 
 export default function Studio() {
   const { user } = useAuth();
@@ -60,10 +62,10 @@ export default function Studio() {
   const tabFromUrl = searchParams.get("tab");
 
   const [activeTab, setActiveTab] = useState<
-    "studio" | "restoration" | "id-photo" | "trends" | "generate"
+    "studio" | "restoration" | "id-photo" | "trends" | "generate" | "prompt-enhancer" | "bg-removal"
   >(() => {
     const savedTab = tabFromUrl || sessionStorage.getItem("studio_active_tab") || "studio";
-    const validTabs = ["studio", "restoration", "id-photo", "trends", "generate"];
+    const validTabs = ["studio", "restoration", "id-photo", "trends", "generate", "prompt-enhancer", "bg-removal"];
     return validTabs.includes(savedTab) ? (savedTab as typeof activeTab) : "studio";
   });
 
@@ -964,7 +966,7 @@ export default function Studio() {
 
             <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
               <div className="flex flex-col sm:flex-row gap-2 mb-6">
-                <TabsList className="grid grid-cols-5 flex-1 p-1 h-auto gap-2 bg-muted/50 backdrop-blur-sm">
+                <TabsList className="grid grid-cols-3 sm:grid-cols-7 flex-1 p-1 h-auto gap-2 bg-muted/50 backdrop-blur-sm">
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <TabsTrigger
@@ -1027,6 +1029,48 @@ export default function Studio() {
                         {language === "vi"
                           ? "Tạo ảnh mới từ mô tả văn bản với AI"
                           : "Generate new images from text descriptions with AI"}
+                      </p>
+                    </TooltipContent>
+                  </Tooltip>
+
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <TabsTrigger
+                        value="prompt-enhancer"
+                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--accent))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--accent))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--accent))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                      >
+                        <Sparkles className="w-4 h-4 shrink-0" />
+                        <span className="text-xs sm:text-sm truncate">
+                          {language === "vi" ? "Nâng cấp Prompt" : "Prompt Enhancer"}
+                        </span>
+                      </TabsTrigger>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="max-w-xs">
+                      <p className="text-sm">
+                        {language === "vi"
+                          ? "Nâng cấp prompts với AI và lưu lịch sử"
+                          : "Enhance prompts with AI and save history"}
+                      </p>
+                    </TooltipContent>
+                  </Tooltip>
+
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <TabsTrigger
+                        value="bg-removal"
+                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-pink-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                      >
+                        <ImageIcon2 className="w-4 h-4 shrink-0" />
+                        <span className="text-xs sm:text-sm truncate">
+                          {language === "vi" ? "Xóa nền" : "Remove BG"}
+                        </span>
+                      </TabsTrigger>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="max-w-xs">
+                      <p className="text-sm">
+                        {language === "vi"
+                          ? "Xóa hoặc thay thế nền ảnh tự động"
+                          : "Remove or replace image background automatically"}
                       </p>
                     </TooltipContent>
                   </Tooltip>
@@ -1634,6 +1678,38 @@ export default function Studio() {
                     </p>
                   </div>
                   <TextToImageTab credits={credits.credits} />
+                </div>
+              </TabsContent>
+
+              <TabsContent value="prompt-enhancer" className="animate-in slide-in-from-bottom-4 fade-in duration-300">
+                <div>
+                  <div className="mb-6">
+                    <h2 className="text-2xl font-bold">
+                      {language === "vi" ? "Nâng cấp Prompt với AI" : "AI Prompt Enhancer"}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      {language === "vi"
+                        ? "Tối ưu hóa prompts của bạn với AI, lưu lịch sử và templates"
+                        : "Optimize your prompts with AI, save history and templates"}
+                    </p>
+                  </div>
+                  <PromptEnhancer />
+                </div>
+              </TabsContent>
+
+              <TabsContent value="bg-removal" className="animate-in slide-in-from-bottom-4 fade-in duration-300">
+                <div>
+                  <div className="mb-6">
+                    <h2 className="text-2xl font-bold">
+                      {language === "vi" ? "Xóa & Thay nền AI" : "AI Background Removal"}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      {language === "vi"
+                        ? "Xóa hoặc thay thế nền ảnh tự động với AI"
+                        : "Remove or replace image backgrounds automatically with AI"}
+                    </p>
+                  </div>
+                  <BackgroundRemoval />
                 </div>
               </TabsContent>
 
