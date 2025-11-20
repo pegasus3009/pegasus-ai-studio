@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,11 +14,13 @@ import { useAuth } from "@/hooks/useAuth";
 import { Loader2, Upload, Download, RefreshCw, X, Trash2, Image as ImageIcon, Palette, Type, Sparkles, Share2, Copy, Facebook, Twitter } from "lucide-react";
 import QRCode from 'qrcode';
 import { useNavigate } from "react-router-dom";
+import jsPDF from 'jspdf';
 
 type CardType = "social" | "business" | "employee" | "membership";
 type TemplateStyle = "modern" | "classic" | "minimal" | "luxury";
 type SocialPlatform = "youtube" | "whatsapp" | "telegram" | "linkedin" | "twitter" | "tiktok" | "facebook" | "instagram" | "zalo";
 type ExportSize = "standard" | "a4" | "custom";
+type ExportFormat = "png" | "jpg" | "pdf" | "svg";
 
 const CARD_TYPES = [
   { value: "social" as CardType, label: "Mạng xã hội", icon: "📱" },
@@ -128,6 +131,7 @@ export default function SocialNetworkID() {
   const [savedIDs, setSavedIDs] = useState<SavedID[]>([]);
   const [isLoadingGallery, setIsLoadingGallery] = useState(true);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
+  const [exportFormat, setExportFormat] = useState<ExportFormat>("png");
   const [shareUrl, setShareUrl] = useState<string>("");
 
   useEffect(() => {
@@ -453,15 +457,136 @@ export default function SocialNetworkID() {
     window.open(urls[platform], '_blank', 'width=600,height=400');
   };
 
-  const handleDownload = () => {
-    if (!resultImage) return;
+  const exportAsPNG = (dataUrl: string, filename: string) => {
     const link = document.createElement('a');
-    link.href = resultImage;
-    link.download = `${cardType}-card-${Date.now()}.png`;
+    link.href = dataUrl;
+    link.download = `${filename}.png`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    toast.success('Đã tải xuống!');
+  };
+
+  const exportAsJPG = (dataUrl: string, filename: string) => {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    const img = new Image();
+    
+    img.onload = () => {
+      canvas.width = img.width;
+      canvas.height = img.height;
+      
+      if (ctx) {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+        
+        const jpgDataUrl = canvas.toDataURL('image/jpeg', 0.95);
+        const link = document.createElement('a');
+        link.href = jpgDataUrl;
+        link.download = `${filename}.jpg`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+    };
+    
+    img.src = dataUrl;
+  };
+
+  const exportAsPDF = (dataUrl: string, filename: string) => {
+    const img = new Image();
+    
+    img.onload = () => {
+      const pdf = new jsPDF({
+        orientation: img.width > img.height ? 'landscape' : 'portrait',
+        unit: 'px',
+        format: [img.width, img.height]
+      });
+      
+      pdf.addImage(dataUrl, 'PNG', 0, 0, img.width, img.height);
+      pdf.save(`${filename}.pdf`);
+    };
+    
+    img.src = dataUrl;
+  };
+
+  const exportAsSVG = async (filename: string) => {
+    if (!canvasRef.current || !photoPreview) return;
+    
+    const dimensions = getSizeDimensions();
+    const { primaryColor, textColor, fontFamily } = customization;
+    
+    let qrCodeURL = "";
+    if (cardType === "social" && selectedPlatform) {
+      const platform = PLATFORMS.find(p => p.value === selectedPlatform);
+      const profileURL = platform ? `${platform.profileUrl}${formData.username || formData.fullName}` : "";
+      qrCodeURL = await QRCode.toDataURL(profileURL, { width: 512, margin: 2 });
+    }
+    
+    const svg = `
+      <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" 
+           width="${dimensions.width}" height="${dimensions.height}" viewBox="0 0 ${dimensions.width} ${dimensions.height}">
+        <defs>
+          <linearGradient id="bg-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:${primaryColor};stop-opacity:1" />
+            <stop offset="100%" style="stop-color:${primaryColor};stop-opacity:0.8" />
+          </linearGradient>
+        </defs>
+        
+        <rect width="100%" height="100%" fill="url(#bg-gradient)"/>
+        
+        <image href="${photoPreview}" x="${dimensions.width * 0.05}" y="${dimensions.height * 0.15}" 
+               width="${dimensions.width * 0.25}" height="${dimensions.width * 0.25}" 
+               clip-path="circle(${dimensions.width * 0.125}px at ${dimensions.width * 0.125}px ${dimensions.width * 0.125}px)"/>
+        
+        ${logoPreview ? `<image href="${logoPreview}" x="${dimensions.width * 0.05}" y="${dimensions.height * 0.05}" width="${dimensions.width * 0.15}" height="${dimensions.width * 0.15}" opacity="0.9"/>` : ''}
+        
+        <text x="${dimensions.width * 0.4}" y="${dimensions.height * 0.3}" 
+              font-family="${fontFamily}" font-size="${dimensions.width * 0.04}" 
+              font-weight="bold" fill="${textColor}">${formData.fullName}</text>
+        
+        ${formData.jobTitle ? `<text x="${dimensions.width * 0.4}" y="${dimensions.height * 0.4}" font-family="${fontFamily}" font-size="${dimensions.width * 0.025}" fill="${textColor}">${formData.jobTitle}</text>` : ''}
+        
+        ${qrCodeURL ? `<image href="${qrCodeURL}" x="${dimensions.width * 0.75}" y="${dimensions.height * 0.65}" width="${dimensions.width * 0.18}" height="${dimensions.width * 0.18}"/>` : ''}
+      </svg>
+    `;
+    
+    const blob = new Blob([svg], { type: 'image/svg+xml' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${filename}.svg`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleDownload = async () => {
+    if (!resultImage) return;
+    
+    const filename = `${cardType}-card-${Date.now()}`;
+    
+    try {
+      switch (exportFormat) {
+        case 'png':
+          exportAsPNG(resultImage, filename);
+          break;
+        case 'jpg':
+          exportAsJPG(resultImage, filename);
+          break;
+        case 'pdf':
+          exportAsPDF(resultImage, filename);
+          break;
+        case 'svg':
+          await exportAsSVG(filename);
+          break;
+      }
+      toast.success(`Đã tải xuống định dạng ${exportFormat.toUpperCase()}!`);
+    } catch (error) {
+      console.error('Export error:', error);
+      toast.error('Lỗi khi xuất file');
+    }
   };
 
   const handleLoadID = (savedID: SavedID) => {
@@ -687,10 +812,32 @@ export default function SocialNetworkID() {
                 ) : resultImage ? (
                   <div className="w-full">
                     <img src={resultImage} alt="Card" className="w-full rounded-lg shadow-lg" />
-                    <div className="grid grid-cols-2 gap-3 mt-4">
-                      <Button onClick={handleDownload}><Download className="w-4 h-4 mr-2" />Tải xuống</Button>
-                      {currentCardId && <Button onClick={() => handleShare(currentCardId)} variant="outline"><Share2 className="w-4 h-4 mr-2" />Chia sẻ</Button>}
+                    
+                    <div className="mt-4 space-y-3">
+                      <div className="flex gap-3 items-center">
+                        <Select value={exportFormat} onValueChange={(v) => setExportFormat(v as ExportFormat)}>
+                          <SelectTrigger className="flex-1">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="png">PNG - Chất lượng cao</SelectItem>
+                            <SelectItem value="jpg">JPG - Nén nhẹ</SelectItem>
+                            <SelectItem value="pdf">PDF - Tài liệu</SelectItem>
+                            <SelectItem value="svg">SVG - Vector</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <Button onClick={handleDownload} className="flex-shrink-0">
+                          <Download className="w-4 h-4 mr-2" />Tải xuống
+                        </Button>
+                      </div>
+                      
+                      {currentCardId && (
+                        <Button onClick={() => handleShare(currentCardId)} variant="outline" className="w-full">
+                          <Share2 className="w-4 h-4 mr-2" />Chia sẻ
+                        </Button>
+                      )}
                     </div>
+                    
                     <Button onClick={() => navigate('/studio')} variant="link" className="w-full mt-2">
                       Remix ảnh trong Studio →
                     </Button>
