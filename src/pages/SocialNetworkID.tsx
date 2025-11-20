@@ -91,6 +91,11 @@ interface TemplatePreset {
     primaryColor: string;
     textColor: string;
     fontFamily: string;
+    photoPosition: "left" | "right";
+    photoSize: "small" | "medium" | "large";
+    qrPosition: "bottom-right" | "bottom-left" | "top-right" | "top-left";
+    photoBorder: boolean;
+    photoShadow: boolean;
   };
   formData: {
     fullName: string;
@@ -124,6 +129,11 @@ export default function SocialNetworkID() {
     primaryColor: "#1877F2",
     textColor: "#000000",
     fontFamily: "Arial",
+    photoPosition: "left" as "left" | "right",
+    photoSize: "medium" as "small" | "medium" | "large",
+    qrPosition: "bottom-right" as "bottom-right" | "bottom-left" | "top-right" | "top-left",
+    photoBorder: true,
+    photoShadow: true,
   });
   
   const [formData, setFormData] = useState({
@@ -159,6 +169,8 @@ export default function SocialNetworkID() {
   const [templatePresets, setTemplatePresets] = useState<TemplatePreset[]>([]);
   const [presetDialogOpen, setPresetDialogOpen] = useState(false);
   const [newPresetName, setNewPresetName] = useState("");
+  const [previewMode, setPreviewMode] = useState(false);
+  const previewTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     if (user) loadSavedIDs();
@@ -382,7 +394,8 @@ export default function SocialNetworkID() {
 
       // Draw gradient background
       const gradient = ctx.createLinearGradient(0, 0, dimensions.width, dimensions.height);
-      const template = TEMPLATES.find(t => t.value === selectedTemplate);
+      // Only apply template for non-social card types
+      const template = cardType !== "social" ? TEMPLATES.find(t => t.value === selectedTemplate) : null;
       if (template) {
         gradient.addColorStop(0, template.colors[0]);
         gradient.addColorStop(1, template.colors[1]);
@@ -403,15 +416,39 @@ export default function SocialNetworkID() {
       });
 
       const sf = dimensions.width / 1050;
-      const photoSize = 200 * sf;
-      const photoX = 80 * sf;
+      const photoSizeMap = { small: 150, medium: 200, large: 250 };
+      const photoSize = photoSizeMap[customization.photoSize] * sf;
+      const photoX = customization.photoPosition === "left" ? 80 * sf : dimensions.width - photoSize - 80 * sf;
       const photoY = dimensions.height / 2 - photoSize / 2;
+
+      // Draw shadow if enabled
+      if (customization.photoShadow) {
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.3)';
+        ctx.shadowBlur = 20;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 10;
+      }
 
       // Draw white circle background for photo
       ctx.fillStyle = '#FFFFFF';
       ctx.beginPath();
       ctx.arc(photoX + photoSize / 2, photoY + photoSize / 2, photoSize / 2 + 10, 0, Math.PI * 2);
       ctx.fill();
+
+      // Reset shadow
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
+
+      // Draw border if enabled
+      if (customization.photoBorder) {
+        ctx.strokeStyle = customization.primaryColor;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(photoX + photoSize / 2, photoY + photoSize / 2, photoSize / 2 + 7, 0, Math.PI * 2);
+        ctx.stroke();
+      }
 
       // Clip to circle and draw photo
       ctx.save();
@@ -438,7 +475,8 @@ export default function SocialNetworkID() {
       ctx.fillStyle = customization.textColor;
       ctx.textAlign = 'left';
       let yPos = dimensions.height * 0.35;
-      const lm = dimensions.width * 0.4;
+      // Text on opposite side of photo
+      const lm = customization.photoPosition === "left" ? dimensions.width * 0.4 : 80 * sf;
       const lh = 40 * sf;
 
       ctx.font = `bold ${Math.floor(36 * sf)}px ${customization.fontFamily}`;
@@ -489,8 +527,27 @@ export default function SocialNetworkID() {
       });
 
       const qs = Math.min(dimensions.width * 0.18, 250 * sf);
-      const qx = dimensions.width - qs - 40 * sf;
-      const qy = dimensions.height - qs - 40 * sf;
+      let qx, qy;
+      const padding = 40 * sf;
+      
+      switch (customization.qrPosition) {
+        case "bottom-right":
+          qx = dimensions.width - qs - padding;
+          qy = dimensions.height - qs - padding;
+          break;
+        case "bottom-left":
+          qx = padding;
+          qy = dimensions.height - qs - padding;
+          break;
+        case "top-right":
+          qx = dimensions.width - qs - padding;
+          qy = padding;
+          break;
+        case "top-left":
+          qx = padding;
+          qy = padding;
+          break;
+      }
       
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(qx - 10, qy - 10, qs + 20, qs + 20);
@@ -774,19 +831,23 @@ export default function SocialNetworkID() {
 
               <div>
                 <Label className="flex items-center gap-2 mb-3"><Sparkles className="w-5 h-5" />Template</Label>
-                <div className="grid grid-cols-2 gap-3">
-                  {TEMPLATES.map((tmpl) => (
-                    <button
-                      key={tmpl.value}
-                      onClick={() => setSelectedTemplate(tmpl.value)}
-                      className={`p-3 rounded-lg border-2 transition ${selectedTemplate === tmpl.value ? 'border-primary shadow-lg' : 'border-border hover:border-primary/50'}`}
-                    >
-                      <div style={{ background: `linear-gradient(135deg, ${tmpl.colors[0]}, ${tmpl.colors[1]})`, height: '60px' }} className="w-full rounded mb-2" />
-                      <p className="font-semibold text-sm">{tmpl.label}</p>
-                      <p className="text-xs text-muted-foreground">{tmpl.description}</p>
-                    </button>
-                  ))}
-                </div>
+                {cardType !== "social" ? (
+                  <div className="grid grid-cols-2 gap-3">
+                    {TEMPLATES.map((tmpl) => (
+                      <button
+                        key={tmpl.value}
+                        onClick={() => setSelectedTemplate(tmpl.value)}
+                        className={`p-3 rounded-lg border-2 transition ${selectedTemplate === tmpl.value ? 'border-primary shadow-lg' : 'border-border hover:border-primary/50'}`}
+                      >
+                        <div style={{ background: `linear-gradient(135deg, ${tmpl.colors[0]}, ${tmpl.colors[1]})`, height: '60px' }} className="w-full rounded mb-2" />
+                        <p className="font-semibold text-sm">{tmpl.label}</p>
+                        <p className="text-xs text-muted-foreground">{tmpl.description}</p>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground bg-accent p-3 rounded-lg">Template không áp dụng cho thẻ mạng xã hội. Màu sắc sẽ tự động theo nền tảng được chọn.</p>
+                )}
               </div>
 
               <div>
@@ -928,6 +989,59 @@ export default function SocialNetworkID() {
                     {FONTS.map(f => <option key={f.value} value={f.value}>{f.label}</option>)}
                   </select>
                 </div>
+                
+                <div className="mt-4 pt-4 border-t space-y-3">
+                  <Label className="font-semibold">Bố cục & Hiệu ứng</Label>
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label className="text-xs">Vị trí ảnh</Label>
+                      <select value={customization.photoPosition} onChange={(e) => setCustomization({ ...customization, photoPosition: e.target.value as "left" | "right" })} className="flex h-9 w-full rounded-md border border-input bg-background px-2 py-1 text-sm mt-1">
+                        <option value="left">Trái</option>
+                        <option value="right">Phải</option>
+                      </select>
+                    </div>
+                    <div>
+                      <Label className="text-xs">Kích thước ảnh</Label>
+                      <select value={customization.photoSize} onChange={(e) => setCustomization({ ...customization, photoSize: e.target.value as "small" | "medium" | "large" })} className="flex h-9 w-full rounded-md border border-input bg-background px-2 py-1 text-sm mt-1">
+                        <option value="small">Nhỏ</option>
+                        <option value="medium">Trung bình</option>
+                        <option value="large">Lớn</option>
+                      </select>
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <Label className="text-xs">Vị trí QR code</Label>
+                    <select value={customization.qrPosition} onChange={(e) => setCustomization({ ...customization, qrPosition: e.target.value as any })} className="flex h-9 w-full rounded-md border border-input bg-background px-2 py-1 text-sm mt-1">
+                      <option value="bottom-right">Phải dưới</option>
+                      <option value="bottom-left">Trái dưới</option>
+                      <option value="top-right">Phải trên</option>
+                      <option value="top-left">Trái trên</option>
+                    </select>
+                  </div>
+                  
+                  <div className="flex items-center justify-between pt-2">
+                    <div className="flex items-center gap-2">
+                      <input type="checkbox" id="photoBorder" checked={customization.photoBorder} onChange={(e) => setCustomization({ ...customization, photoBorder: e.target.checked })} className="w-4 h-4" />
+                      <Label htmlFor="photoBorder" className="text-sm cursor-pointer">Viền ảnh</Label>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input type="checkbox" id="photoShadow" checked={customization.photoShadow} onChange={(e) => setCustomization({ ...customization, photoShadow: e.target.checked })} className="w-4 h-4" />
+                      <Label htmlFor="photoShadow" className="text-sm cursor-pointer">Bóng đổ</Label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between p-3 bg-accent rounded-lg">
+                <Label className="text-sm font-medium">Xem trước real-time</Label>
+                <input 
+                  type="checkbox" 
+                  checked={previewMode} 
+                  onChange={(e) => setPreviewMode(e.target.checked)} 
+                  className="w-5 h-5 cursor-pointer"
+                />
               </div>
 
               <select value={exportSize} onChange={(e) => setExportSize(e.target.value as ExportSize)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
