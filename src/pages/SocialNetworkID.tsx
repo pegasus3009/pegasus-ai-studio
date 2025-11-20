@@ -468,7 +468,7 @@ export default function SocialNetworkID() {
     setPhotoPreview(savedID.photo_url);
     setFormData(prev => ({
       ...prev,
-      fullName: saved ID.full_name,
+      fullName: savedID.full_name,
       username: savedID.username || "",
       phone: savedID.phone || "",
       email: savedID.email || "",
