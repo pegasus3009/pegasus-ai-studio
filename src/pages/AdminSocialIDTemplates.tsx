@@ -175,25 +175,48 @@ export default function AdminSocialIDTemplates() {
       if (error) throw error;
 
       if (data?.analysis) {
+        const analysis = data.analysis;
+        
         // Update form data with AI analysis
-        setFormData(prev => ({
-          ...prev,
-          ai_analysis: data.analysis,
-          design_patterns: data.analysis.visualPatterns || data.analysis.patterns || "",
-          texture_description: data.analysis.backgroundDesign?.texture || data.analysis.texture || "",
-          // Try to extract colors if provided
-          background_color: data.analysis.backgroundDesign?.primaryColor || 
-                           data.analysis.colors?.primary || 
-                           prev.background_color,
-          accent_color: data.analysis.backgroundDesign?.accentColor || 
-                       data.analysis.colors?.accent || 
-                       prev.accent_color,
-          // Extract position recommendations if provided
-          photo_position: data.analysis.recommendedPositions?.photo || prev.photo_position,
-          qr_position: data.analysis.recommendedPositions?.qrCode || prev.qr_position,
-        }));
+        setFormData(prev => {
+          // Extract colors
+          const primaryColor = analysis.backgroundDesign?.primaryColor || analysis.colors?.primary || prev.background_color;
+          const accentColor = analysis.backgroundDesign?.accentColor || analysis.colors?.accent || prev.accent_color;
+          const textColor = analysis.colors?.text || prev.text_color;
+          
+          // Extract positions
+          const photoPos = analysis.recommendedPositions?.photo || prev.photo_position;
+          const qrCodePos = analysis.recommendedPositions?.qrCode;
+          const qrPos = qrCodePos 
+            ? { x: qrCodePos.x || 0, y: qrCodePos.y || 0 }
+            : prev.qr_position;
+          
+          // Extract text positions
+          const textPositions = analysis.recommendedPositions?.textFields || {};
+          
+          return {
+            ...prev,
+            ai_analysis: analysis,
+            design_patterns: analysis.visualPatterns || "",
+            texture_description: analysis.texture || analysis.backgroundDesign?.texture || "",
+            background_color: primaryColor,
+            text_color: textColor,
+            accent_color: accentColor,
+            photo_position: photoPos,
+            qr_position: qrPos,
+            text_positions: {
+              full_name: textPositions.full_name || (prev.text_positions as any).full_name || {},
+              username: textPositions.username || (prev.text_positions as any).username || {},
+              title: textPositions.title || (prev.text_positions as any).title || {},
+              email: textPositions.email || (prev.text_positions as any).email || {},
+              phone: textPositions.phone || (prev.text_positions as any).phone || {},
+              website: textPositions.website || (prev.text_positions as any).website || {},
+              bio: textPositions.bio || (prev.text_positions as any).bio || {},
+            }
+          };
+        });
 
-        toast.success("Template analyzed successfully! Review and adjust the extracted information.");
+        toast.success("AI analyzed successfully! Colors, textures, and all positions extracted. Review and adjust as needed.");
       }
     } catch (error: any) {
       console.error('Analysis error:', error);
