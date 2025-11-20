@@ -9,6 +9,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { cn } from "@/lib/utils";
 
 const routeTranslations: Record<string, { vi: string; en: string }> = {
   "/": { vi: "Trang chủ", en: "Home" },
@@ -96,39 +97,46 @@ export function PageBreadcrumb() {
   };
   
   return (
-    <div className={`sticky top-[73px] z-40 backdrop-blur-sm border-b py-3 px-4 animate-fade-in ${
+    <div className={`sticky top-[73px] z-40 backdrop-blur-sm border-b py-2 md:py-3 px-3 md:px-4 animate-fade-in ${
       isAdminRoute 
         ? 'bg-gradient-to-r from-primary/10 via-purple-500/10 to-primary/10 border-primary/20' 
         : 'bg-background/95 border-border'
     }`}>
       <div className="max-w-7xl mx-auto">
         <Breadcrumb>
-          <BreadcrumbList>
+          <BreadcrumbList className="flex-wrap gap-y-1">
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
                 <Link 
                   to="/" 
                   onClick={handleSmoothScroll}
-                  className="flex items-center gap-1 hover:text-primary transition-colors"
+                  className="flex items-center gap-1 md:gap-1.5 hover:text-primary transition-colors group"
                 >
                   {isAdminRoute ? (
-                    <Shield className="h-4 w-4" />
+                    <Shield className="h-3.5 w-3.5 md:h-4 md:w-4 flex-shrink-0" />
                   ) : (
-                    <Home className="h-4 w-4" />
+                    <Home className="h-3.5 w-3.5 md:h-4 md:w-4 flex-shrink-0" />
                   )}
-                  <span>{homeLabel}</span>
+                  <span className="text-xs md:text-sm hidden sm:inline">{homeLabel}</span>
                 </Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             
             {breadcrumbItems.map((item, index) => (
               <div key={item.path} className="contents">
-                <BreadcrumbSeparator className={isAdminRoute ? "text-primary/50" : ""} />
+                <BreadcrumbSeparator className={cn(
+                  "flex-shrink-0",
+                  isAdminRoute ? "text-primary/50" : ""
+                )}>
+                  <span className="text-xs md:text-sm">/</span>
+                </BreadcrumbSeparator>
                 <BreadcrumbItem>
                   {item.isLast ? (
-                    <BreadcrumbPage className={`font-medium ${
+                    <BreadcrumbPage className={cn(
+                      "font-medium text-xs md:text-sm",
+                      "max-w-[120px] sm:max-w-[200px] md:max-w-none truncate",
                       isAdminRoute ? 'text-primary' : 'text-foreground'
-                    }`}>
+                    )}>
                       {item.label}
                     </BreadcrumbPage>
                   ) : (
@@ -136,7 +144,10 @@ export function PageBreadcrumb() {
                       <Link 
                         to={item.path}
                         onClick={handleSmoothScroll}
-                        className="hover:text-primary transition-colors"
+                        className={cn(
+                          "hover:text-primary transition-colors text-xs md:text-sm",
+                          "max-w-[100px] sm:max-w-[150px] md:max-w-none truncate inline-block"
+                        )}
                       >
                         {item.label}
                       </Link>
