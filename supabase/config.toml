@@ -100,3 +100,6 @@ verify_jwt = false
 
 [functions.decrypt-vnpay-credentials]
 verify_jwt = false
+
+[functions.generate-social-id]
+verify_jwt = false
