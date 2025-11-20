@@ -16,14 +16,7 @@ import QRCode from 'qrcode';
 import { useNavigate, Link } from "react-router-dom";
 import jsPDF from 'jspdf';
 import { Header } from "@/components/Header";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
+import { PageBreadcrumb } from "@/components/PageBreadcrumb";
 
 type CardType = "social" | "business" | "employee" | "membership";
 type TemplateStyle = "modern" | "classic" | "minimal" | "luxury";
@@ -818,24 +811,9 @@ export default function SocialNetworkID() {
   return (
     <>
       <Header />
-      <div className="min-h-screen bg-gradient-to-br from-background to-primary/5 py-8 px-4 pt-24">
+      <PageBreadcrumb />
+      <div className="min-h-screen bg-gradient-to-br from-background to-primary/5 py-8 px-4 pt-6">
         <div className="max-w-7xl mx-auto">
-          <Breadcrumb className="mb-6">
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink asChild>
-                  <Link to="/" className="flex items-center gap-1">
-                    <Home className="h-4 w-4" />
-                    <span>Trang chủ</span>
-                  </Link>
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbPage>Tạo thẻ ID chuyên nghiệp</BreadcrumbPage>
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-primary to-purple-600 bg-clip-text text-transparent">
             Tạo Thẻ ID Chuyên Nghiệp
