@@ -1,0 +1,156 @@
+import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { imageUrl, targetPlatform, customWidth, customHeight } = await req.json();
+
+    if (!imageUrl) {
+      throw new Error('Image URL is required');
+    }
+
+    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
+    if (!LOVABLE_API_KEY) {
+      throw new Error('LOVABLE_API_KEY not configured');
+    }
+
+    console.log(`Smart cropping for ${targetPlatform || 'custom'}...`);
+
+    // Platform-specific aspect ratios and instructions
+    const platformSpecs: Record<string, { ratio: string; instruction: string }> = {
+      'instagram-square': {
+        ratio: '1:1',
+        instruction: 'Crop to square format (1:1). Keep the main subject centered and well-framed.'
+      },
+      'instagram-portrait': {
+        ratio: '4:5',
+        instruction: 'Crop to Instagram portrait (4:5). Keep the main subject in focus with good vertical composition.'
+      },
+      'instagram-story': {
+        ratio: '9:16',
+        instruction: 'Crop to Instagram Story/Reels (9:16). Ensure main content is in the center safe zone.'
+      },
+      'facebook-post': {
+        ratio: '1.91:1',
+        instruction: 'Crop to Facebook post (1.91:1). Keep important elements away from edges.'
+      },
+      'facebook-cover': {
+        ratio: '2.7:1',
+        instruction: 'Crop to Facebook cover (2.7:1). Keep focal point centered for mobile/desktop views.'
+      },
+      'twitter-post': {
+        ratio: '16:9',
+        instruction: 'Crop to Twitter/X post (16:9). Ensure text and key elements are visible.'
+      },
+      'linkedin-post': {
+        ratio: '1.91:1',
+        instruction: 'Crop to LinkedIn post (1.91:1). Professional composition with clear subject.'
+      },
+      'youtube-thumbnail': {
+        ratio: '16:9',
+        instruction: 'Crop to YouTube thumbnail (16:9). Make it eye-catching with clear focal point.'
+      },
+      'tiktok': {
+        ratio: '9:16',
+        instruction: 'Crop to TikTok (9:16). Keep main action/subject in center, avoid top/bottom text zones.'
+      },
+    };
+
+    const spec = platformSpecs[targetPlatform || ''] || {
+      ratio: 'custom',
+      instruction: customWidth && customHeight 
+        ? `Crop to ${customWidth}x${customHeight} pixels while keeping the main subject well-framed.`
+        : 'Intelligently crop this image to best showcase the main subject.'
+    };
+
+    const prompt = `${spec.instruction} Use AI to detect the main subject and important elements. Perform content-aware cropping that maintains visual balance and keeps all important elements within frame. The result should look professionally composed.`;
+
+    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash-image-preview',
+        messages: [
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'text',
+                text: prompt
+              },
+              {
+                type: 'image_url',
+                image_url: {
+                  url: imageUrl
+                }
+              }
+            ]
+          }
+        ],
+        modalities: ['image', 'text']
+      })
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('AI gateway error:', response.status, errorText);
+
+      if (response.status === 429) {
+        return new Response(
+          JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
+          { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      if (response.status === 402) {
+        return new Response(
+          JSON.stringify({ error: 'Payment required. Please add credits to your workspace.' }),
+          { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      throw new Error(`AI gateway error: ${response.status} ${errorText}`);
+    }
+
+    const data = await response.json();
+    const croppedImageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+
+    if (!croppedImageUrl) {
+      throw new Error('No cropped image URL in AI response');
+    }
+
+    console.log('Smart crop completed successfully');
+
+    return new Response(
+      JSON.stringify({ 
+        croppedImageUrl,
+        platform: targetPlatform,
+        ratio: spec.ratio
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+
+  } catch (error: any) {
+    console.error('Error in smart-crop:', error);
+    return new Response(
+      JSON.stringify({
+        error: error.message,
+        success: false
+      }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      }
+    );
+  }
+});
