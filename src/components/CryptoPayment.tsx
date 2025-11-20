@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { FunctionsHttpError } from '@supabase/supabase-js';
+import { QRCodeSVG } from 'qrcode.react';
 import {
   Select,
   SelectContent,
@@ -35,6 +36,7 @@ export const CryptoPayment = ({ amountUSD, walletAddress, plan, minUsd }: Crypto
   const { t } = useLanguage();
   const [selectedCrypto, setSelectedCrypto] = useState<string>('USDT');
   const [loading, setLoading] = useState(false);
+  const [paymentUrl, setPaymentUrl] = useState<string | null>(null);
 
 // NOWPayments minimum varies; enforce dynamic minimum (fallback $10)
 const meetsMinimum = amountUSD >= (minUsd ?? 10);
@@ -90,27 +92,9 @@ const meetsMinimum = amountUSD >= (minUsd ?? 10);
 
       if (data?.payment_url) {
         const url = data.payment_url as string;
-        console.log('Redirecting to:', url);
-        toast.success(t('crypto.redirecting', 'Chuyển đến trang thanh toán...'));
-        
-        // Primary redirect
-        setTimeout(() => {
-          try {
-            window.location.assign(url);
-          } catch (e) {
-            console.error('assign failed, fallback to open:', e);
-            window.open(url, '_blank', 'noopener');
-          }
-        }, 300);
-        
-        // Fallback: open new tab if still on the same page after 1.2s
-        setTimeout(() => {
-          try {
-            window.open(url, '_blank', 'noopener');
-          } catch (e) {
-            console.error('fallback open failed:', e);
-          }
-        }, 1200);
+        console.log('Payment URL received:', url);
+        setPaymentUrl(url);
+        toast.success(t('crypto.payment_created', 'Đã tạo đơn thanh toán. Vui lòng quét QR code!'));
       } else {
         console.error('No payment URL in response:', data);
         throw new Error('No payment URL received');
@@ -144,39 +128,88 @@ const meetsMinimum = amountUSD >= (minUsd ?? 10);
           </Alert>
         )}
 
-        {/* NowPayments Instant Payment */}
+        {/* NowPayments Payment */}
         <div className="bg-gradient-to-r from-primary/10 to-primary/5 p-4 rounded-lg border border-primary/20">
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <p className="font-semibold text-sm">{t('crypto.instant_payment_title', 'Thanh toán tức thời')}</p>
-              <p className="text-xs text-muted-foreground">{t('crypto.instant_confirmation', 'Xác nhận ngay lập tức qua NowPayments')}</p>
-            </div>
-            <div className="text-right">
-              <p className="text-2xl font-bold text-primary">${amountUSD}</p>
-              <p className="text-xs text-muted-foreground">{t('crypto.package', 'Gói')}: {plan}</p>
-            </div>
-          </div>
+          {!paymentUrl ? (
+            <>
+              <div className="flex items-center justify-between mb-3">
+                <div>
+                  <p className="font-semibold text-sm">{t('crypto.instant_payment_title', 'Thanh toán tức thời')}</p>
+                  <p className="text-xs text-muted-foreground">{t('crypto.instant_confirmation', 'Xác nhận ngay lập tức qua NowPayments')}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-2xl font-bold text-primary">${amountUSD}</p>
+                  <p className="text-xs text-muted-foreground">{t('crypto.package', 'Gói')}: {plan}</p>
+                </div>
+              </div>
+              
+              <Button 
+                onClick={handleOpenNowPayments}
+                className="w-full bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-600/90"
+                size="lg"
+                disabled={loading || !meetsMinimum}
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    {t('crypto.processing', 'Đang xử lý...')}
+                  </>
+                ) : (
+                  <>
+                    <ExternalLink className="h-4 w-4 mr-2" />
+                    {t('crypto.create_payment', 'Tạo đơn thanh toán')}
+                  </>
+                )}
+              </Button>
+            </>
+          ) : (
+            <>
+              <div className="text-center mb-4">
+                <p className="font-semibold text-sm mb-1">{t('crypto.scan_qr', 'Quét QR Code để thanh toán')}</p>
+                <p className="text-xs text-muted-foreground">{t('crypto.qr_instruction', 'QR code này chứa link đến trang thanh toán NowPayments với order tracking đầy đủ')}</p>
+              </div>
+              
+              <div className="bg-white p-4 rounded-lg flex justify-center mb-4">
+                <QRCodeSVG 
+                  value={paymentUrl} 
+                  size={200}
+                  level="H"
+                  includeMargin={true}
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <Button 
+                  onClick={() => window.open(paymentUrl, '_blank')}
+                  className="w-full"
+                  variant="default"
+                >
+                  <ExternalLink className="h-4 w-4 mr-2" />
+                  {t('crypto.open_payment', 'Mở trang thanh toán')}
+                </Button>
+                
+                <Button 
+                  onClick={() => {
+                    navigator.clipboard.writeText(paymentUrl);
+                    toast.success(t('crypto.url_copied', 'Đã copy link thanh toán!'));
+                  }}
+                  className="w-full"
+                  variant="outline"
+                >
+                  <Copy className="h-4 w-4 mr-2" />
+                  {t('crypto.copy_url', 'Copy link thanh toán')}
+                </Button>
+              </div>
+              
+              <Alert className="mt-3">
+                <AlertDescription className="text-xs">
+                  ✅ {t('crypto.qr_security', 'QR code này chứa URL chính thức từ NowPayments với order tracking. Thanh toán của bạn sẽ được xác nhận tự động.')}
+                </AlertDescription>
+              </Alert>
+            </>
+          )}
           
-          <Button 
-            onClick={handleOpenNowPayments}
-            className="w-full bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-600/90"
-            size="lg"
-            disabled={loading || !meetsMinimum}
-          >
-            {loading ? (
-              <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                {t('crypto.processing', 'Đang xử lý...')}
-              </>
-            ) : (
-              <>
-                <ExternalLink className="h-4 w-4 mr-2" />
-                {t('crypto.pay_now', 'Thanh toán ngay với NowPayments')}
-              </>
-            )}
-          </Button>
-          
-          <p className="text-xs text-muted-foreground text-center mt-2">
+          <p className="text-xs text-muted-foreground text-center mt-3">
             {t('crypto.supported_coins', 'Hỗ trợ: BTC, ETH, USDT, USDC, LTC, TRX và 150+ loại coin khác')}
           </p>
         </div>
