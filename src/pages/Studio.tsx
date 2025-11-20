@@ -46,6 +46,9 @@ import { useCredits } from "@/hooks/useCredits";
 import { TextToImageTab } from "@/components/TextToImageTab";
 import { PromptEnhancer } from "@/components/PromptEnhancer";
 import { BackgroundRemoval } from "@/components/BackgroundRemoval";
+import { ImageVariations } from "@/components/ImageVariations";
+import { BatchProcessing } from "@/components/BatchProcessing";
+import { SmartCropResize } from "@/components/SmartCropResize";
 
 export default function Studio() {
   const { user } = useAuth();
@@ -62,10 +65,10 @@ export default function Studio() {
   const tabFromUrl = searchParams.get("tab");
 
   const [activeTab, setActiveTab] = useState<
-    "studio" | "restoration" | "id-photo" | "trends" | "generate" | "prompt-enhancer" | "bg-removal"
+    "studio" | "restoration" | "id-photo" | "trends" | "generate" | "prompt-enhancer" | "bg-removal" | "variations" | "batch" | "smart-crop"
   >(() => {
     const savedTab = tabFromUrl || sessionStorage.getItem("studio_active_tab") || "studio";
-    const validTabs = ["studio", "restoration", "id-photo", "trends", "generate", "prompt-enhancer", "bg-removal"];
+    const validTabs = ["studio", "restoration", "id-photo", "trends", "generate", "prompt-enhancer", "bg-removal", "variations", "batch", "smart-crop"];
     return validTabs.includes(savedTab) ? (savedTab as typeof activeTab) : "studio";
   });
 
@@ -966,7 +969,7 @@ export default function Studio() {
 
             <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
               <div className="flex flex-col sm:flex-row gap-2 mb-6">
-                <TabsList className="grid grid-cols-3 sm:grid-cols-7 flex-1 p-1 h-auto gap-2 bg-muted/50 backdrop-blur-sm">
+                <TabsList className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-10 flex-1 p-1 h-auto gap-2 bg-muted/50 backdrop-blur-sm">
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <TabsTrigger
@@ -1071,6 +1074,69 @@ export default function Studio() {
                         {language === "vi"
                           ? "Xóa hoặc thay thế nền ảnh tự động"
                           : "Remove or replace image background automatically"}
+                      </p>
+                    </TooltipContent>
+                  </Tooltip>
+
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <TabsTrigger
+                        value="variations"
+                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-orange-500 data-[state=active]:to-red-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                      >
+                        <Copy className="w-4 h-4 shrink-0" />
+                        <span className="text-xs sm:text-sm truncate">
+                          {language === "vi" ? "Biến thể" : "Variations"}
+                        </span>
+                      </TabsTrigger>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="max-w-xs">
+                      <p className="text-sm">
+                        {language === "vi"
+                          ? "Tạo nhiều phiên bản khác nhau từ 1 ảnh"
+                          : "Generate multiple versions from one image"}
+                      </p>
+                    </TooltipContent>
+                  </Tooltip>
+
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <TabsTrigger
+                        value="batch"
+                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-500 data-[state=active]:to-blue-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                      >
+                        <Upload className="w-4 h-4 shrink-0" />
+                        <span className="text-xs sm:text-sm truncate">
+                          {language === "vi" ? "Hàng loạt" : "Batch"}
+                        </span>
+                      </TabsTrigger>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="max-w-xs">
+                      <p className="text-sm">
+                        {language === "vi"
+                          ? "Xử lý nhiều ảnh cùng lúc"
+                          : "Process multiple images at once"}
+                      </p>
+                    </TooltipContent>
+                  </Tooltip>
+
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <TabsTrigger
+                        value="smart-crop"
+                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-green-500 data-[state=active]:to-emerald-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                      >
+                        <Sparkles className="w-4 h-4 shrink-0" />
+                        <span className="text-xs sm:text-sm truncate">
+                          {language === "vi" ? "Smart Crop" : "Smart Crop"}
+                        </span>
+                      </TabsTrigger>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="max-w-xs">
+                      <p className="text-sm">
+                        {language === "vi"
+                          ? "Crop thông minh cho các nền tảng social"
+                          : "Smart crop for social platforms"}
                       </p>
                     </TooltipContent>
                   </Tooltip>
@@ -1710,6 +1776,54 @@ export default function Studio() {
                     </p>
                   </div>
                   <BackgroundRemoval />
+                </div>
+              </TabsContent>
+
+              <TabsContent value="variations" className="animate-in slide-in-from-bottom-4 fade-in duration-300">
+                <div>
+                  <div className="mb-6">
+                    <h2 className="text-2xl font-bold">
+                      {language === "vi" ? "Tạo biến thể ảnh" : "Image Variations"}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      {language === "vi"
+                        ? "Tạo nhiều phiên bản khác nhau từ 1 ảnh gốc"
+                        : "Generate multiple versions from one original image"}
+                    </p>
+                  </div>
+                  <ImageVariations />
+                </div>
+              </TabsContent>
+
+              <TabsContent value="batch" className="animate-in slide-in-from-bottom-4 fade-in duration-300">
+                <div>
+                  <div className="mb-6">
+                    <h2 className="text-2xl font-bold">
+                      {language === "vi" ? "Xử lý hàng loạt" : "Batch Processing"}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      {language === "vi"
+                        ? "Upload và xử lý nhiều ảnh cùng lúc"
+                        : "Upload and process multiple images at once"}
+                    </p>
+                  </div>
+                  <BatchProcessing />
+                </div>
+              </TabsContent>
+
+              <TabsContent value="smart-crop" className="animate-in slide-in-from-bottom-4 fade-in duration-300">
+                <div>
+                  <div className="mb-6">
+                    <h2 className="text-2xl font-bold">
+                      {language === "vi" ? "Smart Crop & Resize" : "Smart Crop & Resize"}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      {language === "vi"
+                        ? "Crop thông minh cho các nền tảng social media"
+                        : "Smart crop for social media platforms"}
+                    </p>
+                  </div>
+                  <SmartCropResize />
                 </div>
               </TabsContent>
 
