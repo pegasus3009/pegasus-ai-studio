@@ -60,6 +60,20 @@ export default function TopUp() {
     crypto: true
   });
 
+  // Auto-select valid package when switching to crypto tab
+  useEffect(() => {
+    if (activeTab === 'crypto' && selectedPackage && selectedPackage.price_usd < 20) {
+      // Find first package >= $20
+      const validPackage = creditPackages.find(pkg => pkg.price_usd >= 20);
+      if (validPackage) {
+        setSelectedPackage(validPackage);
+        toast.info(t('topup.crypto_auto_select', `Đã tự động chọn gói ${validPackage.name} ($${validPackage.price_usd}) cho thanh toán Crypto`));
+      } else {
+        setSelectedPackage(null);
+      }
+    }
+  }, [activeTab, selectedPackage, creditPackages, t]);
+
   // Fetch payment settings and detect default tab
   useEffect(() => {
     const fetchPaymentSettings = async () => {
