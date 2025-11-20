@@ -1,34 +1,63 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Loader2, Upload, Download, RefreshCw, X, Trash2, Image as ImageIcon } from "lucide-react";
+import { Loader2, Upload, Download, RefreshCw, X, Trash2, Image as ImageIcon, Palette, Type, Sparkles, Share2, Copy, Facebook, Twitter } from "lucide-react";
+import QRCode from 'qrcode';
+import { useNavigate } from "react-router-dom";
 
+type CardType = "social" | "business" | "employee" | "membership";
+type TemplateStyle = "modern" | "classic" | "minimal" | "luxury";
 type SocialPlatform = "youtube" | "whatsapp" | "telegram" | "linkedin" | "twitter" | "tiktok" | "facebook" | "instagram" | "zalo";
 type ExportSize = "standard" | "a4" | "custom";
 
-const PLATFORMS: { value: SocialPlatform; label: string; color: string; profileUrl: string }[] = [
-  { value: "youtube", label: "YouTube", color: "bg-red-600", profileUrl: "https://youtube.com/@" },
-  { value: "whatsapp", label: "WhatsApp", color: "bg-green-600", profileUrl: "https://wa.me/" },
-  { value: "telegram", label: "Telegram", color: "bg-blue-500", profileUrl: "https://t.me/" },
-  { value: "linkedin", label: "LinkedIn", color: "bg-blue-700", profileUrl: "https://linkedin.com/in/" },
-  { value: "twitter", label: "X (Twitter)", color: "bg-gray-900", profileUrl: "https://twitter.com/" },
-  { value: "tiktok", label: "TikTok", color: "bg-black", profileUrl: "https://tiktok.com/@" },
-  { value: "facebook", label: "Facebook", color: "bg-blue-600", profileUrl: "https://facebook.com/" },
-  { value: "instagram", label: "Instagram", color: "bg-gradient-to-r from-purple-500 via-pink-500 to-orange-500", profileUrl: "https://instagram.com/" },
-  { value: "zalo", label: "Zalo", color: "bg-blue-500", profileUrl: "https://zalo.me/" },
+const CARD_TYPES = [
+  { value: "social" as CardType, label: "Mạng xã hội", icon: "📱" },
+  { value: "business" as CardType, label: "Danh thiếp", icon: "💼" },
+  { value: "employee" as CardType, label: "Thẻ nhân viên", icon: "👔" },
+  { value: "membership" as CardType, label: "Thẻ hội viên", icon: "🎫" },
 ];
 
-const SIZE_OPTIONS: { value: ExportSize; label: string; dimensions: string }[] = [
-  { value: "standard", label: "Tiêu chuẩn", dimensions: "1050x600px (3.5\" x 2\")" },
-  { value: "a4", label: "A4", dimensions: "2480x3508px (210mm x 297mm)" },
-  { value: "custom", label: "Tùy chỉnh", dimensions: "Kích thước tùy chỉnh" },
+const TEMPLATES: { value: TemplateStyle; label: string; description: string; colors: string[] }[] = [
+  { value: "modern", label: "Hiện đại", description: "Thiết kế tươi mới với gradient", colors: ["#667eea", "#764ba2"] },
+  { value: "classic", label: "Cổ điển", description: "Phong cách thanh lịch", colors: ["#1e3a8a", "#f8fafc"] },
+  { value: "minimal", label: "Tối giản", description: "Đơn giản, sạch sẽ", colors: ["#000000", "#ffffff"] },
+  { value: "luxury", label: "Sang trọng", description: "Cao cấp với vàng đen", colors: ["#d4af37", "#1a1a1a"] },
+];
+
+const PLATFORMS: { value: SocialPlatform; label: string; color: string; profileUrl: string }[] = [
+  { value: "youtube", label: "YouTube", color: "#FF0000", profileUrl: "https://youtube.com/@" },
+  { value: "whatsapp", label: "WhatsApp", color: "#25D366", profileUrl: "https://wa.me/" },
+  { value: "telegram", label: "Telegram", color: "#0088cc", profileUrl: "https://t.me/" },
+  { value: "linkedin", label: "LinkedIn", color: "#0A66C2", profileUrl: "https://linkedin.com/in/" },
+  { value: "twitter", label: "X", color: "#000000", profileUrl: "https://twitter.com/" },
+  { value: "tiktok", label: "TikTok", color: "#000000", profileUrl: "https://tiktok.com/@" },
+  { value: "facebook", label: "Facebook", color: "#1877F2", profileUrl: "https://facebook.com/" },
+  { value: "instagram", label: "Instagram", color: "#E1306C", profileUrl: "https://instagram.com/" },
+  { value: "zalo", label: "Zalo", color: "#0068FF", profileUrl: "https://zalo.me/" },
+];
+
+const FONTS = [
+  { value: "Arial", label: "Arial" },
+  { value: "Roboto", label: "Roboto" },
+  { value: "Montserrat", label: "Montserrat" },
+  { value: "Open Sans", label: "Open Sans" },
+  { value: "Poppins", label: "Poppins" },
+  { value: "Playfair Display", label: "Playfair Display" },
+];
+
+const SIZE_OPTIONS: { value: ExportSize; label: string }[] = [
+  { value: "standard", label: "Tiêu chuẩn (1050x600px)" },
+  { value: "a4", label: "A4 (2480x3508px)" },
+  { value: "custom", label: "Tùy chỉnh" },
 ];
 
 interface SavedID {
@@ -46,36 +75,96 @@ interface SavedID {
   photo_url: string;
   result_url: string;
   created_at: string;
+  share_token?: string | null;
+  is_public?: boolean | null;
 }
 
 export default function SocialNetworkID() {
   const { t } = useLanguage();
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   
+  const [cardType, setCardType] = useState<CardType>("social");
+  const [selectedTemplate, setSelectedTemplate] = useState<TemplateStyle>("modern");
   const [selectedPlatform, setSelectedPlatform] = useState<SocialPlatform | null>(null);
   const [exportSize, setExportSize] = useState<ExportSize>("standard");
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string>("");
+  const [logo, setLogo] = useState<File | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string>("");
+  const [logoUrl, setLogoUrl] = useState<string>("");
+  
+  const [customization, setCustomization] = useState({
+    primaryColor: "#1877F2",
+    textColor: "#000000",
+    fontFamily: "Arial",
+  });
+  
   const [formData, setFormData] = useState({
     fullName: "",
-    username: "",
-    title: "",
     phone: "",
     email: "",
-    website: "",
+    username: "",
     bio: "",
     cta: "follow" as "follow" | "subscribe" | "connect" | "message",
+    company: "",
+    jobTitle: "",
+    address: "",
+    website: "",
+    employeeId: "",
+    department: "",
+    position: "",
+    validUntil: "",
+    memberId: "",
+    membershipLevel: "",
+    joinDate: "",
+    expiryDate: "",
   });
+  
   const [isGenerating, setIsGenerating] = useState(false);
   const [resultImage, setResultImage] = useState<string>("");
+  const [currentCardId, setCurrentCardId] = useState<string | null>(null);
   const [savedIDs, setSavedIDs] = useState<SavedID[]>([]);
   const [isLoadingGallery, setIsLoadingGallery] = useState(true);
+  const [shareDialogOpen, setShareDialogOpen] = useState(false);
+  const [shareUrl, setShareUrl] = useState<string>("");
 
   useEffect(() => {
-    if (user) {
-      loadSavedIDs();
-    }
+    if (user) loadSavedIDs();
   }, [user]);
+
+  useEffect(() => {
+    const template = TEMPLATES.find(t => t.value === selectedTemplate);
+    if (template) {
+      setCustomization(prev => ({
+        ...prev,
+        primaryColor: template.colors[0],
+        textColor: selectedTemplate === "minimal" || selectedTemplate === "luxury" ? "#000000" : "#FFFFFF"
+      }));
+    }
+  }, [selectedTemplate]);
+
+  useEffect(() => {
+    if (cardType === "social" && selectedPlatform && selectedTemplate === "modern") {
+      const platform = PLATFORMS.find(p => p.value === selectedPlatform);
+      if (platform) {
+        setCustomization(prev => ({ ...prev, primaryColor: platform.color }));
+      }
+    }
+  }, [selectedPlatform, cardType, selectedTemplate]);
+
+  useEffect(() => {
+    if (shareUrl && shareDialogOpen) {
+      const qrContainer = document.getElementById('share-qr');
+      if (qrContainer) {
+        qrContainer.innerHTML = '';
+        QRCode.toCanvas(shareUrl, { width: 200, margin: 2 }, (err, canvas) => {
+          if (!err && canvas) qrContainer.appendChild(canvas);
+        });
+      }
+    }
+  }, [shareUrl, shareDialogOpen]);
 
   const loadSavedIDs = async () => {
     try {
@@ -83,7 +172,6 @@ export default function SocialNetworkID() {
         .from('social_network_ids')
         .select('*')
         .order('created_at', { ascending: false });
-
       if (error) throw error;
       setSavedIDs(data || []);
     } catch (error) {
@@ -98,522 +186,585 @@ export default function SocialNetworkID() {
     if (file) {
       setPhoto(file);
       const reader = new FileReader();
-      reader.onloadend = () => {
-        setPhotoPreview(reader.result as string);
-      };
+      reader.onloadend = () => setPhotoPreview(reader.result as string);
       reader.readAsDataURL(file);
     }
   };
 
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) {
+      if (!user) toast.error('Vui lòng đăng nhập');
+      return;
+    }
+
+    try {
+      const reader = new FileReader();
+      reader.onloadend = () => setLogoPreview(reader.result as string);
+      reader.readAsDataURL(file);
+
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}/${Date.now()}.${fileExt}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from('card-logos')
+        .upload(fileName, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('card-logos')
+        .getPublicUrl(fileName);
+
+      setLogoUrl(publicUrl);
+      setLogo(file);
+      toast.success('Đã tải logo lên!');
+    } catch (error) {
+      console.error(error);
+      toast.error('Không thể tải logo lên');
+    }
+  };
+
+  const getSizeDimensions = () => {
+    switch (exportSize) {
+      case 'standard': return { width: 1050, height: 600 };
+      case 'a4': return { width: 2480, height: 3508 };
+      case 'custom': return { width: 1200, height: 1200 };
+    }
+  };
+
+  const getTemplatePrompt = () => {
+    const prompts: Record<TemplateStyle, string> = {
+      modern: "Modern gradient vibrant colors rounded corners",
+      classic: "Classic navy white formal elegant",
+      minimal: "Minimalist white space monochrome",
+      luxury: "Luxury gold black sophisticated"
+    };
+    return prompts[selectedTemplate];
+  };
+
   const handleGenerate = async () => {
-    if (!selectedPlatform) {
-      toast.error(t('social_id.upload_required', 'Vui lòng chọn nền tảng'));
-      return;
-    }
-
-    if (!photo) {
-      toast.error(t('social_id.upload_required', 'Vui lòng tải ảnh lên'));
-      return;
-    }
-
-    if (!formData.fullName.trim()) {
-      toast.error(t('social_id.name_required', 'Vui lòng nhập họ tên'));
-      return;
-    }
+    if (cardType === "social" && !selectedPlatform) return toast.error('Chọn nền tảng');
+    if (!photo) return toast.error('Tải ảnh lên');
+    if (!formData.fullName.trim()) return toast.error('Nhập họ tên');
 
     setIsGenerating(true);
 
     try {
-      // Build the prompt based on platform and user data
-      const platformStyles: Record<SocialPlatform, string> = {
-        youtube: "YouTube-style ID card with red (#FF0000) and white theme, official YouTube logo, professional content creator card with Subscribe button, modern video platform branding",
-        whatsapp: "WhatsApp-style ID card with green (#25D366) gradient background, official WhatsApp logo, modern messaging app profile card with Message button",
-        telegram: "Telegram-style ID card with blue (#0088cc) gradient background, official Telegram paper plane logo, sleek messaging profile design with Message button",
-        linkedin: "LinkedIn professional ID card with blue (#0A66C2) corporate theme, official LinkedIn logo, business networking card with Connect button, professional and corporate aesthetic",
-        twitter: "X (Twitter) style ID card with black and white modern theme, official X logo, minimalist social media profile card with Follow button",
-        tiktok: "TikTok-style ID card with black background and vibrant neon pink/cyan gradients, official TikTok musical note logo, trendy social media creator card with Follow button",
-        facebook: "Facebook-style ID card with blue (#1877F2) theme, official Facebook logo, social networking profile design with Follow/Connect button",
-        instagram: "Instagram-style ID card with vibrant gradient colors (purple #833AB4, pink #E1306C, orange #FD1D1D), official Instagram camera logo, creative social media card with Follow button",
-        zalo: "Zalo-style ID card with blue (#0068FF) and white theme, official Zalo logo, Vietnamese messaging app design with Message/Connect button, modern clean aesthetic",
-      };
+      const dimensions = getSizeDimensions();
+      let qrCodeURL = "";
+      
+      if (cardType === "social") {
+        qrCodeURL = formData.username 
+          ? PLATFORMS.find(p => p.value === selectedPlatform)!.profileUrl + formData.username
+          : PLATFORMS.find(p => p.value === selectedPlatform)!.profileUrl + formData.fullName.replace(/\s+/g, '').toLowerCase();
+      } else if (cardType === "business") {
+        qrCodeURL = formData.website || `tel:${formData.phone}`;
+      } else if (cardType === "employee") {
+        qrCodeURL = `employee:${formData.employeeId}`;
+      } else {
+        qrCodeURL = `member:${formData.memberId}`;
+      }
 
-      const ctaButtons: Record<string, string> = {
-        follow: "Follow",
-        subscribe: "Subscribe", 
-        connect: "Connect",
-        message: "Message"
-      };
-
-      const sizeSpecs: Record<ExportSize, string> = {
-        standard: "1050x600 pixels (3.5 inch x 2 inch business card size)",
-        a4: "2480x3508 pixels (A4 paper size, 210mm x 297mm)",
-        custom: "1200x1200 pixels (square format)"
-      };
-
-      // Generate QR code URL
-      const qrCodeURL = formData.username 
-        ? PLATFORMS.find(p => p.value === selectedPlatform)!.profileUrl + formData.username
-        : PLATFORMS.find(p => p.value === selectedPlatform)!.profileUrl + formData.fullName.replace(/\s+/g, '').toLowerCase();
-
-      const prompt = `Create a high-quality, professional ${selectedPlatform.toUpperCase()} social network ID card with these CRITICAL specifications:
-
-EXPORT SIZE & RESOLUTION:
-- Exact dimensions: ${sizeSpecs[exportSize]}
-- High resolution: 300 DPI for print quality
-- Format: PNG with solid background
-
-PLATFORM BRANDING:
-- Platform: ${selectedPlatform.toUpperCase()}
-- Visual Style: ${platformStyles[selectedPlatform]}
-- Use authentic platform colors and official logo
-- Include iconic platform visual elements and patterns
-
-PERSONAL INFORMATION:
-- Full Name: ${formData.fullName} (prominently displayed in large, bold text)
-${formData.username ? `- Username/Handle: @${formData.username} (${['telegram', 'twitter', 'instagram', 'tiktok'].includes(selectedPlatform) ? 'REQUIRED - displayed prominently' : 'displayed clearly'})` : ''}
-${formData.title ? `- Title/Role: ${formData.title} (professional description below name)` : ''}
-${formData.phone ? `- Phone: ${formData.phone} (${selectedPlatform === 'whatsapp' ? 'PROMINENTLY for WhatsApp' : 'contact info with phone icon'})` : ''}
-${formData.email ? `- Email: ${formData.email} (${selectedPlatform === 'linkedin' ? 'IMPORTANT for professional contact' : 'contact info with email icon'})` : ''}
-${formData.website ? `- Website: ${formData.website} (displayed with globe icon)` : ''}
-${formData.bio ? `- Bio: ${formData.bio} (brief description in smaller text)` : ''}
-
-CRITICAL QR CODE REQUIREMENTS:
-- QR Code URL: ${qrCodeURL}
-- QR CODE MUST BE LARGE: Minimum 180x180 pixels (at least 15-20% of card width)
-- Position: Bottom right corner or center bottom of the card
-- Must be FULLY SCANNABLE with high contrast (black QR on white square background)
-- Include "Quét để kết nối" or "Scan to Connect" text label below QR code
-- The QR code MUST encode this exact URL: ${qrCodeURL}
-- Add a white square padding/border (20px) around QR code for better scanning
-- QR code should be PROMINENT and EASY to scan from phone camera at arm's length
-- Use high error correction level (30% redundancy)
-
-VISUAL ELEMENTS:
-- Professional Photo: Large circular frame (140-180px diameter) with 4px platform color border
-- Platform Logo: Official logo positioned prominently (top corner, 60x60px minimum)
-- Barcode Element: Small decorative barcode at bottom edge (optional, 100x30px)
-- Call-to-Action Button: Large "${ctaButtons[formData.cta]}" button in platform's brand color (minimum 140x45px)
-- Icons: Modern line icons for contact info (20x20px phone, email, web icons)
-
-DESIGN REQUIREMENTS:
-- High resolution ${sizeSpecs[exportSize]}
-- Professional business card format (landscape orientation for standard size)
-- Clean, modern layout with proper visual hierarchy
-- Balanced white space and organized grid layout
-- Platform-authentic color scheme and sans-serif typography
-- Rounded corners for modern look (12px radius)
-- Subtle gradients matching platform style
-- All text clearly legible (minimum 14pt for body text, 28pt for name)
-- Professional, polished aesthetic suitable for business use
-
-LAYOUT STRUCTURE:
-- Left section: Large circular photo with decorative border
-- Center section: Name, username, title, and contact details in organized hierarchy
-- Right section: Platform logo and brand elements
-- Bottom section: LARGE SCANNABLE QR CODE (prominent, 180x180px minimum) and optional decorative barcode
-- CTA button positioned strategically for high visibility
-
-QUALITY STANDARDS:
-- Output must be exactly ${sizeSpecs[exportSize]} 
-- 300 DPI print quality
-- Sharp text and graphics
-- Professional color accuracy
-- Ready for print or digital use
-- QR code MUST be large enough to scan easily
-
-Create a realistic, high-quality ID card that captures the authentic essence of ${selectedPlatform} with a LARGE, EASILY SCANNABLE QR code (minimum 180x180px) that directs to: ${qrCodeURL}`;
+      const basePrompt = `${getTemplatePrompt()} ${dimensions.width}x${dimensions.height}px ${customization.primaryColor} 300DPI${logoUrl ? ' with logo' : ''}`;
 
       const { data, error } = await supabase.functions.invoke('generate-social-id', {
-        body: {
-          baseImage: photoPreview,
-          prompt: prompt,
-        }
+        body: { baseImage: photoPreview, prompt: basePrompt }
       });
 
       if (error) throw error;
+      if (!data?.previewImage) throw new Error('No image');
 
-      if (data?.previewImage) {
-        setResultImage(data.previewImage);
-        
-        // Save to database
-        const { error: saveError } = await supabase
-          .from('social_network_ids')
-          .insert({
-            user_id: user?.id,
-            platform: selectedPlatform,
-            full_name: formData.fullName,
-            username: formData.username || null,
-            title: formData.title || null,
-            phone: formData.phone || null,
-            email: formData.email || null,
-            website: formData.website || null,
-            bio: formData.bio || null,
-            cta: formData.cta,
-            export_size: exportSize,
-            photo_url: photoPreview,
-            result_url: data.previewImage,
-          });
+      const qrCodeDataUrl = await QRCode.toDataURL(qrCodeURL, {
+        width: 300,
+        margin: 1,
+        errorCorrectionLevel: 'H',
+        color: { dark: customization.textColor, light: '#FFFFFF' }
+      });
 
-        if (saveError) {
-          console.error('Error saving ID:', saveError);
-        } else {
-          toast.success(t('social_id.save_success', 'Đã lưu ID thành công!'));
-          loadSavedIDs();
-        }
-        
-        toast.success(t('social_id.success', 'ID đã được tạo thành công!'));
-      } else {
-        throw new Error('No preview image returned');
+      const canvas = canvasRef.current;
+      if (!canvas) throw new Error('No canvas');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('No context');
+
+      canvas.width = dimensions.width;
+      canvas.height = dimensions.height;
+
+      const baseImg = new Image();
+      baseImg.crossOrigin = 'anonymous';
+      await new Promise<void>((resolve, reject) => {
+        baseImg.onload = () => resolve();
+        baseImg.onerror = reject;
+        baseImg.src = data.previewImage;
+      });
+
+      ctx.drawImage(baseImg, 0, 0, dimensions.width, dimensions.height);
+
+      if (logoUrl || logoPreview) {
+        const logoImg = new Image();
+        logoImg.crossOrigin = 'anonymous';
+        await new Promise<void>((resolve) => {
+          logoImg.onload = () => resolve();
+          logoImg.onerror = () => resolve();
+          logoImg.src = logoUrl || logoPreview;
+        });
+        const sf = dimensions.width / 1050;
+        const ls = Math.min(80 * sf, 100);
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.fillRect(dimensions.width - ls - 40 * sf, 30 * sf - 10, ls + 20, ls + 20);
+        ctx.drawImage(logoImg, dimensions.width - ls - 30 * sf, 30 * sf, ls, ls);
       }
+
+      const sf = dimensions.width / 1050;
+      ctx.fillStyle = customization.textColor;
+      ctx.textAlign = 'left';
+      let yPos = dimensions.height * 0.35;
+      const lm = dimensions.width * 0.4;
+      const lh = 40 * sf;
+
+      ctx.font = `bold ${Math.floor(36 * sf)}px ${customization.fontFamily}`;
+      ctx.fillText(formData.fullName, lm, yPos);
+      yPos += lh;
+
+      if (formData.username && cardType === "social") {
+        ctx.font = `${Math.floor(24 * sf)}px ${customization.fontFamily}`;
+        ctx.fillStyle = customization.textColor + "AA";
+        ctx.fillText(`@${formData.username}`, lm, yPos);
+        yPos += lh * 0.9;
+        ctx.fillStyle = customization.textColor;
+      }
+
+      if (formData.bio && cardType === "social") {
+        ctx.font = `${Math.floor(18 * sf)}px ${customization.fontFamily}`;
+        ctx.fillStyle = customization.textColor + "CC";
+        const maxW = dimensions.width * 0.5;
+        const words = formData.bio.split(' ');
+        let line = '';
+        for (const word of words) {
+          const test = line + word + ' ';
+          if (ctx.measureText(test).width > maxW && line) {
+            ctx.fillText(line.trim(), lm, yPos);
+            line = word + ' ';
+            yPos += lh * 0.7;
+          } else {
+            line = test;
+          }
+        }
+        if (line.trim()) ctx.fillText(line.trim(), lm, yPos);
+        yPos += lh * 0.7;
+        ctx.fillStyle = customization.textColor;
+      }
+
+      ctx.font = `${Math.floor(16 * sf)}px ${customization.fontFamily}`;
+      if (formData.phone) {
+        ctx.fillText(`📱 ${formData.phone}`, lm, yPos);
+        yPos += lh * 0.8;
+      }
+      if (formData.email) ctx.fillText(`✉️ ${formData.email}`, lm, yPos);
+
+      const qrImg = new Image();
+      await new Promise<void>((resolve, reject) => {
+        qrImg.onload = () => resolve();
+        qrImg.onerror = reject;
+        qrImg.src = qrCodeDataUrl;
+      });
+
+      const qs = Math.min(dimensions.width * 0.18, 250 * sf);
+      const qx = dimensions.width - qs - 40 * sf;
+      const qy = dimensions.height - qs - 40 * sf;
+      
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(qx - 10, qy - 10, qs + 20, qs + 20);
+      ctx.drawImage(qrImg, qx, qy, qs, qs);
+
+      const finalImage = canvas.toDataURL('image/png', 1.0);
+      setResultImage(finalImage);
+        
+      const { data: saved, error: saveError } = await supabase
+        .from('social_network_ids')
+        .insert({
+          user_id: user?.id,
+          platform: cardType === "social" ? selectedPlatform : cardType,
+          full_name: formData.fullName,
+          username: formData.username || null,
+          title: formData.jobTitle || formData.position || null,
+          phone: formData.phone || null,
+          email: formData.email || null,
+          website: formData.website || null,
+          bio: formData.bio || null,
+          cta: formData.cta,
+          export_size: exportSize,
+          photo_url: photoPreview,
+          result_url: finalImage,
+        })
+        .select()
+        .single();
+
+      if (!saveError && saved) {
+        setCurrentCardId(saved.id);
+        await loadSavedIDs();
+      }
+        
+      toast.success('Đã tạo thẻ thành công!');
     } catch (error) {
-      console.error('Error generating ID:', error);
-      toast.error(t('social_id.error', 'Có lỗi xảy ra. Vui lòng thử lại.'));
+      console.error(error);
+      toast.error('Có lỗi xảy ra');
     } finally {
       setIsGenerating(false);
     }
   };
 
+  const handleShare = async (cardId: string) => {
+    try {
+      const card = savedIDs.find(c => c.id === cardId);
+      let token = card?.share_token;
+
+      if (!token || !card?.is_public) {
+        const { data: tokenData } = await supabase.rpc('generate_share_token');
+        token = tokenData;
+
+        const { error } = await supabase
+          .from('social_network_ids')
+          .update({ share_token: token, is_public: true, shared_at: new Date().toISOString() })
+          .eq('id', cardId);
+
+        if (error) throw error;
+        await loadSavedIDs();
+      }
+
+      setShareUrl(`${window.location.origin}/share/${token}`);
+      setShareDialogOpen(true);
+    } catch (error) {
+      console.error(error);
+      toast.error('Không thể tạo link chia sẻ');
+    }
+  };
+
+  const copyShareLink = () => {
+    navigator.clipboard.writeText(shareUrl);
+    toast.success('Đã sao chép link!');
+  };
+
+  const shareToSocial = (platform: 'facebook' | 'twitter') => {
+    const urls = {
+      facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`,
+      twitter: `https://twitter.com/intent/tweet?text=${encodeURIComponent('Xem thẻ của tôi!')}&url=${encodeURIComponent(shareUrl)}`
+    };
+    window.open(urls[platform], '_blank', 'width=600,height=400');
+  };
+
   const handleDownload = () => {
     if (!resultImage) return;
-    
     const link = document.createElement('a');
     link.href = resultImage;
-    link.download = `${selectedPlatform}-id-${formData.fullName.replace(/\s+/g, '-').toLowerCase()}.png`;
+    link.download = `${cardType}-card-${Date.now()}.png`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    toast.success(t('social_id.download', 'Đã tải xuống'));
+    toast.success('Đã tải xuống!');
   };
 
-  const handleClear = () => {
-    setSelectedPlatform(null);
-    setExportSize("standard");
-    setPhoto(null);
-    setPhotoPreview("");
-    setFormData({
-      fullName: "",
-      username: "",
-      title: "",
-      phone: "",
-      email: "",
-      website: "",
-      bio: "",
-      cta: "follow",
-    });
-    setResultImage("");
-  };
-
-  const handleLoadSavedID = (savedID: SavedID) => {
-    setSelectedPlatform(savedID.platform as SocialPlatform);
-    setExportSize(savedID.export_size as ExportSize);
+  const handleLoadID = (savedID: SavedID) => {
     setPhotoPreview(savedID.photo_url);
-    setFormData({
-      fullName: savedID.full_name,
+    setFormData(prev => ({
+      ...prev,
+      fullName: saved ID.full_name,
       username: savedID.username || "",
-      title: savedID.title || "",
       phone: savedID.phone || "",
       email: savedID.email || "",
       website: savedID.website || "",
       bio: savedID.bio || "",
       cta: savedID.cta as any,
-    });
+    }));
     setResultImage(savedID.result_url);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setCurrentCardId(savedID.id);
+    toast.success('Đã tải thẻ!');
   };
 
-  const handleDeleteSavedID = async (id: string) => {
-    if (!confirm(t('social_id.delete_confirm', 'Bạn có chắc muốn xóa ID này?'))) {
-      return;
-    }
-
+  const handleDeleteID = async (id: string) => {
     try {
-      const { error } = await supabase
-        .from('social_network_ids')
-        .delete()
-        .eq('id', id);
-
+      const { error } = await supabase.from('social_network_ids').delete().eq('id', id);
       if (error) throw error;
-
-      toast.success(t('social_id.delete', 'Đã xóa'));
+      toast.success('Đã xóa!');
       loadSavedIDs();
     } catch (error) {
-      console.error('Error deleting ID:', error);
-      toast.error(t('social_id.error', 'Có lỗi xảy ra'));
+      toast.error('Không thể xóa');
     }
   };
 
-  if (!user) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <Card className="w-full max-w-md">
-          <CardContent className="pt-6">
-            <p className="text-center text-muted-foreground">
-              {t('auth.login_required', 'Vui lòng đăng nhập để sử dụng tính năng này')}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
+  const handleReset = () => {
+    setSelectedPlatform(null);
+    setPhoto(null);
+    setPhotoPreview("");
+    setLogo(null);
+    setLogoPreview("");
+    setLogoUrl("");
+    setCurrentCardId(null);
+    setFormData({
+      fullName: "", phone: "", email: "", username: "", bio: "", cta: "follow",
+      company: "", jobTitle: "", address: "", website: "", employeeId: "", department: "",
+      position: "", validUntil: "", memberId: "", membershipLevel: "", joinDate: "", expiryDate: "",
+    });
+    setResultImage("");
+    toast.success('Đã đặt lại!');
+  };
 
   return (
-    <div className="min-h-screen bg-background pt-20 pb-12">
-      <div className="container mx-auto px-4 max-w-6xl">
+    <div className="min-h-screen bg-gradient-to-br from-background to-primary/5 py-8 px-4">
+      <div className="max-w-7xl mx-auto">
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-primary via-purple-500 to-pink-500 bg-clip-text text-transparent">
-            {t('social_id.title', 'Tạo ID Mạng Xã Hội')}
+          <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-primary to-purple-600 bg-clip-text text-transparent">
+            Tạo Thẻ ID Chuyên Nghiệp
           </h1>
-          <p className="text-muted-foreground">
-            {t('social_id.subtitle', 'Thiết kế ID cá nhân đẹp mắt cho các nền tảng mạng xã hội')}
-          </p>
+          <p className="text-muted-foreground">Template đẹp, tùy chỉnh logo, chia sẻ công khai</p>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-8">
-          {/* Left Panel - Input Form */}
-          <div className="space-y-6">
-            <Card>
-              <CardContent className="pt-6 space-y-4">
+        <div className="grid lg:grid-cols-2 gap-8">
+          <Card className="shadow-xl">
+            <CardContent className="p-6 space-y-6">
+              <Tabs value={cardType} onValueChange={(v) => setCardType(v as CardType)}>
+                <TabsList className="grid grid-cols-4 w-full">
+                  {CARD_TYPES.map(type => (
+                    <TabsTrigger key={type.value} value={type.value} className="text-xs">
+                      {type.icon} {type.label}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
+
+              <div>
+                <Label className="flex items-center gap-2 mb-3"><Sparkles className="w-5 h-5" />Template</Label>
+                <div className="grid grid-cols-2 gap-3">
+                  {TEMPLATES.map((tmpl) => (
+                    <button
+                      key={tmpl.value}
+                      onClick={() => setSelectedTemplate(tmpl.value)}
+                      className={`p-3 rounded-lg border-2 transition ${selectedTemplate === tmpl.value ? 'border-primary shadow-lg' : 'border-border hover:border-primary/50'}`}
+                    >
+                      <div style={{ background: `linear-gradient(135deg, ${tmpl.colors[0]}, ${tmpl.colors[1]})`, height: '60px' }} className="w-full rounded mb-2" />
+                      <p className="font-semibold text-sm">{tmpl.label}</p>
+                      <p className="text-xs text-muted-foreground">{tmpl.description}</p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {cardType === "social" && (
                 <div>
-                  <Label>{t('social_id.select_platform', 'Chọn nền tảng')}</Label>
-                  <div className="grid grid-cols-3 gap-2 mt-2">
-                    {PLATFORMS.map((platform) => (
+                  <Label className="mb-3 block">Nền tảng *</Label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {PLATFORMS.map((p) => (
                       <button
-                        key={platform.value}
-                        onClick={() => setSelectedPlatform(platform.value)}
-                        className={`p-3 rounded-lg border-2 transition-all ${
-                          selectedPlatform === platform.value
-                            ? 'border-primary scale-105'
-                            : 'border-border hover:border-primary/50'
-                        }`}
+                        key={p.value}
+                        onClick={() => setSelectedPlatform(p.value)}
+                        className={`p-2 rounded border-2 transition ${selectedPlatform === p.value ? 'border-primary shadow' : 'border-border hover:border-primary/50'}`}
                       >
-                        <div className={`w-full h-12 rounded flex items-center justify-center text-white font-semibold text-xs ${platform.color}`}>
-                          {platform.label}
-                        </div>
+                        <div style={{ backgroundColor: p.color }} className="h-10 rounded flex items-center justify-center text-white font-bold">{p.label[0]}</div>
+                        <p className="text-xs mt-1 text-center">{p.label}</p>
                       </button>
                     ))}
                   </div>
                 </div>
+              )}
 
-                <div>
-                  <Label>{t('social_id.export_size', 'Kích thước xuất')}</Label>
-                  <select
-                    value={exportSize}
-                    onChange={(e) => setExportSize(e.target.value as ExportSize)}
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 mt-2"
-                  >
-                    {SIZE_OPTIONS.map((size) => (
-                      <option key={size.value} value={size.value}>
-                        {size.label} - {size.dimensions}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <Label htmlFor="photo">{t('social_id.upload_photo', 'Tải ảnh lên')}</Label>
-                  <div className="mt-2">
-                    {photoPreview ? (
-                      <div className="relative w-32 h-32 mx-auto">
-                        <img
-                          src={photoPreview}
-                          alt="Preview"
-                          className="w-full h-full object-cover rounded-full border-4 border-primary"
-                        />
-                        <button
-                          onClick={() => {
-                            setPhoto(null);
-                            setPhotoPreview("");
-                          }}
-                          className="absolute top-0 right-0 bg-destructive text-destructive-foreground rounded-full p-1"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      </div>
-                    ) : (
-                      <label
-                        htmlFor="photo"
-                        className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-border rounded-lg cursor-pointer hover:border-primary transition-colors"
-                      >
-                        <Upload className="w-8 h-8 text-muted-foreground mb-2" />
-                        <span className="text-sm text-muted-foreground">
-                          {t('social_id.upload_photo', 'Tải ảnh lên')}
-                        </span>
-                      </label>
-                    )}
-                    <Input
-                      id="photo"
-                      type="file"
-                      accept="image/*"
-                      onChange={handlePhotoUpload}
-                      className="hidden"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <Label htmlFor="fullName">{t('social_id.full_name', 'Họ và tên')} *</Label>
-                  <Input
-                    id="fullName"
-                    value={formData.fullName}
-                    onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                    placeholder="Nguyễn Văn A"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="username">{t('social_id.username', 'Tên người dùng')}</Label>
-                  <Input
-                    id="username"
-                    value={formData.username}
-                    onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                    placeholder="@username"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="title">{t('social_id.title_role', 'Chức danh')}</Label>
-                  <Input
-                    id="title"
-                    value={formData.title}
-                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                    placeholder="Content Creator"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="phone">{t('social_id.phone', 'Số điện thoại')}</Label>
-                  <Input
-                    id="phone"
-                    value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    placeholder="+84 123 456 789"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="email">{t('social_id.email', 'Email')}</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="email@example.com"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="website">
-                    {t('social_id.website', 'Website')} <span className="text-muted-foreground text-xs">{t('social_id.optional', '(Tùy chọn)')}</span>
-                  </Label>
-                  <Input
-                    id="website"
-                    value={formData.website}
-                    onChange={(e) => setFormData({ ...formData, website: e.target.value })}
-                    placeholder="https://example.com"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="bio">
-                    {t('social_id.bio', 'Giới thiệu')} <span className="text-muted-foreground text-xs">{t('social_id.optional', '(Tùy chọn)')}</span>
-                  </Label>
-                  <Textarea
-                    id="bio"
-                    value={formData.bio}
-                    onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
-                    placeholder={t('social_id.bio', 'Giới thiệu ngắn về bạn')}
-                    rows={3}
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="cta">{t('social_id.cta', 'Hành động')}</Label>
-                  <select
-                    id="cta"
-                    value={formData.cta}
-                    onChange={(e) => setFormData({ ...formData, cta: e.target.value as any })}
-                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  >
-                    <option value="follow">{t('social_id.cta_follow', 'Follow')}</option>
-                    <option value="subscribe">{t('social_id.cta_subscribe', 'Subscribe')}</option>
-                    <option value="connect">{t('social_id.cta_connect', 'Connect')}</option>
-                    <option value="message">{t('social_id.cta_message', 'Message')}</option>
-                  </select>
-                </div>
-
-                <Button
-                  onClick={handleGenerate}
-                  disabled={isGenerating}
-                  className="w-full"
-                  size="lg"
-                >
-                  {isGenerating ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      {t('social_id.creating', 'Đang tạo ID...')}
-                    </>
-                  ) : (
-                    t('social_id.create', 'Tạo ID')
-                  )}
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Right Panel - Result */}
-          <div>
-            <Card className="sticky top-24">
-              <CardContent className="pt-6">
-                {resultImage ? (
-                  <div className="space-y-4">
-                    <div className="relative rounded-lg overflow-hidden border border-border">
-                      <img
-                        src={resultImage}
-                        alt="Generated ID"
-                        className="w-full h-auto"
-                      />
-                    </div>
-                    <div className="grid grid-cols-3 gap-2">
-                      <Button
-                        onClick={handleDownload}
-                        variant="default"
-                        className="w-full"
-                      >
-                        <Download className="w-4 h-4 mr-2" />
-                        {t('social_id.download', 'Tải xuống')}
-                      </Button>
-                      <Button
-                        onClick={handleGenerate}
-                        variant="outline"
-                        className="w-full"
-                        disabled={isGenerating}
-                      >
-                        <RefreshCw className="w-4 h-4 mr-2" />
-                        {t('social_id.regenerate', 'Tạo lại')}
-                      </Button>
-                      <Button
-                        onClick={handleClear}
-                        variant="outline"
-                        className="w-full"
-                      >
-                        <X className="w-4 h-4 mr-2" />
-                        {t('social_id.clear', 'Xóa')}
-                      </Button>
-                    </div>
+              <div>
+                <Label>Ảnh *</Label>
+                {photoPreview ? (
+                  <div className="relative w-32 h-32 mx-auto mt-2">
+                    <img src={photoPreview} alt="Preview" className="w-full h-full object-cover rounded-full border-4 border-primary" />
+                    <button onClick={() => { setPhoto(null); setPhotoPreview(""); }} className="absolute top-0 right-0 bg-destructive text-destructive-foreground rounded-full p-1"><X className="w-4 h-4" /></button>
                   </div>
                 ) : (
-                  <div className="flex flex-col items-center justify-center h-96 text-muted-foreground">
-                    <Upload className="w-16 h-16 mb-4 opacity-50" />
-                    <p className="text-center">
-                      {t('social_id.subtitle', 'Thiết kế ID cá nhân đẹp mắt cho các nền tảng mạng xã hội')}
-                    </p>
+                  <label htmlFor="photo" className="flex flex-col items-center justify-center h-32 border-2 border-dashed rounded-lg cursor-pointer hover:border-primary mt-2">
+                    <Upload className="w-8 h-8 text-muted-foreground mb-2" />
+                    <span className="text-sm text-muted-foreground">Tải ảnh</span>
+                  </label>
+                )}
+                <Input id="photo" type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
+              </div>
+
+              <div>
+                <Label>Logo (Tùy chọn)</Label>
+                {logoPreview || logoUrl ? (
+                  <div className="relative w-24 h-24 mx-auto mt-2">
+                    <img src={logoPreview || logoUrl} alt="Logo" className="w-full h-full object-contain border-2 rounded p-2 bg-white" />
+                    <button onClick={() => { setLogo(null); setLogoPreview(""); setLogoUrl(""); }} className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1"><X className="w-4 h-4" /></button>
+                  </div>
+                ) : (
+                  <label htmlFor="logo" className="flex flex-col items-center justify-center h-24 border-2 border-dashed rounded-lg cursor-pointer hover:border-primary mt-2">
+                    <Upload className="w-6 h-6 text-muted-foreground" />
+                    <span className="text-xs text-muted-foreground">Tải logo</span>
+                  </label>
+                )}
+                <Input id="logo" type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
+              </div>
+
+              <Input placeholder="Họ tên *" value={formData.fullName} onChange={(e) => setFormData({ ...formData, fullName: e.target.value })} />
+
+              {cardType === "social" && (
+                <>
+                  <Input placeholder="@username" value={formData.username} onChange={(e) => setFormData({ ...formData, username: e.target.value })} />
+                  <Textarea placeholder="Giới thiệu..." value={formData.bio} onChange={(e) => setFormData({ ...formData, bio: e.target.value })} rows={2} />
+                  <Input placeholder="Số điện thoại" value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} />
+                  <Input placeholder="Email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} />
+                </>
+              )}
+
+              {cardType === "business" && (
+                <>
+                  <Input placeholder="Chức danh" value={formData.jobTitle} onChange={(e) => setFormData({ ...formData, jobTitle: e.target.value })} />
+                  <Input placeholder="Công ty" value={formData.company} onChange={(e) => setFormData({ ...formData, company: e.target.value })} />
+                  <Input placeholder="Số điện thoại" value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} />
+                  <Input placeholder="Email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} />
+                  <Input placeholder="Website" value={formData.website} onChange={(e) => setFormData({ ...formData, website: e.target.value })} />
+                  <Input placeholder="Địa chỉ" value={formData.address} onChange={(e) => setFormData({ ...formData, address: e.target.value })} />
+                </>
+              )}
+
+              {cardType === "employee" && (
+                <>
+                  <Input placeholder="Mã NV *" value={formData.employeeId} onChange={(e) => setFormData({ ...formData, employeeId: e.target.value })} />
+                  <Input placeholder="Chức vụ" value={formData.position} onChange={(e) => setFormData({ ...formData, position: e.target.value })} />
+                  <Input placeholder="Phòng ban" value={formData.department} onChange={(e) => setFormData({ ...formData, department: e.target.value })} />
+                  <Input type="date" placeholder="Hiệu lực đến" value={formData.validUntil} onChange={(e) => setFormData({ ...formData, validUntil: e.target.value })} />
+                </>
+              )}
+
+              {cardType === "membership" && (
+                <>
+                  <Input placeholder="Mã TV *" value={formData.memberId} onChange={(e) => setFormData({ ...formData, memberId: e.target.value })} />
+                  <select value={formData.membershipLevel} onChange={(e) => setFormData({ ...formData, membershipLevel: e.target.value })} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+                    <option value="">Hạng</option>
+                    <option>Đồng</option>
+                    <option>Bạc</option>
+                    <option>Vàng</option>
+                    <option>Bạch Kim</option>
+                    <option>Kim Cương</option>
+                  </select>
+                  <div className="grid grid-cols-2 gap-4">
+                    <Input type="date" value={formData.joinDate} onChange={(e) => setFormData({ ...formData, joinDate: e.target.value })} />
+                    <Input type="date" value={formData.expiryDate} onChange={(e) => setFormData({ ...formData, expiryDate: e.target.value })} />
+                  </div>
+                </>
+              )}
+
+              <div className="border-t pt-4">
+                <Label className="flex items-center gap-2 mb-3"><Palette className="w-5 h-5" />Tùy chỉnh</Label>
+                <div className="grid grid-cols-2 gap-4">
+                  <div><Label>Màu chính</Label><Input type="color" value={customization.primaryColor} onChange={(e) => setCustomization({ ...customization, primaryColor: e.target.value })} /></div>
+                  <div><Label>Màu chữ</Label><Input type="color" value={customization.textColor} onChange={(e) => setCustomization({ ...customization, textColor: e.target.value })} /></div>
+                </div>
+                <div className="mt-3">
+                  <Label><Type className="w-4 h-4 inline mr-1" />Font</Label>
+                  <select value={customization.fontFamily} onChange={(e) => setCustomization({ ...customization, fontFamily: e.target.value })} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm mt-2">
+                    {FONTS.map(f => <option key={f.value} value={f.value}>{f.label}</option>)}
+                  </select>
+                </div>
+              </div>
+
+              <select value={exportSize} onChange={(e) => setExportSize(e.target.value as ExportSize)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+                {SIZE_OPTIONS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+              </select>
+
+              <div className="flex gap-3">
+                <Button onClick={handleGenerate} disabled={!photo || !formData.fullName.trim() || isGenerating || (cardType === "social" && !selectedPlatform)} className="flex-1">
+                  {isGenerating ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Đang tạo...</> : 'Tạo thẻ'}
+                </Button>
+                <Button onClick={handleReset} variant="outline"><RefreshCw className="w-4 h-4" /></Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="shadow-xl">
+            <CardContent className="p-6">
+              <h2 className="text-xl font-semibold mb-4">Xem trước</h2>
+              <div className="bg-muted rounded-lg p-4 min-h-[400px] flex items-center justify-center">
+                {isGenerating ? (
+                  <div className="text-center">
+                    <Loader2 className="w-12 h-12 mx-auto mb-4 animate-spin text-primary" />
+                    <p className="text-muted-foreground">Đang tạo...</p>
+                  </div>
+                ) : resultImage ? (
+                  <div className="w-full">
+                    <img src={resultImage} alt="Card" className="w-full rounded-lg shadow-lg" />
+                    <div className="grid grid-cols-2 gap-3 mt-4">
+                      <Button onClick={handleDownload}><Download className="w-4 h-4 mr-2" />Tải xuống</Button>
+                      {currentCardId && <Button onClick={() => handleShare(currentCardId)} variant="outline"><Share2 className="w-4 h-4 mr-2" />Chia sẻ</Button>}
+                    </div>
+                    <Button onClick={() => navigate('/studio')} variant="link" className="w-full mt-2">
+                      Remix ảnh trong Studio →
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="text-center">
+                    <ImageIcon className="w-16 h-16 mx-auto mb-4 text-muted-foreground/50" />
+                    <p className="text-muted-foreground">Chưa có thẻ</p>
                   </div>
                 )}
-              </CardContent>
-            </Card>
-          </div>
+              </div>
+            </CardContent>
+          </Card>
         </div>
+
+        {user && (
+          <Card className="mt-8 shadow-xl">
+            <CardContent className="p-6">
+              <h2 className="text-2xl font-semibold mb-4">Thư viện</h2>
+              {isLoadingGallery ? (
+                <div className="text-center py-8"><Loader2 className="w-8 h-8 mx-auto animate-spin text-primary" /></div>
+              ) : savedIDs.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">Chưa có thẻ</div>
+              ) : (
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {savedIDs.map((card) => (
+                    <Card key={card.id} className="overflow-hidden hover:shadow-lg transition">
+                      <div className="relative">
+                        <img src={card.result_url} alt="Card" className="w-full h-48 object-cover" />
+                        <div className="absolute top-2 right-2 flex gap-2">
+                          <Button size="sm" variant="secondary" onClick={() => handleLoadID(card)} className="h-8 w-8 p-0"><RefreshCw className="w-4 h-4" /></Button>
+                          <Button size="sm" variant="outline" onClick={() => handleShare(card.id)} className="h-8 w-8 p-0 bg-background"><Share2 className="w-4 h-4" /></Button>
+                          <Button size="sm" variant="destructive" onClick={() => handleDeleteID(card.id)} className="h-8 w-8 p-0"><Trash2 className="w-4 h-4" /></Button>
+                        </div>
+                      </div>
+                      <div className="p-3">
+                        <p className="font-semibold">{card.full_name}</p>
+                        <p className="text-sm text-muted-foreground capitalize">{card.platform}</p>
+                        <p className="text-xs text-muted-foreground">{new Date(card.created_at).toLocaleDateString('vi-VN')}</p>
+                        {card.is_public && <span className="inline-block mt-2 px-2 py-1 bg-primary/10 text-primary text-xs rounded-full">Đã chia sẻ</span>}
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
       </div>
+
+      <canvas ref={canvasRef} style={{ display: 'none' }} />
+
+      <Dialog open={shareDialogOpen} onOpenChange={setShareDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Chia sẻ thẻ</DialogTitle>
+            <DialogDescription>Chia sẻ qua link hoặc mạng xã hội</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="flex gap-2">
+              <Input value={shareUrl} readOnly className="flex-1" />
+              <Button size="icon" onClick={copyShareLink}><Copy className="w-4 h-4" /></Button>
+            </div>
+            <div className="flex gap-2">
+              <Button onClick={() => shareToSocial('facebook')} className="flex-1" variant="outline"><Facebook className="w-4 h-4 mr-2" />Facebook</Button>
+              <Button onClick={() => shareToSocial('twitter')} className="flex-1" variant="outline"><Twitter className="w-4 h-4 mr-2" />Twitter</Button>
+            </div>
+            <div className="pt-4 border-t text-center">
+              <p className="text-sm text-muted-foreground mb-2">QR code:</p>
+              <div className="flex justify-center bg-white p-4 rounded"><div id="share-qr" /></div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
