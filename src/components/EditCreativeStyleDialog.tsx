@@ -149,7 +149,7 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
   };
 
   const handleTruncatePrompt = async () => {
-    if (prompt.length <= 2500) {
+    if (prompt.length <= 5000) {
       toast.success('Prompt đã đủ ngắn gọn');
       return;
     }
@@ -159,7 +159,7 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
       const { data, error } = await supabase.functions.invoke('optimize-prompt', {
         body: { 
           prompt, 
-          maxLength: 2500,
+          maxLength: 5000,
           language: 'vi'
         }
       });
@@ -175,7 +175,7 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
     } catch (error: any) {
       console.error('Error optimizing prompt:', error);
       // Fallback to simple truncate
-      const { truncated } = truncatePrompt(prompt, 2500);
+      const { truncated } = truncatePrompt(prompt, 5000);
       setPrompt(truncated);
       toast.success(`Đã rút gọn từ ${prompt.length} xuống ${truncated.length} ký tự`);
     } finally {
@@ -419,8 +419,8 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
             <div className="flex items-center justify-between">
               <Label htmlFor="edit-prompt">Prompt *</Label>
               <div className="flex items-center gap-2">
-                <span className={`text-xs ${prompt.length > 2500 ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}>
-                  {prompt.length} / 2500
+                <span className={`text-xs ${prompt.length > 5000 ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}>
+                  {prompt.length} / 5000
                 </span>
                 {(currentImageSignedUrl || imagePreview) && (
                   <Button
@@ -444,7 +444,7 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
                     )}
                   </Button>
                 )}
-                {prompt.length > 2500 && (
+                {prompt.length > 5000 && (
                   <Button
                     type="button"
                     size="sm"
@@ -473,12 +473,12 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               rows={4}
-              className={`font-mono text-sm ${prompt.length > 2500 ? 'border-destructive' : ''}`}
+              className={`font-mono text-sm ${prompt.length > 5000 ? 'border-destructive' : ''}`}
             />
-            {prompt.length > 2500 && (
+            {prompt.length > 5000 && (
               <p className="text-xs text-destructive flex items-center gap-1">
                 <AlertTriangle className="w-3 h-3" />
-                Prompt quá dài! AI có thể từ chối xử lý. Nhấn "Tối ưu AI" để tự động rút ngắn với AI.
+                Prompt quá dài! AI có thể từ chối xử lý. Nhấn &quot;Tối ưu AI&quot; để tự động rút ngắn với AI.
               </p>
             )}
           </div>
