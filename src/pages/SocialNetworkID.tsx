@@ -200,6 +200,27 @@ export default function SocialNetworkID() {
   }, [selectedPlatform, cardType, selectedTemplate]);
 
   useEffect(() => {
+    if (!selectedPlatform || !photoPreview || cardType !== "social") return;
+    
+    // Debounce the render to avoid too many updates
+    if (previewTimeoutRef.current) {
+      clearTimeout(previewTimeoutRef.current);
+    }
+    
+    previewTimeoutRef.current = setTimeout(() => {
+      if (formData.fullName.trim() && photo) {
+        handleGenerate();
+      }
+    }, 300);
+    
+    return () => {
+      if (previewTimeoutRef.current) {
+        clearTimeout(previewTimeoutRef.current);
+      }
+    };
+  }, [selectedPlatform, cardType, selectedTemplate, formData, customization, photoPreview, logoPreview, logoUrl]);
+
+  useEffect(() => {
     if (shareUrl && shareDialogOpen) {
       const qrContainer = document.getElementById('share-qr');
       if (qrContainer) {
@@ -452,12 +473,31 @@ export default function SocialNetworkID() {
         ctx.stroke();
       }
 
-      // Clip to circle and draw photo
+      // Clip to circle and draw photo with proper aspect ratio (crop to fit)
       ctx.save();
       ctx.beginPath();
       ctx.arc(photoX + photoSize / 2, photoY + photoSize / 2, photoSize / 2, 0, Math.PI * 2);
       ctx.clip();
-      ctx.drawImage(photoImg, photoX, photoY, photoSize, photoSize);
+      
+      // Calculate dimensions to cover the circle without stretching
+      const imgAspect = photoImg.width / photoImg.height;
+      const circleAspect = 1; // circle is 1:1
+      let drawWidth = photoSize;
+      let drawHeight = photoSize;
+      let drawX = photoX;
+      let drawY = photoY;
+      
+      if (imgAspect > circleAspect) {
+        // Image is wider - fit height and crop width
+        drawWidth = photoSize * imgAspect;
+        drawX = photoX - (drawWidth - photoSize) / 2;
+      } else {
+        // Image is taller - fit width and crop height
+        drawHeight = photoSize / imgAspect;
+        drawY = photoY - (drawHeight - photoSize) / 2;
+      }
+      
+      ctx.drawImage(photoImg, drawX, drawY, drawWidth, drawHeight);
       ctx.restore();
 
       if (logoUrl || logoPreview) {
