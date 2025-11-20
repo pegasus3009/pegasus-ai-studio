@@ -11,6 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { Textarea } from "@/components/ui/textarea";
 import { Plus, Pencil, Trash2, Upload, Sparkles, Loader2 } from "lucide-react";
+import { TemplatePreviewEditor } from "@/components/TemplatePreviewEditor";
 import {
   Dialog,
   DialogContent,
@@ -511,9 +512,43 @@ export default function AdminSocialIDTemplates() {
                   </div>
                 </div>
 
-                {/* Photo Position */}
+                {/* Drag & Drop Preview Editor */}
+                {formData.template_image_url && (
+                  <TemplatePreviewEditor
+                    templateImageUrl={formData.template_image_url}
+                    photoPosition={formData.photo_position}
+                    qrPosition={formData.qr_position}
+                    textPositions={formData.text_positions}
+                    onPositionChange={(field, position) => {
+                      if (field === 'photo') {
+                        setFormData({ 
+                          ...formData, 
+                          photo_position: {
+                            x: position.x,
+                            y: position.y,
+                            width: position.width || formData.photo_position.width,
+                            height: position.height || formData.photo_position.height,
+                          }
+                        });
+                      } else if (field === 'qr') {
+                        setFormData({ ...formData, qr_position: position });
+                      } else if (field.startsWith('text_')) {
+                        const textField = field.replace('text_', '');
+                        setFormData({
+                          ...formData,
+                          text_positions: {
+                            ...formData.text_positions,
+                            [textField]: position,
+                          },
+                        });
+                      }
+                    }}
+                  />
+                )}
+
+                {/* Photo Position - Manual Input */}
                 <div className="space-y-2">
-                  <Label>Photo Position (x, y, width, height)</Label>
+                  <Label>Photo Position (x, y, width, height) - Manual Input</Label>
                   <div className="grid grid-cols-4 gap-2">
                     <Input
                       type="number"
@@ -554,9 +589,9 @@ export default function AdminSocialIDTemplates() {
                   </div>
                 </div>
 
-                {/* QR Position */}
+                {/* QR Position - Manual Input */}
                 <div className="space-y-2">
-                  <Label>QR Code Position (x, y)</Label>
+                  <Label>QR Code Position (x, y) - Manual Input</Label>
                   <div className="grid grid-cols-2 gap-2">
                     <Input
                       type="number"
@@ -579,9 +614,9 @@ export default function AdminSocialIDTemplates() {
                   </div>
                 </div>
 
-                {/* Text Positions */}
+                {/* Text Positions - Manual Input */}
                 <div className="space-y-2">
-                  <Label>Text Positions</Label>
+                  <Label>Text Positions - Manual Input (or use drag & drop above)</Label>
                   <div className="space-y-3">
                     {['full_name', 'username', 'title', 'email', 'phone', 'website', 'bio'].map((field) => (
                       <div key={field} className="grid grid-cols-5 gap-2 items-center">
