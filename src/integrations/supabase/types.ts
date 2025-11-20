@@ -1041,10 +1041,13 @@ export type Database = {
           export_size: string
           full_name: string
           id: string
+          is_public: boolean | null
           phone: string | null
           photo_url: string
           platform: string
           result_url: string
+          share_token: string | null
+          shared_at: string | null
           title: string | null
           updated_at: string
           user_id: string
@@ -1059,10 +1062,13 @@ export type Database = {
           export_size?: string
           full_name: string
           id?: string
+          is_public?: boolean | null
           phone?: string | null
           photo_url: string
           platform: string
           result_url: string
+          share_token?: string | null
+          shared_at?: string | null
           title?: string | null
           updated_at?: string
           user_id: string
@@ -1077,10 +1083,13 @@ export type Database = {
           export_size?: string
           full_name?: string
           id?: string
+          is_public?: boolean | null
           phone?: string | null
           photo_url?: string
           platform?: string
           result_url?: string
+          share_token?: string | null
+          shared_at?: string | null
           title?: string | null
           updated_at?: string
           user_id?: string
@@ -1385,6 +1394,7 @@ export type Database = {
         }[]
       }
       generate_referral_code: { Args: never; Returns: string }
+      generate_share_token: { Args: never; Returns: string }
       get_daily_usage: { Args: { _user_id: string }; Returns: number }
       get_user_credit_balance: { Args: { _user_id: string }; Returns: number }
       get_user_emails: {

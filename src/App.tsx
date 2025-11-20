@@ -11,6 +11,7 @@ import Studio from "./pages/Studio";
 import Trends from "./pages/Trends";
 import Restoration from "./pages/Restoration";
 import SocialNetworkID from "./pages/SocialNetworkID";
+import SharedCard from "./pages/SharedCard";
 import History from "./pages/History";
 import Admin from "./pages/Admin";
 import AdminDashboard from "./pages/AdminDashboard";
@@ -75,6 +76,7 @@ const App = () => (
               <Route path="/trends" element={<Trends />} />
               <Route path="/restoration" element={<Restoration />} />
               <Route path="/social-network-id" element={<SocialNetworkID />} />
+              <Route path="/share/:token" element={<SharedCard />} />
               <Route path="/history" element={<History />} />
               
               <Route path="/admin" element={<AdminLayout><Admin /></AdminLayout>} />
