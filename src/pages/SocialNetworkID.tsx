@@ -141,10 +141,10 @@ LAYOUT STRUCTURE:
 
 Create a realistic, high-quality ID card that captures the authentic essence of ${selectedPlatform} while maintaining professional standards.`;
 
-      const { data, error } = await supabase.functions.invoke('generate-style-preview', {
+      const { data, error } = await supabase.functions.invoke('generate-social-id', {
         body: {
           baseImage: photoPreview,
-          styleDescription: prompt,
+          prompt: prompt,
         }
       });
 
