@@ -407,6 +407,146 @@ export default function AdminSocialIDTemplates() {
                   </div>
                 </div>
 
+                {/* Photo Position */}
+                <div className="space-y-2">
+                  <Label>Photo Position (x, y, width, height)</Label>
+                  <div className="grid grid-cols-4 gap-2">
+                    <Input
+                      type="number"
+                      placeholder="X"
+                      value={formData.photo_position.x}
+                      onChange={(e) => setFormData({ 
+                        ...formData, 
+                        photo_position: { ...formData.photo_position, x: parseInt(e.target.value) || 0 }
+                      })}
+                    />
+                    <Input
+                      type="number"
+                      placeholder="Y"
+                      value={formData.photo_position.y}
+                      onChange={(e) => setFormData({ 
+                        ...formData, 
+                        photo_position: { ...formData.photo_position, y: parseInt(e.target.value) || 0 }
+                      })}
+                    />
+                    <Input
+                      type="number"
+                      placeholder="Width"
+                      value={formData.photo_position.width}
+                      onChange={(e) => setFormData({ 
+                        ...formData, 
+                        photo_position: { ...formData.photo_position, width: parseInt(e.target.value) || 0 }
+                      })}
+                    />
+                    <Input
+                      type="number"
+                      placeholder="Height"
+                      value={formData.photo_position.height}
+                      onChange={(e) => setFormData({ 
+                        ...formData, 
+                        photo_position: { ...formData.photo_position, height: parseInt(e.target.value) || 0 }
+                      })}
+                    />
+                  </div>
+                </div>
+
+                {/* QR Position */}
+                <div className="space-y-2">
+                  <Label>QR Code Position (x, y)</Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Input
+                      type="number"
+                      placeholder="X"
+                      value={formData.qr_position.x}
+                      onChange={(e) => setFormData({ 
+                        ...formData, 
+                        qr_position: { ...formData.qr_position, x: parseInt(e.target.value) || 0 }
+                      })}
+                    />
+                    <Input
+                      type="number"
+                      placeholder="Y"
+                      value={formData.qr_position.y}
+                      onChange={(e) => setFormData({ 
+                        ...formData, 
+                        qr_position: { ...formData.qr_position, y: parseInt(e.target.value) || 0 }
+                      })}
+                    />
+                  </div>
+                </div>
+
+                {/* Text Positions */}
+                <div className="space-y-2">
+                  <Label>Text Positions</Label>
+                  <div className="space-y-3">
+                    {['full_name', 'username', 'title', 'email', 'phone', 'website', 'bio'].map((field) => (
+                      <div key={field} className="grid grid-cols-5 gap-2 items-center">
+                        <Label className="text-sm capitalize">{field.replace('_', ' ')}</Label>
+                        <Input
+                          type="number"
+                          placeholder="X"
+                          value={(formData.text_positions as any)[field]?.x || 0}
+                          onChange={(e) => setFormData({ 
+                            ...formData, 
+                            text_positions: { 
+                              ...formData.text_positions, 
+                              [field]: { 
+                                ...((formData.text_positions as any)[field] || {}), 
+                                x: parseInt(e.target.value) || 0 
+                              }
+                            }
+                          })}
+                        />
+                        <Input
+                          type="number"
+                          placeholder="Y"
+                          value={(formData.text_positions as any)[field]?.y || 0}
+                          onChange={(e) => setFormData({ 
+                            ...formData, 
+                            text_positions: { 
+                              ...formData.text_positions, 
+                              [field]: { 
+                                ...((formData.text_positions as any)[field] || {}), 
+                                y: parseInt(e.target.value) || 0 
+                              }
+                            }
+                          })}
+                        />
+                        <Input
+                          type="number"
+                          placeholder="Font Size"
+                          value={(formData.text_positions as any)[field]?.fontSize || 16}
+                          onChange={(e) => setFormData({ 
+                            ...formData, 
+                            text_positions: { 
+                              ...formData.text_positions, 
+                              [field]: { 
+                                ...((formData.text_positions as any)[field] || {}), 
+                                fontSize: parseInt(e.target.value) || 16 
+                              }
+                            }
+                          })}
+                        />
+                        <Input
+                          type="number"
+                          placeholder="Max Width"
+                          value={(formData.text_positions as any)[field]?.maxWidth || 200}
+                          onChange={(e) => setFormData({ 
+                            ...formData, 
+                            text_positions: { 
+                              ...formData.text_positions, 
+                              [field]: { 
+                                ...((formData.text_positions as any)[field] || {}), 
+                                maxWidth: parseInt(e.target.value) || 200 
+                              }
+                            }
+                          })}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label>Display Order</Label>
