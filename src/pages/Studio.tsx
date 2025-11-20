@@ -974,249 +974,271 @@ export default function Studio() {
             </div>
 
             <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-              <div className="flex flex-col sm:flex-row gap-2 mb-6">
-                <TabsList className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-13 flex-1 p-1 h-auto gap-2 bg-muted/50 backdrop-blur-sm">
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <TabsTrigger
-                        value="studio"
-                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-remix))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-remix))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--feature-remix))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
-                      >
-                        <Sparkles className="w-4 h-4 shrink-0" />
-                        <span className="text-xs sm:text-sm truncate">{t("editor.tab.studio")}</span>
-                      </TabsTrigger>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom" className="max-w-xs">
-                      <p className="text-sm">Create beautiful portraits from face photos with AI Studio</p>
-                    </TooltipContent>
-                  </Tooltip>
+              <div className="flex flex-col gap-4 mb-6">
+                {/* Row 1: Main Features */}
+                <div className="space-y-2">
+                  <Label className="text-xs text-muted-foreground px-2">
+                    {language === "vi" ? "Chính" : "Main"}
+                  </Label>
+                  <TabsList className="grid grid-cols-2 sm:grid-cols-4 w-full p-1 h-auto gap-2 bg-muted/50 backdrop-blur-sm">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <TabsTrigger
+                          value="studio"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-remix))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-remix))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--feature-remix))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                        >
+                          <Sparkles className="w-4 h-4 shrink-0" />
+                          <span className="text-xs sm:text-sm truncate">{t("editor.tab.studio")}</span>
+                        </TabsTrigger>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="max-w-xs">
+                        <p className="text-sm">Create beautiful portraits from face photos with AI Studio</p>
+                      </TooltipContent>
+                    </Tooltip>
 
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <TabsTrigger
-                        value="restoration"
-                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-restoration))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-restoration))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--feature-restoration))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
-                      >
-                        <HistoryIcon className="w-4 h-4 shrink-0" />
-                        <span className="text-xs sm:text-sm truncate">{t("editor.tab.restoration")}</span>
-                      </TabsTrigger>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom" className="max-w-xs">
-                      <p className="text-sm">Restore and refresh old, damaged, blurred photos with AI technology</p>
-                    </TooltipContent>
-                  </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <TabsTrigger
+                          value="restoration"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-restoration))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-restoration))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--feature-restoration))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                        >
+                          <HistoryIcon className="w-4 h-4 shrink-0" />
+                          <span className="text-xs sm:text-sm truncate">{t("editor.tab.restoration")}</span>
+                        </TabsTrigger>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="max-w-xs">
+                        <p className="text-sm">Restore and refresh old, damaged, blurred photos with AI technology</p>
+                      </TooltipContent>
+                    </Tooltip>
 
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <TabsTrigger
-                        value="id-photo"
-                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-id-photo))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-id-photo))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--feature-id-photo))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
-                      >
-                        <ImageIcon2 className="w-4 h-4 shrink-0" />
-                        <span className="text-xs sm:text-sm truncate">{t("editor.tab.id_photo")}</span>
-                      </TabsTrigger>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom" className="max-w-xs">
-                      <p className="text-sm">Create professional ID photos with custom background</p>
-                    </TooltipContent>
-                  </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <TabsTrigger
+                          value="id-photo"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-id-photo))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-id-photo))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--feature-id-photo))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                        >
+                          <ImageIcon2 className="w-4 h-4 shrink-0" />
+                          <span className="text-xs sm:text-sm truncate">{t("editor.tab.id_photo")}</span>
+                        </TabsTrigger>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="max-w-xs">
+                        <p className="text-sm">Create professional ID photos with custom background</p>
+                      </TooltipContent>
+                    </Tooltip>
 
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <TabsTrigger
-                        value="generate"
-                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--primary))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--primary))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--primary))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
-                      >
-                        <Wand2 className="w-4 h-4 shrink-0" />
-                        <span className="text-xs sm:text-sm truncate">
-                          {language === "vi" ? "Tạo ảnh AI" : "AI Generate"}
-                        </span>
-                      </TabsTrigger>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom" className="max-w-xs">
-                      <p className="text-sm">
-                        {language === "vi"
-                          ? "Tạo ảnh mới từ mô tả văn bản với AI"
-                          : "Generate new images from text descriptions with AI"}
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <TabsTrigger
+                          value="generate"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--primary))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--primary))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--primary))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                        >
+                          <Wand2 className="w-4 h-4 shrink-0" />
+                          <span className="text-xs sm:text-sm truncate">
+                            {language === "vi" ? "Tạo ảnh AI" : "AI Generate"}
+                          </span>
+                        </TabsTrigger>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="max-w-xs">
+                        <p className="text-sm">
+                          {language === "vi"
+                            ? "Tạo ảnh mới từ mô tả văn bản với AI"
+                            : "Generate new images from text descriptions with AI"}
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TabsList>
+                </div>
 
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <TabsTrigger
-                        value="prompt-enhancer"
-                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--accent))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--accent))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--accent))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
-                      >
-                        <Sparkles className="w-4 h-4 shrink-0" />
-                        <span className="text-xs sm:text-sm truncate">
-                          {language === "vi" ? "Nâng cấp Prompt" : "Prompt Enhancer"}
-                        </span>
-                      </TabsTrigger>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom" className="max-w-xs">
-                      <p className="text-sm">
-                        {language === "vi"
-                          ? "Nâng cấp prompts với AI và lưu lịch sử"
-                          : "Enhance prompts with AI and save history"}
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
+                {/* Row 2: AI Enhancement Tools */}
+                <div className="space-y-2">
+                  <Label className="text-xs text-muted-foreground px-2">
+                    {language === "vi" ? "Nâng cấp AI" : "AI Enhancement"}
+                  </Label>
+                  <TabsList className="grid grid-cols-2 sm:grid-cols-4 w-full p-1 h-auto gap-2 bg-muted/50 backdrop-blur-sm">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <TabsTrigger
+                          value="prompt-enhancer"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--accent))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--accent))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--accent))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                        >
+                          <Sparkles className="w-4 h-4 shrink-0" />
+                          <span className="text-xs sm:text-sm truncate">
+                            {language === "vi" ? "Nâng cấp Prompt" : "Prompt Enhancer"}
+                          </span>
+                        </TabsTrigger>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="max-w-xs">
+                        <p className="text-sm">
+                          {language === "vi"
+                            ? "Nâng cấp prompts với AI và lưu lịch sử"
+                            : "Enhance prompts with AI and save history"}
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
 
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <TabsTrigger
-                        value="bg-removal"
-                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-pink-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
-                      >
-                        <ImageIcon2 className="w-4 h-4 shrink-0" />
-                        <span className="text-xs sm:text-sm truncate">
-                          {language === "vi" ? "Xóa nền" : "Remove BG"}
-                        </span>
-                      </TabsTrigger>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom" className="max-w-xs">
-                      <p className="text-sm">
-                        {language === "vi"
-                          ? "Xóa hoặc thay thế nền ảnh tự động"
-                          : "Remove or replace image background automatically"}
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <TabsTrigger
+                          value="face-enhance"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-pink-500 data-[state=active]:to-rose-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                        >
+                          <Sparkles className="w-4 h-4 shrink-0" />
+                          <span className="text-xs sm:text-sm truncate">
+                            {language === "vi" ? "Nâng cấp mặt" : "Face Enhance"}
+                          </span>
+                        </TabsTrigger>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="max-w-xs">
+                        <p className="text-sm">
+                          {language === "vi"
+                            ? "Nâng cấp chân dung với AI"
+                            : "Enhance portraits with AI"}
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
 
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <TabsTrigger
-                        value="variations"
-                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-orange-500 data-[state=active]:to-red-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
-                      >
-                        <Copy className="w-4 h-4 shrink-0" />
-                        <span className="text-xs sm:text-sm truncate">
-                          {language === "vi" ? "Biến thể" : "Variations"}
-                        </span>
-                      </TabsTrigger>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom" className="max-w-xs">
-                      <p className="text-sm">
-                        {language === "vi"
-                          ? "Tạo nhiều phiên bản khác nhau từ 1 ảnh"
-                          : "Generate multiple versions from one image"}
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <TabsTrigger
+                          value="bg-removal"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-pink-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                        >
+                          <ImageIcon2 className="w-4 h-4 shrink-0" />
+                          <span className="text-xs sm:text-sm truncate">
+                            {language === "vi" ? "Xóa nền" : "Remove BG"}
+                          </span>
+                        </TabsTrigger>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="max-w-xs">
+                        <p className="text-sm">
+                          {language === "vi"
+                            ? "Xóa hoặc thay thế nền ảnh tự động"
+                            : "Remove or replace image background automatically"}
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
 
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <TabsTrigger
-                        value="batch"
-                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-500 data-[state=active]:to-blue-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
-                      >
-                        <Upload className="w-4 h-4 shrink-0" />
-                        <span className="text-xs sm:text-sm truncate">
-                          {language === "vi" ? "Hàng loạt" : "Batch"}
-                        </span>
-                      </TabsTrigger>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom" className="max-w-xs">
-                      <p className="text-sm">
-                        {language === "vi"
-                          ? "Xử lý nhiều ảnh cùng lúc"
-                          : "Process multiple images at once"}
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <TabsTrigger
+                          value="smart-crop"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-green-500 data-[state=active]:to-emerald-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                        >
+                          <Crop className="w-4 h-4 shrink-0" />
+                          <span className="text-xs sm:text-sm truncate">
+                            {language === "vi" ? "Smart Crop" : "Smart Crop"}
+                          </span>
+                        </TabsTrigger>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="max-w-xs">
+                        <p className="text-sm">
+                          {language === "vi"
+                            ? "Crop thông minh cho các nền tảng social"
+                            : "Smart crop for social platforms"}
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TabsList>
+                </div>
 
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <TabsTrigger
-                        value="smart-crop"
-                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-green-500 data-[state=active]:to-emerald-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
-                      >
-                        <Sparkles className="w-4 h-4 shrink-0" />
-                        <span className="text-xs sm:text-sm truncate">
-                          {language === "vi" ? "Smart Crop" : "Smart Crop"}
-                        </span>
-                      </TabsTrigger>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom" className="max-w-xs">
-                      <p className="text-sm">
-                        {language === "vi"
-                          ? "Crop thông minh cho các nền tảng social"
-                          : "Smart crop for social platforms"}
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
+                {/* Row 3: Creation & Editing Tools */}
+                <div className="space-y-2">
+                  <Label className="text-xs text-muted-foreground px-2">
+                    {language === "vi" ? "Sáng tạo & Biên tập" : "Creation & Editing"}
+                  </Label>
+                  <TabsList className="grid grid-cols-2 sm:grid-cols-4 w-full p-1 h-auto gap-2 bg-muted/50 backdrop-blur-sm">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <TabsTrigger
+                          value="variations"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-orange-500 data-[state=active]:to-red-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                        >
+                          <Copy className="w-4 h-4 shrink-0" />
+                          <span className="text-xs sm:text-sm truncate">
+                            {language === "vi" ? "Biến thể" : "Variations"}
+                          </span>
+                        </TabsTrigger>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="max-w-xs">
+                        <p className="text-sm">
+                          {language === "vi"
+                            ? "Tạo nhiều phiên bản khác nhau từ 1 ảnh"
+                            : "Generate multiple versions from one image"}
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
 
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <TabsTrigger
-                        value="face-enhance"
-                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-pink-500 data-[state=active]:to-rose-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
-                      >
-                        <Sparkles className="w-4 h-4 shrink-0" />
-                        <span className="text-xs sm:text-sm truncate">
-                          {language === "vi" ? "Nâng cấp mặt" : "Face Enhance"}
-                        </span>
-                      </TabsTrigger>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom" className="max-w-xs">
-                      <p className="text-sm">
-                        {language === "vi"
-                          ? "Nâng cấp chân dung với AI"
-                          : "Enhance portraits with AI"}
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <TabsTrigger
+                          value="style-mixer"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-violet-500 data-[state=active]:to-purple-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                        >
+                          <Palette className="w-4 h-4 shrink-0" />
+                          <span className="text-xs sm:text-sm truncate">
+                            {language === "vi" ? "Trộn Style" : "Style Mixer"}
+                          </span>
+                        </TabsTrigger>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="max-w-xs">
+                        <p className="text-sm">
+                          {language === "vi"
+                            ? "Trộn nhiều phong cách nghệ thuật"
+                            : "Mix multiple art styles"}
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
 
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <TabsTrigger
-                        value="image-to-prompt"
-                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-500 data-[state=active]:to-blue-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
-                      >
-                        <FileText className="w-4 h-4 shrink-0" />
-                        <span className="text-xs sm:text-sm truncate">
-                          {language === "vi" ? "Ảnh→Prompt" : "Image→Prompt"}
-                        </span>
-                      </TabsTrigger>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom" className="max-w-xs">
-                      <p className="text-sm">
-                        {language === "vi"
-                          ? "Tạo prompt từ ảnh"
-                          : "Generate prompt from image"}
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <TabsTrigger
+                          value="image-to-prompt"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-500 data-[state=active]:to-blue-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                        >
+                          <FileText className="w-4 h-4 shrink-0" />
+                          <span className="text-xs sm:text-sm truncate">
+                            {language === "vi" ? "Ảnh→Prompt" : "Image→Prompt"}
+                          </span>
+                        </TabsTrigger>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="max-w-xs">
+                        <p className="text-sm">
+                          {language === "vi"
+                            ? "Tạo prompt từ ảnh"
+                            : "Generate prompt from image"}
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
 
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <TabsTrigger
-                        value="style-mixer"
-                        className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-violet-500 data-[state=active]:to-purple-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
-                      >
-                        <Palette className="w-4 h-4 shrink-0" />
-                        <span className="text-xs sm:text-sm truncate">
-                          {language === "vi" ? "Trộn Style" : "Style Mixer"}
-                        </span>
-                      </TabsTrigger>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom" className="max-w-xs">
-                      <p className="text-sm">
-                        {language === "vi"
-                          ? "Trộn nhiều phong cách nghệ thuật"
-                          : "Mix multiple art styles"}
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <TabsTrigger
+                          value="batch"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-500 data-[state=active]:to-blue-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                        >
+                          <Upload className="w-4 h-4 shrink-0" />
+                          <span className="text-xs sm:text-sm truncate">
+                            {language === "vi" ? "Hàng loạt" : "Batch"}
+                          </span>
+                        </TabsTrigger>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="max-w-xs">
+                        <p className="text-sm">
+                          {language === "vi"
+                            ? "Xử lý nhiều ảnh cùng lúc"
+                            : "Process multiple images at once"}
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TabsList>
+                </div>
 
-                </TabsList>
-
+                {/* Trends Button */}
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
                       onClick={() => navigate("/trends")}
-                      className="relative flex items-center justify-center gap-2 bg-gradient-to-r from-[hsl(var(--feature-trends))] to-[hsl(var(--feature-trends))]/80 hover:opacity-90 text-white shadow-lg shadow-[hsl(var(--feature-trends))]/30 transition-all hover:scale-105 h-10 px-4 sm:min-w-[140px] overflow-hidden"
+                      className="relative flex items-center justify-center gap-2 bg-gradient-to-r from-[hsl(var(--feature-trends))] to-[hsl(var(--feature-trends))]/80 hover:opacity-90 text-white shadow-lg shadow-[hsl(var(--feature-trends))]/30 transition-all hover:scale-105 h-10 px-4 w-full sm:w-auto overflow-hidden"
                     >
                       <TrendingUp className="w-4 h-4 shrink-0" />
                       <span className="text-sm font-medium">{t("editor.tab.trends")}</span>
@@ -1228,8 +1250,8 @@ export default function Studio() {
                       </Badge>
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent side="bottom" className="max-w-xs">
-                    <p className="text-sm">🔥 Explore the hottest trends and creative styles!</p>
+                  <TooltipContent side="bottom">
+                    <p className="text-sm">Explore trending templates and create viral content</p>
                   </TooltipContent>
                 </Tooltip>
               </div>
