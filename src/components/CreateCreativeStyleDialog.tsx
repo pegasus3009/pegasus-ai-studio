@@ -555,14 +555,22 @@ export function CreateCreativeStyleDialog({ onStyleCreated }: CreateCreativeStyl
                   <Label className="flex items-center gap-2">
                     {t('create_style.prompt_field', 'Prompt phong cách')}
                     <Badge variant="secondary" className="text-xs">{t('create_style.editable', 'Có thể chỉnh sửa')}</Badge>
+                    <span className={`text-xs ml-auto ${prompt.length > 5000 ? 'text-destructive font-medium' : 'text-muted-foreground'}`}>
+                      {prompt.length} / 5000
+                    </span>
                   </Label>
                   <Textarea
                     value={prompt}
                     onChange={(e) => setPrompt(e.target.value)}
                     placeholder={t('create_style.prompt_placeholder', 'Mô tả chi tiết phong cách để AI xử lý')}
                     rows={8}
-                    className="font-mono text-xs"
+                    className={`font-mono text-xs ${prompt.length > 5000 ? 'border-destructive' : ''}`}
                   />
+                  {prompt.length > 5000 && (
+                    <p className="text-xs text-destructive">
+                      Prompt vượt quá giới hạn 5000 ký tự. Vui lòng rút ngắn lại.
+                    </p>
+                  )}
                 </div>
               </div>
             )}
