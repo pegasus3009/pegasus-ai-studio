@@ -54,6 +54,7 @@ export default function AdminSocialIDTemplates() {
     ai_analysis: {},
     design_patterns: "",
     texture_description: "",
+    prompt: "",
   });
 
   const { data: templates, isLoading } = useQuery({
@@ -199,6 +200,7 @@ export default function AdminSocialIDTemplates() {
             ai_analysis: analysis,
             design_patterns: analysis.visualPatterns || "",
             texture_description: analysis.texture || analysis.backgroundDesign?.texture || "",
+            prompt: analysis.suggestedPrompt || prev.prompt,
             background_color: primaryColor,
             text_color: textColor,
             accent_color: accentColor,
@@ -253,6 +255,7 @@ export default function AdminSocialIDTemplates() {
       ai_analysis: template.ai_analysis || {},
       design_patterns: template.design_patterns || "",
       texture_description: template.texture_description || "",
+      prompt: template.prompt || "",
     });
     setDialogOpen(true);
   };
@@ -274,6 +277,7 @@ export default function AdminSocialIDTemplates() {
       ai_analysis: {},
       design_patterns: "",
       texture_description: "",
+      prompt: "",
     });
   };
 
@@ -376,6 +380,21 @@ export default function AdminSocialIDTemplates() {
                       />
                     </div>
                   )}
+                </div>
+
+                {/* AI Generation Prompt */}
+                <div className="space-y-2">
+                  <Label>AI Generation Prompt (Suggested by AI or Manual)</Label>
+                  <Textarea
+                    value={formData.prompt}
+                    onChange={(e) => setFormData({ ...formData, prompt: e.target.value })}
+                    rows={4}
+                    placeholder="Detailed prompt describing how to recreate this template's background design, patterns, and visual style..."
+                    className="font-mono text-sm"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    This prompt will be used by AI to generate the final card design. AI will suggest one after analyzing the template, or you can write your own.
+                  </p>
                 </div>
 
                 {/* AI Analysis Results */}

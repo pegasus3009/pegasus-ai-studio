@@ -1046,6 +1046,7 @@ export type Database = {
           name: string
           photo_position: Json | null
           platform: string
+          prompt: string | null
           qr_position: Json | null
           template_image_url: string
           text_color: string | null
@@ -1066,6 +1067,7 @@ export type Database = {
           name: string
           photo_position?: Json | null
           platform: string
+          prompt?: string | null
           qr_position?: Json | null
           template_image_url: string
           text_color?: string | null
@@ -1086,6 +1088,7 @@ export type Database = {
           name?: string
           photo_position?: Json | null
           platform?: string
+          prompt?: string | null
           qr_position?: Json | null
           template_image_url?: string
           text_color?: string | null

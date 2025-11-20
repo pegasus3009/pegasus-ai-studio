@@ -120,7 +120,8 @@ Provide a comprehensive JSON analysis with this EXACT structure:
       }
     }
   },
-  "layoutAnalysis": "Overall layout description and recommendations"
+  "layoutAnalysis": "Overall layout description and recommendations",
+  "suggestedPrompt": "A detailed, comprehensive prompt that could be used to recreate this exact template design with AI. Include all visual details: colors, gradients, patterns, textures, decorative elements, layout structure, and visual style. This prompt should be detailed enough for an AI to generate a similar looking background."
 }
 
 CRITICAL INSTRUCTIONS:
