@@ -962,14 +962,18 @@ export default function SocialNetworkID() {
               {cardType === "membership" && (
                 <>
                   <Input placeholder="Mã TV *" value={formData.memberId} onChange={(e) => setFormData({ ...formData, memberId: e.target.value })} />
-                  <select value={formData.membershipLevel} onChange={(e) => setFormData({ ...formData, membershipLevel: e.target.value })} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
-                    <option value="">Hạng</option>
-                    <option>Đồng</option>
-                    <option>Bạc</option>
-                    <option>Vàng</option>
-                    <option>Bạch Kim</option>
-                    <option>Kim Cương</option>
-                  </select>
+              <select 
+                value={formData.membershipLevel} 
+                onChange={(e) => setFormData({ ...formData, membershipLevel: e.target.value })} 
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm relative z-50 cursor-pointer hover:border-primary focus:ring-2 focus:ring-primary"
+              >
+                <option value="" className="bg-background text-foreground py-2">Hạng</option>
+                <option className="bg-background text-foreground py-2">Đồng</option>
+                <option className="bg-background text-foreground py-2">Bạc</option>
+                <option className="bg-background text-foreground py-2">Vàng</option>
+                <option className="bg-background text-foreground py-2">Bạch Kim</option>
+                <option className="bg-background text-foreground py-2">Kim Cương</option>
+              </select>
                   <div className="grid grid-cols-2 gap-4">
                     <Input type="date" value={formData.joinDate} onChange={(e) => setFormData({ ...formData, joinDate: e.target.value })} />
                     <Input type="date" value={formData.expiryDate} onChange={(e) => setFormData({ ...formData, expiryDate: e.target.value })} />
@@ -985,8 +989,12 @@ export default function SocialNetworkID() {
                 </div>
                 <div className="mt-3">
                   <Label><Type className="w-4 h-4 inline mr-1" />Font</Label>
-                  <select value={customization.fontFamily} onChange={(e) => setCustomization({ ...customization, fontFamily: e.target.value })} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm mt-2">
-                    {FONTS.map(f => <option key={f.value} value={f.value}>{f.label}</option>)}
+                  <select 
+                    value={customization.fontFamily} 
+                    onChange={(e) => setCustomization({ ...customization, fontFamily: e.target.value })} 
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm mt-2 relative z-50 cursor-pointer hover:border-primary focus:ring-2 focus:ring-primary"
+                  >
+                    {FONTS.map(f => <option key={f.value} value={f.value} className="bg-background text-foreground py-2">{f.label}</option>)}
                   </select>
                 </div>
                 
@@ -996,28 +1004,40 @@ export default function SocialNetworkID() {
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <Label className="text-xs">Vị trí ảnh</Label>
-                      <select value={customization.photoPosition} onChange={(e) => setCustomization({ ...customization, photoPosition: e.target.value as "left" | "right" })} className="flex h-9 w-full rounded-md border border-input bg-background px-2 py-1 text-sm mt-1">
-                        <option value="left">Trái</option>
-                        <option value="right">Phải</option>
+                      <select 
+                        value={customization.photoPosition} 
+                        onChange={(e) => setCustomization({ ...customization, photoPosition: e.target.value as "left" | "right" })} 
+                        className="flex h-9 w-full rounded-md border border-input bg-background px-2 py-1 text-sm mt-1 relative z-50 cursor-pointer hover:border-primary focus:ring-2 focus:ring-primary"
+                      >
+                        <option value="left" className="bg-background text-foreground py-2">Trái</option>
+                        <option value="right" className="bg-background text-foreground py-2">Phải</option>
                       </select>
                     </div>
                     <div>
                       <Label className="text-xs">Kích thước ảnh</Label>
-                      <select value={customization.photoSize} onChange={(e) => setCustomization({ ...customization, photoSize: e.target.value as "small" | "medium" | "large" })} className="flex h-9 w-full rounded-md border border-input bg-background px-2 py-1 text-sm mt-1">
-                        <option value="small">Nhỏ</option>
-                        <option value="medium">Trung bình</option>
-                        <option value="large">Lớn</option>
+                      <select 
+                        value={customization.photoSize} 
+                        onChange={(e) => setCustomization({ ...customization, photoSize: e.target.value as "small" | "medium" | "large" })} 
+                        className="flex h-9 w-full rounded-md border border-input bg-background px-2 py-1 text-sm mt-1 relative z-50 cursor-pointer hover:border-primary focus:ring-2 focus:ring-primary"
+                      >
+                        <option value="small" className="bg-background text-foreground py-2">Nhỏ</option>
+                        <option value="medium" className="bg-background text-foreground py-2">Trung bình</option>
+                        <option value="large" className="bg-background text-foreground py-2">Lớn</option>
                       </select>
                     </div>
                   </div>
                   
                   <div>
                     <Label className="text-xs">Vị trí QR code</Label>
-                    <select value={customization.qrPosition} onChange={(e) => setCustomization({ ...customization, qrPosition: e.target.value as any })} className="flex h-9 w-full rounded-md border border-input bg-background px-2 py-1 text-sm mt-1">
-                      <option value="bottom-right">Phải dưới</option>
-                      <option value="bottom-left">Trái dưới</option>
-                      <option value="top-right">Phải trên</option>
-                      <option value="top-left">Trái trên</option>
+                    <select 
+                      value={customization.qrPosition} 
+                      onChange={(e) => setCustomization({ ...customization, qrPosition: e.target.value as any })} 
+                      className="flex h-9 w-full rounded-md border border-input bg-background px-2 py-1 text-sm mt-1 relative z-50 cursor-pointer hover:border-primary focus:ring-2 focus:ring-primary"
+                    >
+                      <option value="bottom-right" className="bg-background text-foreground py-2">Phải dưới</option>
+                      <option value="bottom-left" className="bg-background text-foreground py-2">Trái dưới</option>
+                      <option value="top-right" className="bg-background text-foreground py-2">Phải trên</option>
+                      <option value="top-left" className="bg-background text-foreground py-2">Trái trên</option>
                     </select>
                   </div>
                   
@@ -1044,8 +1064,12 @@ export default function SocialNetworkID() {
                 />
               </div>
 
-              <select value={exportSize} onChange={(e) => setExportSize(e.target.value as ExportSize)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
-                {SIZE_OPTIONS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+              <select 
+                value={exportSize} 
+                onChange={(e) => setExportSize(e.target.value as ExportSize)} 
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm relative z-50 cursor-pointer hover:border-primary focus:ring-2 focus:ring-primary"
+              >
+                {SIZE_OPTIONS.map(s => <option key={s.value} value={s.value} className="bg-background text-foreground py-2">{s.label}</option>)}
               </select>
 
               <div className="flex gap-3">
