@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Sparkles, Wand2, Image, CreditCard } from "lucide-react";
+import { ArrowRight, Sparkles, Wand2, Image, CreditCard, Type, BookOpen } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -60,8 +60,8 @@ export const Hero = () => {
             </Link>
           </div>
 
-          {/* Feature Cards - 4 Blocks */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 pt-12 max-w-7xl mx-auto">
+          {/* Feature Cards - 6 Blocks */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-12 max-w-7xl mx-auto">
             <Link to="/studio" className="group">
               <div className="flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-[hsl(var(--feature-remix))]/30 hover:border-[hsl(var(--feature-remix))] hover:shadow-xl transition-all bg-gradient-to-br from-[hsl(var(--feature-remix))]/10 to-[hsl(var(--feature-remix))]/5 hover:from-[hsl(var(--feature-remix))]/20 hover:to-[hsl(var(--feature-remix))]/10 hover:scale-105 animate-fade-in">
                 <div className="p-4 rounded-xl bg-[hsl(var(--feature-remix))]/20 group-hover:bg-[hsl(var(--feature-remix))]/30 transition-colors group-hover:scale-110">
@@ -131,6 +131,44 @@ export const Hero = () => {
                 <Button 
                   size="sm" 
                   className="mt-2 bg-[hsl(var(--feature-id-photo))] hover:bg-[hsl(var(--feature-id-photo))]/90 text-white shadow-lg hover:shadow-[0_0_24px_hsl(var(--feature-id-photo)/0.5)]"
+                >
+                  {t('home.features.get_started')}
+                  <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
+                </Button>
+              </div>
+            </Link>
+
+            <Link to="/studio?tab=text-to-image" className="group">
+              <div className="flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-[hsl(var(--feature-remix))]/30 hover:border-[hsl(var(--feature-remix))] hover:shadow-xl transition-all bg-gradient-to-br from-[hsl(var(--feature-remix))]/10 to-[hsl(var(--feature-remix))]/5 hover:from-[hsl(var(--feature-remix))]/20 hover:to-[hsl(var(--feature-remix))]/10 hover:scale-105 animate-fade-in">
+                <div className="p-4 rounded-xl bg-[hsl(var(--feature-remix))]/20 group-hover:bg-[hsl(var(--feature-remix))]/30 transition-colors group-hover:scale-110">
+                  <Type className="w-8 h-8 text-[hsl(var(--feature-remix))]" />
+                </div>
+                <h3 className="font-semibold text-lg text-foreground">{t('home.features.text_to_image.title', 'Tạo ảnh với Prompt')}</h3>
+                <p className="text-sm text-muted-foreground text-center line-clamp-2">
+                  {t('home.features.text_to_image.description', 'Tạo ảnh từ mô tả văn bản với AI')}
+                </p>
+                <Button 
+                  size="sm" 
+                  className="mt-2 bg-[hsl(var(--feature-remix))] hover:bg-[hsl(var(--feature-remix))]/90 text-white shadow-lg hover:shadow-[0_0_24px_hsl(var(--feature-remix)/0.5)]"
+                >
+                  {t('home.features.get_started')}
+                  <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
+                </Button>
+              </div>
+            </Link>
+
+            <Link to="/studio?tab=manga" className="group">
+              <div className="flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-[hsl(var(--feature-trends))]/30 hover:border-[hsl(var(--feature-trends))] hover:shadow-xl transition-all bg-gradient-to-br from-[hsl(var(--feature-trends))]/10 to-[hsl(var(--feature-trends))]/5 hover:from-[hsl(var(--feature-trends))]/20 hover:to-[hsl(var(--feature-trends))]/10 hover:scale-105 animate-fade-in">
+                <div className="p-4 rounded-xl bg-[hsl(var(--feature-trends))]/20 group-hover:bg-[hsl(var(--feature-trends))]/30 transition-colors group-hover:scale-110">
+                  <BookOpen className="w-8 h-8 text-[hsl(var(--feature-trends))]" />
+                </div>
+                <h3 className="font-semibold text-lg text-foreground">{t('home.features.manga.title', 'Tạo Comic')}</h3>
+                <p className="text-sm text-muted-foreground text-center line-clamp-2">
+                  {t('home.features.manga.description', 'Tạo truyện tranh với AI')}
+                </p>
+                <Button 
+                  size="sm" 
+                  className="mt-2 bg-[hsl(var(--feature-trends))] hover:bg-[hsl(var(--feature-trends))]/90 text-white shadow-lg hover:shadow-[0_0_24px_hsl(var(--feature-trends)/0.5)]"
                 >
                   {t('home.features.get_started')}
                   <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
