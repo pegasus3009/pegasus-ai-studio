@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -248,6 +248,64 @@ export const MangaComicCreator = () => {
   const [stylePreset, setStylePreset] = useState<MangaStylePreset>('standard');
   const [isExportingPDF, setIsExportingPDF] = useState(false);
   const [nextPageSuggestions, setNextPageSuggestions] = useState<string[]>([]);
+
+  // Load saved manga from localStorage on mount
+  useEffect(() => {
+    try {
+      const savedManga = localStorage.getItem('manga-work-in-progress');
+      if (savedManga) {
+        const data = JSON.parse(savedManga);
+        if (data.storyPages && data.storyPages.length > 0) {
+          setStoryPages(data.storyPages);
+          setCurrentPage(data.currentPage || 1);
+          setStoryPrompt(data.storyPrompt || '');
+          setCharacters(data.characters || []);
+          setLayout(data.layout || '4grid');
+          setStylePreset(data.stylePreset || 'standard');
+          setColorMode(data.colorMode || 'blackAndWhite');
+          setStoryContext(data.storyContext || '');
+          setAuthorSignature(data.authorSignature || '');
+          setShowSignature(data.showSignature || false);
+          
+          // Load the current page's panels
+          const currentPageData = data.storyPages[data.currentPage - 1];
+          if (currentPageData) {
+            setPanels(currentPageData.panels || []);
+            setWholePageImage(currentPageData.wholePageImage || null);
+            setNextPageSuggestions(currentPageData.nextPageSuggestions || []);
+          }
+          
+          toast.success(language === 'vi' ? 'Đã tải manga đã lưu' : 'Loaded saved manga');
+        }
+      }
+    } catch (error) {
+      console.error('Error loading saved manga:', error);
+    }
+  }, [language]);
+
+  // Save manga to localStorage whenever key data changes
+  useEffect(() => {
+    if (storyPages.length > 0) {
+      try {
+        const dataToSave = {
+          storyPages,
+          currentPage,
+          storyPrompt,
+          characters,
+          layout,
+          stylePreset,
+          colorMode,
+          storyContext,
+          authorSignature,
+          showSignature,
+          lastSaved: new Date().toISOString()
+        };
+        localStorage.setItem('manga-work-in-progress', JSON.stringify(dataToSave));
+      } catch (error) {
+        console.error('Error saving manga:', error);
+      }
+    }
+  }, [storyPages, currentPage, storyPrompt, characters, layout, stylePreset, colorMode, storyContext, authorSignature, showSignature]);
   const [wholePagePromptUsed, setWholePagePromptUsed] = useState<string | null>(null);
   
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
