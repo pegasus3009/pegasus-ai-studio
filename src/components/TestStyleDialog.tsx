@@ -76,12 +76,12 @@ export function TestStyleDialog({ open, onOpenChange, stylePrompt, styleName, st
         const { data, error: invokeError } = await supabase.functions.invoke('process-image', {
           body: {
             imageUrl: publicUrl,
-            referenceImage: styleImageUrl,
             operation: 'mimic-style',
             prompt: fullPrompt,
             options: {
               intensity: 100,
-              transformMode: 2  // Fixed mode: use template background
+              transformMode: 2,
+              ignoreReference: true  // CRITICAL: Only use user image + prompt, NO template image
             },
             language: 'vi'
           }
