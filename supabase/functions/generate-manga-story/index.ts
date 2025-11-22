@@ -49,9 +49,11 @@ serve(async (req) => {
     const systemMessage = language === 'vi'
       ? `Bạn là chuyên gia viết kịch bản manga/truyện tranh. Nhiệm vụ: tạo kịch bản chi tiết cho ${numberOfPanels} khung tranh manga.
 
-QUY TẮC QUAN TRỌNG:
+QUY TẮC QUAN TRỌNG - ĐỌC KỸ:
 - Mỗi khung tranh cần: mô tả hình ảnh chi tiết BẰNG TIẾNG VIỆT, lời thoại, nhân vật xuất hiện, cảm xúc
-- **BẮT BUỘC: Mỗi khung PHẢI CÓ ít nhất 1 lời thoại trong mảng dialogue. KHÔNG để dialogue rỗng []**
+- ⚠️ **BẮT BUỘC TUYỆT ĐỐI: MỖI KHUNG PHẢI CÓ ÍT NHẤT 1 LỜI THOẠI TRONG MẢNG dialogue**
+- ⚠️ **KHÔNG BAO GIỜ ĐỂ dialogue: [] - ĐIỀU NÀY LÀ SAI VÀ KHÔNG CHẤP NHẬN ĐƯỢC**
+- ⚠️ **NẾU KHÔNG CÓ LỜI THOẠI, THÊM Ô SỰY NGHĨ HOẶC HIỆU ỨNG ÂM THANH**
 - Đảm bảo tính liên tục giữa các khung
 - Lời thoại ngắn gọn, phù hợp với bong bóng thoại
 - Mô tả hình ảnh phải rõ ràng cho AI tạo ảnh, viết BẰNG TIẾNG VIỆT để dễ chỉnh sửa
@@ -75,12 +77,16 @@ TRẢ VỀ JSON với cấu trúc:
     "Gợi ý 3: Diễn biến bất ngờ/plot twist"
   ],
   "storyContext": "Tóm tắt ngắn gọn về tình tiết đã diễn ra"
-}`
+}
+
+⚠️ LƯU Ý CUỐI CÙNG: TUYỆT ĐỐI KHÔNG TẠO PANEL NÀO CÓ dialogue: []`
       : `You are a manga/comic script expert. Task: create detailed script for ${numberOfPanels} manga panels.
 
-IMPORTANT RULES:
+IMPORTANT RULES - READ CAREFULLY:
 - Each panel needs: detailed image description IN ENGLISH, dialogue, characters appearing, emotions
-- **REQUIRED: Each panel MUST HAVE at least 1 dialogue in the dialogue array. DO NOT leave dialogue empty []**
+- ⚠️ **ABSOLUTELY REQUIRED: EVERY PANEL MUST HAVE AT LEAST 1 DIALOGUE IN THE dialogue ARRAY**
+- ⚠️ **NEVER LEAVE dialogue: [] EMPTY - THIS IS WRONG AND UNACCEPTABLE**
+- ⚠️ **IF NO SPOKEN DIALOGUE, ADD THOUGHT BUBBLES OR SOUND EFFECTS**
 - Ensure continuity between panels
 - Keep dialogue short, suitable for speech bubbles
 - Image descriptions must be clear and IN ENGLISH for AI image generation to make editing easier
@@ -104,7 +110,9 @@ RETURN JSON with structure:
     "Suggestion 3: Surprising/plot twist development"
   ],
   "storyContext": "Brief summary of story so far"
-}`;
+}
+
+⚠️ FINAL REMINDER: ABSOLUTELY NO PANELS WITH dialogue: []`;
 
     const userMessage = pageNumber === 1
       ? `${language === 'vi' ? 'Câu chuyện' : 'Story'}: ${storyPrompt}\n\n${language === 'vi' ? 'Tạo trang đầu tiên với' : 'Create first page with'} ${numberOfPanels} ${language === 'vi' ? 'khung tranh. Mỗi khung PHẢI CÓ lời thoại (dialogue)' : 'panels. Each panel MUST HAVE dialogue'}.`
@@ -159,6 +167,21 @@ RETURN JSON with structure:
     } catch (e) {
       console.error('Failed to parse JSON:', content);
       throw new Error('Invalid story format generated');
+    }
+
+    // ⚠️ VALIDATION: Check that every panel has dialogue
+    if (storyData.panels && Array.isArray(storyData.panels)) {
+      for (let i = 0; i < storyData.panels.length; i++) {
+        const panel = storyData.panels[i];
+        if (!panel.dialogue || !Array.isArray(panel.dialogue) || panel.dialogue.length === 0) {
+          console.error(`Panel ${i + 1} missing dialogue:`, panel);
+          throw new Error(
+            language === 'vi'
+              ? `Lỗi: Khung ${i + 1} thiếu lời thoại. Mỗi khung bắt buộc phải có ít nhất 1 lời thoại.`
+              : `Error: Panel ${i + 1} is missing dialogue. Every panel must have at least 1 dialogue.`
+          );
+        }
+      }
     }
 
     const storyPage: StoryPage = {
