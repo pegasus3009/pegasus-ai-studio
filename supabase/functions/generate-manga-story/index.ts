@@ -43,16 +43,16 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY not configured');
     }
 
-    console.log(`Generating manga story page ${pageNumber}...`);
+    console.log(`Generating manga story page ${pageNumber} in ${language}...`);
 
     const systemMessage = language === 'vi'
       ? `Bạn là chuyên gia viết kịch bản manga/truyện tranh. Nhiệm vụ: tạo kịch bản chi tiết cho ${numberOfPanels} khung tranh manga.
 
 QUY TẮC QUAN TRỌNG:
-- Mỗi khung tranh cần: mô tả hình ảnh chi tiết, lời thoại, nhân vật xuất hiện, cảm xúc
+- Mỗi khung tranh cần: mô tả hình ảnh chi tiết BẰNG TIẾNG VIỆT, lời thoại, nhân vật xuất hiện, cảm xúc
 - Đảm bảo tính liên tục giữa các khung
 - Lời thoại ngắn gọn, phù hợp với bong bóng thoại
-- Mô tả hình ảnh phải rõ ràng cho AI tạo ảnh
+- Mô tả hình ảnh phải rõ ràng cho AI tạo ảnh, viết BẰNG TIẾNG VIỆT để dễ chỉnh sửa
 - Giữ nhất quán về ngoại hình nhân vật
 ${characterDescriptions ? `\nNHÂN VẬT:\n${characterDescriptions}` : ''}
 ${previousContext ? `\nBỐI CẢNH TRƯỚC:\n${previousContext}` : ''}
@@ -61,7 +61,7 @@ TRẢ VỀ JSON với cấu trúc:
 {
   "panels": [
     {
-      "prompt": "Mô tả hình ảnh chi tiết cho AI tạo ảnh",
+      "prompt": "Mô tả hình ảnh chi tiết BẰNG TIẾNG VIỆT cho AI tạo ảnh. VD: 'Cảnh cận mặt một cô gái trẻ với mái tóc dài đen, mắt to tròn sáng, nụ cười nhẹ, mặc áo sơ mi trắng, nền phòng học ngập nắng'",
       "dialogue": ["Lời thoại 1", "Lời thoại 2"],
       "characterFocus": "Tên nhân vật chính trong khung",
       "emotion": "Cảm xúc của nhân vật"
@@ -73,10 +73,10 @@ TRẢ VỀ JSON với cấu trúc:
       : `You are a manga/comic script expert. Task: create detailed script for ${numberOfPanels} manga panels.
 
 IMPORTANT RULES:
-- Each panel needs: detailed image description, dialogue, characters appearing, emotions
+- Each panel needs: detailed image description IN ENGLISH, dialogue, characters appearing, emotions
 - Ensure continuity between panels
 - Keep dialogue short, suitable for speech bubbles
-- Image descriptions must be clear for AI image generation
+- Image descriptions must be clear and IN ENGLISH for AI image generation to make editing easier
 - Maintain character appearance consistency
 ${characterDescriptions ? `\nCHARACTERS:\n${characterDescriptions}` : ''}
 ${previousContext ? `\nPREVIOUS CONTEXT:\n${previousContext}` : ''}
@@ -85,7 +85,7 @@ RETURN JSON with structure:
 {
   "panels": [
     {
-      "prompt": "Detailed image description for AI generation",
+      "prompt": "Detailed image description IN ENGLISH for AI generation. Example: 'Close-up of a young girl with long black hair, large bright eyes, gentle smile, wearing white shirt, sunny classroom background'",
       "dialogue": ["Dialogue 1", "Dialogue 2"],
       "characterFocus": "Main character name in this panel",
       "emotion": "Character emotion"
