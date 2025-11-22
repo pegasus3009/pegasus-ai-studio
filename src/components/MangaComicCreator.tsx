@@ -87,6 +87,8 @@ export const MangaComicCreator = () => {
   const [generationStartTime, setGenerationStartTime] = useState<number | null>(null);
   const [abortController, setAbortController] = useState<AbortController | null>(null);
   const [retryCount, setRetryCount] = useState(0);
+  const [generationMode, setGenerationMode] = useState<'whole-page' | 'individual-panels'>('whole-page');
+  const [wholePageImage, setWholePageImage] = useState<string | null>(null);
   
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -539,6 +541,190 @@ export const MangaComicCreator = () => {
     }
   };
 
+  const generateWholeMangaPage = async () => {
+    if (panels.length === 0 || panels.every(p => !p.prompt)) {
+      toast.error(language === "vi" ? "Vui lòng tạo kịch bản trước" : "Please generate script first");
+      return;
+    }
+
+    const controller = new AbortController();
+    setAbortController(controller);
+    setIsGeneratingStory(true);
+    setGenerationProgress(0);
+    setGenerationStartTime(Date.now());
+    
+    const progressInterval = setInterval(() => {
+      setGenerationProgress(prev => {
+        if (prev >= 90) return prev;
+        return prev + Math.random() * 10;
+      });
+    }, 1500);
+
+    const timeoutId = setTimeout(() => {
+      controller.abort();
+      clearInterval(progressInterval);
+      setIsGeneratingStory(false);
+      toast.error(
+        language === "vi" 
+          ? "Quá thời gian chờ. Vui lòng thử lại." 
+          : "Request timeout. Please try again."
+      );
+    }, 90000); // 90 seconds for whole page generation
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.error(language === "vi" ? "Vui lòng đăng nhập" : "Please sign in");
+        return;
+      }
+
+      const layoutConfig = PANEL_LAYOUTS[layout];
+      const layoutName = {
+        '1panel': '1 panel',
+        '2vertical': '2 vertical panels',
+        '2horizontal': '2 horizontal panels',
+        '3vertical': '3 vertical panels',
+        '3horizontal': '3 horizontal panels',
+        '4grid': '4 panels in 2x2 grid',
+        '6grid': '6 panels in 2x3 grid',
+        'l-shape': '3 panels in L-shape',
+        'circular-4': '4 panels in circular reading order',
+        'z-pattern': '3 panels in Z-pattern'
+      }[layout] || `${layoutConfig.count} panels`;
+
+      const characterDesc = characters.map(char => 
+        `${char.name}: ${char.physicalTraits}, wearing ${char.outfit}`
+      ).join('. ');
+      
+      const colorStyle = colorMode === 'blackAndWhite' 
+        ? 'Black and white manga style with detailed ink work, cross-hatching, screentones, strong contrast, professional manga quality.' 
+        : 'Full color manga/comic book art style with vibrant colors, professional coloring, cel-shading.';
+      
+      // Build comprehensive prompt for whole page
+      const panelDescriptions = panels.map((panel, idx) => 
+        `Panel ${idx + 1}: ${panel.prompt}${panel.speechBubbles.length > 0 ? ` Speech: "${panel.speechBubbles.map(b => b.text).join('", "')}"` : ''}`
+      ).join('\n');
+
+      const wholePagePrompt = `Create a complete manga/comic page with ${layoutName} layout. ${colorStyle}
+
+LAYOUT: ${layoutName}
+${characterDesc ? `CHARACTERS: ${characterDesc}` : ''}
+
+PANEL DETAILS:
+${panelDescriptions}
+
+CRITICAL REQUIREMENTS:
+- Clear panel borders separating each scene
+- Professional manga page composition
+- Consistent character appearance across all panels
+- Dynamic angles and perspectives for visual interest
+- Speech bubble placement areas (empty white ovals where text will be added later)
+- Proper reading flow (top to bottom, left to right for most layouts)
+- Background details appropriate to each scene
+- Expressive character emotions matching the scene
+${colorMode === 'blackAndWhite' ? '- Use screentones, hatching, and ink techniques typical of manga' : '- Use vibrant colors with proper shading and highlights'}`;
+
+      console.log('Generating whole manga page with prompt:', wholePagePrompt);
+
+      const { data, error } = await supabase.functions.invoke("generate-style-preview", {
+        body: {
+          prompt: wholePagePrompt,
+          width: layout === '2horizontal' || layout === '3horizontal' ? 1024 : 768,
+          height: layout === '2vertical' || layout === '3vertical' ? 1024 : 768,
+        },
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+        },
+      });
+
+      clearTimeout(timeoutId);
+      clearInterval(progressInterval);
+
+      if (controller.signal.aborted) return;
+
+      if (error || data?.error) {
+        const errorMsg = data?.error || error?.message || "Generation failed";
+        
+        if (errorMsg.includes("429") || errorMsg.includes("rate limit")) {
+          throw new Error(
+            language === "vi"
+              ? "Quá nhiều yêu cầu. Vui lòng đợi 1-2 phút rồi thử lại."
+              : "Too many requests. Please wait 1-2 minutes and try again."
+          );
+        }
+        
+        if (errorMsg.includes("402") || errorMsg.includes("credits")) {
+          throw new Error(
+            language === "vi"
+              ? "Không đủ credits. Vui lòng nạp thêm credits để tiếp tục."
+              : "Insufficient credits. Please add more credits to continue."
+          );
+        }
+        
+        if (errorMsg.toLowerCase().includes("not available in your") || 
+            errorMsg.toLowerCase().includes("region")) {
+          throw new Error(
+            language === "vi" 
+              ? "Tính năng tạo ảnh AI không khả dụng ở khu vực của bạn." 
+              : "AI image generation is not available in your region."
+          );
+        }
+        
+        throw new Error(errorMsg);
+      }
+
+      if (data?.previewImage) {
+        setWholePageImage(data.previewImage);
+        setGenerationProgress(100);
+        setRetryCount(0);
+        
+        toast.success(
+          language === "vi" 
+            ? "Đã tạo trang manga hoàn chỉnh!" 
+            : "Manga page generated successfully!"
+        );
+      }
+    } catch (error: any) {
+      clearTimeout(timeoutId);
+      clearInterval(progressInterval);
+      
+      if (controller.signal.aborted) return;
+      
+      console.error("Whole page generation error:", error);
+      
+      const shouldRetry = retryCount < 2 && !error.message?.includes("credits");
+      
+      toast.error(
+        error.message || (language === "vi" ? "Không thể tạo trang manga" : "Failed to generate manga page"),
+        {
+          duration: shouldRetry ? 8000 : 5000,
+          description: shouldRetry 
+            ? (language === "vi" 
+                ? `Lần thử: ${retryCount + 1}/3. Bấm Thử lại để tiếp tục.`
+                : `Attempt: ${retryCount + 1}/3. Click Retry to continue.`)
+            : undefined,
+          action: shouldRetry ? {
+            label: language === "vi" ? "Thử lại" : "Retry",
+            onClick: () => {
+              setRetryCount(prev => prev + 1);
+              setTimeout(() => generateWholeMangaPage(), 3000 * (retryCount + 1));
+            }
+          } : undefined
+        }
+      );
+    } finally {
+      clearTimeout(timeoutId);
+      clearInterval(progressInterval);
+      setIsGeneratingStory(false);
+      setAbortController(null);
+      
+      setTimeout(() => {
+        setGenerationProgress(0);
+        setGenerationStartTime(null);
+      }, 2000);
+    }
+  };
+
   const generateAllPanelImages = async () => {
     const panelsWithoutImages = panels.filter(p => !p.image && p.prompt);
     if (panelsWithoutImages.length === 0) {
@@ -655,6 +841,23 @@ export const MangaComicCreator = () => {
   };
 
   const exportComic = async () => {
+    // If whole page mode and has whole page image, just download it
+    if (wholePageImage) {
+      try {
+        const link = document.createElement('a');
+        link.href = wholePageImage;
+        link.download = `manga-page-${currentPage}-${Date.now()}.png`;
+        link.click();
+        toast.success(language === "vi" ? "Đã tải trang manga!" : "Manga page downloaded!");
+        return;
+      } catch (error: any) {
+        console.error("Download error:", error);
+        toast.error(error.message || (language === "vi" ? "Lỗi tải file" : "Download failed"));
+        return;
+      }
+    }
+
+    // Individual panels mode - composite export
     if (panels.length === 0 || panels.every(p => !p.image)) {
       toast.error(language === "vi" ? "Không có ảnh để xuất" : "No images to export");
       return;
@@ -698,15 +901,11 @@ export const MangaComicCreator = () => {
 
         // Draw speech bubbles
         panel.speechBubbles.forEach(bubble => {
-          // x, y are in percent (0-100), need to scale to panel size
-          // width, height are in pixels, use directly
-          // Note: In preview, bubble uses translate(-50%, -50%) to center, so adjust here
           const bubbleCenterX = x + (bubble.x / 100) * panelWidth;
           const bubbleCenterY = y + (bubble.y / 100) * panelHeight;
           const bubbleW = bubble.width;
           const bubbleH = bubble.height;
           
-          // Calculate top-left position (accounting for center transform)
           const bubbleX = bubbleCenterX - bubbleW / 2;
           const bubbleY = bubbleCenterY - bubbleH / 2;
 
@@ -997,6 +1196,64 @@ export const MangaComicCreator = () => {
             </p>
           </div>
 
+          {/* Generation Mode Option */}
+          <div className="bg-gradient-to-r from-primary/5 to-secondary/5 p-4 rounded-lg border border-primary/20">
+            <Label className="text-foreground font-semibold">
+              {language === "vi" ? "⚡ Chế độ tạo ảnh" : "⚡ Image Generation Mode"}
+            </Label>
+            <div className="flex flex-col gap-3 mt-2">
+              <label className="flex items-start gap-3 cursor-pointer p-3 rounded-lg border-2 transition-all hover:bg-muted/50"
+                style={{
+                  borderColor: generationMode === 'whole-page' ? 'hsl(var(--primary))' : 'transparent',
+                  backgroundColor: generationMode === 'whole-page' ? 'hsl(var(--primary) / 0.1)' : 'transparent'
+                }}>
+                <input
+                  type="radio"
+                  name="generationMode"
+                  value="whole-page"
+                  checked={generationMode === 'whole-page'}
+                  onChange={(e) => setGenerationMode(e.target.value as 'whole-page' | 'individual-panels')}
+                  className="w-4 h-4 accent-primary mt-0.5"
+                />
+                <div className="flex-1">
+                  <span className="text-sm text-foreground font-semibold block">
+                    {language === "vi" ? "🖼️ Trang hoàn chỉnh (Khuyên dùng)" : "🖼️ Whole Page (Recommended)"}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {language === "vi" 
+                      ? "Tạo 1 ảnh duy nhất cho cả trang. Tiết kiệm 70-90% tài nguyên. AI tự động chia khung." 
+                      : "Generate single image for entire page. Save 70-90% resources. AI auto-divides panels."}
+                  </span>
+                </div>
+              </label>
+              
+              <label className="flex items-start gap-3 cursor-pointer p-3 rounded-lg border-2 transition-all hover:bg-muted/50"
+                style={{
+                  borderColor: generationMode === 'individual-panels' ? 'hsl(var(--primary))' : 'transparent',
+                  backgroundColor: generationMode === 'individual-panels' ? 'hsl(var(--primary) / 0.1)' : 'transparent'
+                }}>
+                <input
+                  type="radio"
+                  name="generationMode"
+                  value="individual-panels"
+                  checked={generationMode === 'individual-panels'}
+                  onChange={(e) => setGenerationMode(e.target.value as 'whole-page' | 'individual-panels')}
+                  className="w-4 h-4 accent-primary mt-0.5"
+                />
+                <div className="flex-1">
+                  <span className="text-sm text-foreground font-semibold block">
+                    {language === "vi" ? "📐 Từng khung riêng" : "📐 Individual Panels"}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {language === "vi" 
+                      ? "Tạo ảnh riêng cho mỗi khung. Linh hoạt chỉnh sửa nhưng tốn tài nguyên hơn." 
+                      : "Generate separate image for each panel. More flexible but uses more resources."}
+                  </span>
+                </div>
+              </label>
+            </div>
+          </div>
+
           {/* Layout and Page Controls */}
           <div className="grid grid-cols-2 gap-4">
             <div>
@@ -1102,19 +1359,25 @@ export const MangaComicCreator = () => {
                       {language === "vi" ? "✅ Kịch bản đã tạo!" : "✅ Script Generated!"}
                     </p>
                     <p className="text-xs text-muted-foreground mb-3">
-                      {language === "vi" 
-                        ? "Bạn có thể xem và chỉnh sửa prompt của từng khung bên dưới, sau đó tạo ảnh cho tất cả khung hoặc từng khung riêng lẻ."
-                        : "Review and edit prompts for each panel below, then generate images for all panels or individually."}
+                      {generationMode === 'whole-page'
+                        ? (language === "vi" 
+                            ? "Bấm nút dưới để tạo toàn bộ trang manga dưới dạng 1 ảnh hoàn chỉnh."
+                            : "Click button below to generate entire manga page as a single complete image.")
+                        : (language === "vi" 
+                            ? "Xem và chỉnh sửa prompt của từng khung bên dưới, sau đó tạo ảnh cho tất cả khung hoặc từng khung riêng lẻ."
+                            : "Review and edit prompts for each panel below, then generate images for all panels or individually.")}
                     </p>
                     <div className="flex gap-2">
                       <Button 
-                        onClick={generateAllPanelImages} 
-                        disabled={panels.length === 0 || panels.every(p => p.isGenerating)}
+                        onClick={generationMode === 'whole-page' ? generateWholeMangaPage : generateAllPanelImages} 
+                        disabled={panels.length === 0 || isGeneratingStory || panels.every(p => p.isGenerating)}
                         variant="secondary"
                         className="flex-1"
                       >
                         <Wand2 className="w-4 h-4 mr-2" />
-                        {language === "vi" ? "2. Tạo tất cả ảnh" : "2. Generate All Images"}
+                        {generationMode === 'whole-page'
+                          ? (language === "vi" ? "2. Tạo trang hoàn chỉnh (1 ảnh)" : "2. Generate Whole Page (1 image)")
+                          : (language === "vi" ? "2. Tạo tất cả ảnh" : "2. Generate All Images")}
                       </Button>
                     </div>
                   </div>
@@ -1123,7 +1386,7 @@ export const MangaComicCreator = () => {
                 <div className="flex gap-2">
                   <Button 
                     onClick={exportComic} 
-                    disabled={isExporting || !panels.some(p => p.image)} 
+                    disabled={isExporting || (!wholePageImage && !panels.some(p => p.image))} 
                     className="flex-1"
                   >
                     <Download className="w-4 h-4 mr-2" />
@@ -1133,6 +1396,63 @@ export const MangaComicCreator = () => {
                   </Button>
                 </div>
               </div>
+
+              {/* Whole Page Result */}
+              {wholePageImage && (
+                <Card className="p-4 bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/20 border-green-200 dark:border-green-800">
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="font-semibold text-green-900 dark:text-green-100">
+                      {language === "vi" ? "✨ Trang manga hoàn chỉnh" : "✨ Complete Manga Page"}
+                    </h4>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setWholePageImage(null)}
+                      className="h-8"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  <div className="relative rounded-lg overflow-hidden border-2 border-green-300 dark:border-green-700">
+                    <img 
+                      src={wholePageImage} 
+                      alt="Generated manga page" 
+                      className="w-full h-auto"
+                    />
+                  </div>
+                  <div className="mt-3 flex gap-2">
+                    <Button
+                      size="sm"
+                      variant="default"
+                      className="flex-1"
+                      onClick={() => {
+                        const link = document.createElement('a');
+                        link.href = wholePageImage;
+                        link.download = `manga-page-${currentPage}.png`;
+                        link.click();
+                      }}
+                    >
+                      <Download className="w-4 h-4 mr-2" />
+                      {language === "vi" ? "Tải xuống" : "Download"}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        setWholePageImage(null);
+                        setGenerationMode('individual-panels');
+                      }}
+                    >
+                      {language === "vi" ? "Tạo lại từng khung" : "Generate Individual Panels"}
+                    </Button>
+                  </div>
+                  <p className="text-xs text-green-700 dark:text-green-300 mt-2">
+                    {language === "vi" 
+                      ? "💡 Mẹo: Bạn có thể thêm text bubble và xuất truyện ở bước 3" 
+                      : "💡 Tip: Add speech bubbles and export in step 3"}
+                  </p>
+                </Card>
+              )}
 
               {/* Next Page Suggestion */}
               {storyPages[currentPage - 1]?.nextPageSuggestion && (
