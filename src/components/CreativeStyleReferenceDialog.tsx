@@ -123,12 +123,33 @@ export function CreativeStyleReferenceDialog({
       // - Template image is for user reference ONLY (not sent to AI)
       // - AI receives: User's photo + Style prompt description
       // - This ensures the result matches user's photo with creative style applied
+      
+      // Face consistency instruction (auto-appended when reference image exists)
+      const faceConsistencyInstruction = `
+
+⸻
+⭐ FACE CONSISTENCY BLOCK:
+Bảo toàn toàn bộ cấu trúc gương mặt, tỷ lệ, biểu cảm, ánh mắt, làn da và texture của mẫu trong ảnh gốc.
+Không thay đổi facial vector, không làm lại gương mặt, không chỉnh lại đường nét hay makeup.
+Da giữ kết cấu tự nhiên, chân thực, sắc độ và ánh sáng gốc của khuôn mặt được bảo toàn tuyệt đối trong suốt quá trình tạo ảnh.
+
+Use the reference photo to preserve the face identity with high fidelity.
+Keep the same facial features, skin tone, and expression.
+Create an ultra-realistic 8K portrait in cinematic lighting.
+Keep all outfits, background, and details the same.
+Only replace the face with the exact face from the uploaded image, preserving all facial characteristics.`;
+
+      // Build final prompt with face consistency
+      let finalPrompt = stylePrompt;
+      if (extraPrompt?.trim()) {
+        finalPrompt = `${finalPrompt}\n\nGhi chú bổ sung: ${extraPrompt.trim()}`;
+      }
+      finalPrompt = `${finalPrompt}${faceConsistencyInstruction}`;
+      
       const requestBody: any = {
         imageUrl: compressedReference,          // User's photo
         operation: 'mimic-style',
-        prompt: extraPrompt?.trim() 
-          ? `${stylePrompt}\n\nGhi chú bổ sung: ${extraPrompt.trim()}` 
-          : stylePrompt,
+        prompt: finalPrompt,
         options: {
           intensity: 100,
           transformMode: 2,
