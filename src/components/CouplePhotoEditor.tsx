@@ -301,7 +301,7 @@ export const CouplePhotoEditor = ({ t, language, credits }: CouplePhotoEditorPro
             <h3 className="font-semibold mb-4">Chọn phong cách</h3>
             <Select value={selectedStyle} onValueChange={setSelectedStyle}>
               <SelectTrigger>
-                <SelectValue placeholder="Chọn phong cách đầu ra..." />
+                <SelectValue placeholder={t('couple_editor.select_style')} />
               </SelectTrigger>
               <SelectContent>
                 {COUPLE_STYLE_PRESETS.map((style) => (
@@ -322,7 +322,7 @@ export const CouplePhotoEditor = ({ t, language, credits }: CouplePhotoEditorPro
             <Textarea
               value={customPrompt}
               onChange={(e) => setCustomPrompt(e.target.value)}
-              placeholder="Ví dụ: Bối cảnh vườn hoa, áo sơ mi trắng, quần jean, ánh sáng tự nhiên, tươi cười..."
+              placeholder={t('couple_editor.custom_prompt_placeholder')}
               rows={4}
             />
           </Card>
