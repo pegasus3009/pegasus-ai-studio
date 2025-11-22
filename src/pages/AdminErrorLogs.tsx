@@ -23,7 +23,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { AlertCircle, CheckCircle, RefreshCw, Trash2, Eye } from "lucide-react";
+import { AlertCircle, CheckCircle, RefreshCw, Trash2, Eye, Wrench } from "lucide-react";
 import { format } from "date-fns";
 
 interface ErrorLog {
@@ -103,6 +103,29 @@ export default function AdminErrorLogs() {
       console.error("Error updating log:", error);
       toast.error(t('admin_error_logs.error_updating'));
     }
+  };
+
+  const checkAndFix = async (log: ErrorLog) => {
+    // Auto-analyze error and provide solution
+    let solution = "";
+    const errorMsg = log.error_message.toLowerCase();
+    
+    if (errorMsg.includes("network") || errorMsg.includes("fetch")) {
+      solution = "Network error - Check API endpoint and network connection";
+    } else if (errorMsg.includes("undefined") || errorMsg.includes("null")) {
+      solution = "Null reference - Add proper null checks before accessing properties";
+    } else if (errorMsg.includes("permission") || errorMsg.includes("unauthorized")) {
+      solution = "Permission error - Check RLS policies and authentication";
+    } else if (errorMsg.includes("timeout")) {
+      solution = "Timeout error - Optimize query or increase timeout duration";
+    } else {
+      solution = "Error detected - Review stack trace and error message for details";
+    }
+    
+    setSelectedLog(log);
+    setNotes(solution);
+    
+    toast.info(t('admin_error_logs.analysis_complete'));
   };
 
   const deleteLog = async (logId: string) => {
@@ -225,6 +248,16 @@ export default function AdminErrorLogs() {
                       >
                         <Eye className="h-4 w-4" />
                       </Button>
+                      {!log.is_resolved && (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => checkAndFix(log)}
+                        >
+                          <Wrench className="h-4 w-4 mr-1" />
+                          {t('admin_error_logs.check_fix')}
+                        </Button>
+                      )}
                       <Button
                         size="sm"
                         variant="destructive"
