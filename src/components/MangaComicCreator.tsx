@@ -622,7 +622,7 @@ export const MangaComicCreator = () => {
 
       const { data, error } = await supabase.functions.invoke("generate-style-preview", {
         body: {
-          textPrompt: mangaPrompt,
+          prompt: mangaPrompt,
           width: 512,
           height: 512,
         },
