@@ -379,10 +379,31 @@ serve(async (req) => {
           }
         }
 
+        console.warn('Auto-adjusted prompt still failed. Trying ultra-safe fallback prompt with Grok...');
+        const safeFallbackPrompt =
+          'Family-friendly manga-style illustration, two fully clothed characters talking in a public place, no physical contact, neutral expressions, safe content, high quality, clean background.';
+        const grokSafeResult = await generateImageWithGrok(safeFallbackPrompt);
+
+        if (grokSafeResult?.imageUrl) {
+          console.log('Successfully generated image with Grok AI using safe fallback prompt');
+          return new Response(
+            JSON.stringify({
+              imageUrl: grokSafeResult.imageUrl,
+              modelUsed: 'grok-2-image',
+              message: 'Image generated using Grok AI (safe fallback prompt)',
+              generatedByGrok: true,
+              revisedPrompt: grokSafeResult.revisedPrompt ?? safeFallbackPrompt,
+              safeFallbackUsed: true,
+            }),
+            { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+          );
+        }
+
         return new Response(
           JSON.stringify({
             error: 'Không thể tạo ảnh. Vui lòng thử lại với mô tả khác.',
-            details: 'AI models did not return a valid image URL after auto-adjustment',
+            details:
+              'AI models did not return a valid image URL even after multiple automatic prompt adjustments, including a safe fallback.',
           }),
           { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
         );
