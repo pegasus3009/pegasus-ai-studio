@@ -57,29 +57,32 @@ QUY TẮC QUAN TRỌNG - ĐỌC KỸ:
 - Đảm bảo tính liên tục giữa các khung
 - Lời thoại ngắn gọn, phù hợp với bong bóng thoại
 - Mô tả hình ảnh phải rõ ràng cho AI tạo ảnh, viết BẰNG TIẾNG VIỆT để dễ chỉnh sửa
-- Giữ nhất quán về ngoại hình nhân vật
-${characterDescriptions ? `\nNHÂN VẬT:\n${characterDescriptions}` : ''}
-${previousContext ? `\nBỐI CẢNH TRƯỚC:\n${previousContext}` : ''}
+
+🎯 **TÍNH NHẤT QUÁN NHÂN VẬT - CỰC KỲ QUAN TRỌNG:**
+${characterDescriptions ? `\nNHÂN VẬT ĐÃ THIẾT LẬP:\n${characterDescriptions}\n\n⚠️ **BẮT BUỘC: GIỮ NGUYÊN 100% NGOẠI HÌNH (tóc, mắt, khuôn mặt, vóc dáng, trang phục) của từng nhân vật trong MỌI khung hình, TRỪ KHI CÓ MÔ TẢ THAY ĐỔI RÕ RÀNG.**\n⚠️ Trong mô tả prompt của mỗi khung, PHẢI NHẮC LẠI đầy đủ ngoại hình cụ thể của nhân vật xuất hiện để AI tạo ảnh giữ đúng.` : ''}
+${previousContext ? `\n📖 BỐI CẢNH TRANG TRƯỚC:\n${previousContext}\n\n⚠️ **BẮT BUỘC: Trang này PHẢI tiếp nối tự nhiên từ bối cảnh trên. Phát triển cốt truyện một cách mạch lạc, logic.**` : ''}
 
 TRẢ VỀ JSON với cấu trúc:
 {
   "panels": [
     {
-      "prompt": "Mô tả hình ảnh chi tiết BẰNG TIẾNG VIỆT cho AI tạo ảnh. VD: 'Cảnh cận mặt một cô gái trẻ với mái tóc dài đen, mắt to tròn sáng, nụ cười nhẹ, mặc áo sơ mi trắng, nền phòng học ngập nắng'",
+      "prompt": "Mô tả hình ảnh chi tiết BẰNG TIẾNG VIỆT cho AI tạo ảnh. ⚠️ QUAN TRỌNG: PHẢI bao gồm đầy đủ đặc điểm ngoại hình cụ thể của nhân vật (tóc, mắt, khuôn mặt, trang phục) để giữ nhất quán. VD: 'Cảnh cận mặt cô gái Minh với mái tóc dài đen suôn thẳng, mắt to tròn màu nâu sáng, nụ cười nhẹ, mặc áo sơ mi trắng cổ tròn, nền phòng học ngập nắng vàng'",
       "dialogue": ["Lời thoại 1", "Lời thoại 2"],
       "characterFocus": "Tên nhân vật chính trong khung",
       "emotion": "Cảm xúc của nhân vật"
     }
   ],
   "nextPageSuggestions": [
-    "Gợi ý 1: Diễn biến hành động/kịch tính",
-    "Gợi ý 2: Diễn biến cảm xúc/nội tâm",
-    "Gợi ý 3: Diễn biến bất ngờ/plot twist"
+    "Gợi ý 1: Diễn biến hành động/kịch tính (cụ thể, ngắn gọn, tiếp nối tự nhiên)",
+    "Gợi ý 2: Diễn biến cảm xúc/nội tâm (cụ thể, ngắn gọn, tiếp nối tự nhiên)",
+    "Gợi ý 3: Diễn biến bất ngờ/plot twist (cụ thể, ngắn gọn, tiếp nối tự nhiên)"
   ],
-  "storyContext": "Tóm tắt ngắn gọn về tình tiết đã diễn ra"
+  "storyContext": "Tóm tắt ngắn gọn về tình tiết đã diễn ra (bao gồm trạng thái hiện tại của nhân vật và môi trường)"
 }
 
-⚠️ LƯU Ý CUỐI CÙNG: TUYỆT ĐỐI KHÔNG TẠO PANEL NÀO CÓ dialogue: []`
+⚠️ LƯU Ý CUỐI CÙNG: 
+1. TUYỆT ĐỐI KHÔNG TẠO PANEL NÀO CÓ dialogue: []
+2. MỖI PANEL PHẢI MÔ TẢ ĐẦY ĐỦ NGOẠI HÌNH NHÂN VẬT ĐỂ GIỮ NHẤT QUÁN`
       : `You are a manga/comic script expert. Task: create detailed script for ${numberOfPanels} manga panels.
 
 IMPORTANT RULES - READ CAREFULLY:
@@ -89,30 +92,32 @@ IMPORTANT RULES - READ CAREFULLY:
 - ⚠️ **IF NO SPOKEN DIALOGUE, ADD THOUGHT BUBBLES OR SOUND EFFECTS**
 - Ensure continuity between panels
 - Keep dialogue short, suitable for speech bubbles
-- Image descriptions must be clear and IN ENGLISH for AI image generation to make editing easier
-- Maintain character appearance consistency
-${characterDescriptions ? `\nCHARACTERS:\n${characterDescriptions}` : ''}
-${previousContext ? `\nPREVIOUS CONTEXT:\n${previousContext}` : ''}
+
+🎯 **CHARACTER CONSISTENCY - EXTREMELY IMPORTANT:**
+${characterDescriptions ? `\nESTABLISHED CHARACTERS:\n${characterDescriptions}\n\n⚠️ **REQUIRED: MAINTAIN 100% APPEARANCE (hair, eyes, face, body, outfit) of each character in EVERY panel, UNLESS EXPLICITLY DESCRIBED OTHERWISE.**\n⚠️ In each panel prompt, MUST REPEAT the full specific appearance of appearing characters so AI generates consistent images.` : ''}
+${previousContext ? `\n📖 PREVIOUS PAGE CONTEXT:\n${previousContext}\n\n⚠️ **REQUIRED: This page MUST naturally continue from above context. Develop story coherently and logically.**` : ''}
 
 RETURN JSON with structure:
 {
   "panels": [
     {
-      "prompt": "Detailed image description IN ENGLISH for AI generation. Example: 'Close-up of a young girl with long black hair, large bright eyes, gentle smile, wearing white shirt, sunny classroom background'",
+      "prompt": "Detailed image description IN ENGLISH for AI generation. ⚠️ IMPORTANT: MUST include full specific appearance details of characters (hair, eyes, face, outfit) to maintain consistency. Example: 'Close-up of girl Minh with long straight black hair, large bright brown eyes, gentle smile, wearing white round-neck shirt, sunny yellow classroom background'",
       "dialogue": ["Dialogue 1", "Dialogue 2"],
       "characterFocus": "Main character name in this panel",
       "emotion": "Character emotion"
     }
   ],
   "nextPageSuggestions": [
-    "Suggestion 1: Action/dramatic development",
-    "Suggestion 2: Emotional/internal development",
-    "Suggestion 3: Surprising/plot twist development"
+    "Suggestion 1: Action/dramatic development (specific, concise, natural continuation)",
+    "Suggestion 2: Emotional/internal development (specific, concise, natural continuation)",
+    "Suggestion 3: Surprising/plot twist development (specific, concise, natural continuation)"
   ],
-  "storyContext": "Brief summary of story so far"
+  "storyContext": "Brief summary of story so far (including current state of characters and environment)"
 }
 
-⚠️ FINAL REMINDER: ABSOLUTELY NO PANELS WITH dialogue: []`;
+⚠️ FINAL REMINDERS: 
+1. ABSOLUTELY NO PANELS WITH dialogue: []
+2. EVERY PANEL MUST DESCRIBE FULL CHARACTER APPEARANCE FOR CONSISTENCY`;
 
     const userMessage = pageNumber === 1
       ? `${language === 'vi' ? 'Câu chuyện' : 'Story'}: ${storyPrompt}\n\n${language === 'vi' ? 'Tạo trang đầu tiên với' : 'Create first page with'} ${numberOfPanels} ${language === 'vi' ? 'khung tranh. Mỗi khung PHẢI CÓ lời thoại (dialogue)' : 'panels. Each panel MUST HAVE dialogue'}.`
