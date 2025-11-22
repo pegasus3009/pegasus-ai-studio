@@ -737,17 +737,24 @@ export const MangaComicCreator = () => {
 
         // Draw speech bubbles
         panel.speechBubbles.forEach(bubble => {
-          const bubbleX = x + (bubble.x / 100) * panelWidth;
-          const bubbleY = y + (bubble.y / 100) * panelHeight;
-          const bubbleW = (bubble.width / 100) * panelWidth;
-          const bubbleH = (bubble.height / 100) * panelHeight;
+          // x, y are in percent (0-100), need to scale to panel size
+          // width, height are in pixels, use directly
+          // Note: In preview, bubble uses translate(-50%, -50%) to center, so adjust here
+          const bubbleCenterX = x + (bubble.x / 100) * panelWidth;
+          const bubbleCenterY = y + (bubble.y / 100) * panelHeight;
+          const bubbleW = bubble.width;
+          const bubbleH = bubble.height;
+          
+          // Calculate top-left position (accounting for center transform)
+          const bubbleX = bubbleCenterX - bubbleW / 2;
+          const bubbleY = bubbleCenterY - bubbleH / 2;
 
           // Bubble background
           ctx.fillStyle = "white";
           ctx.strokeStyle = "black";
           ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.ellipse(bubbleX + bubbleW / 2, bubbleY + bubbleH / 2, bubbleW / 2, bubbleH / 2, 0, 0, Math.PI * 2);
+          ctx.ellipse(bubbleCenterX, bubbleCenterY, bubbleW / 2, bubbleH / 2, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
 
@@ -758,19 +765,19 @@ export const MangaComicCreator = () => {
           ctx.textBaseline = "middle";
           const words = bubble.text.split(" ");
           let line = "";
-          let lineY = bubbleY + bubbleH / 2 - 10;
+          let lineY = bubbleCenterY - 10;
           words.forEach((word, idx) => {
             const testLine = line + word + " ";
             const metrics = ctx.measureText(testLine);
             if (metrics.width > bubbleW - 20 && idx > 0) {
-              ctx.fillText(line, bubbleX + bubbleW / 2, lineY);
+              ctx.fillText(line, bubbleCenterX, lineY);
               line = word + " ";
               lineY += 20;
             } else {
               line = testLine;
             }
           });
-          ctx.fillText(line, bubbleX + bubbleW / 2, lineY);
+          ctx.fillText(line, bubbleCenterX, lineY);
         });
       }
 
