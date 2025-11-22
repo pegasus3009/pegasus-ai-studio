@@ -86,6 +86,7 @@ RULES:
 6. Focus on artistic quality, character development, and storytelling
 7. Maintain the same structure and format of the original prompt
 8. Keep all technical requirements (panel layout, style, etc.)
+9. Ensure the final prompt is no longer than 900 characters.
 
 Output ONLY the sanitized prompt, nothing else.`
           },
@@ -106,7 +107,7 @@ Output ONLY the sanitized prompt, nothing else.`
     }
 
     const data = await response.json();
-    const sanitizedPrompt = data.choices?.[0]?.message?.content;
+    const sanitizedPrompt = data.choices?.[0]?.message?.content as string | undefined;
     
     if (sanitizedPrompt) {
       console.log('Prompt successfully sanitized by Grok AI');
@@ -120,6 +121,21 @@ Output ONLY the sanitized prompt, nothing else.`
     console.error('Grok sanitization error:', error);
     return null;
   }
+}
+
+// Auto-fix prompt for image generation when previous attempt failed
+async function autoFixPromptForImage(originalPrompt: string): Promise<string | null> {
+  console.log('Auto-fixing prompt for image generation using Grok...');
+  const grokSanitized = await sanitizePromptWithGrok(originalPrompt);
+  let adjusted = grokSanitized || originalPrompt;
+
+  // Hard cap to stay within Grok image prompt limit (~1024 chars)
+  if (adjusted.length > 1000) {
+    adjusted = adjusted.slice(0, 1000);
+  }
+
+  console.log('Auto-fixed prompt length:', adjusted.length);
+  return adjusted;
 }
 
 // Generate image using Grok AI as fallback
@@ -342,27 +358,31 @@ serve(async (req) => {
       const imageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
 
       if (!imageUrl) {
-        console.error('No image URL in Gemini response, falling back to Grok AI as final attempt');
-        const grokResult = await generateImageWithGrok(sanitizedPrompt);
+        console.warn('No image URL in Gemini response, auto-fixing prompt and retrying with Grok...');
+        const autoFixedPrompt = await autoFixPromptForImage(sanitizedPrompt);
 
-        if (grokResult?.imageUrl) {
-          console.log('Successfully generated image with Grok AI after empty Gemini response');
-          return new Response(
-            JSON.stringify({
-              imageUrl: grokResult.imageUrl,
-              modelUsed: 'grok-2-image',
-              message: 'Image generated using Grok AI',
-              generatedByGrok: true,
-              revisedPrompt: grokResult.revisedPrompt,
-            }),
-            { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
-          );
+        if (autoFixedPrompt) {
+          const grokResult = await generateImageWithGrok(autoFixedPrompt);
+
+          if (grokResult?.imageUrl) {
+            console.log('Successfully generated image with Grok AI after auto-fixing prompt');
+            return new Response(
+              JSON.stringify({
+                imageUrl: grokResult.imageUrl,
+                modelUsed: 'grok-2-image',
+                message: 'Image generated using Grok AI (auto-adjusted prompt)',
+                generatedByGrok: true,
+                revisedPrompt: grokResult.revisedPrompt,
+              }),
+              { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+            );
+          }
         }
 
         return new Response(
           JSON.stringify({
             error: 'Không thể tạo ảnh. Vui lòng thử lại với mô tả khác.',
-            details: 'AI models did not return a valid image URL',
+            details: 'AI models did not return a valid image URL after auto-adjustment',
           }),
           { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
         );
