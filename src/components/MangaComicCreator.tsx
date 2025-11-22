@@ -951,32 +951,56 @@ export const MangaComicCreator = () => {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex gap-2">
-                <Button 
-                  onClick={generateStoryPage} 
-                  disabled={isGeneratingStory || !storyPrompt.trim()}
-                  className="flex-1"
-                >
-                  <Sparkles className="w-4 h-4 mr-2" />
-                  {isGeneratingStory 
-                    ? (language === "vi" ? "Đang tạo kịch bản..." : "Generating Script...")
-                    : (language === "vi" ? "Tạo kịch bản trang" : "Generate Page Script")}
-                </Button>
-                <Button 
-                  onClick={generateAllPanelImages} 
-                  disabled={panels.length === 0 || panels.every(p => p.isGenerating)}
-                  variant="secondary"
-                >
-                  <Wand2 className="w-4 h-4 mr-2" />
-                  {language === "vi" ? "Tạo tất cả ảnh" : "Generate All Images"}
-                </Button>
-              </div>
+              <div className="space-y-3">
+                <div className="flex gap-2">
+                  <Button 
+                    onClick={generateStoryPage} 
+                    disabled={isGeneratingStory || !storyPrompt.trim()}
+                    className="flex-1"
+                  >
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    {isGeneratingStory 
+                      ? (language === "vi" ? "Đang tạo kịch bản..." : "Generating Script...")
+                      : (language === "vi" ? "1. Tạo kịch bản trang" : "1. Generate Page Script")}
+                  </Button>
+                </div>
 
-              <div className="flex gap-2">
-                <Button onClick={exportComic} disabled={isExporting} className="flex-1">
-                  <Download className="w-4 h-4 mr-2" />
-                  {isExporting ? (language === "vi" ? "Đang xuất..." : "Exporting...") : (language === "vi" ? "Xuất truyện tranh" : "Export Comic")}
-                </Button>
+                {panels.length > 0 && panels.some(p => p.prompt) && (
+                  <div className="bg-primary/10 p-3 rounded-lg border border-primary/20">
+                    <p className="text-xs font-semibold mb-2">
+                      {language === "vi" ? "✅ Kịch bản đã tạo!" : "✅ Script Generated!"}
+                    </p>
+                    <p className="text-xs text-muted-foreground mb-3">
+                      {language === "vi" 
+                        ? "Bạn có thể xem và chỉnh sửa prompt của từng khung bên dưới, sau đó tạo ảnh cho tất cả khung hoặc từng khung riêng lẻ."
+                        : "Review and edit prompts for each panel below, then generate images for all panels or individually."}
+                    </p>
+                    <div className="flex gap-2">
+                      <Button 
+                        onClick={generateAllPanelImages} 
+                        disabled={panels.length === 0 || panels.every(p => p.isGenerating)}
+                        variant="secondary"
+                        className="flex-1"
+                      >
+                        <Wand2 className="w-4 h-4 mr-2" />
+                        {language === "vi" ? "2. Tạo tất cả ảnh" : "2. Generate All Images"}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex gap-2">
+                  <Button 
+                    onClick={exportComic} 
+                    disabled={isExporting || !panels.some(p => p.image)} 
+                    className="flex-1"
+                  >
+                    <Download className="w-4 h-4 mr-2" />
+                    {isExporting 
+                      ? (language === "vi" ? "Đang xuất..." : "Exporting...") 
+                      : (language === "vi" ? "3. Xuất truyện tranh" : "3. Export Comic")}
+                  </Button>
+                </div>
               </div>
 
               {/* Next Page Suggestion */}
@@ -1126,66 +1150,117 @@ export const MangaComicCreator = () => {
               </TabsList>
 
               <TabsContent value="image" className="space-y-4">
-                <div className="bg-muted/50 p-3 rounded-lg mb-4">
-                  <p className="text-xs font-medium mb-2">
-                    {language === "vi" ? "📝 Hướng dẫn:" : "📝 Guide:"}
-                  </p>
-                  <ul className="text-xs text-muted-foreground space-y-1">
-                    <li>• {language === "vi" ? "Tải ảnh gốc lên trước" : "Upload original image first"}</li>
-                    <li>• {language === "vi" ? "Dùng AI để tạo phong cách manga (nếu khả dụng)" : "Use AI to generate manga style (if available)"}</li>
-                    <li>• {language === "vi" ? "Hoặc tải ảnh đã chỉnh sửa phong cách manga" : "Or upload pre-styled manga images"}</li>
-                  </ul>
-                </div>
+                {storyMode === 'ai' ? (
+                  <>
+                    <div className="bg-primary/10 p-3 rounded-lg mb-4 border border-primary/20">
+                      <p className="text-xs font-medium mb-2">
+                        {language === "vi" ? "✨ Prompt AI đã tạo:" : "✨ AI Generated Prompt:"}
+                      </p>
+                      <p className="text-xs text-muted-foreground italic">
+                        {language === "vi" 
+                          ? "Bạn có thể chỉnh sửa prompt bên dưới để tùy chỉnh cảnh này" 
+                          : "You can edit the prompt below to customize this scene"}
+                      </p>
+                    </div>
 
-                <div>
-                  <Label>{language === "vi" ? "Tải ảnh lên" : "Upload Image"}</Label>
-                  <input
-                    ref={el => fileInputRefs.current[selectedPanel.id] = el}
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => handleImageUpload(selectedPanel.id, e)}
-                  />
-                  <Button
-                    variant="outline"
-                    className="w-full mt-2"
-                    onClick={() => fileInputRefs.current[selectedPanel.id]?.click()}
-                  >
-                    <Upload className="w-4 h-4 mr-2" />
-                    {language === "vi" ? "Chọn ảnh" : "Choose Image"}
-                  </Button>
-                </div>
+                    <div>
+                      <Label>{language === "vi" ? "Prompt cho khung này" : "Prompt for This Panel"}</Label>
+                      <Textarea
+                        value={selectedPanel.prompt}
+                        onChange={(e) => setPanels(prev => prev.map(p => 
+                          p.id === selectedPanel.id ? { ...p, prompt: e.target.value } : p
+                        ))}
+                        placeholder={language === "vi" ? "Mô tả chi tiết cảnh, nhân vật, cảm xúc..." : "Describe scene, characters, emotions..."}
+                        rows={4}
+                        className="font-mono text-sm"
+                      />
+                    </div>
 
-                <div>
-                  <Label>{language === "vi" ? "Mô tả thêm (tuỳ chọn)" : "Additional Description (Optional)"}</Label>
-                  <Textarea
-                    value={selectedPanel.prompt}
-                    onChange={(e) => setPanels(prev => prev.map(p => 
-                      p.id === selectedPanel.id ? { ...p, prompt: e.target.value } : p
-                    ))}
-                    placeholder={language === "vi" ? "Mô tả chi tiết cảnh, nhân vật, cảm xúc..." : "Describe scene, characters, emotions..."}
-                    rows={3}
-                  />
-                </div>
+                    <div className="space-y-2">
+                      <Button
+                        onClick={() => generatePanelImage(selectedPanel.id)}
+                        disabled={!selectedPanel.prompt || selectedPanel.isGenerating}
+                        className="w-full"
+                      >
+                        <Wand2 className="w-4 h-4 mr-2" />
+                        {selectedPanel.isGenerating 
+                          ? (language === "vi" ? "Đang tạo ảnh..." : "Generating Image...") 
+                          : selectedPanel.image 
+                            ? (language === "vi" ? "Tạo lại ảnh khung này" : "Regenerate This Panel")
+                            : (language === "vi" ? "Tạo ảnh khung này" : "Generate This Panel")}
+                      </Button>
+                      
+                      <p className="text-xs text-muted-foreground text-center">
+                        {language === "vi" 
+                          ? "💡 Chỉnh sửa prompt trên và bấm nút này để tạo lại khung riêng lẻ" 
+                          : "💡 Edit the prompt above and click to regenerate this panel"}
+                      </p>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="bg-muted/50 p-3 rounded-lg mb-4">
+                      <p className="text-xs font-medium mb-2">
+                        {language === "vi" ? "📝 Hướng dẫn:" : "📝 Guide:"}
+                      </p>
+                      <ul className="text-xs text-muted-foreground space-y-1">
+                        <li>• {language === "vi" ? "Tải ảnh gốc lên trước" : "Upload original image first"}</li>
+                        <li>• {language === "vi" ? "Dùng AI để tạo phong cách manga (nếu khả dụng)" : "Use AI to generate manga style (if available)"}</li>
+                        <li>• {language === "vi" ? "Hoặc tải ảnh đã chỉnh sửa phong cách manga" : "Or upload pre-styled manga images"}</li>
+                      </ul>
+                    </div>
 
-                <div className="space-y-2">
-                  <Button
-                    onClick={() => handleGenerateMangaStyle(selectedPanel.id)}
-                    disabled={!selectedPanel.image || selectedPanel.isGenerating}
-                    className="w-full"
-                  >
-                    <Wand2 className="w-4 h-4 mr-2" />
-                    {selectedPanel.isGenerating 
-                      ? (language === "vi" ? "Đang tạo..." : "Generating...") 
-                      : (language === "vi" ? "Tạo phong cách Manga (AI)" : "Generate Manga Style (AI)")}
-                  </Button>
-                  
-                  <p className="text-xs text-muted-foreground text-center">
-                    {language === "vi" 
-                      ? "⚠️ Tính năng AI có thể không khả dụng ở một số khu vực. Bạn có thể tải ảnh đã chỉnh sửa phong cách manga sẵn lên." 
-                      : "⚠️ AI feature may not be available in some regions. You can upload pre-styled manga images instead."}
-                  </p>
-                </div>
+                    <div>
+                      <Label>{language === "vi" ? "Tải ảnh lên" : "Upload Image"}</Label>
+                      <input
+                        ref={el => fileInputRefs.current[selectedPanel.id] = el}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => handleImageUpload(selectedPanel.id, e)}
+                      />
+                      <Button
+                        variant="outline"
+                        className="w-full mt-2"
+                        onClick={() => fileInputRefs.current[selectedPanel.id]?.click()}
+                      >
+                        <Upload className="w-4 h-4 mr-2" />
+                        {language === "vi" ? "Chọn ảnh" : "Choose Image"}
+                      </Button>
+                    </div>
+
+                    <div>
+                      <Label>{language === "vi" ? "Mô tả thêm (tuỳ chọn)" : "Additional Description (Optional)"}</Label>
+                      <Textarea
+                        value={selectedPanel.prompt}
+                        onChange={(e) => setPanels(prev => prev.map(p => 
+                          p.id === selectedPanel.id ? { ...p, prompt: e.target.value } : p
+                        ))}
+                        placeholder={language === "vi" ? "Mô tả chi tiết cảnh, nhân vật, cảm xúc..." : "Describe scene, characters, emotions..."}
+                        rows={3}
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Button
+                        onClick={() => handleGenerateMangaStyle(selectedPanel.id)}
+                        disabled={!selectedPanel.image || selectedPanel.isGenerating}
+                        className="w-full"
+                      >
+                        <Wand2 className="w-4 h-4 mr-2" />
+                        {selectedPanel.isGenerating 
+                          ? (language === "vi" ? "Đang tạo..." : "Generating...") 
+                          : (language === "vi" ? "Tạo phong cách Manga (AI)" : "Generate Manga Style (AI)")}
+                      </Button>
+                      
+                      <p className="text-xs text-muted-foreground text-center">
+                        {language === "vi" 
+                          ? "⚠️ Tính năng AI có thể không khả dụng ở một số khu vực. Bạn có thể tải ảnh đã chỉnh sửa phong cách manga sẵn lên." 
+                          : "⚠️ AI feature may not be available in some regions. You can upload pre-styled manga images instead."}
+                      </p>
+                    </div>
+                  </>
+                )}
               </TabsContent>
 
               <TabsContent value="speech" className="space-y-4">
