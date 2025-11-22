@@ -1227,23 +1227,23 @@ export default function Trends() {
                               ? `${creativeStylePrompt}\n\nExtra: ${creativeExtraPrompt}`
                               : creativeStylePrompt;
 
-                            const { data, error } = await supabase.functions.invoke('process-image', {
-                              body: {
-                                imageUrl: uploadedImage,
-                                operation: 'mimic-style',
-                                prompt: fullPrompt,
-                                referenceImage: creativeReferenceUrl,
-                                options: {
-                                  intensity: 100,
-                                  transformMode: creativeTransformMode,
-                                },
-                                language: language,
-                                styleId: creativeStyleId,  // Track which style was used
-                              },
-                              headers: {
-                                Authorization: `Bearer ${session.access_token}`,
-                              },
-                            });
+                             const { data, error } = await supabase.functions.invoke('process-image', {
+                               body: {
+                                 imageUrl: uploadedImage,
+                                 operation: 'mimic-style',
+                                 prompt: fullPrompt,
+                                 options: {
+                                   intensity: 100,
+                                   transformMode: creativeTransformMode,
+                                   ignoreReference: true, // CRITICAL: don't send template image to AI
+                                 },
+                                 language: language,
+                                 styleId: creativeStyleId,  // Track which style was used
+                               },
+                               headers: {
+                                 Authorization: `Bearer ${session.access_token}`,
+                               },
+                             });
 
                             console.log('🎨 Creative style result:', { 
                               hasData: !!data, 
