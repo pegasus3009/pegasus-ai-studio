@@ -174,7 +174,7 @@ const Contact = () => {
                   <Mail className="w-5 h-5 mt-0.5 text-primary" />
                   <div>
                     <p className="font-medium text-foreground mb-1">
-                      {language === 'vi' ? 'Email hỗ trợ' : 'Support Email'}
+                      {t('contact.email_support', 'Email hỗ trợ')}
                     </p>
                     <p>support@pegasus-ai.com</p>
                   </div>
@@ -183,7 +183,7 @@ const Contact = () => {
                   <Phone className="w-5 h-5 mt-0.5 text-primary" />
                   <div>
                     <p className="font-medium text-foreground mb-1">
-                      {language === 'vi' ? 'Hỗ trợ Zalo' : 'Zalo Support'}
+                      {t('contact.zalo_support', 'Hỗ trợ Zalo')}
                     </p>
                     <p>0909300982</p>
                   </div>
