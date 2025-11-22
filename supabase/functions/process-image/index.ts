@@ -7,6 +7,10 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Face preservation constants - applied to ALL relevant operations
+const PRESERVE_FACE_NOTE_VI = "Giữ nguyên khuôn mặt người dùng từ ảnh tải lên áp dụng cho prompt.";
+const PRESERVE_FACE_NOTE_EN = "Keep the user's face and identity from the uploaded photo unchanged while applying the prompt.";
+
 // Helper function to create hash from prompt parameters
 async function createPromptHash(params: any): Promise<string> {
   const hashInput = JSON.stringify({
@@ -200,7 +204,13 @@ serve(async (req) => {
         }
       );
     }
-    console.log('⚙️ Style copy validation:', { ignoreReference, hasReference: !!referenceImage });
+      console.log('⚙️ Style copy validation:', { ignoreReference, hasReference: !!referenceImage });
+      console.log('👤 Face preservation rule applied', {
+        operation,
+        ignoreReference,
+        hasReference: !!referenceImage,
+        noteVi: PRESERVE_FACE_NOTE_VI
+      });
 
     // Check API keys
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
@@ -724,7 +734,11 @@ CRITICAL: This is pure quality enhancement - no creative changes, no content mod
           // Standard mode - remix/creative generation
           createPrompt = `${prompt}
 
-CRITICAL: Keep the person's facial identity from the reference image. Transform them according to the description above while maintaining their recognizable features.`;
+CRITICAL: Keep the person's facial identity from the reference image. Transform them according to the description above while maintaining their recognizable features.
+
+🔒 FACE PRESERVATION:
+- ${PRESERVE_FACE_NOTE_VI}
+- ${PRESERVE_FACE_NOTE_EN}`;
         }
 
         const imageResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
@@ -894,7 +908,11 @@ Professional photo restoration with specific enhancements: ${tasks.join('. ')}. 
   - 70% = balanced (harmonious blend of original and style)
   - 100% = full style adoption (strong style application)
 
-Maintain the subject but apply the artistic style creatively according to the intensity level.`;
+Maintain the subject but apply the artistic style creatively according to the intensity level.
+
+🔒 FACE PRESERVATION:
+- ${PRESERVE_FACE_NOTE_VI}
+- ${PRESERVE_FACE_NOTE_EN}`;
       
       content = [
         { type: 'text', text: aiPrompt },
@@ -914,7 +932,13 @@ Maintain the subject but apply the artistic style creatively according to the in
 
       // Add advanced options
       if (options?.preserveFace) {
-        enhancePrompt += 'CRITICAL: Preserve all original facial features exactly as they are - skin tone, facial structure, eyes, nose, mouth, and overall appearance must remain completely unchanged. Only enhance lighting and quality around the face without altering any facial characteristics. ';
+        enhancePrompt += `CRITICAL: Preserve all original facial features exactly as they are - skin tone, facial structure, eyes, nose, mouth, and overall appearance must remain completely unchanged. Only enhance lighting and quality around the face without altering any facial characteristics. 
+
+🔒 FACE PRESERVATION:
+- ${PRESERVE_FACE_NOTE_VI}
+- ${PRESERVE_FACE_NOTE_EN}
+
+`;
       }
 
       if (options?.replaceFace && options?.faceImage) {
@@ -969,79 +993,24 @@ Maintain the subject but apply the artistic style creatively according to the in
 
       if (ignoreReference) {
         // Prompt-only mode: do not send reference image
-        stylePrompt = `STYLE ENHANCEMENT: Optimize and enhance the provided image while preserving the person's identity\n\nRULES:\n- Use ONLY the single image provided (the user's photo).\n- There is NO second reference image. Do not expect or wait for one.\n- Preserve the person's face, identity, and key features from the provided image.\n- Enhance image quality: improve lighting, color balance, sharpness, and overall aesthetic.\n- Keep the original composition, pose, and background intact unless user requests changes.\n- Apply professional photo enhancement techniques to make the image look polished and natural.`;
+        stylePrompt = `STYLE ENHANCEMENT: Transform this photo with the following creative style and aesthetic:
 
-        // Prepend user's prompt with strong delimiters if provided
-        if (prompt && prompt.trim()) {
-          // Sanitize prompt to remove IMAGE 2 references when ignoreReference is true
-          let sanitizedPrompt = prompt.trim();
+${prompt && prompt.trim() ? prompt.trim() : 'Enhance image quality with professional photo enhancement techniques'}
 
-          // Truncate extremely long prompts to avoid AI model errors
-          const MAX_PROMPT_LENGTH = 1000; // Maximum characters for user prompt
-          if (sanitizedPrompt.length > MAX_PROMPT_LENGTH) {
-            console.log(`⚠️ Prompt too long (${sanitizedPrompt.length} chars). Truncating to ${MAX_PROMPT_LENGTH} chars...`);
-            
-            // Try to extract key information intelligently
-            const lines = sanitizedPrompt.split('\n');
-            let truncated = '';
-            let currentLength = 0;
-            
-            // Prioritize lines with important keywords
-            const importantKeywords = ['style', 'color', 'lighting', 'composition', 'aesthetic', 'phong cách', 'màu sắc', 'ánh sáng'];
-            const importantLines: string[] = [];
-            const regularLines: string[] = [];
-            
-            for (const line of lines) {
-              const lowerLine = line.toLowerCase();
-              if (importantKeywords.some(keyword => lowerLine.includes(keyword))) {
-                importantLines.push(line);
-              } else {
-                regularLines.push(line);
-              }
-            }
-            
-            // Build truncated prompt with important lines first
-            for (const line of [...importantLines, ...regularLines]) {
-              if (currentLength + line.length + 1 > MAX_PROMPT_LENGTH) break;
-              truncated += line + '\n';
-              currentLength += line.length + 1;
-            }
-            
-            sanitizedPrompt = truncated.trim() || sanitizedPrompt.substring(0, MAX_PROMPT_LENGTH);
-            console.log(`✂️ Truncated prompt to ${sanitizedPrompt.length} chars`);
-          }
-          const hasImage2Ref = sanitizedPrompt.includes('IMAGE 2') || 
-                               sanitizedPrompt.includes('ảnh đối tượng theo mẫu') || 
-                               sanitizedPrompt.includes('ảnh mẫu') ||
-                               sanitizedPrompt.includes('template') ||
-                               sanitizedPrompt.includes('reference image');
+Apply the style described above to create a beautiful, transformed image. Focus on artistic transformation, lighting, colors, mood, and overall aesthetic according to the style description. Make it visually stunning while keeping a natural, cohesive result.
 
-          if (hasImage2Ref) {
-            console.log('⚠️ Detected IMAGE 2 references in prompt. Rewriting to single-image mode...');
-            // Replace IMAGE 2 references with clarification
-            sanitizedPrompt = sanitizedPrompt
-              .replace(/IMAGE 2[^.!?\n]*/gi, 'the artistic style described')
-              .replace(/ảnh đối tượng theo mẫu[^.!?\n]*/gi, 'phong cách nghệ thuật được mô tả')
-              .replace(/ảnh mẫu[^.!?\n]*/gi, 'phong cách được mô tả')
-              .replace(/IMAGE 1[^.!?\n]*/gi, 'the provided photo')
-              .replace(/⚠️ GHI CHÚ QUAN TRỌNG:[^\n]*/gi, '');
-            
-            // Add clarification note
-            const clarification = language === 'vi' 
-              ? '\n\n✅ LƯU Ý: Chỉ có 1 ảnh duy nhất được cung cấp. Hãy áp dụng phong cách được mô tả trong hướng dẫn lên ảnh này một cách sáng tạo và tự nhiên.'
-              : '\n\n✅ NOTE: Only 1 image is provided. Apply the described style to this image creatively and naturally.';
-            
-            sanitizedPrompt = sanitizedPrompt.trim() + clarification;
-          }
+INTENSITY: ${intensity}% style application (${intensity}% transformed + ${100-intensity}% original)
 
-          const userInstruction = `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n🔴 USER'S PRIORITY INSTRUCTION (FOLLOW THIS FIRST):\n${sanitizedPrompt}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nSystem guidelines below (secondary):\n`;
-          stylePrompt = `${userInstruction}${stylePrompt}`;
-          console.log('📝 User prompt (first 200 chars):', sanitizedPrompt.substring(0, 200));
-          console.log('📏 Full prompt length:', stylePrompt.length);
-          console.log('📊 User prompt ratio:', (sanitizedPrompt.length / stylePrompt.length * 100).toFixed(1) + '%');
-        } else {
-          console.log('ℹ️ Empty prompt - using default enhancement mode');
-        }
+🔒 FACE PRESERVATION:
+- ${PRESERVE_FACE_NOTE_VI}
+- ${PRESERVE_FACE_NOTE_EN}`;
+
+        console.log('✅ PROMPT-ONLY MODE (ignoreReference=true)', {
+          promptLength: stylePrompt.length,
+          intensity,
+          hasUserPrompt: !!prompt && prompt.trim().length > 0,
+          facePreservationApplied: true
+        });
 
         content = [
           { type: 'text', text: stylePrompt },
@@ -1092,6 +1061,10 @@ ${userPrompt}
 - DO NOT swap faces between images
 - You MUST generate a NEW transformed image
 
+🔒 FACE PRESERVATION:
+- ${PRESERVE_FACE_NOTE_VI}
+- ${PRESERVE_FACE_NOTE_EN}
+
 Intensity: ${intensity}% transformation strength
 Generate the transformed image now.`;
         } else {
@@ -1122,6 +1095,10 @@ ${transformMode === 1
 - DO NOT change IMAGE 1 person's facial features or identity
 - DO NOT replace IMAGE 1 person's face with IMAGE 2 person's face
 - DO NOT ignore IMAGE 2 template (this is the style to apply!)
+
+🔒 FACE PRESERVATION:
+- ${PRESERVE_FACE_NOTE_VI}
+- ${PRESERVE_FACE_NOTE_EN}
 
 🎯 GOAL: Create a photo of IMAGE 1's person (same face) wearing IMAGE 2's outfit, in IMAGE 2's pose, with IMAGE 2's background and lighting.`;
 
@@ -1164,7 +1141,13 @@ ${transformMode === 1
       if (referenceImage) {
         // Creative style: use user's photo as base and template as reference
         // Reference image removed for OpenAI testing - using prompt only
-        aiPrompt = `${prompt}\n\nIMPORTANT: Apply the style description above to transform this photo. Use the detailed style instructions in the prompt to recreate the desired visual aesthetic.`;
+        aiPrompt = `${prompt}
+
+IMPORTANT: Apply the style description above to transform this photo. Use the detailed style instructions in the prompt to recreate the desired visual aesthetic.
+
+🔒 FACE PRESERVATION:
+- ${PRESERVE_FACE_NOTE_VI}
+- ${PRESERVE_FACE_NOTE_EN}`;
         content = [
           { type: 'text', text: aiPrompt },
           { type: 'image_url', image_url: { url: preparedImageUrl } }
@@ -1172,6 +1155,11 @@ ${transformMode === 1
         ];
       } else {
         // Regular trend: just transform the image with the prompt
+        aiPrompt = `${aiPrompt}
+
+🔒 FACE PRESERVATION:
+- ${PRESERVE_FACE_NOTE_VI}
+- ${PRESERVE_FACE_NOTE_EN}`;
         content = [
           { type: 'text', text: aiPrompt },
           { type: 'image_url', image_url: { url: preparedImageUrl } }
