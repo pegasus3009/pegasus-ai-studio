@@ -13,8 +13,12 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { ProcessingProgress } from "@/components/ProcessingProgress";
+import { drawBubbleOnCanvas, renderMangaPageToCanvas, exportMultiPagePDF as exportPDF, exportMultiPageCBZ as exportCBZ, type BubbleType as BubbleTypeImport, type SpeechBubble as SpeechBubbleImport, type Panel as PanelImport } from "@/lib/mangaExportHelpers";
 
 type PanelLayout = "1panel" | "2vertical" | "2horizontal" | "3vertical" | "3horizontal" | "4grid" | "6grid" | "l-shape" | "circular-4" | "z-pattern";
+
+type BubbleType = "speech" | "thought" | "scream" | "whisper" | "narration";
+type MangaStylePreset = "standard" | "chibi" | "realistic" | "action-packed" | "shojo-sparkles";
 
 interface MangaTemplate {
   id: string;
@@ -26,6 +30,70 @@ interface MangaTemplate {
   descriptionVi: string;
   thumbnail: string;
 }
+
+interface StylePreset {
+  id: MangaStylePreset;
+  name: string;
+  nameVi: string;
+  description: string;
+  descriptionVi: string;
+  promptModifier: string;
+  promptModifierVi: string;
+  icon: string;
+}
+
+const STYLE_PRESETS: StylePreset[] = [
+  {
+    id: 'standard',
+    name: 'Standard Manga',
+    nameVi: 'Manga Tiêu Chuẩn',
+    description: 'Classic manga style with balanced proportions',
+    descriptionVi: 'Phong cách manga cổ điển với tỷ lệ cân đối',
+    promptModifier: 'Professional manga style with balanced proportions, clean line art, detailed backgrounds.',
+    promptModifierVi: 'Phong cách manga chuyên nghiệp với tỷ lệ cân đối, nét vẽ sạch sẽ, nền chi tiết.',
+    icon: '📖'
+  },
+  {
+    id: 'chibi',
+    name: 'Chibi/Cute',
+    nameVi: 'Chibi/Dễ Thương',
+    description: 'Super deformed style with large heads and cute features',
+    descriptionVi: 'Phong cách biến dạng với đầu to và nét dễ thương',
+    promptModifier: 'Chibi manga style with oversized heads (2-3 heads tall), large sparkling eyes, tiny bodies, cute rounded features, simplified details, kawaii aesthetic.',
+    promptModifierVi: 'Phong cách manga chibi với đầu to (cao 2-3 đầu), mắt to long lanh, thân hình nhỏ, nét mặt tròn trịa dễ thương, chi tiết đơn giản, thẩm mỹ kawaii.',
+    icon: '🎀'
+  },
+  {
+    id: 'realistic',
+    name: 'Realistic/Seinen',
+    nameVi: 'Thực Tế/Seinen',
+    description: 'Detailed realistic style for mature stories',
+    descriptionVi: 'Phong cách thực tế chi tiết cho câu chuyện trưởng thành',
+    promptModifier: 'Realistic manga/seinen style with detailed anatomy, realistic proportions (7-8 heads tall), intricate shading, photorealistic textures, mature art quality, fine line work.',
+    promptModifierVi: 'Phong cách manga/seinen thực tế với cơ thể chi tiết, tỷ lệ thực tế (cao 7-8 đầu), bóng đổ phức tạp, kết cấu như ảnh thật, chất lượng nghệ thuật trưởng thành, nét vẽ tinh tế.',
+    icon: '🎨'
+  },
+  {
+    id: 'action-packed',
+    name: 'Action/Dynamic',
+    nameVi: 'Hành Động/Năng Động',
+    description: 'High-energy style with speed lines and impact',
+    descriptionVi: 'Phong cách năng lượng cao với đường tốc độ và hiệu ứng va chạm',
+    promptModifier: 'Dynamic action manga style with dramatic speed lines, motion blur effects, powerful impact frames, intense expressions, explosive energy, exaggerated movements, bold inking.',
+    promptModifierVi: 'Phong cách manga hành động năng động với đường tốc độ kịch tính, hiệu ứng mờ chuyển động, khung hình va chạm mạnh mẽ, biểu cảm dữ dội, năng lượng bùng nổ, chuyển động cường điệu, nét mực đậm.',
+    icon: '⚡'
+  },
+  {
+    id: 'shojo-sparkles',
+    name: 'Shoujo/Romance',
+    nameVi: 'Shoujo/Lãng Mạn',
+    description: 'Romantic style with sparkles and flowers',
+    descriptionVi: 'Phong cách lãng mạn với ánh sáng lấp lánh và hoa',
+    promptModifier: 'Shoujo manga style with sparkling eyes, flowing hair, delicate features, abundant screen tone flowers, romantic atmosphere, soft shading, dreamy backgrounds with roses and sparkles.',
+    promptModifierVi: 'Phong cách manga shoujo với đôi mắt lấp lánh, tóc bay, nét mặt tinh tế, nhiều hoa screen tone, không khí lãng mạn, bóng đổ mềm mại, nền mơ màng với hoa hồng và ánh sáng lấp lánh.',
+    icon: '✨'
+  }
+];
 
 const MANGA_TEMPLATES: MangaTemplate[] = [
   {
@@ -107,7 +175,16 @@ interface SpeechBubble {
   width: number;
   height: number;
   isDragging?: boolean;
+  type: BubbleType;
 }
+
+const BUBBLE_TYPES: Array<{ type: BubbleType; name: string; nameVi: string; icon: string }> = [
+  { type: 'speech', name: 'Speech', nameVi: 'Lời nói', icon: '💬' },
+  { type: 'thought', name: 'Thought', nameVi: 'Suy nghĩ', icon: '💭' },
+  { type: 'scream', name: 'Scream/Shout', nameVi: 'Hét/La', icon: '💢' },
+  { type: 'whisper', name: 'Whisper', nameVi: 'Thì thầm', icon: '🤫' },
+  { type: 'narration', name: 'Narration', nameVi: 'Tường thuật', icon: '📝' }
+];
 
 const PANEL_LAYOUTS: Record<PanelLayout, { cols?: number; rows?: number; count: number; gridTemplate?: string; areas?: string[] }> = {
   "1panel": { cols: 1, rows: 1, count: 1 },
@@ -168,6 +245,8 @@ export const MangaComicCreator = () => {
   const [selectedTemplate, setSelectedTemplate] = useState<MangaTemplate | null>(null);
   const [authorSignature, setAuthorSignature] = useState('');
   const [showSignature, setShowSignature] = useState(false);
+  const [stylePreset, setStylePreset] = useState<MangaStylePreset>('standard');
+  const [isExportingPDF, setIsExportingPDF] = useState(false);
   
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -300,7 +379,7 @@ export const MangaComicCreator = () => {
     }
   };
 
-  const addSpeechBubble = (panelId: string) => {
+  const addSpeechBubble = (panelId: string, bubbleType: BubbleType = 'speech') => {
     const newBubbleId = `bubble-${Date.now()}`;
     setPanels(prev => prev.map(p => {
       if (p.id === panelId) {
@@ -315,6 +394,7 @@ export const MangaComicCreator = () => {
               y: 20,
               width: 150,
               height: 60,
+              type: bubbleType,
             }
           ]
         };
@@ -553,14 +633,15 @@ export const MangaComicCreator = () => {
         id: `panel-${i}`,
         image: null,
         prompt: panel.prompt,
-        speechBubbles: panel.dialogue.map((text: string, idx: number) => ({
-          id: `bubble-${Date.now()}-${idx}`,
-          text,
-          x: 50 + (idx * 10),
-          y: 20 + (idx * 35),
-          width: 150,
-          height: 60,
-        })),
+          speechBubbles: panel.dialogue.map((text: string, idx: number) => ({
+            id: `bubble-${Date.now()}-${idx}`,
+            text,
+            x: 50 + (idx * 10),
+            y: 20 + (idx * 35),
+            width: 150,
+            height: 60,
+            type: 'speech' as BubbleType,
+          })),
         isGenerating: false,
         gridArea: areas?.[i],
       }));
@@ -689,6 +770,11 @@ export const MangaComicCreator = () => {
         `${char.name}: ${char.physicalTraits}, wearing ${char.outfit}`
       ).join('. ');
       
+      const selectedPreset = STYLE_PRESETS.find(p => p.id === stylePreset);
+      const styleModifier = language === 'vi' 
+        ? selectedPreset?.promptModifierVi || '' 
+        : selectedPreset?.promptModifier || '';
+      
       const colorStyle = colorMode === 'blackAndWhite' 
         ? 'Black and white manga style with detailed ink work, cross-hatching, screentones, strong contrast, professional manga quality.' 
         : 'Full color manga/comic book art style with vibrant colors, professional coloring, cel-shading.';
@@ -699,7 +785,7 @@ export const MangaComicCreator = () => {
       ).join('\n');
 
       const wholePagePrompt = language === 'vi'
-        ? `Tạo một trang manga/truyện tranh hoàn chỉnh với bố cục ${layoutName}. ${colorStyle}
+        ? `Tạo một trang manga/truyện tranh hoàn chỉnh với bố cục ${layoutName}. ${colorStyle} ${styleModifier}
 
 BỐ CỤC: ${layoutName}
 ${characterDesc ? `NHÂN VẬT: ${characterDesc}` : ''}
@@ -718,7 +804,7 @@ YÊU CẦU QUAN TRỌNG:
 - Cảm xúc nhân vật rõ ràng phù hợp cảnh
 ${colorMode === 'blackAndWhite' ? '- Sử dụng screentone, hatching và kỹ thuật mực đặc trưng manga' : '- Sử dụng màu sắc rực rỡ với bóng và highlights phù hợp'}
 ${showSignature && authorSignature ? `\n- Thêm chữ ký tác giả cách điệu "${authorSignature}" ở góc dưới phải trang` : ''}`
-        : `Create a complete manga/comic page with ${layoutName} layout. ${colorStyle}
+        : `Create a complete manga/comic page with ${layoutName} layout. ${colorStyle} ${styleModifier}
 
 LAYOUT: ${layoutName}
 ${characterDesc ? `CHARACTERS: ${characterDesc}` : ''}
@@ -877,6 +963,11 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
         `${char.name}: ${char.physicalTraits}, wearing ${char.outfit}`
       ).join('. ');
       
+      const selectedPreset = STYLE_PRESETS.find(p => p.id === stylePreset);
+      const styleModifier = language === 'vi' 
+        ? selectedPreset?.promptModifierVi || '' 
+        : selectedPreset?.promptModifier || '';
+      
       const panelColorStyle = colorMode === 'blackAndWhite' 
         ? (language === 'vi' 
             ? 'Phong cách manga đen trắng với nét mực chi tiết, cross-hatching, screentone, tương phản mạnh.' 
@@ -886,8 +977,8 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
             : 'Full color manga/comic book art style with vibrant colors, professional coloring.');
       
       const panelPromptText = language === 'vi'
-        ? `${panelColorStyle} Chất lượng manga chuyên nghiệp, nét vẽ chi tiết, nhân vật biểu cảm. ${panel.prompt}. ${characterDesc ? `Nhân vật: ${characterDesc}` : ''}`
-        : `${panelColorStyle} Professional manga quality, detailed line art, expressive characters. ${panel.prompt}. ${characterDesc ? `Characters: ${characterDesc}` : ''}`;
+        ? `${panelColorStyle} ${styleModifier} Chất lượng manga chuyên nghiệp, nét vẽ chi tiết, nhân vật biểu cảm. ${panel.prompt}. ${characterDesc ? `Nhân vật: ${characterDesc}` : ''}`
+        : `${panelColorStyle} ${styleModifier} Professional manga quality, detailed line art, expressive characters. ${panel.prompt}. ${characterDesc ? `Characters: ${characterDesc}` : ''}`;
       
       const colorStyle = colorMode === 'blackAndWhite' 
         ? 'Black and white manga style with detailed ink work, cross-hatching, screentones, and strong contrast. No colors.' 
@@ -1380,6 +1471,36 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
             </div>
           </div>
 
+          {/* Style Preset Library */}
+          <div>
+            <Label className="text-foreground font-semibold">
+              {language === "vi" ? "🎨 Phong cách vẽ" : "🎨 Art Style"}
+            </Label>
+            <Select value={stylePreset} onValueChange={(value) => setStylePreset(value as MangaStylePreset)}>
+              <SelectTrigger className="mt-2">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {STYLE_PRESETS.map(preset => (
+                  <SelectItem key={preset.id} value={preset.id}>
+                    <div className="flex items-center gap-2">
+                      <span>{preset.icon}</span>
+                      <div>
+                        <div className="font-semibold">{language === "vi" ? preset.nameVi : preset.name}</div>
+                        <div className="text-xs text-muted-foreground">{language === "vi" ? preset.descriptionVi : preset.description}</div>
+                      </div>
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground mt-1">
+              {language === "vi" 
+                ? "Chọn phong cách vẽ cho manga của bạn" 
+                : "Choose the art style for your manga"}
+            </p>
+          </div>
+
           {/* Author Signature Option */}
           <div className="bg-gradient-to-r from-amber-50 to-yellow-50 dark:from-amber-950/20 dark:to-yellow-950/20 p-4 rounded-lg border border-amber-200 dark:border-amber-800">
             <div className="flex items-center justify-between mb-3">
@@ -1575,17 +1696,58 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
                   </div>
                 )}
 
-                <div className="flex gap-2">
+                <div className="space-y-2">
                   <Button 
                     onClick={exportComic} 
                     disabled={isExporting || (!wholePageImage && !panels.some(p => p.image))} 
-                    className="flex-1"
+                    className="w-full"
                   >
                     <Download className="w-4 h-4 mr-2" />
                     {isExporting 
                       ? (language === "vi" ? "Đang xuất..." : "Exporting...") 
-                      : (language === "vi" ? "3. Xuất truyện tranh" : "3. Export Comic")}
+                      : (language === "vi" ? "3. Xuất trang hiện tại (PNG)" : "3. Export Current Page (PNG)")}
                   </Button>
+                  
+                  {storyPages.length > 1 && (
+                    <div className="flex gap-2">
+                      <Button 
+                        onClick={async () => {
+                          try {
+                            await exportPDF(storyPages, PANEL_LAYOUTS[layout], showSignature, authorSignature);
+                            toast.success(language === "vi" ? "Đã xuất PDF!" : "PDF exported!");
+                          } catch (error: any) {
+                            toast.error(error.message || (language === "vi" ? "Lỗi xuất PDF" : "PDF export failed"));
+                          }
+                        }} 
+                        disabled={isExportingPDF}
+                        variant="secondary"
+                        className="flex-1"
+                      >
+                        <Download className="w-4 h-4 mr-2" />
+                        {isExportingPDF 
+                          ? (language === "vi" ? "Đang xuất..." : "Exporting...") 
+                          : (language === "vi" ? "📄 Xuất PDF" : "📄 Export PDF")}
+                      </Button>
+                      <Button 
+                        onClick={async () => {
+                          try {
+                            await exportCBZ(storyPages, PANEL_LAYOUTS[layout]);
+                            toast.success(language === "vi" ? "Đã xuất CBZ!" : "CBZ exported!");
+                          } catch (error: any) {
+                            toast.error(error.message || (language === "vi" ? "Lỗi xuất CBZ" : "CBZ export failed"));
+                          }
+                        }} 
+                        disabled={isExportingPDF}
+                        variant="secondary"
+                        className="flex-1"
+                      >
+                        <Download className="w-4 h-4 mr-2" />
+                        {isExportingPDF 
+                          ? (language === "vi" ? "Đang xuất..." : "Exporting...") 
+                          : (language === "vi" ? "📦 Xuất CBZ" : "📦 Export CBZ")}
+                      </Button>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -1807,14 +1969,25 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
               </TabsContent>
 
               <TabsContent value="speech" className="space-y-4">
-                <Button
-                  onClick={() => addSpeechBubble(selectedPanel.id)}
-                  variant="outline"
-                  className="w-full"
-                >
-                  <Plus className="w-4 h-4 mr-2" />
-                  {language === "vi" ? "Thêm bong bóng thoại" : "Add Speech Bubble"}
-                </Button>
+                <div>
+                  <Label className="text-sm font-semibold mb-2 block">
+                    {language === "vi" ? "Thêm ô thoại:" : "Add Bubble:"}
+                  </Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {BUBBLE_TYPES.map(bubbleType => (
+                      <Button
+                        key={bubbleType.type}
+                        onClick={() => addSpeechBubble(selectedPanel.id, bubbleType.type)}
+                        variant="outline"
+                        size="sm"
+                        className="justify-start"
+                      >
+                        <span className="mr-2">{bubbleType.icon}</span>
+                        <span className="text-xs">{language === "vi" ? bubbleType.nameVi : bubbleType.name}</span>
+                      </Button>
+                    ))}
+                  </div>
+                </div>
 
                 <div className="space-y-3 max-h-[400px] overflow-y-auto">
                   {selectedPanel.speechBubbles.map((bubble, idx) => (
@@ -1828,7 +2001,8 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
                       <div className="flex items-center justify-between mb-2">
                         <Label className="text-sm flex items-center gap-2">
                           <Grip className="w-4 h-4 text-muted-foreground" />
-                          {language === "vi" ? "Lời thoại" : "Speech"} {idx + 1}
+                          <span>{BUBBLE_TYPES.find(bt => bt.type === bubble.type)?.icon || '💬'}</span>
+                          <span>{language === "vi" ? (BUBBLE_TYPES.find(bt => bt.type === bubble.type)?.nameVi || "Lời thoại") : (BUBBLE_TYPES.find(bt => bt.type === bubble.type)?.name || "Speech")} {idx + 1}</span>
                         </Label>
                         <Button
                           size="sm"
