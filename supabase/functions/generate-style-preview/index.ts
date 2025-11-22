@@ -342,20 +342,44 @@ serve(async (req) => {
       const imageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
 
       if (!imageUrl) {
-        throw new Error('No image URL in AI response');
+        console.error('No image URL in Gemini response, falling back to Grok AI as final attempt');
+        const grokResult = await generateImageWithGrok(sanitizedPrompt);
+
+        if (grokResult?.imageUrl) {
+          console.log('Successfully generated image with Grok AI after empty Gemini response');
+          return new Response(
+            JSON.stringify({
+              imageUrl: grokResult.imageUrl,
+              modelUsed: 'grok-2-image',
+              message: 'Image generated using Grok AI',
+              generatedByGrok: true,
+              revisedPrompt: grokResult.revisedPrompt,
+            }),
+            { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+          );
+        }
+
+        return new Response(
+          JSON.stringify({
+            error: 'Không thể tạo ảnh. Vui lòng thử lại với mô tả khác.',
+            details: 'AI models did not return a valid image URL',
+          }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+        );
       }
 
       console.log(`Image generated successfully using ${modelUsed}`);
 
       return new Response(
-        JSON.stringify({ 
+        JSON.stringify({
           imageUrl,
           modelUsed,
-          message: modelUsed === 'google/gemini-2.5-flash-image-preview' 
-            ? 'Using standard quality model due to regional restrictions' 
-            : 'Using high quality Nano Banana 3 Pro model'
+          message:
+            modelUsed === 'google/gemini-2.5-flash-image-preview'
+              ? 'Using standard quality model due to regional restrictions'
+              : 'Using high quality Nano Banana 3 Pro model',
         }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
       );
     }
 
