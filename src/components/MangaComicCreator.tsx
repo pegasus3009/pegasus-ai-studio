@@ -230,6 +230,7 @@ export const MangaComicCreator = () => {
   const [storyPages, setStoryPages] = useState<any[]>([]);
   const [isGeneratingStory, setIsGeneratingStory] = useState(false);
   const [storyContext, setStoryContext] = useState('');
+  const [colorMode, setColorMode] = useState<'color' | 'blackAndWhite'>('blackAndWhite');
   
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -632,7 +633,11 @@ export const MangaComicCreator = () => {
         `${char.name}: ${char.physicalTraits}, wearing ${char.outfit}`
       ).join('. ');
       
-      const mangaPrompt = `Manga/Japanese comic art style, black and white, high contrast inking, professional manga quality, detailed line art, expressive characters. ${panel.prompt}. ${characterDesc ? `Characters: ${characterDesc}` : ''}`;
+      const colorStyle = colorMode === 'blackAndWhite' 
+        ? 'Black and white manga style with detailed ink work, cross-hatching, screentones, and strong contrast. No colors.' 
+        : 'Full color manga/comic book art style with vibrant colors and professional coloring.';
+      
+      const mangaPrompt = `${colorStyle} Professional manga quality, detailed line art, expressive characters. ${panel.prompt}. ${characterDesc ? `Characters: ${characterDesc}` : ''}`;
 
       const { data, error } = await supabase.functions.invoke("generate-style-preview", {
         body: {
@@ -1042,6 +1047,46 @@ export const MangaComicCreator = () => {
                     : "E.g., A young girl discovers she has the power to control time. She decides to use this power to save her best friend from an accident..."}
                   rows={4}
                 />
+              </div>
+
+              {/* Color Style Option */}
+              <div>
+                <Label className="text-foreground">
+                  {language === "vi" ? "Phong cách màu sắc" : "Color Style"}
+                </Label>
+                <div className="flex gap-6 mt-2">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="colorMode"
+                      value="blackAndWhite"
+                      checked={colorMode === 'blackAndWhite'}
+                      onChange={(e) => setColorMode(e.target.value as 'color' | 'blackAndWhite')}
+                      className="w-4 h-4 accent-primary"
+                    />
+                    <span className="text-sm text-foreground font-medium">
+                      {language === "vi" ? "🖤 Trắng Đen" : "🖤 Black & White"}
+                    </span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="colorMode"
+                      value="color"
+                      checked={colorMode === 'color'}
+                      onChange={(e) => setColorMode(e.target.value as 'color' | 'blackAndWhite')}
+                      className="w-4 h-4 accent-primary"
+                    />
+                    <span className="text-sm text-foreground font-medium">
+                      {language === "vi" ? "🎨 Màu" : "🎨 Color"}
+                    </span>
+                  </label>
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {language === "vi" 
+                    ? "Chọn phong cách màu sắc cho truyện của bạn" 
+                    : "Choose the color style for your manga"}
+                </p>
               </div>
 
               {/* Layout and Page Controls */}
