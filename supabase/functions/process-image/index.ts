@@ -991,145 +991,75 @@ Maintain the subject but apply the artistic style creatively according to the in
 
       let stylePrompt: string;
 
-      if (ignoreReference) {
-        // Prompt-only mode: do not send reference image
-        stylePrompt = `STYLE ENHANCEMENT: Transform this photo with the following creative style and aesthetic:
+      // CREATIVE STYLE MODE: Always use text-based style application
+      // Template image is for USER viewing only, NOT sent to AI
+      console.log('🎯 CREATIVE STYLE MODE: Applying style description to user image (template image NOT sent to AI)');
+      
+      let userPrompt = (prompt || '').trim();
+      
+      // Clean up any reference image mentions from the style prompt
+      if (userPrompt.includes('IMAGE 2') || userPrompt.includes('IMAGE 1') || 
+          userPrompt.includes('ảnh đối tượng theo mẫu') || userPrompt.includes('ảnh mẫu') ||
+          userPrompt.includes('template') || userPrompt.includes('reference image')) {
+        console.log('⚠️ Cleaning reference image mentions from style prompt');
+        userPrompt = userPrompt
+          .replace(/IMAGE\s*2[^.!?\n]*/gi, '')
+          .replace(/IMAGE\s*1[^.!?\n]*/gi, '')
+          .replace(/ảnh đối tượng theo mẫu[^.!?\n]*/gi, '')
+          .replace(/ảnh mẫu[^.!?\n]*/gi, '')
+          .replace(/template[^.!?\n]*/gi, '')
+          .replace(/reference image[^.!?\n]*/gi, '')
+          .replace(/⚠️ GHI CHÚ QUAN TRỌNG:[^\n]*/gi, '')
+          .trim();
+      }
 
-${prompt && prompt.trim() ? prompt.trim() : 'Enhance image quality with professional photo enhancement techniques'}
+      // Build style transformation prompt using only text description
+      stylePrompt = `CREATIVE STYLE TRANSFORMATION:
+Apply the following artistic style description to this person's photo while preserving their face and identity.
 
-Apply the style described above to create a beautiful, transformed image. Focus on artistic transformation, lighting, colors, mood, and overall aesthetic according to the style description. Make it visually stunning while keeping a natural, cohesive result.
+🎨 STYLE TO APPLY:
+${userPrompt || '(No specific style description provided)'}
 
-INTENSITY: ${intensity}% style application (${intensity}% transformed + ${100-intensity}% original)
-
-🔒 FACE PRESERVATION:
-- ${PRESERVE_FACE_NOTE_VI}
-- ${PRESERVE_FACE_NOTE_EN}`;
-
-        console.log('✅ PROMPT-ONLY MODE (ignoreReference=true)', {
-          promptLength: stylePrompt.length,
-          intensity,
-          hasUserPrompt: !!prompt && prompt.trim().length > 0,
-          facePreservationApplied: true
-        });
-
-        content = [
-          { type: 'text', text: stylePrompt },
-          { type: 'image_url', image_url: { url: preparedImageUrl } } // Only IMAGE 1
-        ];
-      } else {
-        // For transformMode 2, use clearer prompt that emphasizes image transformation
-        if (transformMode === 2 && prompt && prompt.trim()) {
-          // User has custom prompt - combine with explicit image transformation instructions
-          let userPrompt = prompt.trim();
-          
-          // Remove IMAGE 2 references if present to avoid confusion
-          const hasImage2Ref = userPrompt.includes('IMAGE 2') || 
-                               userPrompt.includes('ảnh đối tượng theo mẫu') || 
-                               userPrompt.includes('ảnh mẫu') ||
-                               userPrompt.includes('template') ||
-                               userPrompt.includes('reference image');
-          
-          if (hasImage2Ref) {
-            console.log('⚠️ Removing IMAGE 2 references from custom prompt for clarity');
-            userPrompt = userPrompt
-              .replace(/IMAGE 2[^.!?\n]*/gi, 'the style template')
-              .replace(/ảnh đối tượng theo mẫu[^.!?\n]*/gi, 'mẫu phong cách')
-              .replace(/ảnh mẫu[^.!?\n]*/gi, 'mẫu phong cách')
-              .replace(/IMAGE 1[^.!?\n]*/gi, 'this photo')
-              .replace(/⚠️ GHI CHÚ QUAN TRỌNG:[^\n]*/gi, '');
-          }
-          
-          // CRITICAL: Explicit transformation instructions with image order clarification
-          stylePrompt = `TRANSFORM IMAGE TASK - Generate a NEW transformed image
-
-🎯 INPUT IMAGES (in order):
-1. FIRST IMAGE: Person's photo to transform (keep their face/identity)
-2. SECOND IMAGE: Style template (apply this style/outfit/pose/background)
-
-🎨 TRANSFORMATION INSTRUCTIONS:
-${userPrompt}
-
-✅ WHAT TO DO:
-- Keep the FIRST image person's face and identity unchanged
-- Transform everything else (outfit, pose, background, lighting) to match SECOND image style
-- Generate a NEW image of the first person styled like the second image
-- DO NOT simply return either input image unchanged
-
-❌ WHAT NOT TO DO:
-- DO NOT return the template image unchanged
-- DO NOT return the person's original photo unchanged  
-- DO NOT swap faces between images
-- You MUST generate a NEW transformed image
-
-🔒 FACE PRESERVATION:
-- ${PRESERVE_FACE_NOTE_VI}
-- ${PRESERVE_FACE_NOTE_EN}
-
-Intensity: ${intensity}% transformation strength
-Generate the transformed image now.`;
-        } else {
-          // Default two-image transformation prompt
-          stylePrompt = `CREATIVE STYLE TRANSFORMATION: Transform IMAGE 1 person with IMAGE 2 style
-
-🎯 IMAGES:
-- IMAGE 1 (first): User's photo → KEEP FACE & IDENTITY ONLY
-- IMAGE 2 (second): Style template → APPLY THIS FULL STYLE (outfit, pose, background, lighting, colors)
-
-🎨 MODE ${transformMode}:
+🎯 TRANSFORMATION MODE ${transformMode}:
 ${transformMode === 1 
-  ? '- Keep IMAGE 1 background composition, apply IMAGE 2 lighting/style\n- Transform person to match IMAGE 2 style (outfit, pose, aesthetic)'
-  : '- Replace with IMAGE 2 background and scene\n- Transform person to match IMAGE 2 style (outfit, pose, aesthetic)'
+  ? '- Keep original background composition\n- Apply style to person, lighting, and atmosphere'
+  : '- Create new background and scene as described in style\n- Transform person to match the described style'
 }
 
-✅ WHAT TO DO:
-1. PRESERVE: IMAGE 1's person FACE, facial features, and identity
-2. TRANSFORM: Apply IMAGE 2 style to person:
-   - Outfit/clothing from IMAGE 2
-   - Hairstyle from IMAGE 2
-   - Pose/posture from IMAGE 2
-   - Background from IMAGE 2
-   - Lighting, colors, atmosphere from IMAGE 2
-3. Intensity ${intensity}%: Blend strength (${intensity}% IMAGE 2 style + ${100-intensity}% IMAGE 1 original)
+✅ REQUIREMENTS:
+1. PRESERVE: Person's face, facial features, and identity EXACTLY as shown
+2. APPLY STYLE TO:
+   - Outfit/clothing (as described in style)
+   - Hairstyle (as described in style)
+   - Pose/posture (as described in style)
+   - Background (as described in style)
+   - Lighting, colors, atmosphere (as described in style)
+3. Transformation intensity: ${intensity}%
 
-❌ WHAT NOT TO DO:
-- DO NOT change IMAGE 1 person's facial features or identity
-- DO NOT replace IMAGE 1 person's face with IMAGE 2 person's face
-- DO NOT ignore IMAGE 2 template (this is the style to apply!)
+❌ CRITICAL RULES:
+- DO NOT change the person's facial features or identity
+- DO NOT create a different person's face
+- Follow the style description accurately
+- Generate a NEW transformed image (not just return the original)
 
 🔒 FACE PRESERVATION:
 - ${PRESERVE_FACE_NOTE_VI}
 - ${PRESERVE_FACE_NOTE_EN}
 
-🎯 GOAL: Create a photo of IMAGE 1's person (same face) wearing IMAGE 2's outfit, in IMAGE 2's pose, with IMAGE 2's background and lighting.`;
+Transform this photo by applying the style description while keeping the person's identity intact.`;
 
-          // Only add user instruction wrapper if NOT transformMode 2 (which handles custom prompt differently)
-          if (prompt && prompt.trim()) {
-            const userInstruction = `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n🔴 USER'S PRIORITY INSTRUCTION (FOLLOW THIS FIRST):\n${prompt.trim()}\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nSystem guidelines below (secondary):\n`;
-            stylePrompt = `${userInstruction}${stylePrompt}`;
-            console.log('📝 User prompt (first 200 chars):', prompt.trim().substring(0, 200));
-            console.log('📏 Full prompt length:', stylePrompt.length);
-            console.log('📊 User prompt ratio:', (prompt.trim().length / stylePrompt.length * 100).toFixed(1) + '%');
-          }
-        }
+      console.log('✅ STYLE-FROM-TEXT MODE', {
+        promptLength: stylePrompt.length,
+        intensity,
+        transformMode,
+        hasUserPrompt: !!userPrompt && userPrompt.length > 0,
+        facePreservationApplied: true
+      });
 
-        // Include reference image for style transformation
-        // CRITICAL FIX: Always send both images for Creative Style to ensure proper transformation
-        if (preparedReferenceUrl) {
-          content = [
-            { type: 'text', text: stylePrompt },
-            { type: 'image_url', image_url: { url: preparedImageUrl } },    // IMAGE 1: User's photo
-            { type: 'image_url', image_url: { url: preparedReferenceUrl } }  // IMAGE 2: Style template
-          ];
-          console.log('✅ Sending both images for style transformation');
-        } else {
-          // Fallback when no reference available: use prompt-only enhancement
-          content = [
-            { type: 'text', text: stylePrompt },
-            { type: 'image_url', image_url: { url: preparedImageUrl } }
-          ];
-          console.log('⚠️ No reference image - using prompt-only mode');
-        }
-      }
+      content = [
+        { type: 'text', text: stylePrompt },
+        { type: 'image_url', image_url: { url: preparedImageUrl } } // Only user's uploaded image
+      ];
 
       aiPrompt = stylePrompt;
     } else if (operation === 'trend') {
@@ -1831,7 +1761,7 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 
           console.warn('⚠️ AI refusal/confusion detected. Attempting safe prompt fallback...');
 
           const targetLang = language === 'vi' ? 'Vietnamese' : 'English';
-          const sanitizeInstruction = `Rewrite the following user prompt into a SAFE, single-image ${targetLang} description suitable for image generation. Remove ALL references to "IMAGE 2", "reference image", "template", "ảnh mẫu", "ảnh đối tượng theo mẫu". Keep only the artistic style description. Output ONLY the revised prompt text without quotes or explanations.\n\nUser prompt:\n${prompt || ''}`;
+          const sanitizeInstruction = `Rewrite the following user prompt into a SAFE, single-image ${targetLang} style description suitable for image generation. Remove ALL references to reference images, templates, or multiple images. Keep only the artistic style description. Output ONLY the revised prompt text without quotes or explanations.\n\nUser prompt:\n${prompt || ''}`;
 
           const sanitizeResp = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
             method: 'POST',
@@ -1882,9 +1812,9 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 
         return new Response(
           JSON.stringify({ 
             error: language === 'vi'
-              ? 'AI không thể xử lý yêu cầu. Hãy thử với mô tả đơn giản hơn (bỏ tham chiếu IMAGE 2 nếu có).'
-              : 'AI could not process the request. Try with a simpler description (remove IMAGE 2 references if any).'
-          }), 
+              ? 'AI không thể xử lý yêu cầu. Hãy thử với mô tả phong cách đơn giản hơn.'
+              : 'AI could not process the request. Try with a simpler style description.'
+          }),
           {
             status: 400,
             headers: { ...corsHeaders, 'Content-Type': 'application/json' },
