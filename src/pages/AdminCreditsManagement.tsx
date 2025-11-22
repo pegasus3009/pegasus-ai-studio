@@ -147,10 +147,10 @@ export default function AdminCreditsManagement() {
                   <div>
                     <p className="font-semibold">{user.full_name || user.email}</p>
                     <p className="text-sm text-muted-foreground">{user.email}</p>
-                    <div className="mt-2 flex gap-4 text-sm">
-                      <span>Tổng: <strong>{user.total_credits}</strong></span>
-                      <span>Đã dùng: <strong>{user.used_credits}</strong></span>
-                      <span className="text-primary">Còn lại: <strong>{user.available_credits}</strong></span>
+                     <div className="mt-2 flex gap-4 text-sm">
+                      <span>{t('admin_credits.total', 'Tổng')}: <strong>{user.total_credits}</strong></span>
+                      <span>{t('admin_credits.used', 'Đã dùng')}: <strong>{user.used_credits}</strong></span>
+                      <span className="text-primary">{t('admin_credits.remaining', 'Còn lại')}: <strong>{user.available_credits}</strong></span>
                     </div>
                   </div>
                   
@@ -161,7 +161,7 @@ export default function AdminCreditsManagement() {
                         value={creditAmount}
                         onChange={(e) => setCreditAmount(Number(e.target.value))}
                         className="w-24"
-                        placeholder="Số credit"
+                        placeholder={t('admin_credits.credits_amount', 'Số credit')}
                       />
                       <Button
                         size="sm"
@@ -174,7 +174,7 @@ export default function AdminCreditsManagement() {
                       <Button size="sm" variant="ghost" onClick={() => setSelectedUser(null)}>{t('admin.cancel', 'Cancel')}</Button>
                     </div>
                   ) : (
-                    <Button onClick={() => setSelectedUser(user.user_id)}>Điều chỉnh</Button>
+                    <Button onClick={() => setSelectedUser(user.user_id)}>{t('admin_credits.adjust', 'Điều chỉnh')}</Button>
                   )}
                 </div>
               </CardContent>
