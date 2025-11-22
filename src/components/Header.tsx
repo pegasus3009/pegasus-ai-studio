@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Sparkles, Menu, User, LogOut, Coins, Zap, Users, Shield, Wand2, History, Image as ImageIcon, Receipt, TrendingUp, Palette } from "lucide-react";
+import { Sparkles, Menu, User, LogOut, Coins, Zap, Users, Shield, Wand2, History, Image as ImageIcon, Receipt, TrendingUp, Palette, Type, FileText, Copy, Crop, Upload, Heart, BookOpen } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useDailyQuota } from "@/hooks/useDailyQuota";
@@ -123,25 +123,91 @@ export const Header = () => {
                 <DropdownMenuItem asChild className="cursor-pointer transition-colors group">
                   <Link to="/studio" className="flex items-center">
                     <Wand2 className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12" />
-                    {t('nav.remix_image', 'Remix ảnh')}
+                    {t('nav.remix_image', 'AI Studio')}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className="cursor-pointer transition-colors group">
                   <Link to="/studio?tab=restoration" className="flex items-center">
-                    <Sparkles className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12" />
+                    <History className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12" />
                     {t('nav.restoration', 'Phục hồi ảnh')}
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild className="cursor-pointer transition-colors group">
-                  <Link to="/trends" className="flex items-center">
-                    <TrendingUp className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:scale-110 group-hover:translate-y-[-2px]" />
-                    {t('nav.trends', 'Xu hướng hot')}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className="cursor-pointer transition-colors group">
                   <Link to="/studio?tab=id-photo" className="flex items-center">
                     <ImageIcon className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-[-6deg]" />
                     {t('nav.id_photo', 'Tạo ảnh thẻ')}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="cursor-pointer transition-colors group">
+                  <Link to="/studio?tab=generate" className="flex items-center">
+                    <Type className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:scale-110" />
+                    {language === 'vi' ? 'Tạo ảnh với Prompt' : 'Text to Image'}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="cursor-pointer transition-colors group">
+                  <Link to="/studio?tab=prompt-enhancer" className="flex items-center">
+                    <Sparkles className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12" />
+                    {language === 'vi' ? 'Nâng cấp Prompt' : 'Prompt Enhancer'}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="cursor-pointer transition-colors group">
+                  <Link to="/studio?tab=face-enhance" className="flex items-center">
+                    <Sparkles className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:scale-110" />
+                    {language === 'vi' ? 'Nâng cấp mặt AI' : 'Face Enhancement'}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="cursor-pointer transition-colors group">
+                  <Link to="/studio?tab=bg-removal" className="flex items-center">
+                    <ImageIcon className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:scale-110" />
+                    {language === 'vi' ? 'Xóa & Thay nền' : 'BG Removal'}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="cursor-pointer transition-colors group">
+                  <Link to="/studio?tab=smart-crop" className="flex items-center">
+                    <Crop className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:scale-110" />
+                    {language === 'vi' ? 'Smart Crop' : 'Smart Crop'}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="cursor-pointer transition-colors group">
+                  <Link to="/studio?tab=variations" className="flex items-center">
+                    <Copy className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:scale-110" />
+                    {language === 'vi' ? 'Tạo biến thể' : 'Variations'}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="cursor-pointer transition-colors group">
+                  <Link to="/studio?tab=style-mixer" className="flex items-center">
+                    <Palette className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:scale-110" />
+                    {language === 'vi' ? 'Trộn Style' : 'Style Mixer'}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="cursor-pointer transition-colors group">
+                  <Link to="/studio?tab=image-to-prompt" className="flex items-center">
+                    <FileText className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:scale-110" />
+                    {language === 'vi' ? 'Ảnh→Prompt' : 'Image→Prompt'}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="cursor-pointer transition-colors group">
+                  <Link to="/studio?tab=batch" className="flex items-center">
+                    <Upload className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:scale-110" />
+                    {language === 'vi' ? 'Xử lý hàng loạt' : 'Batch Processing'}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="cursor-pointer transition-colors group">
+                  <Link to="/studio?tab=couple-photo" className="flex items-center">
+                    <Heart className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:scale-110" />
+                    {language === 'vi' ? 'Ảnh Đôi' : 'Couple Photo'}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="cursor-pointer transition-colors group">
+                  <Link to="/studio?tab=manga-comic" className="flex items-center">
+                    <BookOpen className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:scale-110" />
+                    {language === 'vi' ? 'Tạo Comic' : 'Comic Creator'}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="cursor-pointer transition-colors group">
+                  <Link to="/trends" className="flex items-center">
+                    <TrendingUp className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:scale-110 group-hover:translate-y-[-2px]" />
+                    {t('nav.trends', 'Xu hướng hot')}
                   </Link>
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -302,23 +368,15 @@ export const Header = () => {
                   className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 pl-6 rounded-md hover:bg-muted/50 group"
                 >
                   <Wand2 className="w-4 h-4 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12" />
-                  {t('nav.remix_image', 'Remix ảnh')}
+                  {t('nav.remix_image', 'AI Studio')}
                 </Link>
                 <Link 
                   to="/studio?tab=restoration" 
                   onClick={() => setMobileMenuOpen(false)}
                   className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 pl-6 rounded-md hover:bg-muted/50 group"
                 >
-                  <Sparkles className="w-4 h-4 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12" />
+                  <History className="w-4 h-4 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12" />
                   {t('nav.restoration', 'Phục hồi ảnh')}
-                </Link>
-                <Link 
-                  to="/trends" 
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 pl-6 rounded-md hover:bg-muted/50 group"
-                >
-                  <TrendingUp className="w-4 h-4 transition-transform duration-300 group-hover:scale-110 group-hover:translate-y-[-2px]" />
-                  {t('nav.trends', 'Xu hướng hot')}
                 </Link>
                 <Link 
                   to="/studio?tab=id-photo" 
@@ -327,6 +385,102 @@ export const Header = () => {
                 >
                   <ImageIcon className="w-4 h-4 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-[-6deg]" />
                   {t('nav.id_photo', 'Tạo ảnh thẻ')}
+                </Link>
+                <Link 
+                  to="/studio?tab=generate" 
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 pl-6 rounded-md hover:bg-muted/50 group"
+                >
+                  <Type className="w-4 h-4 transition-transform duration-300 group-hover:scale-110" />
+                  {language === 'vi' ? 'Tạo ảnh với Prompt' : 'Text to Image'}
+                </Link>
+                <Link 
+                  to="/studio?tab=prompt-enhancer" 
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 pl-6 rounded-md hover:bg-muted/50 group"
+                >
+                  <Sparkles className="w-4 h-4 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12" />
+                  {language === 'vi' ? 'Nâng cấp Prompt' : 'Prompt Enhancer'}
+                </Link>
+                <Link 
+                  to="/studio?tab=face-enhance" 
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 pl-6 rounded-md hover:bg-muted/50 group"
+                >
+                  <Sparkles className="w-4 h-4 transition-transform duration-300 group-hover:scale-110" />
+                  {language === 'vi' ? 'Nâng cấp mặt AI' : 'Face Enhancement'}
+                </Link>
+                <Link 
+                  to="/studio?tab=bg-removal" 
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 pl-6 rounded-md hover:bg-muted/50 group"
+                >
+                  <ImageIcon className="w-4 h-4 transition-transform duration-300 group-hover:scale-110" />
+                  {language === 'vi' ? 'Xóa & Thay nền' : 'BG Removal'}
+                </Link>
+                <Link 
+                  to="/studio?tab=smart-crop" 
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 pl-6 rounded-md hover:bg-muted/50 group"
+                >
+                  <Crop className="w-4 h-4 transition-transform duration-300 group-hover:scale-110" />
+                  {language === 'vi' ? 'Smart Crop' : 'Smart Crop'}
+                </Link>
+                <Link 
+                  to="/studio?tab=variations" 
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 pl-6 rounded-md hover:bg-muted/50 group"
+                >
+                  <Copy className="w-4 h-4 transition-transform duration-300 group-hover:scale-110" />
+                  {language === 'vi' ? 'Tạo biến thể' : 'Variations'}
+                </Link>
+                <Link 
+                  to="/studio?tab=style-mixer" 
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 pl-6 rounded-md hover:bg-muted/50 group"
+                >
+                  <Palette className="w-4 h-4 transition-transform duration-300 group-hover:scale-110" />
+                  {language === 'vi' ? 'Trộn Style' : 'Style Mixer'}
+                </Link>
+                <Link 
+                  to="/studio?tab=image-to-prompt" 
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 pl-6 rounded-md hover:bg-muted/50 group"
+                >
+                  <FileText className="w-4 h-4 transition-transform duration-300 group-hover:scale-110" />
+                  {language === 'vi' ? 'Ảnh→Prompt' : 'Image→Prompt'}
+                </Link>
+                <Link 
+                  to="/studio?tab=batch" 
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 pl-6 rounded-md hover:bg-muted/50 group"
+                >
+                  <Upload className="w-4 h-4 transition-transform duration-300 group-hover:scale-110" />
+                  {language === 'vi' ? 'Xử lý hàng loạt' : 'Batch Processing'}
+                </Link>
+                <Link 
+                  to="/studio?tab=couple-photo" 
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 pl-6 rounded-md hover:bg-muted/50 group"
+                >
+                  <Heart className="w-4 h-4 transition-transform duration-300 group-hover:scale-110" />
+                  {language === 'vi' ? 'Ảnh Đôi' : 'Couple Photo'}
+                </Link>
+                <Link 
+                  to="/studio?tab=manga-comic" 
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 pl-6 rounded-md hover:bg-muted/50 group"
+                >
+                  <BookOpen className="w-4 h-4 transition-transform duration-300 group-hover:scale-110" />
+                  {language === 'vi' ? 'Tạo Comic' : 'Comic Creator'}
+                </Link>
+                <Link 
+                  to="/trends" 
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full text-sm font-medium text-foreground hover:text-primary transition-all flex items-center gap-2 p-3 pl-6 rounded-md hover:bg-muted/50 group"
+                >
+                  <TrendingUp className="w-4 h-4 transition-transform duration-300 group-hover:scale-110 group-hover:translate-y-[-2px]" />
+                  {t('nav.trends', 'Xu hướng hot')}
                 </Link>
               </div>
 

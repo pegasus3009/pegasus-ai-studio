@@ -1264,15 +1264,15 @@ export default function Studio() {
                         >
                           <BookOpen className="w-4 h-4 shrink-0" />
                           <span className="text-xs sm:text-sm truncate">
-                            {language === "vi" ? "Manga" : "Manga Comic"}
+                            {language === "vi" ? "Tạo Comic" : "Comic Creator"}
                           </span>
                         </TabsTrigger>
                       </TooltipTrigger>
                       <TooltipContent side="bottom" className="max-w-xs">
                         <p className="text-sm">
                           {language === "vi"
-                            ? "Tạo truyện tranh phong cách Manga Nhật Bản"
-                            : "Create Japanese manga-style comics"}
+                            ? "Tạo truyện tranh phong cách Comic"
+                            : "Create comic-style stories"}
                         </p>
                       </TooltipContent>
                     </Tooltip>
@@ -2023,12 +2023,12 @@ export default function Studio() {
                 <div>
                   <div className="mb-6">
                     <h2 className="text-2xl font-bold">
-                      {language === "vi" ? "Tạo truyện tranh Manga" : "Manga Comic Creator"}
+                      {language === "vi" ? "Tạo truyện tranh Comic" : "Comic Creator"}
                     </h2>
                     <p className="text-sm text-muted-foreground">
                       {language === "vi"
-                        ? "Tạo truyện tranh phong cách Manga Nhật Bản với khung tranh và lời thoại"
-                        : "Create Japanese manga-style comics with panels and speech bubbles"}
+                        ? "Tạo truyện tranh phong cách Comic với khung tranh và lời thoại"
+                        : "Create comic-style stories with panels and speech bubbles"}
                     </p>
                   </div>
                   <MangaComicCreator />
