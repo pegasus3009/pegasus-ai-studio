@@ -167,25 +167,25 @@ export default function AdminCreditCodes() {
         <div className="container mx-auto max-w-6xl">
           <div className="mb-8 flex items-center justify-between">
             <div>
-              <h1 className="text-4xl font-bold mb-2">{t('admin.credit_code_management', 'Credit Code Management')}</h1>
-              <p className="text-muted-foreground">Tạo và quản lý mã credit cho người dùng</p>
+              <h1 className="text-4xl font-bold mb-2">{t('admin.credit_code_management')}</h1>
+              <p className="text-muted-foreground">{t('admin_credit_codes.subtitle')}</p>
             </div>
             
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
               <DialogTrigger asChild>
                 <Button className="bg-gradient-primary">
                   <Plus className="w-4 h-4 mr-2" />
-                  Tạo mã mới
+                  {t('admin_credit_codes.create_new')}
                 </Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>Tạo mã credit mới</DialogTitle>
+                  <DialogTitle>{t('admin_credit_codes.create_dialog_title')}</DialogTitle>
                 </DialogHeader>
                 
                 <div className="space-y-4">
                   <div>
-                    <Label htmlFor="code">Mã credit</Label>
+                    <Label htmlFor="code">{t('admin_credit_codes.code_label')}</Label>
                     <div className="flex gap-2">
                       <Input
                         id="code"
@@ -198,13 +198,13 @@ export default function AdminCreditCodes() {
                         variant="outline"
                         onClick={() => setNewCode({ ...newCode, code: generateRandomCode() })}
                       >
-                        Tạo ngẫu nhiên
+                        {t('admin_credit_codes.generate_random')}
                       </Button>
                     </div>
                   </div>
 
                   <div>
-                    <Label htmlFor="amount">Số credit</Label>
+                    <Label htmlFor="amount">{t('admin_credit_codes.amount_label')}</Label>
                     <Input
                       id="amount"
                       type="number"
@@ -215,7 +215,7 @@ export default function AdminCreditCodes() {
                   </div>
 
                   <div>
-                    <Label htmlFor="maxUses">Số lượt sử dụng tối đa</Label>
+                    <Label htmlFor="maxUses">{t('admin_credit_codes.max_uses_label')}</Label>
                     <Input
                       id="maxUses"
                       type="number"
@@ -226,7 +226,7 @@ export default function AdminCreditCodes() {
                   </div>
 
                   <div>
-                    <Label htmlFor="expires">Ngày hết hạn (tùy chọn)</Label>
+                    <Label htmlFor="expires">{t('admin_credit_codes.expires_label')}</Label>
                     <Input
                       id="expires"
                       type="datetime-local"
@@ -236,7 +236,7 @@ export default function AdminCreditCodes() {
                   </div>
 
                   <Button onClick={handleCreateCode} className="w-full">
-                    Tạo mã
+                    {t('admin_credit_codes.create_button')}
                   </Button>
                 </div>
               </DialogContent>
@@ -258,15 +258,15 @@ export default function AdminCreditCodes() {
                         <Copy className="w-4 h-4" />
                       </Button>
                       <Badge variant={code.is_active ? 'default' : 'secondary'}>
-                        {code.is_active ? 'Hoạt động' : 'Vô hiệu hóa'}
+                        {code.is_active ? t('admin_credit_codes.active') : t('admin_credit_codes.disabled')}
                       </Badge>
                     </div>
                     
                     <div className="text-sm text-muted-foreground">
-                      <span className="mr-4">Credit: {code.credit_amount}</span>
-                      <span className="mr-4">Đã dùng: {code.current_uses}/{code.max_uses}</span>
+                      <span className="mr-4">{t('admin_credit_codes.credit')}: {code.credit_amount}</span>
+                      <span className="mr-4">{t('admin_credit_codes.used')}: {code.current_uses}/{code.max_uses}</span>
                       {code.expires_at && (
-                        <span>Hết hạn: {new Date(code.expires_at).toLocaleDateString('vi-VN')}</span>
+                        <span>{t('admin_credit_codes.expires')}: {new Date(code.expires_at).toLocaleDateString('vi-VN')}</span>
                       )}
                     </div>
                   </div>
@@ -277,7 +277,7 @@ export default function AdminCreditCodes() {
                       variant="outline"
                       onClick={() => handleToggleActive(code.id, code.is_active)}
                     >
-                      {code.is_active ? 'Vô hiệu hóa' : 'Kích hoạt'}
+                      {code.is_active ? t('admin_credit_codes.deactivate') : t('admin_credit_codes.activate')}
                     </Button>
                     <Button
                       size="sm"
@@ -293,7 +293,7 @@ export default function AdminCreditCodes() {
 
             {codes.length === 0 && (
               <Card className="p-8 text-center">
-                <p className="text-muted-foreground">Chưa có mã credit nào</p>
+                <p className="text-muted-foreground">{t('admin_credit_codes.no_codes')}</p>
               </Card>
             )}
           </div>

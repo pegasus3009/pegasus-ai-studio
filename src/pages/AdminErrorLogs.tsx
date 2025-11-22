@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { AdminLayout } from "@/components/AdminLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -42,6 +43,7 @@ interface ErrorLog {
 
 export default function AdminErrorLogs() {
   const { loading: adminLoading } = useAdminCheck();
+  const { t } = useLanguage();
   const [logs, setLogs] = useState<ErrorLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedLog, setSelectedLog] = useState<ErrorLog | null>(null);
@@ -74,7 +76,7 @@ export default function AdminErrorLogs() {
       setLogs(data || []);
     } catch (error) {
       console.error("Error fetching logs:", error);
-      toast.error("Không thể tải error logs");
+      toast.error(t('admin_error_logs.error_loading'));
     } finally {
       setLoading(false);
     }
@@ -93,18 +95,18 @@ export default function AdminErrorLogs() {
 
       if (error) throw error;
 
-      toast.success("Đã đánh dấu là đã xử lý");
+      toast.success(t('admin_error_logs.marked_resolved'));
       fetchLogs();
       setSelectedLog(null);
       setNotes("");
     } catch (error) {
       console.error("Error updating log:", error);
-      toast.error("Không thể cập nhật log");
+      toast.error(t('admin_error_logs.error_updating'));
     }
   };
 
   const deleteLog = async (logId: string) => {
-    if (!confirm("Bạn có chắc muốn xóa log này?")) return;
+    if (!confirm(t('admin_error_logs.confirm_delete'))) return;
 
     try {
       const { error } = await supabase
@@ -114,12 +116,12 @@ export default function AdminErrorLogs() {
 
       if (error) throw error;
 
-      toast.success("Đã xóa error log");
+      toast.success(t('admin_error_logs.deleted'));
       fetchLogs();
       setSelectedLog(null);
     } catch (error) {
       console.error("Error deleting log:", error);
-      toast.error("Không thể xóa log");
+      toast.error(t('admin_error_logs.error_deleting'));
     }
   };
 
