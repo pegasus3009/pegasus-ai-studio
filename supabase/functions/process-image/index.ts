@@ -1048,10 +1048,9 @@ Maintain the subject but apply the artistic style creatively according to the in
           { type: 'image_url', image_url: { url: preparedImageUrl } } // Only IMAGE 1
         ];
       } else {
-        // Standard two-image style transfer - Transform person with template style
-        // For transformMode 2, use simpler direct prompt when user provides custom prompt
+        // For transformMode 2, use clearer prompt that emphasizes image transformation
         if (transformMode === 2 && prompt && prompt.trim()) {
-          // User has custom prompt - use it directly with minimal wrapping
+          // User has custom prompt - combine with explicit image transformation instructions
           let userPrompt = prompt.trim();
           
           // Remove IMAGE 2 references if present to avoid confusion
@@ -1071,8 +1070,30 @@ Maintain the subject but apply the artistic style creatively according to the in
               .replace(/⚠️ GHI CHÚ QUAN TRỌNG:[^\n]*/gi, '');
           }
           
-          // Simple, direct prompt for image transformation
-          stylePrompt = `Transform this photo following these style instructions:\n\n${userPrompt}\n\nGenerate the transformed image now.`;
+          // CRITICAL: Explicit transformation instructions with image order clarification
+          stylePrompt = `TRANSFORM IMAGE TASK - Generate a NEW transformed image
+
+🎯 INPUT IMAGES (in order):
+1. FIRST IMAGE: Person's photo to transform (keep their face/identity)
+2. SECOND IMAGE: Style template (apply this style/outfit/pose/background)
+
+🎨 TRANSFORMATION INSTRUCTIONS:
+${userPrompt}
+
+✅ WHAT TO DO:
+- Keep the FIRST image person's face and identity unchanged
+- Transform everything else (outfit, pose, background, lighting) to match SECOND image style
+- Generate a NEW image of the first person styled like the second image
+- DO NOT simply return either input image unchanged
+
+❌ WHAT NOT TO DO:
+- DO NOT return the template image unchanged
+- DO NOT return the person's original photo unchanged  
+- DO NOT swap faces between images
+- You MUST generate a NEW transformed image
+
+Intensity: ${intensity}% transformation strength
+Generate the transformed image now.`;
         } else {
           // Default two-image transformation prompt
           stylePrompt = `CREATIVE STYLE TRANSFORMATION: Transform IMAGE 1 person with IMAGE 2 style
@@ -1115,21 +1136,21 @@ ${transformMode === 1
         }
 
         // Include reference image for style transformation
-        // IMPORTANT: Only include reference image if NOT using transformMode 2 with custom prompt
-        const shouldIncludeReference = !(transformMode === 2 && prompt && prompt.trim());
-        
-        if (shouldIncludeReference && preparedReferenceUrl) {
+        // CRITICAL FIX: Always send both images for Creative Style to ensure proper transformation
+        if (preparedReferenceUrl) {
           content = [
             { type: 'text', text: stylePrompt },
-            { type: 'image_url', image_url: { url: preparedImageUrl } },
-            { type: 'image_url', image_url: { url: preparedReferenceUrl } }
+            { type: 'image_url', image_url: { url: preparedImageUrl } },    // IMAGE 1: User's photo
+            { type: 'image_url', image_url: { url: preparedReferenceUrl } }  // IMAGE 2: Style template
           ];
+          console.log('✅ Sending both images for style transformation');
         } else {
-          // For transformMode 2 with custom prompt OR when reference not available: only send user's image
+          // Fallback when no reference available: use prompt-only enhancement
           content = [
             { type: 'text', text: stylePrompt },
             { type: 'image_url', image_url: { url: preparedImageUrl } }
           ];
+          console.log('⚠️ No reference image - using prompt-only mode');
         }
       }
 
