@@ -1841,7 +1841,7 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
                     </p>
                     <div className="flex gap-2">
                       <Button 
-                        onClick={generationMode === 'whole-page' ? generateWholeMangaPage : generateAllPanelImages} 
+                        onClick={() => generationMode === 'whole-page' ? generateWholeMangaPage() : generateAllPanelImages()} 
                         disabled={panels.length === 0 || isGeneratingStory || panels.every(p => p.isGenerating)}
                         className="flex-1 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all"
                       >
