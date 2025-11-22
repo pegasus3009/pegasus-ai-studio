@@ -219,7 +219,13 @@ export const MangaComicCreator = () => {
   const [storyMode, setStoryMode] = useState<'manual' | 'ai'>('manual');
   const [storyPrompt, setStoryPrompt] = useState('');
   const [characterRefs, setCharacterRefs] = useState<string[]>([]);
-  const [characterDescriptions, setCharacterDescriptions] = useState('');
+  const [characters, setCharacters] = useState<Array<{
+    id: string;
+    name: string;
+    physicalTraits: string;
+    outfit: string;
+    personality: string;
+  }>>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [storyPages, setStoryPages] = useState<any[]>([]);
   const [isGeneratingStory, setIsGeneratingStory] = useState(false);
@@ -512,6 +518,10 @@ export const MangaComicCreator = () => {
 
       const layoutConfig = PANEL_LAYOUTS[layout];
       const numberOfPanels = layoutConfig.count;
+      
+      const characterDescriptions = characters.map(char => 
+        `${char.name}: ${char.physicalTraits}. Outfit: ${char.outfit}. Personality: ${char.personality}`
+      ).join('\n\n');
 
       const { data, error } = await supabase.functions.invoke("generate-manga-story", {
         body: {
@@ -618,7 +628,11 @@ export const MangaComicCreator = () => {
         return;
       }
 
-      const mangaPrompt = `Manga/Japanese comic art style, black and white, high contrast inking, professional manga quality, detailed line art, expressive characters. ${panel.prompt}. ${characterDescriptions ? `Characters: ${characterDescriptions}` : ''}`;
+      const characterDesc = characters.map(char => 
+        `${char.name}: ${char.physicalTraits}, wearing ${char.outfit}`
+      ).join('. ');
+      
+      const mangaPrompt = `Manga/Japanese comic art style, black and white, high contrast inking, professional manga quality, detailed line art, expressive characters. ${panel.prompt}. ${characterDesc ? `Characters: ${characterDesc}` : ''}`;
 
       const { data, error } = await supabase.functions.invoke("generate-style-preview", {
         body: {
@@ -877,17 +891,125 @@ export const MangaComicCreator = () => {
                 )}
               </div>
 
-              {/* Character Descriptions */}
+              {/* Character Definitions */}
               <div>
-                <Label>{language === "vi" ? "Mô tả nhân vật" : "Character Descriptions"}</Label>
-                <Textarea
-                  value={characterDescriptions}
-                  onChange={(e) => setCharacterDescriptions(e.target.value)}
-                  placeholder={language === "vi" 
-                    ? "VD: Nhân vật chính là một cô gái tóc dài màu đen, mắt nâu, mặc đồng phục học sinh. Bạn thân là chàng trai tóc ngắn màu nâu, đeo kính..."
-                    : "E.g., Main character is a girl with long black hair, brown eyes, wearing school uniform. Best friend is a boy with short brown hair, wearing glasses..."}
-                  rows={3}
-                />
+                <div className="flex items-center justify-between mb-2">
+                  <Label>{language === 'vi' ? 'Định nghĩa nhân vật' : 'Character Definitions'}</Label>
+                  <Button
+                    onClick={() => {
+                      const newChar = {
+                        id: Date.now().toString(),
+                        name: '',
+                        physicalTraits: '',
+                        outfit: '',
+                        personality: ''
+                      };
+                      setCharacters([...characters, newChar]);
+                    }}
+                    size="sm"
+                    variant="outline"
+                  >
+                    <Plus className="w-4 h-4 mr-1" />
+                    {language === 'vi' ? 'Thêm nhân vật' : 'Add Character'}
+                  </Button>
+                </div>
+                
+                {characters.length === 0 ? (
+                  <div className="text-center py-8 border-2 border-dashed rounded-lg">
+                    <p className="text-muted-foreground">
+                      {language === 'vi' 
+                        ? 'Chưa có nhân vật nào. Nhấn "Thêm nhân vật" để bắt đầu.' 
+                        : 'No characters defined. Click "Add Character" to start.'}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {characters.map((char, index) => (
+                      <div key={char.id} className="p-4 border rounded-lg space-y-3 bg-card">
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold">
+                            {language === 'vi' ? 'Nhân vật' : 'Character'} #{index + 1}
+                          </span>
+                          <Button
+                            onClick={() => {
+                              setCharacters(characters.filter(c => c.id !== char.id));
+                            }}
+                            size="sm"
+                            variant="ghost"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                        
+                        <div>
+                          <Label>{language === 'vi' ? 'Tên nhân vật' : 'Character Name'}</Label>
+                          <Input
+                            value={char.name}
+                            onChange={(e) => {
+                              const updated = characters.map(c => 
+                                c.id === char.id ? { ...c, name: e.target.value } : c
+                              );
+                              setCharacters(updated);
+                            }}
+                            placeholder={language === 'vi' ? 'Ví dụ: Akira' : 'e.g., Akira'}
+                            className="mt-1"
+                          />
+                        </div>
+
+                        <div>
+                          <Label>{language === 'vi' ? 'Đặc điểm ngoại hình' : 'Physical Traits'}</Label>
+                          <Textarea
+                            value={char.physicalTraits}
+                            onChange={(e) => {
+                              const updated = characters.map(c => 
+                                c.id === char.id ? { ...c, physicalTraits: e.target.value } : c
+                              );
+                              setCharacters(updated);
+                            }}
+                            placeholder={language === 'vi' 
+                              ? 'Mô tả: màu tóc, mắt, chiều cao, dáng người...' 
+                              : 'Describe: hair color, eyes, height, build...'}
+                            className="min-h-[60px] mt-1"
+                          />
+                        </div>
+
+                        <div>
+                          <Label>{language === 'vi' ? 'Trang phục' : 'Outfit'}</Label>
+                          <Textarea
+                            value={char.outfit}
+                            onChange={(e) => {
+                              const updated = characters.map(c => 
+                                c.id === char.id ? { ...c, outfit: e.target.value } : c
+                              );
+                              setCharacters(updated);
+                            }}
+                            placeholder={language === 'vi' 
+                              ? 'Chi tiết về quần áo, phụ kiện...' 
+                              : 'Details about clothing, accessories...'}
+                            className="min-h-[60px] mt-1"
+                          />
+                        </div>
+
+                        <div>
+                          <Label>{language === 'vi' ? 'Tính cách' : 'Personality'}</Label>
+                          <Textarea
+                            value={char.personality}
+                            onChange={(e) => {
+                              const updated = characters.map(c => 
+                                c.id === char.id ? { ...c, personality: e.target.value } : c
+                              );
+                              setCharacters(updated);
+                            }}
+                            placeholder={language === 'vi' 
+                              ? 'Đặc điểm tính cách, thái độ...' 
+                              : 'Personality traits, attitude...'}
+                            className="min-h-[60px] mt-1"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Story Prompt */}
