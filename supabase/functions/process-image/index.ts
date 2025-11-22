@@ -1328,7 +1328,11 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 
         const timeoutId = setTimeout(() => controller.abort(), 90000); // Increased to 90s
 
         try {
-          console.log(`AI request attempt ${attempt + 1}/${retries}`);
+          console.log(`🔄 AI request attempt ${attempt + 1}/${retries}`, {
+            timestamp: new Date().toISOString(),
+            model: aiModel,
+            operation,
+          });
           
           // Log the content being sent (text parts only, not full images)
           if (Array.isArray(promptContent)) {
@@ -1347,6 +1351,7 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 
             console.log('🔍 Text prompt length:', promptContent.length, 'preview:', promptContent.substring(0, 150));
           }
           
+          console.log('📡 Sending request to AI gateway...');
           const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
             method: 'POST',
             headers: {
@@ -1362,16 +1367,21 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 
           });
 
           clearTimeout(timeoutId);
+          console.log('📥 Received response from AI gateway:', {
+            status: response.status,
+            statusText: response.statusText,
+            ok: response.ok,
+          });
           
           // If response is 429 (rate limit), retry with exponential backoff
           if (response.status === 429) {
             lastError = new Error(`Rate limit exceeded (429)`);
-            console.log(`Rate limit hit, attempt ${attempt + 1}/${retries}`);
+            console.error(`⚠️ Rate limit hit, attempt ${attempt + 1}/${retries}`);
             
             if (attempt < retries - 1) {
               // Exponential backoff for rate limits: 5s, 10s, 20s
               const delay = Math.pow(2, attempt + 2) * 2500;
-              console.log(`Waiting ${delay}ms before retry due to rate limit...`);
+              console.log(`⏳ Waiting ${delay}ms before retry due to rate limit...`);
               await new Promise(resolve => setTimeout(resolve, delay));
               continue;
             }
@@ -1380,50 +1390,98 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 
           // If response is 503/504, retry with backoff
           if (response.status === 503 || response.status === 504) {
             lastError = new Error(`AI gateway returned ${response.status}`);
-            console.log(`AI gateway overloaded (${response.status}), attempt ${attempt + 1}/${retries}`);
+            console.error(`⚠️ AI gateway overloaded (${response.status}), attempt ${attempt + 1}/${retries}`);
             
             if (attempt < retries - 1) {
               // Exponential backoff: 2s, 4s, 8s
               const delay = Math.pow(2, attempt + 1) * 1000;
-              console.log(`Waiting ${delay}ms before retry...`);
+              console.log(`⏳ Waiting ${delay}ms before retry...`);
+              await new Promise(resolve => setTimeout(resolve, delay));
+              continue;
+            }
+          }
+          
+          // If response is 500, log error details and retry
+          if (response.status === 500) {
+            try {
+              const errorText = await response.text();
+              lastError = new Error(`AI gateway internal error (500): ${errorText}`);
+              console.error(`❌ AI gateway 500 error:`, {
+                attempt: attempt + 1,
+                errorPreview: errorText.substring(0, 200),
+              });
+            } catch (e) {
+              lastError = new Error(`AI gateway internal error (500)`);
+              console.error(`❌ AI gateway 500 error (could not read response)`);
+            }
+            
+            if (attempt < retries - 1) {
+              const delay = Math.pow(2, attempt + 1) * 1000;
+              console.log(`⏳ Waiting ${delay}ms before retry...`);
               await new Promise(resolve => setTimeout(resolve, delay));
               continue;
             }
           }
           
           // Success or other error
+          console.log(`✅ AI request successful on attempt ${attempt + 1}`);
           return response;
           
         } catch (fetchError: any) {
           clearTimeout(timeoutId);
           lastError = fetchError;
           
+          console.error(`❌ Fetch error on attempt ${attempt + 1}:`, {
+            name: fetchError.name,
+            message: fetchError.message,
+          });
+          
           // Don't retry on timeout or abort errors
           if (fetchError.name === 'AbortError') {
+            console.error('🚨 Request aborted (timeout)');
             throw fetchError;
           }
           
           // Retry on network errors
           if (attempt < retries - 1) {
             const delay = Math.pow(2, attempt + 1) * 1000;
-            console.log(`Network error, retrying in ${delay}ms...`);
+            console.log(`⏳ Network error, retrying in ${delay}ms...`);
             await new Promise(resolve => setTimeout(resolve, delay));
             continue;
           }
+          
+          console.error(`🚨 All ${retries} attempts failed`);
         }
       }
       
       // All retries failed
+      console.error('🚨 AI call failed after all retries:', {
+        lastError: lastError?.message || 'Unknown error',
+      });
       throw lastError;
     };
 
     // Call AI with proper error handling
     let response;
     let response2; // For Mode 3 second image
+    
+    console.log('🤖 Calling AI gateway...', {
+      model: aiModel,
+      operation,
+      contentLength: Array.isArray(content) ? content.length : 0,
+      hasText: Array.isArray(content) ? content.some((c: any) => c.type === 'text') : false,
+      hasImage: Array.isArray(content) ? content.some((c: any) => c.type === 'image_url') : false,
+    });
+    
     try {
       response = await callAIForImage(content);
+      console.log('✅ AI gateway responded', { status: response.status });
     } catch (fetchError: any) {
-      console.error('AI fetch error:', fetchError);
+      console.error('❌ AI fetch error:', {
+        name: fetchError.name,
+        message: fetchError.message,
+        stack: fetchError.stack?.substring(0, 500),
+      });
       
       if (fetchError.name === 'AbortError') {
         console.error('AI request timeout after 90 seconds');
@@ -1439,9 +1497,11 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 
       }
       
       if (fetchError.message?.includes('network') || fetchError.message?.includes('connection')) {
+        console.error('Network error detected');
         return new Response(
           JSON.stringify({ 
-            error: 'Lỗi kết nối mạng. Vui lòng kiểm tra kết nối internet và thử lại.' 
+            error: 'Lỗi kết nối mạng. Vui lòng kiểm tra kết nối internet và thử lại.',
+            details: fetchError.message
           }), 
           {
             status: 503,
@@ -1450,9 +1510,11 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 
         );
       }
       
+      console.error('Unknown AI error, returning generic message');
       return new Response(
         JSON.stringify({ 
-          error: 'Không thể kết nối đến AI. Vui lòng thử lại sau.' 
+          error: 'Không thể kết nối đến AI. Vui lòng thử lại sau.',
+          details: fetchError.message || String(fetchError)
         }), 
         {
           status: 503,
