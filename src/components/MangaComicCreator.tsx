@@ -248,6 +248,7 @@ export const MangaComicCreator = () => {
   const [stylePreset, setStylePreset] = useState<MangaStylePreset>('standard');
   const [isExportingPDF, setIsExportingPDF] = useState(false);
   const [nextPageSuggestions, setNextPageSuggestions] = useState<string[]>([]);
+  const [wholePagePromptUsed, setWholePagePromptUsed] = useState<string | null>(null);
   
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -879,6 +880,7 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
 
       if (data?.previewImage) {
         setWholePageImage(data.previewImage);
+        setWholePagePromptUsed(wholePagePrompt); // Store the prompt used
         setGenerationProgress(100);
         setRetryCount(0);
         
@@ -915,6 +917,116 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
             }
           } : undefined
         }
+      );
+    } finally {
+      clearTimeout(timeoutId);
+      clearInterval(progressInterval);
+      setIsGeneratingStory(false);
+      setAbortController(null);
+      
+      setTimeout(() => {
+        setGenerationProgress(0);
+        setGenerationStartTime(null);
+      }, 2000);
+    }
+  };
+
+  const regenerateWholePageWithNewPrompt = async () => {
+    if (!wholePagePromptUsed?.trim()) {
+      toast.error(language === "vi" ? "Prompt không được để trống" : "Prompt cannot be empty");
+      return;
+    }
+
+    const controller = new AbortController();
+    setAbortController(controller);
+    setIsGeneratingStory(true);
+    setGenerationProgress(0);
+    setGenerationStartTime(Date.now());
+    
+    const progressInterval = setInterval(() => {
+      setGenerationProgress(prev => {
+        if (prev >= 90) return prev;
+        return prev + Math.random() * 10;
+      });
+    }, 1500);
+
+    const timeoutId = setTimeout(() => {
+      controller.abort();
+      clearInterval(progressInterval);
+      setIsGeneratingStory(false);
+      toast.error(
+        language === "vi" 
+          ? "Quá thời gian chờ. Vui lòng thử lại." 
+          : "Request timeout. Please try again."
+      );
+    }, 90000);
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.error(language === "vi" ? "Vui lòng đăng nhập" : "Please sign in");
+        return;
+      }
+
+      const { data, error } = await supabase.functions.invoke("generate-style-preview", {
+        body: {
+          prompt: wholePagePromptUsed,
+          width: layout === '2horizontal' || layout === '3horizontal' ? 1024 : 768,
+          height: layout === '2vertical' || layout === '3vertical' ? 1024 : 768,
+        },
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+        },
+      });
+
+      clearTimeout(timeoutId);
+      clearInterval(progressInterval);
+
+      if (controller.signal.aborted) return;
+
+      if (error || data?.error) {
+        const errorMsg = data?.error || error?.message || "Generation failed";
+        
+        if (errorMsg.includes("429") || errorMsg.includes("rate limit")) {
+          throw new Error(
+            language === "vi"
+              ? "Quá nhiều yêu cầu. Vui lòng đợi 1-2 phút rồi thử lại."
+              : "Too many requests. Please wait 1-2 minutes and try again."
+          );
+        }
+        
+        if (errorMsg.includes("402") || errorMsg.includes("credits")) {
+          throw new Error(
+            language === "vi"
+              ? "Không đủ credits. Vui lòng nạp thêm credits để tiếp tục."
+              : "Insufficient credits. Please add more credits to continue."
+          );
+        }
+        
+        throw new Error(errorMsg);
+      }
+
+      if (data?.previewImage) {
+        setWholePageImage(data.previewImage);
+        setGenerationProgress(100);
+        setRetryCount(0);
+        
+        toast.success(
+          language === "vi" 
+            ? "Đã tạo lại trang manga!" 
+            : "Manga page regenerated successfully!"
+        );
+      }
+    } catch (error: any) {
+      clearTimeout(timeoutId);
+      clearInterval(progressInterval);
+      
+      if (controller.signal.aborted) return;
+      
+      console.error("Regeneration error:", error);
+      
+      toast.error(
+        error.message || (language === "vi" ? "Không thể tạo lại trang manga" : "Failed to regenerate manga page")
       );
     } finally {
       clearTimeout(timeoutId);
@@ -1670,6 +1782,49 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
                   </Card>
                 )}
 
+                {/* Detailed Panel Script Display */}
+                {panels.length > 0 && panels.some(p => p.prompt) && (
+                  <Card className="p-4 bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950/20 dark:to-indigo-950/20 border-blue-200 dark:border-blue-800">
+                    <h4 className="font-semibold flex items-center gap-2 text-blue-900 dark:text-blue-100 mb-3">
+                      📄 {language === "vi" ? "Kịch bản chi tiết trang truyện" : "Detailed Page Script"}
+                    </h4>
+                    <div className="space-y-3 max-h-64 overflow-y-auto">
+                      {panels.map((panel, idx) => (
+                        <div key={panel.id} className="bg-white dark:bg-gray-900 p-3 rounded-lg border border-blue-200 dark:border-blue-800">
+                          <div className="flex items-start gap-2">
+                            <span className="flex-shrink-0 w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold">
+                              {idx + 1}
+                            </span>
+                            <div className="flex-1">
+                              <p className="text-sm font-medium text-muted-foreground mb-1">
+                                {language === "vi" ? `Khung ${idx + 1}:` : `Panel ${idx + 1}:`}
+                              </p>
+                              <p className="text-sm text-foreground">{panel.prompt}</p>
+                              {panel.speechBubbles.length > 0 && (
+                                <div className="mt-2 pl-3 border-l-2 border-primary/30">
+                                  <p className="text-xs font-medium text-primary mb-1">
+                                    💬 {language === "vi" ? "Lời thoại:" : "Dialogue:"}
+                                  </p>
+                                  {panel.speechBubbles.map((bubble, bIdx) => (
+                                    <p key={bIdx} className="text-xs text-muted-foreground italic">
+                                      "{bubble.text}"
+                                    </p>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-3 text-center">
+                      {language === "vi"
+                        ? "👆 Đây là kịch bản AI đã tạo. Bạn có thể chỉnh sửa từng prompt ở Panel Editor bên dưới."
+                        : "👆 This is the AI-generated script. You can edit each prompt in Panel Editor below."}
+                    </p>
+                  </Card>
+                )}
+
                 {panels.length > 0 && panels.some(p => p.prompt) && (
                   <div className="bg-primary/10 p-3 rounded-lg border border-primary/20">
                     <p className="text-xs font-semibold mb-2">
@@ -1692,7 +1847,7 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
                       >
                         <Wand2 className="w-4 h-4 mr-2" />
                         {generationMode === 'whole-page'
-                          ? (language === "vi" ? "2. Tạo trang hoàn chỉnh (1 ảnh)" : "2. Generate Whole Page (1 image)")
+                          ? (language === "vi" ? "🎨 2. Tạo trang hoàn chỉnh (1 ảnh)" : "🎨 2. Generate Whole Page (1 image)")
                           : (language === "vi" ? "2. Tạo tất cả ảnh" : "2. Generate All Images")}
                       </Button>
                     </div>
@@ -1764,20 +1919,60 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => setWholePageImage(null)}
+                      onClick={() => {
+                        setWholePageImage(null);
+                        setWholePagePromptUsed(null);
+                      }}
                       className="h-8"
                     >
                       <X className="w-4 h-4" />
                     </Button>
                   </div>
-                  <div className="relative rounded-lg overflow-hidden border-2 border-green-300 dark:border-green-700">
+                  
+                  {/* Image Preview */}
+                  <div className="relative rounded-lg overflow-hidden border-2 border-green-300 dark:border-green-700 mb-4">
                     <img 
                       src={wholePageImage} 
                       alt="Generated manga page" 
                       className="w-full h-auto"
                     />
                   </div>
-                  <div className="mt-3 flex gap-2">
+
+                  {/* Prompt Editor Section */}
+                  <div className="bg-muted/50 p-4 rounded-lg mb-3">
+                    <Label className="text-sm font-medium mb-2 block">
+                      {language === "vi" 
+                        ? "✨ Prompt đã sử dụng (Click để sửa và tạo lại)" 
+                        : "✨ Used Prompt (Click to edit and regenerate)"}
+                    </Label>
+                    <Textarea
+                      value={wholePagePromptUsed || ''}
+                      onChange={(e) => setWholePagePromptUsed(e.target.value)}
+                      rows={6}
+                      className="mt-2 font-mono text-sm bg-background"
+                      placeholder={language === "vi" 
+                        ? "Sửa prompt này để tạo lại ảnh với nội dung khác..." 
+                        : "Edit this prompt to regenerate with different content..."}
+                    />
+                    <Button
+                      onClick={regenerateWholePageWithNewPrompt}
+                      disabled={!wholePagePromptUsed || isGeneratingStory}
+                      className="mt-3 w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700"
+                    >
+                      <Wand2 className="w-4 h-4 mr-2" />
+                      {isGeneratingStory 
+                        ? (language === "vi" ? "Đang tạo lại..." : "Regenerating...")
+                        : (language === "vi" ? "🔄 Tạo lại trang với prompt mới" : "🔄 Regenerate with new prompt")}
+                    </Button>
+                    <p className="text-xs text-muted-foreground mt-2">
+                      {language === "vi"
+                        ? "💡 Mẹo: Sửa prompt trên để thay đổi chi tiết cảnh, góc nhìn, cảm xúc nhân vật, v.v."
+                        : "💡 Tip: Edit the prompt above to change scene details, angles, character emotions, etc."}
+                    </p>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="flex gap-2">
                     <Button
                       size="sm"
                       variant="default"
@@ -1797,17 +1992,13 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
                       variant="secondary"
                       onClick={() => {
                         setWholePageImage(null);
+                        setWholePagePromptUsed(null);
                         setGenerationMode('individual-panels');
                       }}
                     >
                       {language === "vi" ? "Tạo lại từng khung" : "Generate Individual Panels"}
                     </Button>
                   </div>
-                  <p className="text-xs text-green-700 dark:text-green-300 mt-2">
-                    {language === "vi" 
-                      ? "💡 Mẹo: Bạn có thể thêm text bubble và xuất truyện ở bước 3" 
-                      : "💡 Tip: Add speech bubbles and export in step 3"}
-                  </p>
                 </Card>
               )}
 
