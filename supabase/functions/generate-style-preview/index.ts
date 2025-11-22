@@ -185,13 +185,32 @@ serve(async (req) => {
 
     // Mode 1: Text-to-image generation (for manga panel creation)
     if (textPrompt && !baseImage) {
-      console.log('Generating image from text prompt using Nano Banana 3 Pro');
+      console.log('Generating image from text prompt - prioritizing Grok AI for manga content');
       
       // Sanitize prompt to avoid content policy violations
       const sanitizedPrompt = sanitizePrompt(textPrompt);
       console.log('Prompt sanitized for content policy compliance');
 
-      // Try with google/gemini-3-pro-image-preview first (higher quality)
+      // Try Grok AI first (better for manga/comic content that might trigger policies)
+      console.log('Attempting image generation with Grok AI (grok-2-image)...');
+      const grokResult = await generateImageWithGrok(sanitizedPrompt);
+      
+      if (grokResult?.imageUrl) {
+        console.log('Successfully generated image with Grok AI');
+        return new Response(
+          JSON.stringify({ 
+            imageUrl: grokResult.imageUrl,
+            modelUsed: 'grok-2-image',
+            message: 'Image generated using Grok AI',
+            generatedByGrok: true,
+            revisedPrompt: grokResult.revisedPrompt
+          }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      // If Grok fails, try Gemini as fallback
+      console.log('Grok AI failed, falling back to Google Gemini...');
       let modelUsed = 'google/gemini-3-pro-image-preview';
       let response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
         method: 'POST',
@@ -211,7 +230,7 @@ serve(async (req) => {
         })
       });
 
-      // If country restriction or error, fallback to gemini-2.5-flash-image-preview
+      // If error, try fallback Gemini model
       if (!response.ok) {
         const errorText = await response.text();
         console.error('Primary model error:', response.status, errorText);
@@ -253,7 +272,7 @@ serve(async (req) => {
           );
         }
         
-        // Handle rate limits and payment errors without fallback
+        // Handle rate limits and payment errors
         if (response.status === 429) {
           return new Response(
             JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
@@ -267,9 +286,9 @@ serve(async (req) => {
           );
         }
 
-        // Check for country restriction - try fallback model
+        // Only try fallback if it's a country restriction
         if (errorText.includes('not available in your country') || response.status === 451) {
-          console.log('Country restriction detected, falling back to gemini-2.5-flash-image-preview');
+          console.log('Country restriction, trying fallback Gemini model');
           modelUsed = 'google/gemini-2.5-flash-image-preview';
           
           response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
@@ -292,43 +311,7 @@ serve(async (req) => {
 
           if (!response.ok) {
             const fallbackErrorText = await response.text();
-            console.error('Fallback model error:', response.status, fallbackErrorText);
-            
-            // Check for content policy violation in fallback
-            const isContentPolicyError = fallbackErrorText.toLowerCase().includes('content') && 
-                                          (fallbackErrorText.toLowerCase().includes('policy') || 
-                                           fallbackErrorText.toLowerCase().includes('safety') ||
-                                           fallbackErrorText.toLowerCase().includes('blocked'));
-            
-            if (isContentPolicyError) {
-              console.log('Content policy violation in fallback model. Switching to Grok AI...');
-              
-              // Use Grok AI directly
-              const grokResult = await generateImageWithGrok(sanitizedPrompt);
-              
-              if (grokResult?.imageUrl) {
-                console.log('Successfully generated image with Grok AI on fallback');
-                return new Response(
-                  JSON.stringify({ 
-                    imageUrl: grokResult.imageUrl,
-                    modelUsed: 'grok-2-image',
-                    message: 'Image generated using Grok AI (content adjusted for safety)',
-                    generatedByGrok: true,
-                    revisedPrompt: grokResult.revisedPrompt
-                  }),
-                  { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-                );
-              }
-              
-              console.log('Grok AI generation failed on fallback');
-              return new Response(
-                JSON.stringify({ 
-                  error: 'Không thể tạo ảnh. Vui lòng thử lại với mô tả khác.',
-                  details: 'Both AI models failed to generate image'
-                }),
-                { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-              );
-            }
+            console.error('Fallback Gemini model also failed:', response.status, fallbackErrorText);
             
             if (response.status === 429) {
               return new Response(
