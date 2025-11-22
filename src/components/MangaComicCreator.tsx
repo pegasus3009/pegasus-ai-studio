@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Upload, Download, Plus, Trash2, Wand2, Type, X, BookTemplate, Grip } from "lucide-react";
+import { Upload, Download, Plus, Trash2, Wand2, Type, X, BookTemplate, Grip, BookOpen, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -214,9 +214,21 @@ export const MangaComicCreator = () => {
   const [isExporting, setIsExporting] = useState(false);
   const [templateDialogOpen, setTemplateDialogOpen] = useState(false);
   const [draggedBubble, setDraggedBubble] = useState<{ panelId: string; bubbleId: string; startX: number; startY: number } | null>(null);
+  
+  // AI Story Mode states
+  const [storyMode, setStoryMode] = useState<'manual' | 'ai'>('manual');
+  const [storyPrompt, setStoryPrompt] = useState('');
+  const [characterRefs, setCharacterRefs] = useState<string[]>([]);
+  const [characterDescriptions, setCharacterDescriptions] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [storyPages, setStoryPages] = useState<any[]>([]);
+  const [isGeneratingStory, setIsGeneratingStory] = useState(false);
+  const [storyContext, setStoryContext] = useState('');
+  
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const panelRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const characterRefInputRef = useRef<HTMLInputElement | null>(null);
 
   const initializePanels = (layoutType: PanelLayout) => {
     const layoutConfig = PANEL_LAYOUTS[layoutType];
@@ -468,6 +480,205 @@ export const MangaComicCreator = () => {
     }));
   };
 
+  const handleCharacterRefUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    files.forEach(file => {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const imageData = event.target?.result as string;
+        setCharacterRefs(prev => [...prev, imageData]);
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const removeCharacterRef = (index: number) => {
+    setCharacterRefs(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const generateStoryPage = async () => {
+    if (!storyPrompt.trim()) {
+      toast.error(language === "vi" ? "Vui lòng nhập mô tả câu chuyện" : "Please enter story description");
+      return;
+    }
+
+    setIsGeneratingStory(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.error(language === "vi" ? "Vui lòng đăng nhập" : "Please sign in");
+        return;
+      }
+
+      const layoutConfig = PANEL_LAYOUTS[layout];
+      const numberOfPanels = layoutConfig.count;
+
+      const { data, error } = await supabase.functions.invoke("generate-manga-story", {
+        body: {
+          storyPrompt,
+          characterDescriptions,
+          numberOfPanels,
+          pageNumber: currentPage,
+          previousContext: storyContext,
+          language
+        },
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+        },
+      });
+
+      if (error || data?.error) {
+        throw new Error(data?.error || error?.message || "Story generation failed");
+      }
+
+      // Update story context for next page
+      if (data.storyContext) {
+        setStoryContext(data.storyContext);
+      }
+
+      // Initialize panels with generated story data
+      const { areas } = layoutConfig;
+      const newPanels: Panel[] = data.panels.map((panel: any, i: number) => ({
+        id: `panel-${i}`,
+        image: null,
+        prompt: panel.prompt,
+        speechBubbles: panel.dialogue.map((text: string, idx: number) => ({
+          id: `bubble-${Date.now()}-${idx}`,
+          text,
+          x: 50 + (idx * 10),
+          y: 20 + (idx * 35),
+          width: 150,
+          height: 60,
+        })),
+        isGenerating: false,
+        gridArea: areas?.[i],
+      }));
+
+      setPanels(newPanels);
+      
+      // Save page to history
+      setStoryPages(prev => {
+        const newPages = [...prev];
+        newPages[currentPage - 1] = {
+          panels: newPanels,
+          nextPageSuggestion: data.nextPageSuggestion
+        };
+        return newPages;
+      });
+
+      toast.success(
+        language === "vi" 
+          ? `Đã tạo kịch bản trang ${currentPage}!` 
+          : `Generated script for page ${currentPage}!`,
+        {
+          description: data.nextPageSuggestion 
+            ? (language === "vi" ? `Gợi ý trang tiếp: ${data.nextPageSuggestion}` : `Next page suggestion: ${data.nextPageSuggestion}`)
+            : undefined
+        }
+      );
+    } catch (error: any) {
+      console.error("Story generation error:", error);
+      toast.error(error.message || (language === "vi" ? "Không thể tạo kịch bản" : "Failed to generate story"));
+    } finally {
+      setIsGeneratingStory(false);
+    }
+  };
+
+  const generateAllPanelImages = async () => {
+    const panelsWithoutImages = panels.filter(p => !p.image && p.prompt);
+    if (panelsWithoutImages.length === 0) {
+      toast.error(language === "vi" ? "Tất cả khung đã có ảnh hoặc không có prompt" : "All panels have images or no prompts");
+      return;
+    }
+
+    toast.info(
+      language === "vi" 
+        ? `Đang tạo ${panelsWithoutImages.length} ảnh manga...` 
+        : `Generating ${panelsWithoutImages.length} manga images...`
+    );
+
+    for (const panel of panelsWithoutImages) {
+      await generatePanelImage(panel.id);
+    }
+  };
+
+  const generatePanelImage = async (panelId: string) => {
+    const panel = panels.find(p => p.id === panelId);
+    if (!panel?.prompt) {
+      toast.error(language === "vi" ? "Vui lòng nhập prompt cho khung này" : "Please enter prompt for this panel");
+      return;
+    }
+
+    setPanels(prev => prev.map(p => p.id === panelId ? { ...p, isGenerating: true } : p));
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.error(language === "vi" ? "Vui lòng đăng nhập" : "Please sign in");
+        return;
+      }
+
+      const mangaPrompt = `Manga/Japanese comic art style, black and white, high contrast inking, professional manga quality, detailed line art, expressive characters. ${panel.prompt}. ${characterDescriptions ? `Characters: ${characterDescriptions}` : ''}`;
+
+      const { data, error } = await supabase.functions.invoke("generate-style-preview", {
+        body: {
+          textPrompt: mangaPrompt,
+          width: 512,
+          height: 512,
+        },
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+        },
+      });
+
+      if (error || data?.error) {
+        const errorMsg = data?.error || error?.message || "Generation failed";
+        
+        if (errorMsg.toLowerCase().includes("not available in your") || 
+            errorMsg.toLowerCase().includes("region")) {
+          throw new Error(
+            language === "vi" 
+              ? "Tính năng tạo ảnh AI không khả dụng ở khu vực của bạn. Vui lòng tải ảnh manga đã chuẩn bị sẵn." 
+              : "AI image generation is not available in your region. Please upload pre-prepared manga images."
+          );
+        }
+        
+        throw new Error(errorMsg);
+      }
+
+      if (data?.imageUrl) {
+        setPanels(prev => prev.map(p => 
+          p.id === panelId ? { ...p, image: data.imageUrl, isGenerating: false } : p
+        ));
+      }
+    } catch (error: any) {
+      console.error("Image generation error:", error);
+      toast.error(error.message);
+      setPanels(prev => prev.map(p => p.id === panelId ? { ...p, isGenerating: false } : p));
+    }
+  };
+
+  const goToNextPage = () => {
+    if (storyPages[currentPage]) {
+      setCurrentPage(prev => prev + 1);
+      setPanels(storyPages[currentPage].panels || []);
+    } else {
+      setCurrentPage(prev => prev + 1);
+      initializePanels(layout);
+    }
+  };
+
+  const goToPreviousPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(prev => prev - 1);
+      if (storyPages[currentPage - 2]) {
+        setPanels(storyPages[currentPage - 2].panels);
+      } else {
+        initializePanels(layout);
+      }
+    }
+  };
+
   const exportComic = async () => {
     if (panels.length === 0 || panels.every(p => !p.image)) {
       toast.error(language === "vi" ? "Không có ảnh để xuất" : "No images to export");
@@ -572,44 +783,216 @@ export const MangaComicCreator = () => {
 
   return (
     <div className="space-y-6" onMouseMove={handleMouseMove} onMouseUp={handleMouseUp}>
+      {/* Mode Switch */}
       <Card className="p-6">
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label>{language === "vi" ? "Bố cục khung truyện" : "Panel Layout"}</Label>
-              <Select value={layout} onValueChange={(v) => handleLayoutChange(v as PanelLayout)}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="1panel">{language === "vi" ? "1 khung" : "1 Panel"}</SelectItem>
-                  <SelectItem value="2vertical">{language === "vi" ? "2 khung dọc" : "2 Vertical"}</SelectItem>
-                  <SelectItem value="2horizontal">{language === "vi" ? "2 khung ngang" : "2 Horizontal"}</SelectItem>
-                  <SelectItem value="3vertical">{language === "vi" ? "3 khung dọc" : "3 Vertical"}</SelectItem>
-                  <SelectItem value="3horizontal">{language === "vi" ? "3 khung ngang" : "3 Horizontal"}</SelectItem>
-                  <SelectItem value="4grid">{language === "vi" ? "4 khung lưới" : "4 Grid"}</SelectItem>
-                  <SelectItem value="6grid">{language === "vi" ? "6 khung lưới" : "6 Grid"}</SelectItem>
-                  <SelectItem value="l-shape">{language === "vi" ? "Hình chữ L" : "L-Shape"}</SelectItem>
-                  <SelectItem value="circular-4">{language === "vi" ? "4 khung tròn" : "Circular 4"}</SelectItem>
-                  <SelectItem value="z-pattern">{language === "vi" ? "Hình chữ Z" : "Z-Pattern"}</SelectItem>
-                </SelectContent>
-              </Select>
+        <Tabs value={storyMode} onValueChange={(v) => setStoryMode(v as 'manual' | 'ai')}>
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="manual">
+              <BookTemplate className="w-4 h-4 mr-2" />
+              {language === "vi" ? "Thủ công" : "Manual"}
+            </TabsTrigger>
+            <TabsTrigger value="ai">
+              <Sparkles className="w-4 h-4 mr-2" />
+              {language === "vi" ? "AI Tạo câu chuyện" : "AI Story"}
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="manual" className="space-y-4 mt-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>{language === "vi" ? "Bố cục khung truyện" : "Panel Layout"}</Label>
+                <Select value={layout} onValueChange={(v) => handleLayoutChange(v as PanelLayout)}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1panel">{language === "vi" ? "1 khung" : "1 Panel"}</SelectItem>
+                    <SelectItem value="2vertical">{language === "vi" ? "2 khung dọc" : "2 Vertical"}</SelectItem>
+                    <SelectItem value="2horizontal">{language === "vi" ? "2 khung ngang" : "2 Horizontal"}</SelectItem>
+                    <SelectItem value="3vertical">{language === "vi" ? "3 khung dọc" : "3 Vertical"}</SelectItem>
+                    <SelectItem value="3horizontal">{language === "vi" ? "3 khung ngang" : "3 Horizontal"}</SelectItem>
+                    <SelectItem value="4grid">{language === "vi" ? "4 khung lưới" : "4 Grid"}</SelectItem>
+                    <SelectItem value="6grid">{language === "vi" ? "6 khung lưới" : "6 Grid"}</SelectItem>
+                    <SelectItem value="l-shape">{language === "vi" ? "Hình chữ L" : "L-Shape"}</SelectItem>
+                    <SelectItem value="circular-4">{language === "vi" ? "4 khung tròn" : "Circular 4"}</SelectItem>
+                    <SelectItem value="z-pattern">{language === "vi" ? "Hình chữ Z" : "Z-Pattern"}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-end">
+                <Button onClick={() => setTemplateDialogOpen(true)} variant="outline" className="w-full">
+                  <BookTemplate className="w-4 h-4 mr-2" />
+                  {language === "vi" ? "Thư viện Template" : "Template Library"}
+                </Button>
+              </div>
             </div>
-            <div className="flex items-end">
-              <Button onClick={() => setTemplateDialogOpen(true)} variant="outline" className="w-full">
-                <BookTemplate className="w-4 h-4 mr-2" />
-                {language === "vi" ? "Thư viện Template" : "Template Library"}
+
+            <div className="flex gap-2">
+              <Button onClick={exportComic} disabled={isExporting} className="flex-1">
+                <Download className="w-4 h-4 mr-2" />
+                {isExporting ? (language === "vi" ? "Đang xuất..." : "Exporting...") : (language === "vi" ? "Xuất truyện tranh" : "Export Comic")}
               </Button>
             </div>
-          </div>
+          </TabsContent>
 
-          <div className="flex gap-2">
-            <Button onClick={exportComic} disabled={isExporting} className="flex-1">
-              <Download className="w-4 h-4 mr-2" />
-              {isExporting ? (language === "vi" ? "Đang xuất..." : "Exporting...") : (language === "vi" ? "Xuất truyện tranh" : "Export Comic")}
-            </Button>
-          </div>
-        </div>
+          <TabsContent value="ai" className="space-y-4 mt-4">
+            <div className="space-y-4">
+              {/* Character References */}
+              <div>
+                <Label>{language === "vi" ? "Ảnh tham chiếu nhân vật (Không bắt buộc)" : "Character Reference Images (Optional)"}</Label>
+                <div className="flex gap-2 mt-2">
+                  <Button
+                    onClick={() => characterRefInputRef.current?.click()}
+                    variant="outline"
+                    size="sm"
+                  >
+                    <Upload className="w-4 h-4 mr-2" />
+                    {language === "vi" ? "Tải ảnh nhân vật" : "Upload Character"}
+                  </Button>
+                  <input
+                    ref={characterRefInputRef}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    onChange={handleCharacterRefUpload}
+                  />
+                </div>
+                {characterRefs.length > 0 && (
+                  <div className="flex gap-2 mt-2 flex-wrap">
+                    {characterRefs.map((ref, idx) => (
+                      <div key={idx} className="relative">
+                        <img src={ref} alt={`Character ${idx + 1}`} className="w-20 h-20 object-cover rounded border" />
+                        <Button
+                          size="icon"
+                          variant="destructive"
+                          className="absolute -top-2 -right-2 h-6 w-6"
+                          onClick={() => removeCharacterRef(idx)}
+                        >
+                          <X className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Character Descriptions */}
+              <div>
+                <Label>{language === "vi" ? "Mô tả nhân vật" : "Character Descriptions"}</Label>
+                <Textarea
+                  value={characterDescriptions}
+                  onChange={(e) => setCharacterDescriptions(e.target.value)}
+                  placeholder={language === "vi" 
+                    ? "VD: Nhân vật chính là một cô gái tóc dài màu đen, mắt nâu, mặc đồng phục học sinh. Bạn thân là chàng trai tóc ngắn màu nâu, đeo kính..."
+                    : "E.g., Main character is a girl with long black hair, brown eyes, wearing school uniform. Best friend is a boy with short brown hair, wearing glasses..."}
+                  rows={3}
+                />
+              </div>
+
+              {/* Story Prompt */}
+              <div>
+                <Label>{language === "vi" ? "Mô tả câu chuyện" : "Story Description"}</Label>
+                <Textarea
+                  value={storyPrompt}
+                  onChange={(e) => setStoryPrompt(e.target.value)}
+                  placeholder={language === "vi" 
+                    ? "VD: Cô gái trẻ phát hiện mình có siêu năng lực kiểm soát thời gian. Cô quyết định sử dụng sức mạnh này để cứu bạn thân khỏi một tai nạn..."
+                    : "E.g., A young girl discovers she has the power to control time. She decides to use this power to save her best friend from an accident..."}
+                  rows={4}
+                />
+              </div>
+
+              {/* Layout and Page Controls */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label>{language === "vi" ? "Bố cục khung truyện" : "Panel Layout"}</Label>
+                  <Select value={layout} onValueChange={(v) => setLayout(v as PanelLayout)}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="1panel">{language === "vi" ? "1 khung" : "1 Panel"}</SelectItem>
+                      <SelectItem value="2vertical">{language === "vi" ? "2 khung dọc" : "2 Vertical"}</SelectItem>
+                      <SelectItem value="2horizontal">{language === "vi" ? "2 khung ngang" : "2 Horizontal"}</SelectItem>
+                      <SelectItem value="3vertical">{language === "vi" ? "3 khung dọc" : "3 Vertical"}</SelectItem>
+                      <SelectItem value="3horizontal">{language === "vi" ? "3 khung ngang" : "3 Horizontal"}</SelectItem>
+                      <SelectItem value="4grid">{language === "vi" ? "4 khung lưới" : "4 Grid"}</SelectItem>
+                      <SelectItem value="6grid">{language === "vi" ? "6 khung lưới" : "6 Grid"}</SelectItem>
+                      <SelectItem value="l-shape">{language === "vi" ? "Hình chữ L" : "L-Shape"}</SelectItem>
+                      <SelectItem value="circular-4">{language === "vi" ? "4 khung tròn" : "Circular 4"}</SelectItem>
+                      <SelectItem value="z-pattern">{language === "vi" ? "Hình chữ Z" : "Z-Pattern"}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label>{language === "vi" ? "Trang hiện tại" : "Current Page"}</Label>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Button
+                      onClick={goToPreviousPage}
+                      disabled={currentPage === 1}
+                      variant="outline"
+                      size="icon"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </Button>
+                    <div className="flex-1 text-center font-semibold">
+                      {language === "vi" ? "Trang" : "Page"} {currentPage}
+                    </div>
+                    <Button
+                      onClick={goToNextPage}
+                      variant="outline"
+                      size="icon"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex gap-2">
+                <Button 
+                  onClick={generateStoryPage} 
+                  disabled={isGeneratingStory || !storyPrompt.trim()}
+                  className="flex-1"
+                >
+                  <Sparkles className="w-4 h-4 mr-2" />
+                  {isGeneratingStory 
+                    ? (language === "vi" ? "Đang tạo kịch bản..." : "Generating Script...")
+                    : (language === "vi" ? "Tạo kịch bản trang" : "Generate Page Script")}
+                </Button>
+                <Button 
+                  onClick={generateAllPanelImages} 
+                  disabled={panels.length === 0 || panels.every(p => p.isGenerating)}
+                  variant="secondary"
+                >
+                  <Wand2 className="w-4 h-4 mr-2" />
+                  {language === "vi" ? "Tạo tất cả ảnh" : "Generate All Images"}
+                </Button>
+              </div>
+
+              <div className="flex gap-2">
+                <Button onClick={exportComic} disabled={isExporting} className="flex-1">
+                  <Download className="w-4 h-4 mr-2" />
+                  {isExporting ? (language === "vi" ? "Đang xuất..." : "Exporting...") : (language === "vi" ? "Xuất truyện tranh" : "Export Comic")}
+                </Button>
+              </div>
+
+              {/* Next Page Suggestion */}
+              {storyPages[currentPage - 1]?.nextPageSuggestion && (
+                <div className="bg-muted p-3 rounded-lg">
+                  <p className="text-sm font-semibold mb-1">
+                    {language === "vi" ? "💡 Gợi ý trang tiếp theo:" : "💡 Next Page Suggestion:"}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {storyPages[currentPage - 1].nextPageSuggestion}
+                  </p>
+                </div>
+              )}
+            </div>
+          </TabsContent>
+        </Tabs>
       </Card>
 
       {/* Template Library Dialog */}
