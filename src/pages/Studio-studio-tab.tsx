@@ -873,15 +873,27 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
                   <div className="relative group">
                     {viewMode === 'result' ? (
                       <>
+                        {/* Default view - result image only */}
                         <img 
                           src={imageUrl} 
                           alt="Result" 
-                          className="w-full h-auto rounded-lg border border-border"
+                          className="w-full h-auto rounded-lg border border-border transition-opacity group-hover:opacity-0"
                         />
+                        
+                        {/* Hover view - before/after comparison */}
+                        <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <ImageComparisonSlider
+                            beforeImage={studioFaceImage}
+                            afterImage={imageUrl}
+                            beforeLabel={t('studio.original') || "Ảnh gốc"}
+                            afterLabel={t('studio.result') || "Kết quả"}
+                          />
+                        </div>
+                        
                         <Button
                           size="icon"
                           variant="secondary"
-                          className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity z-10"
                           onClick={() => setFullscreenImage(imageUrl)}
                         >
                           <Maximize2 className="w-4 h-4" />
