@@ -18,18 +18,20 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY is not configured');
     }
 
-    // Mode 1: Text-to-image generation (for template regeneration)
+    // Mode 1: Text-to-image generation (for manga panel creation)
     if (textPrompt && !baseImage) {
-      console.log('Generating image from text prompt:', textPrompt);
+      console.log('Generating image from text prompt using Nano Banana 3 Pro:', textPrompt);
 
-      const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      // Try with google/gemini-3-pro-image-preview first (higher quality)
+      let modelUsed = 'google/gemini-3-pro-image-preview';
+      let response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${LOVABLE_API_KEY}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          model: 'google/gemini-2.5-flash-image-preview',
+          model: modelUsed,
           messages: [
             {
               role: 'user',
@@ -40,10 +42,12 @@ serve(async (req) => {
         })
       });
 
+      // If country restriction or error, fallback to gemini-2.5-flash-image-preview
       if (!response.ok) {
         const errorText = await response.text();
-        console.error('AI gateway error:', response.status, errorText);
+        console.error('Primary model error:', response.status, errorText);
         
+        // Handle rate limits and payment errors without fallback
         if (response.status === 429) {
           return new Response(
             JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
@@ -56,8 +60,57 @@ serve(async (req) => {
             { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
         }
-        
-        throw new Error(`AI gateway error: ${response.status} ${errorText}`);
+
+        // Check for country restriction - try fallback model
+        if (errorText.includes('not available in your country') || response.status === 451) {
+          console.log('Country restriction detected, falling back to gemini-2.5-flash-image-preview');
+          modelUsed = 'google/gemini-2.5-flash-image-preview';
+          
+          response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              model: modelUsed,
+              messages: [
+                {
+                  role: 'user',
+                  content: textPrompt
+                }
+              ],
+              modalities: ['image', 'text']
+            })
+          });
+
+          if (!response.ok) {
+            const fallbackErrorText = await response.text();
+            console.error('Fallback model error:', response.status, fallbackErrorText);
+            
+            if (response.status === 429) {
+              return new Response(
+                JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
+                { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+              );
+            }
+            if (response.status === 402) {
+              return new Response(
+                JSON.stringify({ error: 'Payment required. Please add credits to your workspace.' }),
+                { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+              );
+            }
+
+            return new Response(
+              JSON.stringify({ 
+                error: 'Image generation is not available in your region. Please try using a VPN or contact support.' 
+              }),
+              { status: 451, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            );
+          }
+        } else {
+          throw new Error(`AI gateway error: ${response.status} ${errorText}`);
+        }
       }
 
       const data = await response.json();
@@ -67,10 +120,16 @@ serve(async (req) => {
         throw new Error('No image URL in AI response');
       }
 
-      console.log('Image generated successfully');
+      console.log(`Image generated successfully using ${modelUsed}`);
 
       return new Response(
-        JSON.stringify({ imageUrl }),
+        JSON.stringify({ 
+          imageUrl,
+          modelUsed,
+          message: modelUsed === 'google/gemini-2.5-flash-image-preview' 
+            ? 'Using standard quality model due to regional restrictions' 
+            : 'Using high quality Nano Banana 3 Pro model'
+        }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
