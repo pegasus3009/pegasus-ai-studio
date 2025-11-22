@@ -978,6 +978,16 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
       if (error || data?.error) {
         const errorMsg = data?.error || error?.message || "Generation failed";
         
+        // Check for content policy violations
+        if (errorMsg.includes("policy") || errorMsg.includes("chính sách") || 
+            errorMsg.toLowerCase().includes("content") && errorMsg.toLowerCase().includes("violation")) {
+          throw new Error(
+            language === "vi"
+              ? "⚠️ Nội dung vi phạm chính sách AI. Vui lòng điều chỉnh mô tả để tập trung vào nghệ thuật manga và câu chuyện, tránh nội dung người lớn."
+              : "⚠️ Content policy violation. Please adjust descriptions to focus on manga artistry and storytelling, avoiding adult content."
+          );
+        }
+        
         if (errorMsg.includes("429") || errorMsg.includes("rate limit")) {
           throw new Error(
             language === "vi"
@@ -1313,6 +1323,16 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
 
       if (error || data?.error) {
         const errorMsg = data?.error || error?.message || "Generation failed";
+        
+        // Check for content policy violations
+        if (errorMsg.includes("policy") || errorMsg.includes("chính sách") || 
+            errorMsg.toLowerCase().includes("content") && errorMsg.toLowerCase().includes("violation")) {
+          throw new Error(
+            language === "vi"
+              ? "⚠️ Nội dung vi phạm chính sách AI. Vui lòng điều chỉnh mô tả để tập trung vào nghệ thuật manga và câu chuyện, tránh nội dung người lớn."
+              : "⚠️ Content policy violation. Please adjust descriptions to focus on manga artistry and storytelling, avoiding adult content."
+          );
+        }
         
         if (errorMsg.toLowerCase().includes("not available in your") || 
             errorMsg.toLowerCase().includes("region")) {
