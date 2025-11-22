@@ -60,6 +60,7 @@ export function AdminSidebar() {
     { titleKey: "admin.creative_styles", url: "/admin/creative-styles", icon: Sparkles },
     { titleKey: "admin.style_analytics", url: "/admin/style-analytics", icon: TrendingUp },
     { titleKey: "admin.creative_library", url: "/admin/creative-library", icon: Sparkles },
+    { titleKey: "admin.prompt_rewriter", url: "/admin/prompt-rewriter", icon: Sparkles },
     { titleKey: "admin.image_history", url: "/admin/image-history", icon: Images },
     { titleKey: "admin.language", url: "/admin/translations", icon: Globe },
     { titleKey: "admin.translations_dashboard", url: "/admin/translations-dashboard", icon: Globe },

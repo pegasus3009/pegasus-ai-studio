@@ -56,6 +56,7 @@ import AuthCallback from "./pages/AuthCallback";
 import TestVNPayPayment from "./pages/TestVNPayPayment";
 import AdminNavigationSettings from "./pages/AdminNavigationSettings";
 import AdminBanners from "./pages/AdminBanners";
+import AdminPromptRewriter from "./pages/AdminPromptRewriter";
 import { AdminLayout } from "./components/AdminLayout";
 
 const queryClient = new QueryClient();
@@ -104,6 +105,7 @@ const App = () => (
               <Route path="/admin/creative-styles" element={<AdminLayout><AdminCreativeStyles /></AdminLayout>} />
               <Route path="/admin/style-analytics" element={<AdminLayout><AdminStyleAnalytics /></AdminLayout>} />
               <Route path="/admin/creative-library" element={<AdminLayout><AdminCreativeLibrary /></AdminLayout>} />
+              <Route path="/admin/prompt-rewriter" element={<AdminLayout><AdminPromptRewriter /></AdminLayout>} />
               <Route path="/admin/image-history" element={<AdminLayout><AdminImageHistory /></AdminLayout>} />
               
               <Route path="/auth" element={<Auth />} />
