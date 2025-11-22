@@ -32,15 +32,23 @@ const PATTERNS = {
   // console.log("message"), console.error("message"), etc.
   console: /console\.(log|error|warn|info)\s*\(\s*["']([^"']+)["']\s*\)/g,
   
-  // JSX text: <p>Hardcoded text</p>
-  // More complex - need to handle carefully
-  jsxText: />([^<>{}\"']+)</g,
-  
   // Placeholder text: placeholder="text"
   placeholder: /placeholder\s*=\s*["']([^"']+)["']/g,
   
   // title, label, etc attributes
   attributes: /(title|label|alt|aria-label)\s*=\s*["']([^"']+)["']/g,
+  
+  // Button text: <Button>Text</Button>, <button>Text</button>
+  buttonText: /<[Bb]utton[^>]*>([^<>{}]+)<\/[Bb]utton>/g,
+  
+  // Heading text: <h1>Text</h1> through <h6>Text</h6>
+  headingText: /<h[1-6][^>]*>([^<>{}]+)<\/h[1-6]>/g,
+  
+  // Paragraph and div text (careful with this one)
+  paragraphText: /<(p|span|div|li)[^>]*>([^<>{}]+)<\/(p|span|div|li)>/g,
+  
+  // Alert/Error text: error={}, message={}
+  errorProps: /(error|message|description)\s*=\s*["']([^"']+)["']/g,
 };
 
 // Detect if text is Vietnamese
@@ -164,6 +172,103 @@ function scanFile(filePath) {
     });
   }
   
+  // Scan for button text
+  PATTERNS.buttonText.lastIndex = 0;
+  while ((match = PATTERNS.buttonText.exec(content)) !== null) {
+    const [fullMatch, text] = match;
+    
+    // Skip if already using t() or contains JSX
+    if (fullMatch.includes('t(') || text.includes('{') || text.includes('<')) continue;
+    
+    // Skip very short or whitespace-only text
+    const trimmedText = text.trim();
+    if (trimmedText.length < 2) continue;
+    
+    // Skip if it looks like an icon or variable
+    if (/^[A-Z_][A-Z_0-9]*$/.test(trimmedText)) continue;
+    
+    const lineNumber = content.substring(0, match.index).split('\n').length;
+    
+    findings.push({
+      type: 'button',
+      text: trimmedText,
+      line: lineNumber,
+      fullMatch,
+      isVietnamese: isVietnamese(trimmedText),
+      isEnglish: isEnglish(trimmedText),
+      translationKey: generateTranslationKey(filePath, trimmedText, 'button'),
+    });
+  }
+  
+  // Scan for heading text
+  PATTERNS.headingText.lastIndex = 0;
+  while ((match = PATTERNS.headingText.exec(content)) !== null) {
+    const [fullMatch, text] = match;
+    
+    if (fullMatch.includes('t(') || text.includes('{') || text.includes('<')) continue;
+    
+    const trimmedText = text.trim();
+    if (trimmedText.length < 3) continue;
+    
+    const lineNumber = content.substring(0, match.index).split('\n').length;
+    
+    findings.push({
+      type: 'heading',
+      text: trimmedText,
+      line: lineNumber,
+      fullMatch,
+      isVietnamese: isVietnamese(trimmedText),
+      isEnglish: isEnglish(trimmedText),
+      translationKey: generateTranslationKey(filePath, trimmedText, 'heading'),
+    });
+  }
+  
+  // Scan for paragraph/span/div text (be more selective)
+  PATTERNS.paragraphText.lastIndex = 0;
+  while ((match = PATTERNS.paragraphText.exec(content)) !== null) {
+    const [fullMatch, tag, text, closeTag] = match;
+    
+    if (fullMatch.includes('t(') || text.includes('{') || text.includes('<')) continue;
+    
+    const trimmedText = text.trim();
+    // Only include if it's substantial text
+    if (trimmedText.length < 5 || trimmedText.split(' ').length < 2) continue;
+    
+    const lineNumber = content.substring(0, match.index).split('\n').length;
+    
+    findings.push({
+      type: 'text',
+      text: trimmedText,
+      line: lineNumber,
+      fullMatch,
+      isVietnamese: isVietnamese(trimmedText),
+      isEnglish: isEnglish(trimmedText),
+      translationKey: generateTranslationKey(filePath, trimmedText, 'text'),
+    });
+  }
+  
+  // Scan for attributes
+  PATTERNS.attributes.lastIndex = 0;
+  while ((match = PATTERNS.attributes.exec(content)) !== null) {
+    const [fullMatch, attr, text] = match;
+    
+    if (fullMatch.includes('t(')) continue;
+    if (text.length < 3) continue;
+    
+    const lineNumber = content.substring(0, match.index).split('\n').length;
+    
+    findings.push({
+      type: 'attribute',
+      attribute: attr,
+      text,
+      line: lineNumber,
+      fullMatch,
+      isVietnamese: isVietnamese(text),
+      isEnglish: isEnglish(text),
+      translationKey: generateTranslationKey(filePath, text, attr),
+    });
+  }
+  
   return {
     filePath,
     hasUseLanguage,
@@ -200,39 +305,60 @@ function scanDirectory(dir, results = []) {
 
 // Generate replacement code
 function generateReplacement(finding, needsT) {
-  const { type, method, text, fullMatch, translationKey } = finding;
+  const { type, method, text, fullMatch, translationKey, attribute } = finding;
   
   // Determine Vietnamese or English for fallback
   const fallback = finding.isVietnamese ? text : 
                    finding.isEnglish ? text : text;
   
+  const escapedFallback = fallback.replace(/'/g, "\\'");
+  const tCall = `t('${translationKey}', '${escapedFallback}')`;
+  
   switch (type) {
     case 'toast':
       return fullMatch.replace(
         `\"${text}\"`,
-        `t('${translationKey}', '${fallback.replace(/'/g, "\\'")}')`
+        tCall
       ).replace(
         `'${text}'`,
-        `t('${translationKey}', '${fallback.replace(/'/g, "\\'")}')`
+        tCall
       );
       
     case 'placeholder':
       return fullMatch.replace(
         `\"${text}\"`,
-        `{t('${translationKey}', '${fallback.replace(/'/g, "\\'")}')}` 
+        `{${tCall}}` 
       ).replace(
         `'${text}'`,
-        `{t('${translationKey}', '${fallback.replace(/'/g, "\\'")}')}` 
+        `{${tCall}}` 
       );
       
     case 'console':
-      // For console, keep as is or wrap lightly
       return fullMatch.replace(
         `\"${text}\"`,
-        `t('${translationKey}', '${fallback.replace(/'/g, "\\'")}')`
+        tCall
       ).replace(
         `'${text}'`,
-        `t('${translationKey}', '${fallback.replace(/'/g, "\\'")}')`
+        tCall
+      );
+      
+    case 'button':
+    case 'heading':
+    case 'text':
+      // For JSX content, replace the text between tags
+      return fullMatch.replace(
+        `>${text}<`,
+        `>{${tCall}}<`
+      );
+      
+    case 'attribute':
+      // For attributes, wrap in curly braces
+      return fullMatch.replace(
+        `\"${text}\"`,
+        `{${tCall}}`
+      ).replace(
+        `'${text}'`,
+        `{${tCall}}`
       );
       
     default:
