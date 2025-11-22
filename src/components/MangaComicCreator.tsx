@@ -299,6 +299,7 @@ export const MangaComicCreator = () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
         toast.error(language === "vi" ? "Vui lòng đăng nhập" : "Please sign in");
+        setPanels(prev => prev.map(p => p.id === panelId ? { ...p, isGenerating: false } : p));
         return;
       }
 
@@ -317,7 +318,20 @@ export const MangaComicCreator = () => {
       });
 
       if (error || data?.error) {
-        throw new Error(data?.error || error?.message || "Generation failed");
+        const errorMsg = data?.error || error?.message || "Generation failed";
+        
+        // Check for regional restriction
+        if (errorMsg.toLowerCase().includes("not available in your") || 
+            errorMsg.toLowerCase().includes("region") ||
+            errorMsg.toLowerCase().includes("country")) {
+          throw new Error(
+            language === "vi" 
+              ? "Tính năng tạo phong cách manga tự động không khả dụng ở khu vực của bạn do hạn chế từ nhà cung cấp AI. Vui lòng tải ảnh đã được chỉnh sửa phong cách manga sẵn, hoặc sử dụng phần mềm chỉnh sửa ảnh bên ngoài để tạo phong cách manga trước khi tải lên." 
+              : "Automatic manga style generation is not available in your region due to AI provider restrictions. Please upload pre-styled manga images, or use external image editing software to create manga style before uploading."
+          );
+        }
+        
+        throw new Error(errorMsg);
       }
 
       if (data?.previewImage) {
@@ -328,7 +342,18 @@ export const MangaComicCreator = () => {
       }
     } catch (error: any) {
       console.error("Manga generation error:", error);
-      toast.error(error.message || (language === "vi" ? "Không thể tạo manga" : "Failed to generate manga"));
+      
+      // Show detailed error message
+      const errorMessage = error.message || (language === "vi" ? "Không thể tạo manga" : "Failed to generate manga");
+      toast.error(errorMessage, {
+        duration: 8000,
+        description: error.message?.includes("region") || error.message?.includes("country")
+          ? (language === "vi" 
+              ? "💡 Mẹo: Sử dụng ứng dụng chỉnh sửa ảnh như Photoshop, GIMP, hoặc các bộ lọc manga trực tuyến để tạo phong cách trước khi upload." 
+              : "💡 Tip: Use image editing apps like Photoshop, GIMP, or online manga filters to create the style before uploading.")
+          : undefined
+      });
+      
       setPanels(prev => prev.map(p => p.id === panelId ? { ...p, isGenerating: false } : p));
     }
   };
@@ -718,6 +743,17 @@ export const MangaComicCreator = () => {
               </TabsList>
 
               <TabsContent value="image" className="space-y-4">
+                <div className="bg-muted/50 p-3 rounded-lg mb-4">
+                  <p className="text-xs font-medium mb-2">
+                    {language === "vi" ? "📝 Hướng dẫn:" : "📝 Guide:"}
+                  </p>
+                  <ul className="text-xs text-muted-foreground space-y-1">
+                    <li>• {language === "vi" ? "Tải ảnh gốc lên trước" : "Upload original image first"}</li>
+                    <li>• {language === "vi" ? "Dùng AI để tạo phong cách manga (nếu khả dụng)" : "Use AI to generate manga style (if available)"}</li>
+                    <li>• {language === "vi" ? "Hoặc tải ảnh đã chỉnh sửa phong cách manga" : "Or upload pre-styled manga images"}</li>
+                  </ul>
+                </div>
+
                 <div>
                   <Label>{language === "vi" ? "Tải ảnh lên" : "Upload Image"}</Label>
                   <input
@@ -749,16 +785,24 @@ export const MangaComicCreator = () => {
                   />
                 </div>
 
-                <Button
-                  onClick={() => handleGenerateMangaStyle(selectedPanel.id)}
-                  disabled={!selectedPanel.image || selectedPanel.isGenerating}
-                  className="w-full"
-                >
-                  <Wand2 className="w-4 h-4 mr-2" />
-                  {selectedPanel.isGenerating 
-                    ? (language === "vi" ? "Đang tạo..." : "Generating...") 
-                    : (language === "vi" ? "Tạo phong cách Manga" : "Generate Manga Style")}
-                </Button>
+                <div className="space-y-2">
+                  <Button
+                    onClick={() => handleGenerateMangaStyle(selectedPanel.id)}
+                    disabled={!selectedPanel.image || selectedPanel.isGenerating}
+                    className="w-full"
+                  >
+                    <Wand2 className="w-4 h-4 mr-2" />
+                    {selectedPanel.isGenerating 
+                      ? (language === "vi" ? "Đang tạo..." : "Generating...") 
+                      : (language === "vi" ? "Tạo phong cách Manga (AI)" : "Generate Manga Style (AI)")}
+                  </Button>
+                  
+                  <p className="text-xs text-muted-foreground text-center">
+                    {language === "vi" 
+                      ? "⚠️ Tính năng AI có thể không khả dụng ở một số khu vực. Bạn có thể tải ảnh đã chỉnh sửa phong cách manga sẵn lên." 
+                      : "⚠️ AI feature may not be available in some regions. You can upload pre-styled manga images instead."}
+                  </p>
+                </div>
               </TabsContent>
 
               <TabsContent value="speech" className="space-y-4">
