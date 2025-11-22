@@ -127,3 +127,6 @@ verify_jwt = false
 
 [functions.generate-couple-photo]
 verify_jwt = true
+
+[functions.rewrite-style-prompts]
+verify_jwt = true
