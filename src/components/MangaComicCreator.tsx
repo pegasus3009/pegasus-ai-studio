@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Upload, Download, Plus, Trash2, Wand2, Type, X, Grip, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,6 +15,80 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { ProcessingProgress } from "@/components/ProcessingProgress";
 
 type PanelLayout = "1panel" | "2vertical" | "2horizontal" | "3vertical" | "3horizontal" | "4grid" | "6grid" | "l-shape" | "circular-4" | "z-pattern";
+
+interface MangaTemplate {
+  id: string;
+  name: string;
+  nameVi: string;
+  layout: PanelLayout;
+  style: 'shonen' | 'shoujo' | 'webtoon' | 'seinen';
+  description: string;
+  descriptionVi: string;
+  thumbnail: string;
+}
+
+const MANGA_TEMPLATES: MangaTemplate[] = [
+  {
+    id: 'shonen-action',
+    name: 'Shonen Action',
+    nameVi: 'Hành động Shonen',
+    layout: '4grid',
+    style: 'shonen',
+    description: 'Classic 4-panel grid, perfect for action sequences',
+    descriptionVi: 'Lưới 4 khung cổ điển, hoàn hảo cho cảnh hành động',
+    thumbnail: '⚔️'
+  },
+  {
+    id: 'shoujo-romance',
+    name: 'Shoujo Romance',
+    nameVi: 'Lãng mạn Shoujo',
+    layout: 'l-shape',
+    style: 'shoujo',
+    description: 'L-shaped layout with emotional focus',
+    descriptionVi: 'Bố cục chữ L tập trung cảm xúc',
+    thumbnail: '💕'
+  },
+  {
+    id: 'webtoon-vertical',
+    name: 'Webtoon Vertical',
+    nameVi: 'Webtoon dọc',
+    layout: '3vertical',
+    style: 'webtoon',
+    description: 'Vertical scrolling format popular in webcomics',
+    descriptionVi: 'Định dạng cuộn dọc phổ biến trong truyện web',
+    thumbnail: '📱'
+  },
+  {
+    id: 'seinen-dramatic',
+    name: 'Seinen Dramatic',
+    nameVi: 'Kịch tính Seinen',
+    layout: 'z-pattern',
+    style: 'seinen',
+    description: 'Z-pattern for mature storytelling',
+    descriptionVi: 'Mẫu Z cho câu chuyện trưởng thành',
+    thumbnail: '🎭'
+  },
+  {
+    id: 'classic-6panel',
+    name: 'Classic 6-Panel',
+    nameVi: 'Cổ điển 6 khung',
+    layout: '6grid',
+    style: 'shonen',
+    description: 'Traditional manga page with 6 panels',
+    descriptionVi: 'Trang manga truyền thống 6 khung',
+    thumbnail: '📖'
+  },
+  {
+    id: 'wide-cinema',
+    name: 'Wide Cinematic',
+    nameVi: 'Rộng điện ảnh',
+    layout: '2horizontal',
+    style: 'seinen',
+    description: 'Wide panels for cinematic scenes',
+    descriptionVi: 'Khung rộng cho cảnh điện ảnh',
+    thumbnail: '🎬'
+  }
+];
 
 interface Panel {
   id: string;
@@ -89,6 +164,10 @@ export const MangaComicCreator = () => {
   const [retryCount, setRetryCount] = useState(0);
   const [generationMode, setGenerationMode] = useState<'whole-page' | 'individual-panels'>('whole-page');
   const [wholePageImage, setWholePageImage] = useState<string | null>(null);
+  const [showLayoutPreview, setShowLayoutPreview] = useState(false);
+  const [selectedTemplate, setSelectedTemplate] = useState<MangaTemplate | null>(null);
+  const [authorSignature, setAuthorSignature] = useState('');
+  const [showSignature, setShowSignature] = useState(false);
   
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -114,6 +193,20 @@ export const MangaComicCreator = () => {
   const handleLayoutChange = (newLayout: PanelLayout) => {
     setLayout(newLayout);
     initializePanels(newLayout);
+    setSelectedTemplate(null); // Clear template selection when manually changing layout
+  };
+
+  const applyTemplate = (template: MangaTemplate) => {
+    setSelectedTemplate(template);
+    setLayout(template.layout);
+    initializePanels(template.layout);
+    setShowLayoutPreview(false);
+    
+    toast.success(
+      language === "vi" 
+        ? `Đã áp dụng template: ${template.nameVi}` 
+        : `Applied template: ${template.name}`
+    );
   };
 
   const handleImageUpload = (panelId: string, e: React.ChangeEvent<HTMLInputElement>) => {
@@ -605,7 +698,27 @@ export const MangaComicCreator = () => {
         `Panel ${idx + 1}: ${panel.prompt}${panel.speechBubbles.length > 0 ? ` Speech: "${panel.speechBubbles.map(b => b.text).join('", "')}"` : ''}`
       ).join('\n');
 
-      const wholePagePrompt = `Create a complete manga/comic page with ${layoutName} layout. ${colorStyle}
+      const wholePagePrompt = language === 'vi'
+        ? `Tạo một trang manga/truyện tranh hoàn chỉnh với bố cục ${layoutName}. ${colorStyle}
+
+BỐ CỤC: ${layoutName}
+${characterDesc ? `NHÂN VẬT: ${characterDesc}` : ''}
+
+CHI TIẾT CÁC KHUNG:
+${panelDescriptions}
+
+YÊU CẦU QUAN TRỌNG:
+- Đường viền khung rõ ràng phân chia từng cảnh
+- Bố cục trang manga chuyên nghiệp
+- Ngoại hình nhân vật nhất quán qua các khung
+- Góc độ và phối cảnh năng động tạo sự thú vị
+- Khu vực bong bóng thoại (hình oval trắng rỗng nơi sẽ thêm text sau)
+- Luồng đọc đúng (trên xuống dưới, trái sang phải với hầu hết layout)
+- Chi tiết nền phù hợp với từng cảnh
+- Cảm xúc nhân vật rõ ràng phù hợp cảnh
+${colorMode === 'blackAndWhite' ? '- Sử dụng screentone, hatching và kỹ thuật mực đặc trưng manga' : '- Sử dụng màu sắc rực rỡ với bóng và highlights phù hợp'}
+${showSignature && authorSignature ? `\n- Thêm chữ ký tác giả cách điệu "${authorSignature}" ở góc dưới phải trang` : ''}`
+        : `Create a complete manga/comic page with ${layoutName} layout. ${colorStyle}
 
 LAYOUT: ${layoutName}
 ${characterDesc ? `CHARACTERS: ${characterDesc}` : ''}
@@ -622,7 +735,8 @@ CRITICAL REQUIREMENTS:
 - Proper reading flow (top to bottom, left to right for most layouts)
 - Background details appropriate to each scene
 - Expressive character emotions matching the scene
-${colorMode === 'blackAndWhite' ? '- Use screentones, hatching, and ink techniques typical of manga' : '- Use vibrant colors with proper shading and highlights'}`;
+${colorMode === 'blackAndWhite' ? '- Use screentones, hatching, and ink techniques typical of manga' : '- Use vibrant colors with proper shading and highlights'}
+${showSignature && authorSignature ? `\n- Add stylized author signature "${authorSignature}" in bottom right corner` : ''}`;
 
       console.log('Generating whole manga page with prompt:', wholePagePrompt);
 
@@ -763,6 +877,18 @@ ${colorMode === 'blackAndWhite' ? '- Use screentones, hatching, and ink techniqu
         `${char.name}: ${char.physicalTraits}, wearing ${char.outfit}`
       ).join('. ');
       
+      const panelColorStyle = colorMode === 'blackAndWhite' 
+        ? (language === 'vi' 
+            ? 'Phong cách manga đen trắng với nét mực chi tiết, cross-hatching, screentone, tương phản mạnh.' 
+            : 'Black and white manga style with detailed ink work, cross-hatching, screentones, strong contrast.')
+        : (language === 'vi'
+            ? 'Phong cách manga/truyện tranh màu với màu sắc rực rỡ, tô màu chuyên nghiệp.'
+            : 'Full color manga/comic book art style with vibrant colors, professional coloring.');
+      
+      const panelPromptText = language === 'vi'
+        ? `${panelColorStyle} Chất lượng manga chuyên nghiệp, nét vẽ chi tiết, nhân vật biểu cảm. ${panel.prompt}. ${characterDesc ? `Nhân vật: ${characterDesc}` : ''}`
+        : `${panelColorStyle} Professional manga quality, detailed line art, expressive characters. ${panel.prompt}. ${characterDesc ? `Characters: ${characterDesc}` : ''}`;
+      
       const colorStyle = colorMode === 'blackAndWhite' 
         ? 'Black and white manga style with detailed ink work, cross-hatching, screentones, and strong contrast. No colors.' 
         : 'Full color manga/comic book art style with vibrant colors and professional coloring.';
@@ -771,7 +897,7 @@ ${colorMode === 'blackAndWhite' ? '- Use screentones, hatching, and ink techniqu
 
       const { data, error } = await supabase.functions.invoke("generate-style-preview", {
         body: {
-          prompt: mangaPrompt,
+          prompt: panelPromptText,
           width: 512,
           height: 512,
         },
@@ -1254,7 +1380,73 @@ ${colorMode === 'blackAndWhite' ? '- Use screentones, hatching, and ink techniqu
             </div>
           </div>
 
-          {/* Layout and Page Controls */}
+          {/* Author Signature Option */}
+          <div className="bg-gradient-to-r from-amber-50 to-yellow-50 dark:from-amber-950/20 dark:to-yellow-950/20 p-4 rounded-lg border border-amber-200 dark:border-amber-800">
+            <div className="flex items-center justify-between mb-3">
+              <Label className="text-foreground font-semibold">
+                {language === "vi" ? "✍️ Chữ ký tác giả" : "✍️ Author Signature"}
+              </Label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={showSignature}
+                  onChange={(e) => setShowSignature(e.target.checked)}
+                  className="w-4 h-4 accent-primary"
+                />
+                <span className="text-sm text-foreground">
+                  {language === "vi" ? "Hiển thị" : "Show"}
+                </span>
+              </label>
+            </div>
+            <Input
+              value={authorSignature}
+              onChange={(e) => setAuthorSignature(e.target.value)}
+              placeholder={language === "vi" ? "Tên tác giả của bạn..." : "Your author name..."}
+              disabled={!showSignature}
+              className="bg-background"
+            />
+            <p className="text-xs text-muted-foreground mt-2">
+              {language === "vi" 
+                ? "Chữ ký sẽ được thêm cách điệu ở góc dưới phải của trang manga" 
+                : "Signature will be added in stylized form at bottom right of manga page"}
+            </p>
+          </div>
+
+          {/* Template Library */}
+          <div className="bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-950/20 dark:to-pink-950/20 p-4 rounded-lg border border-purple-200 dark:border-purple-800">
+            <div className="flex items-center justify-between mb-3">
+              <Label className="text-foreground font-semibold">
+                {language === "vi" ? "📚 Thư viện Template Manga" : "📚 Manga Template Library"}
+              </Label>
+              <Button
+                onClick={() => setShowLayoutPreview(true)}
+                size="sm"
+                variant="outline"
+              >
+                {language === "vi" ? "Xem Templates" : "View Templates"}
+              </Button>
+            </div>
+            {selectedTemplate && (
+              <div className="flex items-center gap-2 p-2 bg-background rounded-md">
+                <span className="text-2xl">{selectedTemplate.thumbnail}</span>
+                <div className="flex-1">
+                  <p className="text-sm font-medium">
+                    {language === "vi" ? selectedTemplate.nameVi : selectedTemplate.name}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {language === "vi" ? selectedTemplate.descriptionVi : selectedTemplate.description}
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setSelectedTemplate(null)}
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            )}
+          </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label>{language === "vi" ? "Bố cục khung truyện" : "Panel Layout"}</Label>
@@ -1693,6 +1885,84 @@ ${colorMode === 'blackAndWhite' ? '- Use screentones, hatching, and ink techniqu
           )}
         </Card>
       </div>
+
+      {/* Template Library Dialog */}
+      <Dialog open={showLayoutPreview} onOpenChange={setShowLayoutPreview}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <div className="space-y-4">
+            <div>
+              <h3 className="text-xl font-bold">
+                {language === "vi" ? "📚 Thư viện Template Manga" : "📚 Manga Template Library"}
+              </h3>
+              <p className="text-sm text-muted-foreground mt-1">
+                {language === "vi" 
+                  ? "Chọn template phù hợp với phong cách truyện của bạn" 
+                  : "Choose a template that fits your story style"}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {MANGA_TEMPLATES.map(template => (
+                <Card 
+                  key={template.id}
+                  className={`p-4 cursor-pointer transition-all hover:shadow-lg ${
+                    selectedTemplate?.id === template.id ? 'ring-2 ring-primary bg-primary/5' : ''
+                  }`}
+                  onClick={() => applyTemplate(template)}
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="text-4xl">{template.thumbnail}</div>
+                    <div className="flex-1">
+                      <h4 className="font-semibold text-base">
+                        {language === "vi" ? template.nameVi : template.name}
+                      </h4>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {language === "vi" ? template.descriptionVi : template.description}
+                      </p>
+                      <div className="mt-3">
+                        <div className="text-xs font-medium mb-2 text-muted-foreground">
+                          {language === "vi" ? "Xem trước bố cục:" : "Layout Preview:"}
+                        </div>
+                        <div 
+                          className="border border-border rounded p-2 bg-muted/30 h-32"
+                          style={{
+                            display: "grid",
+                            gap: "4px",
+                            ...(PANEL_LAYOUTS[template.layout].gridTemplate 
+                              ? { gridTemplate: PANEL_LAYOUTS[template.layout].gridTemplate }
+                              : {
+                                  gridTemplateColumns: `repeat(${PANEL_LAYOUTS[template.layout].cols}, 1fr)`,
+                                  gridTemplateRows: `repeat(${PANEL_LAYOUTS[template.layout].rows}, 1fr)`
+                                })
+                          }}
+                        >
+                          {Array.from({ length: PANEL_LAYOUTS[template.layout].count }).map((_, i) => (
+                            <div 
+                              key={i}
+                              className="bg-background border border-border rounded flex items-center justify-center text-xs text-muted-foreground"
+                              style={PANEL_LAYOUTS[template.layout].areas?.[i] ? {
+                                gridArea: PANEL_LAYOUTS[template.layout].areas[i]
+                              } : undefined}
+                            >
+                              {i + 1}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setShowLayoutPreview(false)}>
+                {language === "vi" ? "Đóng" : "Close"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
