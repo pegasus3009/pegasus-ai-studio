@@ -156,6 +156,24 @@ export function TestStyleDialog({ open, onOpenChange, stylePrompt, styleName, st
         </DialogHeader>
 
         <div className="space-y-4">
+          {styleImageUrl && (
+            <div>
+              <label className="text-sm font-medium mb-2 block">
+                Ảnh mẫu trong thư viện (chỉ tham khảo, không gửi vào AI)
+              </label>
+              <div className="relative">
+                <img
+                  src={styleImageUrl}
+                  alt={`Ảnh mẫu phong cách ${styleName}`}
+                  className="w-full h-48 object-contain border rounded-lg"
+                />
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Ảnh này chỉ dùng làm mẫu tham khảo. AI chỉ sử dụng ảnh bạn tải lên để chạy thử phong cách.
+                </p>
+              </div>
+            </div>
+          )}
+
           <div>
             <label className="text-sm font-medium mb-2 block">Chọn ảnh để test</label>
             <div className="border-2 border-dashed rounded-lg p-8 text-center hover:border-primary transition-colors">
