@@ -15,6 +15,7 @@ import Admin from "./pages/Admin";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminUsers from "./pages/AdminUsers";
 import AdminTranslations from "./pages/AdminTranslations";
+import AdminTranslationsDashboard from "./pages/AdminTranslationsDashboard";
 import AdminDomain from "./pages/AdminDomain";
 import AdminTrends from "./pages/AdminTrends";
 import Auth from "./pages/Auth";
@@ -79,6 +80,7 @@ const App = () => (
               <Route path="/admin/dashboard" element={<AdminLayout><AdminDashboard /></AdminLayout>} />
               <Route path="/admin/users" element={<AdminLayout><AdminUsers /></AdminLayout>} />
               <Route path="/admin/translations" element={<AdminLayout><AdminTranslations /></AdminLayout>} />
+              <Route path="/admin/translations-dashboard" element={<AdminLayout><AdminTranslationsDashboard /></AdminLayout>} />
               <Route path="/admin/payments" element={<AdminLayout><AdminPayments /></AdminLayout>} />
               <Route path="/admin/payment-methods" element={<AdminLayout><AdminPaymentMethods /></AdminLayout>} />
               <Route path="/admin/revenue" element={<AdminLayout><AdminRevenue /></AdminLayout>} />

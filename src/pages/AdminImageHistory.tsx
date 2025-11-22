@@ -166,18 +166,18 @@ export default function AdminImageHistory() {
     <div className="container mx-auto py-6 space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-bold">Lịch sử tạo ảnh</h1>
+          <h1 className="text-3xl font-bold">{t('admin_image_history.title', 'Lịch sử tạo ảnh')}</h1>
           <p className="text-muted-foreground mt-1">
-            Xem lịch sử tạo ảnh của tất cả người dùng
+            {t('admin_image_history.subtitle', 'Xem lịch sử tạo ảnh của tất cả người dùng')}
           </p>
         </div>
 
         <Select value={selectedUserId} onValueChange={handleUserChange}>
           <SelectTrigger className="w-[300px]">
-            <SelectValue placeholder="Chọn người dùng" />
+            <SelectValue placeholder={t('admin_image_history.select_user', 'Chọn người dùng')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Tất cả người dùng</SelectItem>
+            <SelectItem value="all">{t('admin_image_history.all_users', 'Tất cả người dùng')}</SelectItem>
             {users.map((user) => (
               <SelectItem key={user.user_id} value={user.user_id}>
                 {user.email}
@@ -191,11 +191,11 @@ export default function AdminImageHistory() {
         <CardHeader>
           <CardTitle>
             {selectedUserId === "all" 
-              ? "Tất cả ảnh" 
-              : `Ảnh của ${users.find(u => u.user_id === selectedUserId)?.email || ""}`}
+              ? t('admin_image_history.all_images', 'Tất cả ảnh')
+              : t('admin_image_history.images_of', `Ảnh của ${users.find(u => u.user_id === selectedUserId)?.email || ""}`)}
           </CardTitle>
           <CardDescription>
-            Tổng số: {totalCount} ảnh | Trang {currentPage} / {totalPages}
+            {t('admin_image_history.total', 'Tổng số')}: {totalCount} {t('admin_image_history.images', 'ảnh')} | {t('admin_image_history.page', 'Trang')} {currentPage} / {totalPages}
           </CardDescription>
         </CardHeader>
         <CardContent>
