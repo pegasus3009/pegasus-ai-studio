@@ -6,8 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Upload, Download, Plus, Trash2, Wand2, Type, X, BookTemplate, Grip, BookOpen, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
+import { Upload, Download, Plus, Trash2, Wand2, Type, X, Grip, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -32,20 +31,6 @@ interface SpeechBubble {
   width: number;
   height: number;
   isDragging?: boolean;
-}
-
-interface MangaTemplate {
-  id: string;
-  name: string;
-  nameEn: string;
-  description: string;
-  descriptionEn: string;
-  layout: PanelLayout;
-  panels: Array<{
-    prompt: string;
-    promptEn: string;
-    speechBubbles: Omit<SpeechBubble, 'id' | 'isDragging'>[];
-  }>;
 }
 
 const PANEL_LAYOUTS: Record<PanelLayout, { cols?: number; rows?: number; count: number; gridTemplate?: string; areas?: string[] }> = {
@@ -73,138 +58,6 @@ const PANEL_LAYOUTS: Record<PanelLayout, { cols?: number; rows?: number; count: 
   },
 };
 
-const MANGA_TEMPLATES: MangaTemplate[] = [
-  {
-    id: "action-sequence",
-    name: "Chuỗi hành động",
-    nameEn: "Action Sequence",
-    description: "3 khung thể hiện chuỗi hành động nhanh",
-    descriptionEn: "3-panel fast action sequence",
-    layout: "3horizontal",
-    panels: [
-      {
-        prompt: "Nhân vật chuẩn bị, ánh mắt quyết tâm",
-        promptEn: "Character preparing, determined eyes",
-        speechBubbles: [{ text: "Tôi sẽ làm được!", x: 60, y: 10, width: 120, height: 50 }]
-      },
-      {
-        prompt: "Chuyển động mạnh mẽ, tốc độ cao",
-        promptEn: "Powerful motion, high speed",
-        speechBubbles: []
-      },
-      {
-        prompt: "Kết quả thành công, biểu cảm chiến thắng",
-        promptEn: "Successful result, victory expression",
-        speechBubbles: [{ text: "Thành công!", x: 50, y: 70, width: 100, height: 45 }]
-      }
-    ]
-  },
-  {
-    id: "dialogue-scene",
-    name: "Cảnh đối thoại",
-    nameEn: "Dialogue Scene",
-    description: "2 khung đối thoại giữa hai nhân vật",
-    descriptionEn: "2-panel dialogue between characters",
-    layout: "2vertical",
-    panels: [
-      {
-        prompt: "Nhân vật A nói, góc nhìn gần",
-        promptEn: "Character A speaking, close-up angle",
-        speechBubbles: [
-          { text: "Cậu đã sẵn sàng chưa?", x: 60, y: 15, width: 140, height: 55 }
-        ]
-      },
-      {
-        prompt: "Nhân vật B trả lời, biểu cảm tự tin",
-        promptEn: "Character B replying, confident expression",
-        speechBubbles: [
-          { text: "Tất nhiên rồi!", x: 40, y: 20, width: 130, height: 50 }
-        ]
-      }
-    ]
-  },
-  {
-    id: "dramatic-reveal",
-    name: "Tiết lộ kịch tính",
-    nameEn: "Dramatic Reveal",
-    description: "Layout L-shape cho cảnh tiết lộ quan trọng",
-    descriptionEn: "L-shape layout for dramatic reveal",
-    layout: "l-shape",
-    panels: [
-      {
-        prompt: "Cảnh thiết lập không khí căng thẳng",
-        promptEn: "Establishing tense atmosphere",
-        speechBubbles: [{ text: "Có gì đó không ổn...", x: 50, y: 60, width: 130, height: 50 }]
-      },
-      {
-        prompt: "Chi tiết quan trọng được phát hiện",
-        promptEn: "Important detail discovered",
-        speechBubbles: [{ text: "Đó là...!", x: 45, y: 15, width: 110, height: 45 }]
-      },
-      {
-        prompt: "Phản ứng shock của nhân vật",
-        promptEn: "Character's shocked reaction",
-        speechBubbles: [{ text: "Không thể tin được!", x: 50, y: 65, width: 140, height: 55 }]
-      }
-    ]
-  },
-  {
-    id: "thinking-moment",
-    name: "Khoảnh khắc suy nghĩ",
-    nameEn: "Thinking Moment",
-    description: "4 khung tròn thể hiện dòng suy nghĩ",
-    descriptionEn: "4 circular panels showing thought flow",
-    layout: "circular-4",
-    panels: [
-      {
-        prompt: "Nhân vật bắt đầu suy nghĩ",
-        promptEn: "Character starts thinking",
-        speechBubbles: [{ text: "Phải làm gì đây...", x: 40, y: 15, width: 120, height: 50 }]
-      },
-      {
-        prompt: "Nhớ lại kỷ niệm quan trọng",
-        promptEn: "Recalling important memory",
-        speechBubbles: []
-      },
-      {
-        prompt: "Nhận ra giải pháp",
-        promptEn: "Realizing the solution",
-        speechBubbles: [{ text: "À! Tôi hiểu rồi!", x: 45, y: 60, width: 130, height: 50 }]
-      },
-      {
-        prompt: "Quyết định hành động",
-        promptEn: "Deciding to act",
-        speechBubbles: [{ text: "Phải thử cách này!", x: 35, y: 20, width: 125, height: 50 }]
-      }
-    ]
-  },
-  {
-    id: "suspense-buildup",
-    name: "Tạo hồi hộp",
-    nameEn: "Suspense Buildup",
-    description: "Z-pattern tạo cảm giác hồi hộp dần dần",
-    descriptionEn: "Z-pattern creating gradual suspense",
-    layout: "z-pattern",
-    panels: [
-      {
-        prompt: "Cảnh bình thường, yên tĩnh",
-        promptEn: "Normal, quiet scene",
-        speechBubbles: [{ text: "Hôm nay thật bình yên...", x: 55, y: 70, width: 150, height: 50 }]
-      },
-      {
-        prompt: "Dấu hiệu bất thường xuất hiện",
-        promptEn: "Unusual sign appears",
-        speechBubbles: [{ text: "Tiếng gì vậy?", x: 50, y: 15, width: 110, height: 45 }]
-      },
-      {
-        prompt: "Mối đe dọa hiện ra",
-        promptEn: "Threat emerges",
-        speechBubbles: [{ text: "Ôi không!", x: 40, y: 60, width: 100, height: 50 }]
-      }
-    ]
-  }
-];
-
 export const MangaComicCreator = () => {
   const { t, language } = useLanguage();
   const [layout, setLayout] = useState<PanelLayout>("4grid");
@@ -212,11 +65,9 @@ export const MangaComicCreator = () => {
   const [selectedPanelId, setSelectedPanelId] = useState<string | null>(null);
   const [selectedBubbleId, setSelectedBubbleId] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
-  const [templateDialogOpen, setTemplateDialogOpen] = useState(false);
   const [draggedBubble, setDraggedBubble] = useState<{ panelId: string; bubbleId: string; startX: number; startY: number } | null>(null);
   
   // AI Story Mode states
-  const [storyMode, setStoryMode] = useState<'manual' | 'ai'>('manual');
   const [storyPrompt, setStoryPrompt] = useState('');
   const [characterRefs, setCharacterRefs] = useState<string[]>([]);
   const [characters, setCharacters] = useState<Array<{
@@ -251,34 +102,6 @@ export const MangaComicCreator = () => {
     setPanels(newPanels);
     setSelectedPanelId(null);
     setSelectedBubbleId(null);
-  };
-
-  const applyTemplate = (template: MangaTemplate) => {
-    setLayout(template.layout);
-    const layoutConfig = PANEL_LAYOUTS[template.layout];
-    const { count, areas } = layoutConfig;
-    
-    const newPanels: Panel[] = Array.from({ length: count }, (_, i) => {
-      const templatePanel = template.panels[i];
-      return {
-        id: `panel-${i}`,
-        image: null,
-        prompt: language === "vi" ? templatePanel?.prompt || "" : templatePanel?.promptEn || "",
-        speechBubbles: templatePanel?.speechBubbles.map((bubble, idx) => ({
-          ...bubble,
-          id: `bubble-${Date.now()}-${idx}`,
-          text: bubble.text,
-        })) || [],
-        isGenerating: false,
-        gridArea: areas?.[i],
-      };
-    });
-    
-    setPanels(newPanels);
-    setSelectedPanelId(null);
-    setSelectedBubbleId(null);
-    setTemplateDialogOpen(false);
-    toast.success(language === "vi" ? "Đã áp dụng template!" : "Template applied!");
   };
 
   const handleLayoutChange = (newLayout: PanelLayout) => {
@@ -580,13 +403,13 @@ export const MangaComicCreator = () => {
       toast.success(
         language === "vi" 
           ? `Đã tạo kịch bản trang ${currentPage}!` 
-          : `Generated script for page ${currentPage}!`,
-        {
-          description: data.nextPageSuggestion 
-            ? (language === "vi" ? `Gợi ý trang tiếp: ${data.nextPageSuggestion}` : `Next page suggestion: ${data.nextPageSuggestion}`)
-            : undefined
-        }
+          : `Generated script for page ${currentPage}!`
       );
+      
+      // Update prompt field with next page suggestion
+      if (data.nextPageSuggestion) {
+        setStoryPrompt(data.nextPageSuggestion);
+      }
     } catch (error: any) {
       console.error("Story generation error:", error);
       toast.error(error.message || (language === "vi" ? "Không thể tạo kịch bản" : "Failed to generate story"));
@@ -821,63 +644,19 @@ export const MangaComicCreator = () => {
 
   return (
     <div className="space-y-6" onMouseMove={handleMouseMove} onMouseUp={handleMouseUp}>
-      {/* Mode Switch */}
+      {/* AI Story Creator */}
       <Card className="p-6">
-        <Tabs value={storyMode} onValueChange={(v) => setStoryMode(v as 'manual' | 'ai')}>
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="manual">
-              <BookTemplate className="w-4 h-4 mr-2" />
-              {language === "vi" ? "Thủ công" : "Manual"}
-            </TabsTrigger>
-            <TabsTrigger value="ai">
-              <Sparkles className="w-4 h-4 mr-2" />
-              {language === "vi" ? "AI Tạo câu chuyện" : "AI Story"}
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="manual" className="space-y-4 mt-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label>{language === "vi" ? "Bố cục khung truyện" : "Panel Layout"}</Label>
-                <Select value={layout} onValueChange={(v) => handleLayoutChange(v as PanelLayout)}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="1panel">{language === "vi" ? "1 khung" : "1 Panel"}</SelectItem>
-                    <SelectItem value="2vertical">{language === "vi" ? "2 khung dọc" : "2 Vertical"}</SelectItem>
-                    <SelectItem value="2horizontal">{language === "vi" ? "2 khung ngang" : "2 Horizontal"}</SelectItem>
-                    <SelectItem value="3vertical">{language === "vi" ? "3 khung dọc" : "3 Vertical"}</SelectItem>
-                    <SelectItem value="3horizontal">{language === "vi" ? "3 khung ngang" : "3 Horizontal"}</SelectItem>
-                    <SelectItem value="4grid">{language === "vi" ? "4 khung lưới" : "4 Grid"}</SelectItem>
-                    <SelectItem value="6grid">{language === "vi" ? "6 khung lưới" : "6 Grid"}</SelectItem>
-                    <SelectItem value="l-shape">{language === "vi" ? "Hình chữ L" : "L-Shape"}</SelectItem>
-                    <SelectItem value="circular-4">{language === "vi" ? "4 khung tròn" : "Circular 4"}</SelectItem>
-                    <SelectItem value="z-pattern">{language === "vi" ? "Hình chữ Z" : "Z-Pattern"}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex items-end">
-                <Button onClick={() => setTemplateDialogOpen(true)} variant="outline" className="w-full">
-                  <BookTemplate className="w-4 h-4 mr-2" />
-                  {language === "vi" ? "Thư viện Template" : "Template Library"}
-                </Button>
-              </div>
-            </div>
-
-            <div className="flex gap-2">
-              <Button onClick={exportComic} disabled={isExporting} className="flex-1">
-                <Download className="w-4 h-4 mr-2" />
-                {isExporting ? (language === "vi" ? "Đang xuất..." : "Exporting...") : (language === "vi" ? "Xuất truyện tranh" : "Export Comic")}
-              </Button>
-            </div>
-          </TabsContent>
-
-          <TabsContent value="ai" className="space-y-4 mt-4">
-            <div className="space-y-4">
-              {/* Character References */}
-              <div>
-                <Label>{language === "vi" ? "Ảnh tham chiếu nhân vật (Không bắt buộc)" : "Character Reference Images (Optional)"}</Label>
+        <div className="flex items-center gap-2 mb-6">
+          <Sparkles className="w-5 h-5 text-primary" />
+          <h2 className="text-xl font-bold text-foreground">
+            {language === "vi" ? "AI Tạo Truyện Manga" : "AI Manga Story Creator"}
+          </h2>
+        </div>
+        
+        <div className="space-y-4">
+          {/* Character References */}
+          <div>
+            <Label>{language === "vi" ? "Ảnh tham chiếu nhân vật (Không bắt buộc)" : "Character Reference Images (Optional)"}</Label>
                 <div className="flex gap-2 mt-2">
                   <Button
                     onClick={() => characterRefInputRef.current?.click()}
@@ -1036,105 +815,113 @@ export const MangaComicCreator = () => {
                 )}
               </div>
 
-              {/* Story Prompt */}
-              <div>
-                <Label>{language === "vi" ? "Mô tả câu chuyện" : "Story Description"}</Label>
-                <Textarea
-                  value={storyPrompt}
-                  onChange={(e) => setStoryPrompt(e.target.value)}
-                  placeholder={language === "vi" 
-                    ? "VD: Cô gái trẻ phát hiện mình có siêu năng lực kiểm soát thời gian. Cô quyết định sử dụng sức mạnh này để cứu bạn thân khỏi một tai nạn..."
-                    : "E.g., A young girl discovers she has the power to control time. She decides to use this power to save her best friend from an accident..."}
-                  rows={4}
+          {/* Story Prompt */}
+          <div>
+            <Label className="text-foreground font-semibold">
+              {language === "vi" ? "📝 Prompt kịch bản" : "📝 Story Prompt"}
+            </Label>
+            <Textarea
+              value={storyPrompt}
+              onChange={(e) => setStoryPrompt(e.target.value)}
+              placeholder={language === "vi" 
+                ? "VD: Cô gái trẻ phát hiện mình có siêu năng lực kiểm soát thời gian. Cô quyết định sử dụng sức mạnh này để cứu bạn thân khỏi một tai nạn...\n\nGợi ý từ AI sẽ xuất hiện ở đây sau khi tạo trang."
+                : "E.g., A young girl discovers she has the power to control time. She decides to use this power to save her best friend from an accident...\n\nAI suggestions will appear here after generating a page."}
+              rows={5}
+              className="resize-none"
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              {language === "vi" 
+                ? "💡 Sau mỗi trang, AI sẽ tự động gợi ý nội dung cho trang tiếp theo ở ô này" 
+                : "💡 After each page, AI will automatically suggest content for the next page here"}
+            </p>
+          </div>
+
+          {/* Color Style Option */}
+          <div>
+            <Label className="text-foreground">
+              {language === "vi" ? "Phong cách màu sắc" : "Color Style"}
+            </Label>
+            <div className="flex gap-6 mt-2">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="radio"
+                  name="colorMode"
+                  value="blackAndWhite"
+                  checked={colorMode === 'blackAndWhite'}
+                  onChange={(e) => setColorMode(e.target.value as 'color' | 'blackAndWhite')}
+                  className="w-4 h-4 accent-primary"
                 />
-              </div>
+                <span className="text-sm text-foreground font-medium">
+                  {language === "vi" ? "🖤 Trắng Đen" : "🖤 Black & White"}
+                </span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="radio"
+                  name="colorMode"
+                  value="color"
+                  checked={colorMode === 'color'}
+                  onChange={(e) => setColorMode(e.target.value as 'color' | 'blackAndWhite')}
+                  className="w-4 h-4 accent-primary"
+                />
+                <span className="text-sm text-foreground font-medium">
+                  {language === "vi" ? "🎨 Màu" : "🎨 Color"}
+                </span>
+              </label>
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">
+              {language === "vi" 
+                ? "Chọn phong cách màu sắc cho truyện của bạn" 
+                : "Choose the color style for your manga"}
+            </p>
+          </div>
 
-              {/* Color Style Option */}
-              <div>
-                <Label className="text-foreground">
-                  {language === "vi" ? "Phong cách màu sắc" : "Color Style"}
-                </Label>
-                <div className="flex gap-6 mt-2">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="colorMode"
-                      value="blackAndWhite"
-                      checked={colorMode === 'blackAndWhite'}
-                      onChange={(e) => setColorMode(e.target.value as 'color' | 'blackAndWhite')}
-                      className="w-4 h-4 accent-primary"
-                    />
-                    <span className="text-sm text-foreground font-medium">
-                      {language === "vi" ? "🖤 Trắng Đen" : "🖤 Black & White"}
-                    </span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="radio"
-                      name="colorMode"
-                      value="color"
-                      checked={colorMode === 'color'}
-                      onChange={(e) => setColorMode(e.target.value as 'color' | 'blackAndWhite')}
-                      className="w-4 h-4 accent-primary"
-                    />
-                    <span className="text-sm text-foreground font-medium">
-                      {language === "vi" ? "🎨 Màu" : "🎨 Color"}
-                    </span>
-                  </label>
+          {/* Layout and Page Controls */}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label>{language === "vi" ? "Bố cục khung truyện" : "Panel Layout"}</Label>
+              <Select value={layout} onValueChange={(v) => setLayout(v as PanelLayout)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1panel">{language === "vi" ? "1 khung" : "1 Panel"}</SelectItem>
+                  <SelectItem value="2vertical">{language === "vi" ? "2 khung dọc" : "2 Vertical"}</SelectItem>
+                  <SelectItem value="2horizontal">{language === "vi" ? "2 khung ngang" : "2 Horizontal"}</SelectItem>
+                  <SelectItem value="3vertical">{language === "vi" ? "3 khung dọc" : "3 Vertical"}</SelectItem>
+                  <SelectItem value="3horizontal">{language === "vi" ? "3 khung ngang" : "3 Horizontal"}</SelectItem>
+                  <SelectItem value="4grid">{language === "vi" ? "4 khung lưới" : "4 Grid"}</SelectItem>
+                  <SelectItem value="6grid">{language === "vi" ? "6 khung lưới" : "6 Grid"}</SelectItem>
+                  <SelectItem value="l-shape">{language === "vi" ? "Hình chữ L" : "L-Shape"}</SelectItem>
+                  <SelectItem value="circular-4">{language === "vi" ? "4 khung tròn" : "Circular 4"}</SelectItem>
+                  <SelectItem value="z-pattern">{language === "vi" ? "Hình chữ Z" : "Z-Pattern"}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>{language === "vi" ? "Trang hiện tại" : "Current Page"}</Label>
+              <div className="flex items-center gap-2 mt-2">
+                <Button
+                  onClick={goToPreviousPage}
+                  disabled={currentPage === 1}
+                  variant="outline"
+                  size="icon"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </Button>
+                <div className="flex-1 text-center font-semibold">
+                  {language === "vi" ? "Trang" : "Page"} {currentPage}
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {language === "vi" 
-                    ? "Chọn phong cách màu sắc cho truyện của bạn" 
-                    : "Choose the color style for your manga"}
-                </p>
+                <Button
+                  onClick={goToNextPage}
+                  variant="outline"
+                  size="icon"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </Button>
               </div>
-
-              {/* Layout and Page Controls */}
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label>{language === "vi" ? "Bố cục khung truyện" : "Panel Layout"}</Label>
-                  <Select value={layout} onValueChange={(v) => setLayout(v as PanelLayout)}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="1panel">{language === "vi" ? "1 khung" : "1 Panel"}</SelectItem>
-                      <SelectItem value="2vertical">{language === "vi" ? "2 khung dọc" : "2 Vertical"}</SelectItem>
-                      <SelectItem value="2horizontal">{language === "vi" ? "2 khung ngang" : "2 Horizontal"}</SelectItem>
-                      <SelectItem value="3vertical">{language === "vi" ? "3 khung dọc" : "3 Vertical"}</SelectItem>
-                      <SelectItem value="3horizontal">{language === "vi" ? "3 khung ngang" : "3 Horizontal"}</SelectItem>
-                      <SelectItem value="4grid">{language === "vi" ? "4 khung lưới" : "4 Grid"}</SelectItem>
-                      <SelectItem value="6grid">{language === "vi" ? "6 khung lưới" : "6 Grid"}</SelectItem>
-                      <SelectItem value="l-shape">{language === "vi" ? "Hình chữ L" : "L-Shape"}</SelectItem>
-                      <SelectItem value="circular-4">{language === "vi" ? "4 khung tròn" : "Circular 4"}</SelectItem>
-                      <SelectItem value="z-pattern">{language === "vi" ? "Hình chữ Z" : "Z-Pattern"}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label>{language === "vi" ? "Trang hiện tại" : "Current Page"}</Label>
-                  <div className="flex items-center gap-2 mt-2">
-                    <Button
-                      onClick={goToPreviousPage}
-                      disabled={currentPage === 1}
-                      variant="outline"
-                      size="icon"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </Button>
-                    <div className="flex-1 text-center font-semibold">
-                      {language === "vi" ? "Trang" : "Page"} {currentPage}
-                    </div>
-                    <Button
-                      onClick={goToNextPage}
-                      variant="outline"
-                      size="icon"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-              </div>
+            </div>
+          </div>
 
               {/* Action Buttons */}
               <div className="space-y-3">
@@ -1201,40 +988,7 @@ export const MangaComicCreator = () => {
                 </div>
               )}
             </div>
-          </TabsContent>
-        </Tabs>
       </Card>
-
-      {/* Template Library Dialog */}
-      <Dialog open={templateDialogOpen} onOpenChange={setTemplateDialogOpen}>
-        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{language === "vi" ? "Thư viện Template Manga" : "Manga Template Library"}</DialogTitle>
-          </DialogHeader>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-            {MANGA_TEMPLATES.map((template) => (
-              <Card 
-                key={template.id} 
-                className="p-4 cursor-pointer hover:border-primary transition-all"
-                onClick={() => applyTemplate(template)}
-              >
-                <h3 className="font-semibold mb-2">{language === "vi" ? template.name : template.nameEn}</h3>
-                <p className="text-sm text-muted-foreground mb-3">
-                  {language === "vi" ? template.description : template.descriptionEn}
-                </p>
-                <div className="bg-muted rounded p-2">
-                  <p className="text-xs font-mono">
-                    {language === "vi" ? "Bố cục:" : "Layout:"} {template.layout}
-                  </p>
-                  <p className="text-xs font-mono">
-                    {language === "vi" ? "Khung:" : "Panels:"} {template.panels.length}
-                  </p>
-                </div>
-              </Card>
-            ))}
-          </div>
-        </DialogContent>
-      </Dialog>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Panels Preview */}
@@ -1336,117 +1090,50 @@ export const MangaComicCreator = () => {
               </TabsList>
 
               <TabsContent value="image" className="space-y-4">
-                {storyMode === 'ai' ? (
-                  <>
-                    <div className="bg-primary/10 p-3 rounded-lg mb-4 border border-primary/20">
-                      <p className="text-xs font-medium mb-2">
-                        {language === "vi" ? "✨ Prompt AI đã tạo:" : "✨ AI Generated Prompt:"}
-                      </p>
-                      <p className="text-xs text-muted-foreground italic">
-                        {language === "vi" 
-                          ? "Bạn có thể chỉnh sửa prompt bên dưới để tùy chỉnh cảnh này" 
-                          : "You can edit the prompt below to customize this scene"}
-                      </p>
-                    </div>
+                <div className="bg-primary/10 p-3 rounded-lg mb-4 border border-primary/20">
+                  <p className="text-xs font-medium mb-2">
+                    {language === "vi" ? "✨ Prompt AI đã tạo:" : "✨ AI Generated Prompt:"}
+                  </p>
+                  <p className="text-xs text-muted-foreground italic">
+                    {language === "vi" 
+                      ? "Bạn có thể chỉnh sửa prompt bên dưới để tùy chỉnh cảnh này" 
+                      : "You can edit the prompt below to customize this scene"}
+                  </p>
+                </div>
 
-                    <div>
-                      <Label>{language === "vi" ? "Prompt cho khung này" : "Prompt for This Panel"}</Label>
-                      <Textarea
-                        value={selectedPanel.prompt}
-                        onChange={(e) => setPanels(prev => prev.map(p => 
-                          p.id === selectedPanel.id ? { ...p, prompt: e.target.value } : p
-                        ))}
-                        placeholder={language === "vi" ? "Mô tả chi tiết cảnh, nhân vật, cảm xúc..." : "Describe scene, characters, emotions..."}
-                        rows={4}
-                        className="font-mono text-sm"
-                      />
-                    </div>
+                <div>
+                  <Label>{language === "vi" ? "Prompt cho khung này" : "Prompt for This Panel"}</Label>
+                  <Textarea
+                    value={selectedPanel.prompt}
+                    onChange={(e) => setPanels(prev => prev.map(p => 
+                      p.id === selectedPanel.id ? { ...p, prompt: e.target.value } : p
+                    ))}
+                    placeholder={language === "vi" ? "Mô tả chi tiết cảnh, nhân vật, cảm xúc..." : "Describe scene, characters, emotions..."}
+                    rows={4}
+                    className="font-mono text-sm"
+                  />
+                </div>
 
-                    <div className="space-y-2">
-                      <Button
-                        onClick={() => generatePanelImage(selectedPanel.id)}
-                        disabled={!selectedPanel.prompt || selectedPanel.isGenerating}
-                        className="w-full"
-                      >
-                        <Wand2 className="w-4 h-4 mr-2" />
-                        {selectedPanel.isGenerating 
-                          ? (language === "vi" ? "Đang tạo ảnh..." : "Generating Image...") 
-                          : selectedPanel.image 
-                            ? (language === "vi" ? "Tạo lại ảnh khung này" : "Regenerate This Panel")
-                            : (language === "vi" ? "Tạo ảnh khung này" : "Generate This Panel")}
-                      </Button>
-                      
-                      <p className="text-xs text-muted-foreground text-center">
-                        {language === "vi" 
-                          ? "💡 Chỉnh sửa prompt trên và bấm nút này để tạo lại khung riêng lẻ" 
-                          : "💡 Edit the prompt above and click to regenerate this panel"}
-                      </p>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="bg-muted/50 p-3 rounded-lg mb-4">
-                      <p className="text-xs font-medium mb-2">
-                        {language === "vi" ? "📝 Hướng dẫn:" : "📝 Guide:"}
-                      </p>
-                      <ul className="text-xs text-muted-foreground space-y-1">
-                        <li>• {language === "vi" ? "Tải ảnh gốc lên trước" : "Upload original image first"}</li>
-                        <li>• {language === "vi" ? "Dùng AI để tạo phong cách manga (nếu khả dụng)" : "Use AI to generate manga style (if available)"}</li>
-                        <li>• {language === "vi" ? "Hoặc tải ảnh đã chỉnh sửa phong cách manga" : "Or upload pre-styled manga images"}</li>
-                      </ul>
-                    </div>
-
-                    <div>
-                      <Label>{language === "vi" ? "Tải ảnh lên" : "Upload Image"}</Label>
-                      <input
-                        ref={el => fileInputRefs.current[selectedPanel.id] = el}
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => handleImageUpload(selectedPanel.id, e)}
-                      />
-                      <Button
-                        variant="outline"
-                        className="w-full mt-2"
-                        onClick={() => fileInputRefs.current[selectedPanel.id]?.click()}
-                      >
-                        <Upload className="w-4 h-4 mr-2" />
-                        {language === "vi" ? "Chọn ảnh" : "Choose Image"}
-                      </Button>
-                    </div>
-
-                    <div>
-                      <Label>{language === "vi" ? "Mô tả thêm (tuỳ chọn)" : "Additional Description (Optional)"}</Label>
-                      <Textarea
-                        value={selectedPanel.prompt}
-                        onChange={(e) => setPanels(prev => prev.map(p => 
-                          p.id === selectedPanel.id ? { ...p, prompt: e.target.value } : p
-                        ))}
-                        placeholder={language === "vi" ? "Mô tả chi tiết cảnh, nhân vật, cảm xúc..." : "Describe scene, characters, emotions..."}
-                        rows={3}
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <Button
-                        onClick={() => handleGenerateMangaStyle(selectedPanel.id)}
-                        disabled={!selectedPanel.image || selectedPanel.isGenerating}
-                        className="w-full"
-                      >
-                        <Wand2 className="w-4 h-4 mr-2" />
-                        {selectedPanel.isGenerating 
-                          ? (language === "vi" ? "Đang tạo..." : "Generating...") 
-                          : (language === "vi" ? "Tạo phong cách Manga (AI)" : "Generate Manga Style (AI)")}
-                      </Button>
-                      
-                      <p className="text-xs text-muted-foreground text-center">
-                        {language === "vi" 
-                          ? "⚠️ Tính năng AI có thể không khả dụng ở một số khu vực. Bạn có thể tải ảnh đã chỉnh sửa phong cách manga sẵn lên." 
-                          : "⚠️ AI feature may not be available in some regions. You can upload pre-styled manga images instead."}
-                      </p>
-                    </div>
-                  </>
-                )}
+                <div className="space-y-2">
+                  <Button
+                    onClick={() => generatePanelImage(selectedPanel.id)}
+                    disabled={!selectedPanel.prompt || selectedPanel.isGenerating}
+                    className="w-full"
+                  >
+                    <Wand2 className="w-4 h-4 mr-2" />
+                    {selectedPanel.isGenerating 
+                      ? (language === "vi" ? "Đang tạo ảnh..." : "Generating Image...") 
+                      : selectedPanel.image 
+                        ? (language === "vi" ? "Tạo lại ảnh khung này" : "Regenerate This Panel")
+                        : (language === "vi" ? "Tạo ảnh khung này" : "Generate This Panel")}
+                  </Button>
+                  
+                  <p className="text-xs text-muted-foreground text-center">
+                    {language === "vi" 
+                      ? "💡 Chỉnh sửa prompt trên và bấm nút này để tạo lại khung riêng lẻ" 
+                      : "💡 Edit the prompt above and click to regenerate this panel"}
+                  </p>
+                </div>
               </TabsContent>
 
               <TabsContent value="speech" className="space-y-4">
