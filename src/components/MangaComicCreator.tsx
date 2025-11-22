@@ -247,6 +247,7 @@ export const MangaComicCreator = () => {
   const [showSignature, setShowSignature] = useState(false);
   const [stylePreset, setStylePreset] = useState<MangaStylePreset>('standard');
   const [isExportingPDF, setIsExportingPDF] = useState(false);
+  const [nextPageSuggestions, setNextPageSuggestions] = useState<string[]>([]);
   
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -627,6 +628,14 @@ export const MangaComicCreator = () => {
         setStoryContext(data.storyContext);
       }
 
+      // Update next page suggestions (3 options)
+      if (data.nextPageSuggestions && Array.isArray(data.nextPageSuggestions)) {
+        setNextPageSuggestions(data.nextPageSuggestions);
+      } else if (data.nextPageSuggestion) {
+        // Fallback for single suggestion
+        setNextPageSuggestions([data.nextPageSuggestion]);
+      }
+
       // Initialize panels with generated story data
       const { areas } = layoutConfig;
       const newPanels: Panel[] = data.panels.map((panel: any, i: number) => ({
@@ -664,14 +673,9 @@ export const MangaComicCreator = () => {
 
       toast.success(
         language === "vi" 
-          ? `Đã tạo kịch bản trang ${currentPage}!` 
-          : `Generated script for page ${currentPage}!`
+          ? `Đã tạo kịch bản trang ${currentPage}! Hãy chọn 1 trong 3 gợi ý bên dưới.` 
+          : `Generated script for page ${currentPage}! Choose one of 3 suggestions below.`
       );
-      
-      // Update prompt field with next page suggestion
-      if (data.nextPageSuggestion) {
-        setStoryPrompt(data.nextPageSuggestion);
-      }
     } catch (error: any) {
       clearTimeout(timeoutId);
       clearInterval(progressInterval);
@@ -1684,8 +1688,7 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
                       <Button 
                         onClick={generationMode === 'whole-page' ? generateWholeMangaPage : generateAllPanelImages} 
                         disabled={panels.length === 0 || isGeneratingStory || panels.every(p => p.isGenerating)}
-                        variant="secondary"
-                        className="flex-1"
+                        className="flex-1 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all"
                       >
                         <Wand2 className="w-4 h-4 mr-2" />
                         {generationMode === 'whole-page'
@@ -1808,14 +1811,46 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
                 </Card>
               )}
 
-              {/* Next Page Suggestion */}
-              {storyPages[currentPage - 1]?.nextPageSuggestion && (
-                <div className="bg-muted p-3 rounded-lg">
-                  <p className="text-sm font-semibold mb-1">
-                    {language === "vi" ? "💡 Gợi ý trang tiếp theo:" : "💡 Next Page Suggestion:"}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {storyPages[currentPage - 1].nextPageSuggestion}
+              {/* Next Page Suggestions - 3 Options */}
+              {nextPageSuggestions.length > 0 && (
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-primary" />
+                    <p className="text-sm font-semibold">
+                      {language === "vi" ? "💡 Chọn diễn biến trang tiếp theo:" : "💡 Choose Next Page Direction:"}
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3">
+                    {nextPageSuggestions.map((suggestion, index) => (
+                      <Card 
+                        key={index}
+                        className="p-4 cursor-pointer transition-all hover:shadow-lg hover:border-primary bg-gradient-to-br from-background to-muted/30"
+                        onClick={() => {
+                          setStoryPrompt(suggestion);
+                          toast.success(
+                            language === "vi" 
+                              ? `Đã chọn gợi ý ${index + 1}` 
+                              : `Selected suggestion ${index + 1}`
+                          );
+                        }}
+                      >
+                        <div className="flex items-start gap-3">
+                          <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center font-bold text-primary">
+                            {index + 1}
+                          </div>
+                          <div className="flex-1">
+                            <p className="text-sm text-foreground leading-relaxed">
+                              {suggestion}
+                            </p>
+                          </div>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                  <p className="text-xs text-muted-foreground text-center">
+                    {language === "vi" 
+                      ? "👆 Nhấp vào 1 trong 3 gợi ý để cập nhật prompt kịch bản" 
+                      : "👆 Click one of the 3 suggestions to update story prompt"}
                   </p>
                 </div>
               )}

@@ -16,6 +16,7 @@ interface StoryPage {
   pageNumber: number;
   panels: StoryPanel[];
   nextPageSuggestion?: string;
+  nextPageSuggestions?: string[];
   storyContext?: string;
 }
 
@@ -67,7 +68,11 @@ TRẢ VỀ JSON với cấu trúc:
       "emotion": "Cảm xúc của nhân vật"
     }
   ],
-  "nextPageSuggestion": "Gợi ý nội dung trang tiếp theo",
+  "nextPageSuggestions": [
+    "Gợi ý 1: Diễn biến hành động/kịch tính",
+    "Gợi ý 2: Diễn biến cảm xúc/nội tâm",
+    "Gợi ý 3: Diễn biến bất ngờ/plot twist"
+  ],
   "storyContext": "Tóm tắt ngắn gọn về tình tiết đã diễn ra"
 }`
       : `You are a manga/comic script expert. Task: create detailed script for ${numberOfPanels} manga panels.
@@ -91,7 +96,11 @@ RETURN JSON with structure:
       "emotion": "Character emotion"
     }
   ],
-  "nextPageSuggestion": "Suggestion for next page content",
+  "nextPageSuggestions": [
+    "Suggestion 1: Action/dramatic development",
+    "Suggestion 2: Emotional/internal development",
+    "Suggestion 3: Surprising/plot twist development"
+  ],
   "storyContext": "Brief summary of story so far"
 }`;
 
@@ -153,7 +162,8 @@ RETURN JSON with structure:
     const storyPage: StoryPage = {
       pageNumber,
       panels: storyData.panels || [],
-      nextPageSuggestion: storyData.nextPageSuggestion,
+      nextPageSuggestions: storyData.nextPageSuggestions || (storyData.nextPageSuggestion ? [storyData.nextPageSuggestion] : []),
+      nextPageSuggestion: storyData.nextPageSuggestion, // Keep for backward compatibility
       storyContext: storyData.storyContext
     };
 
