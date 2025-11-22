@@ -21,6 +21,13 @@ import {
   PaginationContent,
   PaginationItem,
 } from "@/components/ui/pagination";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { ResultImageViewer } from "@/components/ResultImageViewer";
 
 interface ProcessedImage {
   id: string;
@@ -48,6 +55,8 @@ export default function AdminImageHistory() {
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
+  const [selectedImage, setSelectedImage] = useState<ProcessedImage | null>(null);
+  const [showImageDialog, setShowImageDialog] = useState(false);
 
   useEffect(() => {
     loadUsers();
@@ -153,6 +162,11 @@ export default function AdminImageHistory() {
     }
   };
 
+  const handleImageClick = (image: ProcessedImage) => {
+    setSelectedImage(image);
+    setShowImageDialog(true);
+  };
+
   if (loading && images.length === 0) {
     return (
       <div className="container mx-auto py-6 space-y-6">
@@ -230,7 +244,8 @@ export default function AdminImageHistory() {
                         <img
                           src={image.original_url}
                           alt="Original"
-                          className="w-16 h-16 object-cover rounded"
+                          className="w-16 h-16 object-cover rounded cursor-pointer hover:opacity-80 transition-opacity"
+                          onClick={() => handleImageClick(image)}
                         />
                       </TableCell>
                       <TableCell>
@@ -238,7 +253,8 @@ export default function AdminImageHistory() {
                           <img
                             src={image.processed_url}
                             alt="Processed"
-                            className="w-16 h-16 object-cover rounded"
+                            className="w-16 h-16 object-cover rounded cursor-pointer hover:opacity-80 transition-opacity"
+                            onClick={() => handleImageClick(image)}
                           />
                         ) : (
                           <div className="w-16 h-16 bg-muted rounded flex items-center justify-center text-xs">
@@ -338,6 +354,22 @@ export default function AdminImageHistory() {
           )}
         </CardContent>
       </Card>
+
+      <Dialog open={showImageDialog} onOpenChange={setShowImageDialog}>
+        <DialogContent className="max-w-5xl">
+          <DialogHeader>
+            <DialogTitle>Chi tiết ảnh</DialogTitle>
+          </DialogHeader>
+          {selectedImage && selectedImage.processed_url && (
+            <ResultImageViewer
+              originalImage={selectedImage.original_url}
+              resultImage={selectedImage.processed_url}
+              beforeLabel="Ảnh gốc"
+              afterLabel="Ảnh đã xử lý"
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
