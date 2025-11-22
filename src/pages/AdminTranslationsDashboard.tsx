@@ -38,7 +38,8 @@ export default function AdminTranslationsDashboard() {
         .from('translations')
         .select('*')
         .order('category')
-        .order('translation_key');
+        .order('translation_key')
+        .limit(50000);
 
       if (error) throw error;
 
