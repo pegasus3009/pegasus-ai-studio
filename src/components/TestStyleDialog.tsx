@@ -5,6 +5,7 @@ import { Loader2, Upload, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { Textarea } from "@/components/ui/textarea";
 
 interface TestStyleDialogProps {
@@ -17,6 +18,7 @@ interface TestStyleDialogProps {
 
 export function TestStyleDialog({ open, onOpenChange, stylePrompt, styleName, styleImageUrl }: TestStyleDialogProps) {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [testImage, setTestImage] = useState<File | null>(null);
   const [testImagePreview, setTestImagePreview] = useState<string>("");
   const [resultImages, setResultImages] = useState<string[]>([]);
@@ -213,7 +215,7 @@ export function TestStyleDialog({ open, onOpenChange, stylePrompt, styleName, st
                   id="extraPrompt"
                   value={extraPrompt}
                   onChange={(e) => setExtraPrompt(e.target.value)}
-                  placeholder="Thêm mô tả chi tiết về style, màu sắc, hay các yếu tố khác bạn muốn tùy biến..."
+                  placeholder={t('test_style.extra_prompt_placeholder')}
                   className="min-h-[80px]"
                   disabled={isProcessing}
                 />

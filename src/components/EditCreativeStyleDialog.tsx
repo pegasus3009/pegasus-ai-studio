@@ -12,6 +12,7 @@ import { saveBilingualTranslations } from "@/lib/translationUtils";
 import { validateImageForAI, formatFileSize, truncatePrompt } from "@/lib/imageValidation";
 import { optimizeImage, formatBytes } from "@/lib/imageOptimization";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface EditCreativeStyleDialogProps {
   style: any;
@@ -37,6 +38,7 @@ const CATEGORIES = [
 ];
 
 export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpdated }: EditCreativeStyleDialogProps) {
+  const { t } = useLanguage();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [prompt, setPrompt] = useState("");
@@ -393,7 +395,7 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
             <Label>Tags</Label>
             <div className="flex gap-2">
               <Input
-                placeholder="Nhập tag..."
+                placeholder={t('edit_style.tag_placeholder')}
                 value={newTag}
                 onChange={(e) => setNewTag(e.target.value)}
                 onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddTag())}
@@ -490,7 +492,7 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
               id="edit-prompt-instructions"
               value={promptInstructions}
               onChange={(e) => setPromptInstructions(e.target.value)}
-              placeholder="Ví dụ: Tăng độ sáng, thêm hiệu ứng bokeh, nhấn mạnh màu xanh..."
+              placeholder={t('edit_style.instructions_placeholder')}
               rows={3}
               className="text-sm"
             />
@@ -630,7 +632,7 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
                     <div>
                       <Label className="text-xs">URL Before</Label>
                       <Input
-                        placeholder="https://..."
+                        placeholder={t('edit_style.url_placeholder')}
                         value={pair.before}
                         onChange={(e) => handleExampleChange(index, 'before', e.target.value)}
                         className="text-xs"
@@ -639,7 +641,7 @@ export function EditCreativeStyleDialog({ style, open, onOpenChange, onStyleUpda
                     <div>
                       <Label className="text-xs">URL After</Label>
                       <Input
-                        placeholder="https://..."
+                        placeholder={t('edit_style.url_placeholder')}
                         value={pair.after}
                         onChange={(e) => handleExampleChange(index, 'after', e.target.value)}
                         className="text-xs"

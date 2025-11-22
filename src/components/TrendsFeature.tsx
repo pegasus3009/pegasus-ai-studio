@@ -469,7 +469,7 @@ STEP-BY-STEP INSTRUCTIONS:
                     value={editedPrompt}
                     onChange={(e) => setEditedPrompt(e.target.value)}
                     className="min-h-[300px] font-mono text-xs"
-                    placeholder="Nhập prompt của bạn..."
+                    placeholder={t('trends.prompt_placeholder')}
                   />
                   <p className="text-xs text-muted-foreground">
                     {editedPrompt.length}/5000 ký tự
@@ -498,7 +498,7 @@ STEP-BY-STEP INSTRUCTIONS:
                     value={extraPrompt}
                     onChange={(e) => setExtraPrompt(e.target.value)}
                     className="min-h-[100px] text-sm"
-                    placeholder="VD: Thêm kính mát, thay đổi màu tóc, v.v..."
+                    placeholder={t('trends.extra_prompt_placeholder')}
                   />
                   <p className="text-xs text-muted-foreground">
                     {extraPrompt.length}/1000 ký tự - Sẽ được thêm vào cuối prompt chính

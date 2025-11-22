@@ -26,7 +26,7 @@ const PLATFORM_PRESETS = {
 };
 
 export function SmartCropResize() {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const [originalImage, setOriginalImage] = useState<string | null>(null);
   const [croppedImages, setCroppedImages] = useState<{ platform: string; url: string; ratio: string }[]>([]);
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>(['instagram-square']);
@@ -253,7 +253,7 @@ export function SmartCropResize() {
                         type="number"
                         value={customWidth}
                         onChange={(e) => setCustomWidth(e.target.value)}
-                        placeholder="1080"
+                        placeholder={t('smart_crop.width_placeholder')}
                         disabled={isProcessing}
                       />
                     </div>
@@ -266,7 +266,7 @@ export function SmartCropResize() {
                         type="number"
                         value={customHeight}
                         onChange={(e) => setCustomHeight(e.target.value)}
-                        placeholder="1080"
+                        placeholder={t('smart_crop.height_placeholder')}
                         disabled={isProcessing}
                       />
                     </div>
