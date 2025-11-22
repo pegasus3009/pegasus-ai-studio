@@ -7,12 +7,14 @@ import { Label } from "@/components/ui/label";
 import { Plus, Upload, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useLanguage } from "@/contexts/LanguageContext";
 
 interface AddCustomStyleDialogProps {
   onStyleAdded: () => void;
 }
 
 export function AddCustomStyleDialog({ onStyleAdded }: AddCustomStyleDialogProps) {
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -25,12 +27,12 @@ export function AddCustomStyleDialog({ onStyleAdded }: AddCustomStyleDialogProps
     if (file) {
       const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
       if (!validTypes.includes(file.type)) {
-        toast.error("Định dạng không hỗ trợ! Vui lòng chọn file JPG, PNG hoặc WEBP.");
+        toast.error(t('custom_style.error_format', 'Định dạng không hỗ trợ! Vui lòng chọn file JPG, PNG hoặc WEBP.'));
         return;
       }
       const maxSize = 5 * 1024 * 1024; // 5MB
       if (file.size > maxSize) {
-        toast.error("Kích thước file quá lớn! Vui lòng chọn ảnh nhỏ hơn 5MB.");
+        toast.error(t('custom_style.error_size', 'Kích thước file quá lớn! Vui lòng chọn ảnh nhỏ hơn 5MB.'));
         return;
       }
       setImageFile(file);
@@ -44,11 +46,11 @@ export function AddCustomStyleDialog({ onStyleAdded }: AddCustomStyleDialogProps
 
   const handleSubmit = async () => {
     if (!name.trim()) {
-      toast.error("Vui lòng đặt tên cho phong cách!");
+      toast.error(t('custom_style.error_name', 'Vui lòng đặt tên cho phong cách!'));
       return;
     }
     if (!imageFile) {
-      toast.error("Vui lòng chọn ảnh mẫu!");
+      toast.error(t('custom_style.error_image', 'Vui lòng chọn ảnh mẫu!'));
       return;
     }
 
@@ -56,7 +58,7 @@ export function AddCustomStyleDialog({ onStyleAdded }: AddCustomStyleDialogProps
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        toast.error("Vui lòng đăng nhập!");
+        toast.error(t('custom_style.error_login', 'Vui lòng đăng nhập!'));
         return;
       }
 
@@ -85,7 +87,7 @@ export function AddCustomStyleDialog({ onStyleAdded }: AddCustomStyleDialogProps
 
       if (dbError) throw dbError;
 
-      toast.success("Đã thêm phong cách mới!");
+      toast.success(t('custom_style.success', 'Đã thêm phong cách mới!'));
       setOpen(false);
       setName("");
       setDescription("");
@@ -94,7 +96,7 @@ export function AddCustomStyleDialog({ onStyleAdded }: AddCustomStyleDialogProps
       onStyleAdded();
     } catch (error: any) {
       console.error('Error adding custom style:', error);
-      toast.error(error.message || "Không thể thêm phong cách. Vui lòng thử lại.");
+      toast.error(error.message || t('custom_style.error_add', 'Không thể thêm phong cách. Vui lòng thử lại.'));
     } finally {
       setIsUploading(false);
     }
@@ -105,19 +107,19 @@ export function AddCustomStyleDialog({ onStyleAdded }: AddCustomStyleDialogProps
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" className="gap-2">
           <Plus className="w-4 h-4" />
-          Thêm phong cách
+          {t('custom_style.add_button', 'Thêm phong cách')}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Thêm phong cách tùy chỉnh</DialogTitle>
+          <DialogTitle>{t('custom_style.dialog_title', 'Thêm phong cách tùy chỉnh')}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-4">
           <div className="space-y-2">
-            <Label htmlFor="style-name">Tên phong cách *</Label>
+            <Label htmlFor="style-name">{t('custom_style.name_label', 'Tên phong cách *')}</Label>
             <Input
               id="style-name"
-              placeholder="VD: Phong cách cổ điển"
+              placeholder={t('custom_style.name_placeholder', 'VD: Phong cách cổ điển')}
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={50}
@@ -125,10 +127,10 @@ export function AddCustomStyleDialog({ onStyleAdded }: AddCustomStyleDialogProps
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="style-description">Mô tả</Label>
+            <Label htmlFor="style-description">{t('custom_style.description_label', 'Mô tả')}</Label>
             <Textarea
               id="style-description"
-              placeholder="VD: Phong cách nghệ thuật cổ điển châu Âu thế kỷ 18..."
+              placeholder={t('custom_style.description_placeholder', 'VD: Phong cách nghệ thuật cổ điển châu Âu thế kỷ 18...')}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
@@ -137,7 +139,7 @@ export function AddCustomStyleDialog({ onStyleAdded }: AddCustomStyleDialogProps
           </div>
 
           <div className="space-y-2">
-            <Label>Ảnh mẫu phong cách *</Label>
+            <Label>{t('custom_style.image_label', 'Ảnh mẫu phong cách *')}</Label>
             <input
               id="style-image"
               type="file"
@@ -149,7 +151,7 @@ export function AddCustomStyleDialog({ onStyleAdded }: AddCustomStyleDialogProps
               <Button variant="outline" className="w-full" asChild>
                 <span className="cursor-pointer">
                   <Upload className="w-4 h-4 mr-2" />
-                  {imageFile ? "✓ Đã chọn ảnh" : "Chọn ảnh mẫu"}
+                  {imageFile ? t('custom_style.image_selected', '✓ Đã chọn ảnh') : t('custom_style.select_image', 'Chọn ảnh mẫu')}
                 </span>
               </Button>
             </label>
@@ -170,7 +172,7 @@ export function AddCustomStyleDialog({ onStyleAdded }: AddCustomStyleDialogProps
               </div>
             )}
             <p className="text-xs text-muted-foreground">
-              Định dạng: JPG, PNG, WEBP. Tối đa 5MB.
+              {t('custom_style.format_info', 'Định dạng: JPG, PNG, WEBP. Tối đa 5MB.')}
             </p>
           </div>
 
@@ -182,10 +184,10 @@ export function AddCustomStyleDialog({ onStyleAdded }: AddCustomStyleDialogProps
             {isUploading ? (
               <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                Đang tải lên...
+                {t('custom_style.uploading', 'Đang tải lên...')}
               </>
             ) : (
-              "Thêm phong cách"
+              t('custom_style.submit', 'Thêm phong cách')
             )}
           </Button>
         </div>
