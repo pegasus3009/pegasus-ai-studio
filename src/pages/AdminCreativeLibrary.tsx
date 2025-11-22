@@ -34,7 +34,7 @@ const CATEGORIES = [
 ];
 
 const AdminCreativeLibrary = () => {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const { toast } = useToast();
   const [isUploading, setIsUploading] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -64,13 +64,13 @@ const AdminCreativeLibrary = () => {
       if (validation.formatUnsupported) {
         toast({
           variant: "destructive",
-          title: language === "vi" ? "Định dạng không hỗ trợ" : "Unsupported format",
+          title: t('admin_library.unsupported_format', 'Định dạng không hỗ trợ'),
           description: validation.error,
         });
       } else {
         toast({
           variant: "destructive",
-          title: language === "vi" ? "Lỗi" : "Error",
+          title: t('admin_library.error', 'Lỗi'),
           description: validation.error,
         });
       }
@@ -98,7 +98,7 @@ const AdminCreativeLibrary = () => {
         const savedBytes = optimizationResult.originalSize - optimizationResult.optimizedSize;
         const savedPercent = Math.round((savedBytes / optimizationResult.originalSize) * 100);
         toast({
-          title: language === 'vi' ? '✅ Đã tối ưu ảnh' : '✅ Image optimized',
+          title: t('admin_library.image_optimized', '✅ Đã tối ưu ảnh'),
           description: `${formatBytes(savedBytes)} (${savedPercent}%) - ${formatBytes(optimizationResult.originalSize)} → ${formatBytes(optimizationResult.optimizedSize)}`
         });
       }
@@ -153,18 +153,16 @@ const AdminCreativeLibrary = () => {
         }));
 
         toast({
-          title: language === "vi" ? "Thành công" : "Success",
-          description: language === "vi" 
-            ? "Đã phân tích ảnh và tạo prompt tự động" 
-            : "Image analyzed and prompt generated automatically",
+          title: t('admin_library.success', 'Thành công'),
+          description: t('admin_library.analyzed_success', 'Đã phân tích ảnh và tạo prompt tự động'),
         });
       }
     } catch (error: any) {
       console.error('Image optimization or analysis error:', error);
       toast({
         variant: "destructive",
-        title: language === "vi" ? "Lỗi" : "Error",
-        description: language === "vi" ? "Không thể tối ưu hoặc phân tích ảnh" : "Failed to optimize or analyze image",
+        title: t('admin_library.error', 'Lỗi'),
+        description: t('admin_library.optimize_error', 'Không thể tối ưu hoặc phân tích ảnh'),
       });
     } finally {
       setIsAnalyzing(false);
@@ -175,8 +173,8 @@ const AdminCreativeLibrary = () => {
   const handleTruncatePrompt = async () => {
     if (formData.prompt.length <= 2500) {
       toast({
-        title: language === "vi" ? "Không cần tối ưu" : "No optimization needed",
-        description: language === "vi" ? "Prompt đã đủ ngắn gọn" : "Prompt is already concise",
+        title: t('admin_library.no_optimize', 'Không cần tối ưu'),
+        description: t('admin_library.prompt_concise', 'Prompt đã đủ ngắn gọn'),
       });
       return;
     }
@@ -196,15 +194,13 @@ const AdminCreativeLibrary = () => {
       if (data.wasOptimized) {
         setFormData(prev => ({ ...prev, prompt: data.optimizedPrompt }));
         toast({
-          title: language === "vi" ? "Đã tối ưu" : "Optimized",
-          description: language === "vi"
-            ? `AI đã tối ưu từ ${data.originalLength} xuống ${data.optimizedLength} ký tự` 
-            : `AI optimized from ${data.originalLength} to ${data.optimizedLength} characters`,
+          title: t('admin_library.optimized', 'Đã tối ưu'),
+          description: `${t('admin_library.optimized_desc', 'AI đã tối ưu từ {{from}} xuống {{to}} ký tự').replace('{{from}}', data.originalLength.toString()).replace('{{to}}', data.optimizedLength.toString())}`,
         });
       } else {
         toast({
-          title: language === "vi" ? "Không cần tối ưu" : "No optimization needed",
-          description: language === "vi" ? "Prompt đã đủ ngắn gọn" : "Prompt is already concise",
+          title: t('admin_library.no_optimize', 'Không cần tối ưu'),
+          description: t('admin_library.prompt_concise', 'Prompt đã đủ ngắn gọn'),
         });
       }
     } catch (error: any) {
@@ -213,10 +209,8 @@ const AdminCreativeLibrary = () => {
       const { truncated } = truncatePrompt(formData.prompt, 2500);
       setFormData(prev => ({ ...prev, prompt: truncated }));
       toast({
-        title: language === "vi" ? "Đã rút gọn" : "Truncated",
-        description: language === "vi"
-          ? `Đã rút gọn từ ${formData.prompt.length} xuống ${truncated.length} ký tự`
-          : `Truncated from ${formData.prompt.length} to ${truncated.length} characters`,
+        title: t('admin_library.truncated', 'Đã rút gọn'),
+        description: `${t('admin_library.truncated_desc', 'Đã rút gọn từ {{from}} xuống {{to}} ký tự').replace('{{from}}', formData.prompt.length.toString()).replace('{{to}}', truncated.length.toString())}`,
       });
     } finally {
       setIsOptimizing(false);
@@ -227,10 +221,8 @@ const AdminCreativeLibrary = () => {
     if (!analyzedPrompt) {
       toast({
         variant: "destructive",
-        title: language === "vi" ? "Lỗi" : "Error",
-        description: language === "vi" 
-          ? "Chưa có prompt phân tích. Vui lòng upload ảnh trước." 
-          : "No analyzed prompt. Please upload an image first.",
+        title: t('admin_library.error', 'Lỗi'),
+        description: t('admin_library.no_analyzed_prompt', 'Chưa có prompt phân tích. Vui lòng upload ảnh trước.'),
       });
       return;
     }
@@ -254,20 +246,16 @@ const AdminCreativeLibrary = () => {
         }));
 
         toast({
-          title: language === "vi" ? "Thành công" : "Success",
-          description: language === "vi" 
-            ? "Đã tổng hợp prompt hoàn chỉnh" 
-            : "Prompt synthesized successfully",
+          title: t('admin_library.success', 'Thành công'),
+          description: t('admin_library.synthesized_success', 'Đã tổng hợp prompt hoàn chỉnh'),
         });
       }
     } catch (error: any) {
       console.error('Error synthesizing prompt:', error);
       toast({
         variant: "destructive",
-        title: language === "vi" ? "Lỗi" : "Error",
-        description: error.message || (language === "vi" 
-          ? "Không thể tổng hợp prompt" 
-          : "Failed to synthesize prompt"),
+        title: t('admin_library.error', 'Lỗi'),
+        description: error.message || t('admin_library.synthesize_error', 'Không thể tổng hợp prompt'),
       });
     } finally {
       setIsSynthesizing(false);
@@ -280,8 +268,8 @@ const AdminCreativeLibrary = () => {
     if (!selectedImage) {
       toast({
         variant: "destructive",
-        title: language === "vi" ? "Lỗi" : "Error",
-        description: language === "vi" ? "Vui lòng chọn ảnh" : "Please select an image",
+        title: t('admin_library.error', 'Lỗi'),
+        description: t('admin_library.select_image', 'Vui lòng chọn ảnh'),
       });
       return;
     }
@@ -289,10 +277,8 @@ const AdminCreativeLibrary = () => {
     if (!formData.name || !formData.prompt) {
       toast({
         variant: "destructive",
-        title: language === "vi" ? "Lỗi" : "Error",
-        description: language === "vi" 
-          ? "Vui lòng điền tên và prompt" 
-          : "Please fill in name and prompt",
+        title: t('admin_library.error', 'Lỗi'),
+        description: t('admin_library.fill_required', 'Vui lòng điền tên và prompt'),
       });
       return;
     }
@@ -353,10 +339,8 @@ const AdminCreativeLibrary = () => {
       }
 
       toast({
-        title: language === "vi" ? "Thành công" : "Success",
-        description: language === "vi" 
-          ? "Đã thêm vào thư viện sáng tạo" 
-          : "Added to creative library",
+        title: t('admin_library.success', 'Thành công'),
+        description: t('admin_library.added_success', 'Đã thêm vào thư viện sáng tạo'),
       });
 
       // Reset form
@@ -376,76 +360,33 @@ const AdminCreativeLibrary = () => {
       console.error("Error uploading:", error);
       toast({
         variant: "destructive",
-        title: language === "vi" ? "Lỗi" : "Error",
-        description: error.message || (language === "vi" 
-          ? "Không thể tải lên" 
-          : "Failed to upload"),
+        title: t('admin_library.error', 'Lỗi'),
+        description: error.message || t('admin_library.upload_error', 'Không thể tải lên'),
       });
     } finally {
       setIsUploading(false);
     }
   };
 
-  const content = {
-    vi: {
-      title: "Thêm Vào Thư Viện Sáng Tạo",
-      subtitle: "Upload ảnh và tạo prompt để thêm vào thư viện phong cách sáng tạo",
-      selectImage: "Chọn Ảnh",
-      analyzeWithAI: "Phân Tích Bằng AI",
-      name: "Tên Phong Cách",
-      namePlaceholder: "Ví dụ: Anime Style, Watercolor Art...",
-      description: "Mô Tả",
-      descriptionPlaceholder: "Mô tả chi tiết về phong cách này...",
-      prompt: "Prompt",
-      promptPlaceholder: "Prompt để tái tạo phong cách này...",
-      tags: "Tags",
-      tagsPlaceholder: "anime, art, vibrant (phân cách bằng dấu phẩy)",
-      category: "Danh Mục",
-      categoryPlaceholder: "Ví dụ: Art, Photography, Design...",
-      preview: "Xem Trước",
-      submit: "Thêm Vào Thư Viện",
-      analyzing: "Đang phân tích...",
-      uploading: "Đang tải lên...",
-    },
-    en: {
-      title: "Add to Creative Library",
-      subtitle: "Upload images and create prompts to add to the creative style library",
-      selectImage: "Select Image",
-      analyzeWithAI: "Analyze with AI",
-      name: "Style Name",
-      namePlaceholder: "E.g: Anime Style, Watercolor Art...",
-      description: "Description",
-      descriptionPlaceholder: "Detailed description of this style...",
-      prompt: "Prompt",
-      promptPlaceholder: "Prompt to recreate this style...",
-      tags: "Tags",
-      tagsPlaceholder: "anime, art, vibrant (comma separated)",
-      category: "Category",
-      categoryPlaceholder: "E.g: Art, Photography, Design...",
-      preview: "Preview",
-      submit: "Add to Library",
-      analyzing: "Analyzing...",
-      uploading: "Uploading...",
-    },
-  };
-
-  const t = content[language];
-
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="max-w-4xl mx-auto">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2 text-foreground">{t.title}</h1>
-          <p className="text-muted-foreground">{t.subtitle}</p>
+          <h1 className="text-3xl font-bold mb-2 text-foreground">
+            {t('admin_library.title', 'Thêm Vào Thư Viện Sáng Tạo')}
+          </h1>
+          <p className="text-muted-foreground">
+            {t('admin_library.subtitle', 'Upload ảnh và tạo prompt để thêm vào thư viện phong cách sáng tạo')}
+          </p>
         </div>
 
         <Tabs defaultValue="styles" className="w-full">
           <TabsList className="grid w-full grid-cols-2 mb-6">
             <TabsTrigger value="styles">
-              {language === "vi" ? "Thêm Phong Cách" : "Add Styles"}
+              {t('admin_library.add_styles_tab', 'Thêm Phong Cách')}
             </TabsTrigger>
             <TabsTrigger value="collections">
-              {language === "vi" ? "Bộ Sưu Tập" : "Collections"}
+              {t('admin_library.collections_tab', 'Bộ Sưu Tập')}
             </TabsTrigger>
           </TabsList>
 
@@ -455,7 +396,7 @@ const AdminCreativeLibrary = () => {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <ImageIcon className="w-5 h-5" />
-                {t.selectImage}
+                {t('admin_library.select_image', 'Chọn Ảnh')}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -469,14 +410,12 @@ const AdminCreativeLibrary = () => {
                 />
                 {isOptimizing && (
                   <p className="text-xs text-muted-foreground mt-1">
-                    {language === 'vi' ? '⏳ Đang tối ưu hóa ảnh...' : '⏳ Optimizing image...'}
+                    {t('admin_library.optimizing', '⏳ Đang tối ưu hóa ảnh...')}
                   </p>
                 )}
                 {!isOptimizing && (
                   <p className="text-xs text-muted-foreground mt-1">
-                    {language === "vi" 
-                      ? "JPG, PNG, WEBP. Tối đa 10MB. Ảnh sẽ tự động tối ưu." 
-                      : "JPG, PNG, WEBP. Max 10MB. Images will be auto-optimized."}
+                    {t('admin_library.file_info', 'JPG, PNG, WEBP. Tối đa 10MB. Ảnh sẽ tự động tối ưu.')}
                   </p>
                 )}
                 {imageValidation?.warning && (
@@ -492,7 +431,7 @@ const AdminCreativeLibrary = () => {
 
               {previewUrl && (
                 <div className="space-y-3">
-                  <Label>{t.preview}</Label>
+                  <Label>{t('admin_library.preview', 'Xem Trước')}</Label>
                   {imageValidation?.warning && (
                     <Alert variant="default" className="border-yellow-500/50 bg-yellow-500/10">
                       <AlertTriangle className="h-4 w-4 text-yellow-600" />
@@ -540,30 +479,30 @@ const AdminCreativeLibrary = () => {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="name">{t.name} *</Label>
+                <Label htmlFor="name">{t('admin_library.name', 'Tên Phong Cách')} *</Label>
                 <Input
                   id="name"
                   value={formData.name}
                   onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                  placeholder={t.namePlaceholder}
+                  placeholder={t('admin_library.name_placeholder', 'Ví dụ: Anime Style, Watercolor Art...')}
                   required
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="description">{t.description}</Label>
+                <Label htmlFor="description">{t('admin_library.description', 'Mô Tả')}</Label>
                 <Textarea
                   id="description"
                   value={formData.description}
                   onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-                  placeholder={t.descriptionPlaceholder}
+                  placeholder={t('admin_library.description_placeholder', 'Mô tả chi tiết về phong cách này...')}
                   rows={3}
                 />
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="prompt">{t.prompt} *</Label>
+                  <Label htmlFor="prompt">{t('admin_library.prompt', 'Prompt')} *</Label>
                   <div className="flex items-center gap-2">
                     <span className={`text-xs ${formData.prompt.length > 2500 ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}>
                       {formData.prompt.length} / 2500
@@ -580,12 +519,12 @@ const AdminCreativeLibrary = () => {
                         {isOptimizing ? (
                           <>
                             <Loader2 className="w-3 h-3 mr-1 animate-spin" />
-                            {language === 'vi' ? 'Đang tối ưu...' : 'Optimizing...'}
+                            {t('admin_library.optimizing_button', 'Đang tối ưu...')}
                           </>
                         ) : (
                           <>
                             <Sparkles className="w-3 h-3 mr-1" />
-                            {language === 'vi' ? 'Tối ưu AI' : 'AI Optimize'}
+                            {t('admin_library.optimize_ai', 'Tối ưu AI')}
                           </>
                         )}
                       </Button>
@@ -596,7 +535,7 @@ const AdminCreativeLibrary = () => {
                   id="prompt"
                   value={formData.prompt}
                   onChange={(e) => setFormData(prev => ({ ...prev, prompt: e.target.value }))}
-                  placeholder={t.promptPlaceholder}
+                  placeholder={t('admin_library.prompt_placeholder', 'Prompt để tái tạo phong cách này...')}
                   rows={4}
                   required
                   className={formData.prompt.length > 2500 ? 'border-destructive' : ''}
@@ -604,31 +543,25 @@ const AdminCreativeLibrary = () => {
                 {formData.prompt.length > 2500 && (
                   <p className="text-xs text-destructive flex items-center gap-1">
                     <AlertTriangle className="w-3 h-3" />
-                    {language === 'vi' 
-                      ? 'Prompt quá dài! AI có thể từ chối xử lý. Nhấn "Tối ưu AI" để tự động rút ngắn với AI.' 
-                      : 'Prompt too long! AI may reject processing. Click "AI Optimize" to auto-shorten with AI.'}
+                    {t('admin_library.prompt_too_long', 'Prompt quá dài! AI có thể từ chối xử lý. Nhấn "Tối ưu AI" để tự động rút ngắn với AI.')}
                   </p>
                 )}
                 {analyzedPrompt && (
                   <p className="text-xs text-muted-foreground mt-1">
-                    {language === 'vi' 
-                      ? '💡 Đây là prompt đã phân tích từ ảnh. Thêm chỉ dẫn bên dưới để tối ưu hóa.' 
-                      : '💡 This is the analyzed prompt. Add instructions below to optimize it.'}
+                    {t('admin_library.analyzed_hint', '💡 Đây là prompt đã phân tích từ ảnh. Thêm chỉ dẫn bên dưới để tối ưu hóa.')}
                   </p>
                 )}
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="promptInstructions">
-                  {language === 'vi' ? 'Chỉ dẫn bổ sung (tùy chọn)' : 'Additional Instructions (Optional)'}
+                  {t('admin_library.instructions_label', 'Chỉ dẫn bổ sung (tùy chọn)')}
                 </Label>
                 <Textarea
                   id="promptInstructions"
                   value={formData.promptInstructions}
                   onChange={(e) => setFormData(prev => ({ ...prev, promptInstructions: e.target.value }))}
-                  placeholder={language === 'vi' 
-                    ? 'Ví dụ: Tăng độ sáng, thêm hiệu ứng bokeh, nhấn mạnh màu xanh...' 
-                    : 'Example: Increase brightness, add bokeh effect, emphasize blue colors...'}
+                  placeholder={t('admin_library.instructions_placeholder', 'Ví dụ: Tăng độ sáng, thêm hiệu ứng bokeh, nhấn mạnh màu xanh...')}
                   rows={3}
                 />
                 {formData.promptInstructions && (
@@ -642,12 +575,12 @@ const AdminCreativeLibrary = () => {
                     {isSynthesizing ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        {language === 'vi' ? 'Đang tổng hợp...' : 'Synthesizing...'}
+                        {t('admin_library.synthesizing', 'Đang tổng hợp...')}
                       </>
                     ) : (
                       <>
                         <Sparkles className="mr-2 h-4 w-4" />
-                        {language === 'vi' ? 'Tổng hợp Prompt với AI' : 'Synthesize Prompt with AI'}
+                        {t('admin_library.synthesize_button', 'Tổng hợp Prompt với AI')}
                       </>
                     )}
                   </Button>
@@ -655,12 +588,12 @@ const AdminCreativeLibrary = () => {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="tags">{t.tags}</Label>
+                <Label htmlFor="tags">{t('admin_library.tags', 'Tags')}</Label>
                 <Input
                   id="tags"
                   value={formData.tags}
                   onChange={(e) => setFormData(prev => ({ ...prev, tags: e.target.value }))}
-                  placeholder={t.tagsPlaceholder}
+                  placeholder={t('admin_library.tags_placeholder', 'anime, art, vibrant (phân cách bằng dấu phẩy)')}
                 />
                 {formData.tags && (
                   <div className="flex flex-wrap gap-2 mt-2">
@@ -674,13 +607,13 @@ const AdminCreativeLibrary = () => {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="category">{t.category}</Label>
+                <Label htmlFor="category">{t('admin_library.category', 'Danh Mục')}</Label>
                 <Select
                   value={formData.category}
                   onValueChange={(value) => setFormData(prev => ({ ...prev, category: value }))}
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder={t.categoryPlaceholder} />
+                    <SelectValue placeholder={t('admin_library.category_placeholder', 'Ví dụ: Art, Photography, Design...')} />
                   </SelectTrigger>
                   <SelectContent>
                     {CATEGORIES.map((cat) => (
@@ -703,12 +636,12 @@ const AdminCreativeLibrary = () => {
             {isUploading ? (
               <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                {t.uploading}
+                {t('admin_library.uploading', 'Đang tải lên...')}
               </>
             ) : (
               <>
                 <Upload className="w-4 h-4 mr-2" />
-                {t.submit}
+                {t('admin_library.submit', 'Thêm Vào Thư Viện')}
               </>
             )}
           </Button>
