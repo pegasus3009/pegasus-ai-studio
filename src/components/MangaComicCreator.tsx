@@ -6,13 +6,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Upload, Download, Plus, Trash2, Wand2, Type, X } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Upload, Download, Plus, Trash2, Wand2, Type, X, BookTemplate, Grip } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { ProcessingProgress } from "@/components/ProcessingProgress";
 
-type PanelLayout = "1panel" | "2vertical" | "2horizontal" | "3vertical" | "4grid" | "6grid";
+type PanelLayout = "1panel" | "2vertical" | "2horizontal" | "3vertical" | "3horizontal" | "4grid" | "6grid" | "l-shape" | "circular-4" | "z-pattern";
 
 interface Panel {
   id: string;
@@ -20,6 +21,7 @@ interface Panel {
   prompt: string;
   speechBubbles: SpeechBubble[];
   isGenerating: boolean;
+  gridArea?: string;
 }
 
 interface SpeechBubble {
@@ -29,37 +31,235 @@ interface SpeechBubble {
   y: number;
   width: number;
   height: number;
+  isDragging?: boolean;
 }
 
-const PANEL_LAYOUTS: Record<PanelLayout, { cols: number; rows: number; count: number }> = {
+interface MangaTemplate {
+  id: string;
+  name: string;
+  nameEn: string;
+  description: string;
+  descriptionEn: string;
+  layout: PanelLayout;
+  panels: Array<{
+    prompt: string;
+    promptEn: string;
+    speechBubbles: Omit<SpeechBubble, 'id' | 'isDragging'>[];
+  }>;
+}
+
+const PANEL_LAYOUTS: Record<PanelLayout, { cols?: number; rows?: number; count: number; gridTemplate?: string; areas?: string[] }> = {
   "1panel": { cols: 1, rows: 1, count: 1 },
   "2vertical": { cols: 1, rows: 2, count: 2 },
   "2horizontal": { cols: 2, rows: 1, count: 2 },
   "3vertical": { cols: 1, rows: 3, count: 3 },
+  "3horizontal": { cols: 3, rows: 1, count: 3 },
   "4grid": { cols: 2, rows: 2, count: 4 },
   "6grid": { cols: 2, rows: 3, count: 6 },
+  "l-shape": { 
+    count: 3,
+    gridTemplate: "1fr 1fr / 1fr 1fr",
+    areas: ["0 / 0 / 2 / 1", "0 / 1 / 1 / 2", "1 / 1 / 2 / 2"]
+  },
+  "circular-4": {
+    count: 4,
+    gridTemplate: "1fr 1fr / 1fr 1fr",
+    areas: ["0 / 0 / 1 / 1", "0 / 1 / 1 / 2", "1 / 1 / 2 / 2", "1 / 0 / 2 / 1"]
+  },
+  "z-pattern": {
+    count: 3,
+    gridTemplate: "1fr 1fr / 1fr 1fr 1fr",
+    areas: ["0 / 0 / 1 / 3", "1 / 1 / 2 / 3", "1 / 0 / 2 / 1"]
+  },
 };
+
+const MANGA_TEMPLATES: MangaTemplate[] = [
+  {
+    id: "action-sequence",
+    name: "Chuỗi hành động",
+    nameEn: "Action Sequence",
+    description: "3 khung thể hiện chuỗi hành động nhanh",
+    descriptionEn: "3-panel fast action sequence",
+    layout: "3horizontal",
+    panels: [
+      {
+        prompt: "Nhân vật chuẩn bị, ánh mắt quyết tâm",
+        promptEn: "Character preparing, determined eyes",
+        speechBubbles: [{ text: "Tôi sẽ làm được!", x: 60, y: 10, width: 120, height: 50 }]
+      },
+      {
+        prompt: "Chuyển động mạnh mẽ, tốc độ cao",
+        promptEn: "Powerful motion, high speed",
+        speechBubbles: []
+      },
+      {
+        prompt: "Kết quả thành công, biểu cảm chiến thắng",
+        promptEn: "Successful result, victory expression",
+        speechBubbles: [{ text: "Thành công!", x: 50, y: 70, width: 100, height: 45 }]
+      }
+    ]
+  },
+  {
+    id: "dialogue-scene",
+    name: "Cảnh đối thoại",
+    nameEn: "Dialogue Scene",
+    description: "2 khung đối thoại giữa hai nhân vật",
+    descriptionEn: "2-panel dialogue between characters",
+    layout: "2vertical",
+    panels: [
+      {
+        prompt: "Nhân vật A nói, góc nhìn gần",
+        promptEn: "Character A speaking, close-up angle",
+        speechBubbles: [
+          { text: "Cậu đã sẵn sàng chưa?", x: 60, y: 15, width: 140, height: 55 }
+        ]
+      },
+      {
+        prompt: "Nhân vật B trả lời, biểu cảm tự tin",
+        promptEn: "Character B replying, confident expression",
+        speechBubbles: [
+          { text: "Tất nhiên rồi!", x: 40, y: 20, width: 130, height: 50 }
+        ]
+      }
+    ]
+  },
+  {
+    id: "dramatic-reveal",
+    name: "Tiết lộ kịch tính",
+    nameEn: "Dramatic Reveal",
+    description: "Layout L-shape cho cảnh tiết lộ quan trọng",
+    descriptionEn: "L-shape layout for dramatic reveal",
+    layout: "l-shape",
+    panels: [
+      {
+        prompt: "Cảnh thiết lập không khí căng thẳng",
+        promptEn: "Establishing tense atmosphere",
+        speechBubbles: [{ text: "Có gì đó không ổn...", x: 50, y: 60, width: 130, height: 50 }]
+      },
+      {
+        prompt: "Chi tiết quan trọng được phát hiện",
+        promptEn: "Important detail discovered",
+        speechBubbles: [{ text: "Đó là...!", x: 45, y: 15, width: 110, height: 45 }]
+      },
+      {
+        prompt: "Phản ứng shock của nhân vật",
+        promptEn: "Character's shocked reaction",
+        speechBubbles: [{ text: "Không thể tin được!", x: 50, y: 65, width: 140, height: 55 }]
+      }
+    ]
+  },
+  {
+    id: "thinking-moment",
+    name: "Khoảnh khắc suy nghĩ",
+    nameEn: "Thinking Moment",
+    description: "4 khung tròn thể hiện dòng suy nghĩ",
+    descriptionEn: "4 circular panels showing thought flow",
+    layout: "circular-4",
+    panels: [
+      {
+        prompt: "Nhân vật bắt đầu suy nghĩ",
+        promptEn: "Character starts thinking",
+        speechBubbles: [{ text: "Phải làm gì đây...", x: 40, y: 15, width: 120, height: 50 }]
+      },
+      {
+        prompt: "Nhớ lại kỷ niệm quan trọng",
+        promptEn: "Recalling important memory",
+        speechBubbles: []
+      },
+      {
+        prompt: "Nhận ra giải pháp",
+        promptEn: "Realizing the solution",
+        speechBubbles: [{ text: "À! Tôi hiểu rồi!", x: 45, y: 60, width: 130, height: 50 }]
+      },
+      {
+        prompt: "Quyết định hành động",
+        promptEn: "Deciding to act",
+        speechBubbles: [{ text: "Phải thử cách này!", x: 35, y: 20, width: 125, height: 50 }]
+      }
+    ]
+  },
+  {
+    id: "suspense-buildup",
+    name: "Tạo hồi hộp",
+    nameEn: "Suspense Buildup",
+    description: "Z-pattern tạo cảm giác hồi hộp dần dần",
+    descriptionEn: "Z-pattern creating gradual suspense",
+    layout: "z-pattern",
+    panels: [
+      {
+        prompt: "Cảnh bình thường, yên tĩnh",
+        promptEn: "Normal, quiet scene",
+        speechBubbles: [{ text: "Hôm nay thật bình yên...", x: 55, y: 70, width: 150, height: 50 }]
+      },
+      {
+        prompt: "Dấu hiệu bất thường xuất hiện",
+        promptEn: "Unusual sign appears",
+        speechBubbles: [{ text: "Tiếng gì vậy?", x: 50, y: 15, width: 110, height: 45 }]
+      },
+      {
+        prompt: "Mối đe dọa hiện ra",
+        promptEn: "Threat emerges",
+        speechBubbles: [{ text: "Ôi không!", x: 40, y: 60, width: 100, height: 50 }]
+      }
+    ]
+  }
+];
 
 export const MangaComicCreator = () => {
   const { t, language } = useLanguage();
   const [layout, setLayout] = useState<PanelLayout>("4grid");
   const [panels, setPanels] = useState<Panel[]>([]);
   const [selectedPanelId, setSelectedPanelId] = useState<string | null>(null);
+  const [selectedBubbleId, setSelectedBubbleId] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
+  const [templateDialogOpen, setTemplateDialogOpen] = useState(false);
+  const [draggedBubble, setDraggedBubble] = useState<{ panelId: string; bubbleId: string; startX: number; startY: number } | null>(null);
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const panelRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const initializePanels = (layoutType: PanelLayout) => {
-    const { count } = PANEL_LAYOUTS[layoutType];
+    const layoutConfig = PANEL_LAYOUTS[layoutType];
+    const { count, areas } = layoutConfig;
     const newPanels: Panel[] = Array.from({ length: count }, (_, i) => ({
       id: `panel-${i}`,
       image: null,
       prompt: "",
       speechBubbles: [],
       isGenerating: false,
+      gridArea: areas?.[i],
     }));
     setPanels(newPanels);
     setSelectedPanelId(null);
+    setSelectedBubbleId(null);
+  };
+
+  const applyTemplate = (template: MangaTemplate) => {
+    setLayout(template.layout);
+    const layoutConfig = PANEL_LAYOUTS[template.layout];
+    const { count, areas } = layoutConfig;
+    
+    const newPanels: Panel[] = Array.from({ length: count }, (_, i) => {
+      const templatePanel = template.panels[i];
+      return {
+        id: `panel-${i}`,
+        image: null,
+        prompt: language === "vi" ? templatePanel?.prompt || "" : templatePanel?.promptEn || "",
+        speechBubbles: templatePanel?.speechBubbles.map((bubble, idx) => ({
+          ...bubble,
+          id: `bubble-${Date.now()}-${idx}`,
+          text: bubble.text,
+        })) || [],
+        isGenerating: false,
+        gridArea: areas?.[i],
+      };
+    });
+    
+    setPanels(newPanels);
+    setSelectedPanelId(null);
+    setSelectedBubbleId(null);
+    setTemplateDialogOpen(false);
+    toast.success(language === "vi" ? "Đã áp dụng template!" : "Template applied!");
   };
 
   const handleLayoutChange = (newLayout: PanelLayout) => {
@@ -134,6 +334,7 @@ export const MangaComicCreator = () => {
   };
 
   const addSpeechBubble = (panelId: string) => {
+    const newBubbleId = `bubble-${Date.now()}`;
     setPanels(prev => prev.map(p => {
       if (p.id === panelId) {
         return {
@@ -141,7 +342,7 @@ export const MangaComicCreator = () => {
           speechBubbles: [
             ...p.speechBubbles,
             {
-              id: `bubble-${Date.now()}`,
+              id: newBubbleId,
               text: "",
               x: 50,
               y: 20,
@@ -153,6 +354,69 @@ export const MangaComicCreator = () => {
       }
       return p;
     }));
+    setSelectedBubbleId(newBubbleId);
+  };
+
+  const handleBubbleMouseDown = (e: React.MouseEvent, panelId: string, bubbleId: string) => {
+    e.stopPropagation();
+    const panelElement = panelRefs.current[panelId];
+    if (!panelElement) return;
+
+    const rect = panelElement.getBoundingClientRect();
+    setDraggedBubble({
+      panelId,
+      bubbleId,
+      startX: e.clientX,
+      startY: e.clientY,
+    });
+    setSelectedBubbleId(bubbleId);
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!draggedBubble) return;
+
+    const panelElement = panelRefs.current[draggedBubble.panelId];
+    if (!panelElement) return;
+
+    const rect = panelElement.getBoundingClientRect();
+    const deltaX = e.clientX - draggedBubble.startX;
+    const deltaY = e.clientY - draggedBubble.startY;
+
+    const deltaXPercent = (deltaX / rect.width) * 100;
+    const deltaYPercent = (deltaY / rect.height) * 100;
+
+    setPanels(prev => prev.map(p => {
+      if (p.id === draggedBubble.panelId) {
+        return {
+          ...p,
+          speechBubbles: p.speechBubbles.map(b => {
+            if (b.id === draggedBubble.bubbleId) {
+              const newX = Math.max(0, Math.min(100, b.x + deltaXPercent));
+              const newY = Math.max(0, Math.min(100, b.y + deltaYPercent));
+              return { ...b, x: newX, y: newY, isDragging: true };
+            }
+            return b;
+          })
+        };
+      }
+      return p;
+    }));
+
+    setDraggedBubble({
+      ...draggedBubble,
+      startX: e.clientX,
+      startY: e.clientY,
+    });
+  };
+
+  const handleMouseUp = () => {
+    if (draggedBubble) {
+      setPanels(prev => prev.map(p => ({
+        ...p,
+        speechBubbles: p.speechBubbles.map(b => ({ ...b, isDragging: false }))
+      })));
+    }
+    setDraggedBubble(null);
   };
 
   const updateSpeechBubble = (panelId: string, bubbleId: string, updates: Partial<SpeechBubble>) => {
@@ -282,24 +546,36 @@ export const MangaComicCreator = () => {
   const selectedPanel = panels.find(p => p.id === selectedPanelId);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" onMouseMove={handleMouseMove} onMouseUp={handleMouseUp}>
       <Card className="p-6">
         <div className="space-y-4">
-          <div>
-            <Label>{language === "vi" ? "Bố cục khung truyện" : "Panel Layout"}</Label>
-            <Select value={layout} onValueChange={(v) => handleLayoutChange(v as PanelLayout)}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="1panel">{language === "vi" ? "1 khung" : "1 Panel"}</SelectItem>
-                <SelectItem value="2vertical">{language === "vi" ? "2 khung dọc" : "2 Panels (Vertical)"}</SelectItem>
-                <SelectItem value="2horizontal">{language === "vi" ? "2 khung ngang" : "2 Panels (Horizontal)"}</SelectItem>
-                <SelectItem value="3vertical">{language === "vi" ? "3 khung dọc" : "3 Panels (Vertical)"}</SelectItem>
-                <SelectItem value="4grid">{language === "vi" ? "4 khung lưới" : "4 Panels (Grid)"}</SelectItem>
-                <SelectItem value="6grid">{language === "vi" ? "6 khung lưới" : "6 Panels (Grid)"}</SelectItem>
-              </SelectContent>
-            </Select>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label>{language === "vi" ? "Bố cục khung truyện" : "Panel Layout"}</Label>
+              <Select value={layout} onValueChange={(v) => handleLayoutChange(v as PanelLayout)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1panel">{language === "vi" ? "1 khung" : "1 Panel"}</SelectItem>
+                  <SelectItem value="2vertical">{language === "vi" ? "2 khung dọc" : "2 Vertical"}</SelectItem>
+                  <SelectItem value="2horizontal">{language === "vi" ? "2 khung ngang" : "2 Horizontal"}</SelectItem>
+                  <SelectItem value="3vertical">{language === "vi" ? "3 khung dọc" : "3 Vertical"}</SelectItem>
+                  <SelectItem value="3horizontal">{language === "vi" ? "3 khung ngang" : "3 Horizontal"}</SelectItem>
+                  <SelectItem value="4grid">{language === "vi" ? "4 khung lưới" : "4 Grid"}</SelectItem>
+                  <SelectItem value="6grid">{language === "vi" ? "6 khung lưới" : "6 Grid"}</SelectItem>
+                  <SelectItem value="l-shape">{language === "vi" ? "Hình chữ L" : "L-Shape"}</SelectItem>
+                  <SelectItem value="circular-4">{language === "vi" ? "4 khung tròn" : "Circular 4"}</SelectItem>
+                  <SelectItem value="z-pattern">{language === "vi" ? "Hình chữ Z" : "Z-Pattern"}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex items-end">
+              <Button onClick={() => setTemplateDialogOpen(true)} variant="outline" className="w-full">
+                <BookTemplate className="w-4 h-4 mr-2" />
+                {language === "vi" ? "Thư viện Template" : "Template Library"}
+              </Button>
+            </div>
           </div>
 
           <div className="flex gap-2">
@@ -311,24 +587,68 @@ export const MangaComicCreator = () => {
         </div>
       </Card>
 
+      {/* Template Library Dialog */}
+      <Dialog open={templateDialogOpen} onOpenChange={setTemplateDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{language === "vi" ? "Thư viện Template Manga" : "Manga Template Library"}</DialogTitle>
+          </DialogHeader>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+            {MANGA_TEMPLATES.map((template) => (
+              <Card 
+                key={template.id} 
+                className="p-4 cursor-pointer hover:border-primary transition-all"
+                onClick={() => applyTemplate(template)}
+              >
+                <h3 className="font-semibold mb-2">{language === "vi" ? template.name : template.nameEn}</h3>
+                <p className="text-sm text-muted-foreground mb-3">
+                  {language === "vi" ? template.description : template.descriptionEn}
+                </p>
+                <div className="bg-muted rounded p-2">
+                  <p className="text-xs font-mono">
+                    {language === "vi" ? "Bố cục:" : "Layout:"} {template.layout}
+                  </p>
+                  <p className="text-xs font-mono">
+                    {language === "vi" ? "Khung:" : "Panels:"} {template.panels.length}
+                  </p>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Panels Preview */}
         <Card className="p-4">
           <h3 className="font-semibold mb-4">{language === "vi" ? "Khung truyện" : "Comic Panels"}</h3>
           <div 
-            className="grid gap-2"
+            className="gap-2"
             style={{
-              gridTemplateColumns: `repeat(${PANEL_LAYOUTS[layout].cols}, 1fr)`,
-              gridTemplateRows: `repeat(${PANEL_LAYOUTS[layout].rows}, 1fr)`,
+              display: "grid",
+              ...(PANEL_LAYOUTS[layout].gridTemplate 
+                ? { 
+                    gridTemplate: PANEL_LAYOUTS[layout].gridTemplate,
+                    minHeight: "500px"
+                  }
+                : {
+                    gridTemplateColumns: `repeat(${PANEL_LAYOUTS[layout].cols}, 1fr)`,
+                    gridTemplateRows: `repeat(${PANEL_LAYOUTS[layout].rows}, 1fr)`,
+                  }
+              )
             }}
           >
             {panels.map((panel, idx) => (
               <div
                 key={panel.id}
+                ref={el => panelRefs.current[panel.id] = el}
                 className={`relative border-2 rounded-lg overflow-hidden cursor-pointer transition-all ${
                   selectedPanelId === panel.id ? "border-primary ring-2 ring-primary" : "border-border hover:border-primary/50"
                 }`}
-                style={{ aspectRatio: "1/1" }}
+                style={{ 
+                  aspectRatio: PANEL_LAYOUTS[layout].gridTemplate ? undefined : "1/1",
+                  gridArea: panel.gridArea,
+                }}
                 onClick={() => setSelectedPanelId(panel.id)}
               >
                 {panel.image ? (
@@ -337,14 +657,24 @@ export const MangaComicCreator = () => {
                     {panel.speechBubbles.map(bubble => (
                       <div
                         key={bubble.id}
-                        className="absolute bg-white border-2 border-black rounded-full flex items-center justify-center p-2"
+                        className={`absolute bg-white border-2 rounded-full flex items-center justify-center p-2 cursor-move hover:ring-2 hover:ring-primary transition-all ${
+                          selectedBubbleId === bubble.id ? "border-primary ring-2 ring-primary" : "border-black"
+                        } ${bubble.isDragging ? "opacity-70" : ""}`}
                         style={{
                           left: `${bubble.x}%`,
                           top: `${bubble.y}%`,
                           width: `${bubble.width}px`,
                           height: `${bubble.height}px`,
+                          transform: "translate(-50%, -50%)",
+                        }}
+                        onMouseDown={(e) => handleBubbleMouseDown(e, panel.id, bubble.id)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedPanelId(panel.id);
+                          setSelectedBubbleId(bubble.id);
                         }}
                       >
+                        <Grip className="absolute top-1 left-1 w-3 h-3 opacity-50" />
                         <p className="text-xs font-bold text-center line-clamp-2">{bubble.text || "..."}</p>
                       </div>
                     ))}
@@ -365,6 +695,11 @@ export const MangaComicCreator = () => {
               </div>
             ))}
           </div>
+          <p className="text-xs text-muted-foreground mt-4">
+            {language === "vi" 
+              ? "💡 Mẹo: Kéo thả bong bóng thoại trực tiếp trên ảnh để di chuyển" 
+              : "💡 Tip: Drag speech bubbles directly on the image to reposition"}
+          </p>
         </Card>
 
         {/* Panel Editor */}
@@ -438,13 +773,25 @@ export const MangaComicCreator = () => {
 
                 <div className="space-y-3 max-h-[400px] overflow-y-auto">
                   {selectedPanel.speechBubbles.map((bubble, idx) => (
-                    <Card key={bubble.id} className="p-3">
+                    <Card 
+                      key={bubble.id} 
+                      className={`p-3 transition-all ${
+                        selectedBubbleId === bubble.id ? "ring-2 ring-primary" : ""
+                      }`}
+                      onClick={() => setSelectedBubbleId(bubble.id)}
+                    >
                       <div className="flex items-center justify-between mb-2">
-                        <Label className="text-sm">{language === "vi" ? "Lời thoại" : "Speech"} {idx + 1}</Label>
+                        <Label className="text-sm flex items-center gap-2">
+                          <Grip className="w-4 h-4 text-muted-foreground" />
+                          {language === "vi" ? "Lời thoại" : "Speech"} {idx + 1}
+                        </Label>
                         <Button
                           size="sm"
                           variant="ghost"
-                          onClick={() => removeSpeechBubble(selectedPanel.id, bubble.id)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeSpeechBubble(selectedPanel.id, bubble.id);
+                          }}
                         >
                           <X className="w-4 h-4" />
                         </Button>
@@ -461,7 +808,7 @@ export const MangaComicCreator = () => {
                           <Label className="text-xs">{language === "vi" ? "Vị trí X (%)" : "Position X (%)"}</Label>
                           <Input
                             type="number"
-                            value={bubble.x}
+                            value={Math.round(bubble.x)}
                             onChange={(e) => updateSpeechBubble(selectedPanel.id, bubble.id, { x: Number(e.target.value) })}
                             min={0}
                             max={100}
@@ -471,13 +818,16 @@ export const MangaComicCreator = () => {
                           <Label className="text-xs">{language === "vi" ? "Vị trí Y (%)" : "Position Y (%)"}</Label>
                           <Input
                             type="number"
-                            value={bubble.y}
+                            value={Math.round(bubble.y)}
                             onChange={(e) => updateSpeechBubble(selectedPanel.id, bubble.id, { y: Number(e.target.value) })}
                             min={0}
                             max={100}
                           />
                         </div>
                       </div>
+                      <p className="text-xs text-muted-foreground mt-2">
+                        {language === "vi" ? "Kéo thả trực tiếp trên ảnh" : "Drag directly on image"}
+                      </p>
                     </Card>
                   ))}
                 </div>
