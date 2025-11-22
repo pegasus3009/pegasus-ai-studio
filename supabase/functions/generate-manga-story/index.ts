@@ -51,6 +51,7 @@ serve(async (req) => {
 
 QUY TẮC QUAN TRỌNG:
 - Mỗi khung tranh cần: mô tả hình ảnh chi tiết BẰNG TIẾNG VIỆT, lời thoại, nhân vật xuất hiện, cảm xúc
+- **BẮT BUỘC: Mỗi khung PHẢI CÓ ít nhất 1 lời thoại trong mảng dialogue. KHÔNG để dialogue rỗng []**
 - Đảm bảo tính liên tục giữa các khung
 - Lời thoại ngắn gọn, phù hợp với bong bóng thoại
 - Mô tả hình ảnh phải rõ ràng cho AI tạo ảnh, viết BẰNG TIẾNG VIỆT để dễ chỉnh sửa
@@ -79,6 +80,7 @@ TRẢ VỀ JSON với cấu trúc:
 
 IMPORTANT RULES:
 - Each panel needs: detailed image description IN ENGLISH, dialogue, characters appearing, emotions
+- **REQUIRED: Each panel MUST HAVE at least 1 dialogue in the dialogue array. DO NOT leave dialogue empty []**
 - Ensure continuity between panels
 - Keep dialogue short, suitable for speech bubbles
 - Image descriptions must be clear and IN ENGLISH for AI image generation to make editing easier
@@ -105,8 +107,8 @@ RETURN JSON with structure:
 }`;
 
     const userMessage = pageNumber === 1
-      ? `${language === 'vi' ? 'Câu chuyện' : 'Story'}: ${storyPrompt}\n\n${language === 'vi' ? 'Tạo trang đầu tiên với' : 'Create first page with'} ${numberOfPanels} ${language === 'vi' ? 'khung tranh' : 'panels'}.`
-      : `${language === 'vi' ? 'Tiếp tục câu chuyện' : 'Continue story'}: ${storyPrompt}\n\n${language === 'vi' ? 'Trang' : 'Page'} ${pageNumber} ${language === 'vi' ? 'với' : 'with'} ${numberOfPanels} ${language === 'vi' ? 'khung tranh' : 'panels'}.`;
+      ? `${language === 'vi' ? 'Câu chuyện' : 'Story'}: ${storyPrompt}\n\n${language === 'vi' ? 'Tạo trang đầu tiên với' : 'Create first page with'} ${numberOfPanels} ${language === 'vi' ? 'khung tranh. Mỗi khung PHẢI CÓ lời thoại (dialogue)' : 'panels. Each panel MUST HAVE dialogue'}.`
+      : `${language === 'vi' ? 'Tiếp tục câu chuyện' : 'Continue story'}: ${storyPrompt}\n\n${language === 'vi' ? 'Trang' : 'Page'} ${pageNumber} ${language === 'vi' ? 'với' : 'with'} ${numberOfPanels} ${language === 'vi' ? 'khung tranh. QUAN TRỌNG: Mỗi khung PHẢI CÓ lời thoại (dialogue array) như các trang trước' : 'panels. IMPORTANT: Each panel MUST HAVE dialogue array like previous pages'}.`;
 
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
