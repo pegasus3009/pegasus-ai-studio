@@ -20,6 +20,7 @@ import {
   FileText,
   Palette,
   Crop,
+  BookOpen,
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
@@ -56,6 +57,7 @@ import { FaceEnhancement } from "@/components/FaceEnhancement";
 import { ImageToPrompt } from "@/components/ImageToPrompt";
 import { ArtStyleMixer } from "@/components/ArtStyleMixer";
 import { CouplePhotoEditor } from "@/components/CouplePhotoEditor";
+import { MangaComicCreator } from "@/components/MangaComicCreator";
 
 export default function Studio() {
   const { user } = useAuth();
@@ -72,10 +74,10 @@ export default function Studio() {
   const tabFromUrl = searchParams.get("tab");
 
   const [activeTab, setActiveTab] = useState<
-    "studio" | "restoration" | "id-photo" | "trends" | "generate" | "prompt-enhancer" | "bg-removal" | "variations" | "batch" | "smart-crop" | "face-enhance" | "image-to-prompt" | "style-mixer" | "couple-photo"
+    "studio" | "restoration" | "id-photo" | "trends" | "generate" | "prompt-enhancer" | "bg-removal" | "variations" | "batch" | "smart-crop" | "face-enhance" | "image-to-prompt" | "style-mixer" | "couple-photo" | "manga-comic"
   >(() => {
     const savedTab = tabFromUrl || sessionStorage.getItem("studio_active_tab") || "studio";
-    const validTabs = ["studio", "restoration", "id-photo", "trends", "generate", "prompt-enhancer", "bg-removal", "variations", "batch", "smart-crop", "face-enhance", "image-to-prompt", "style-mixer", "couple-photo"];
+    const validTabs = ["studio", "restoration", "id-photo", "trends", "generate", "prompt-enhancer", "bg-removal", "variations", "batch", "smart-crop", "face-enhance", "image-to-prompt", "style-mixer", "couple-photo", "manga-comic"];
     return validTabs.includes(savedTab) ? (savedTab as typeof activeTab) : "studio";
   });
 
@@ -1253,6 +1255,27 @@ export default function Studio() {
                         </p>
                       </TooltipContent>
                     </Tooltip>
+
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <TabsTrigger
+                          value="manga-comic"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-500 data-[state=active]:to-purple-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                        >
+                          <BookOpen className="w-4 h-4 shrink-0" />
+                          <span className="text-xs sm:text-sm truncate">
+                            {language === "vi" ? "Manga" : "Manga Comic"}
+                          </span>
+                        </TabsTrigger>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="max-w-xs">
+                        <p className="text-sm">
+                          {language === "vi"
+                            ? "Tạo truyện tranh phong cách Manga Nhật Bản"
+                            : "Create Japanese manga-style comics"}
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
                   </TabsList>
                 </div>
 
@@ -1993,6 +2016,22 @@ export default function Studio() {
                     </p>
                   </div>
                   <ArtStyleMixer />
+                </div>
+              </TabsContent>
+
+              <TabsContent value="manga-comic" className="animate-in slide-in-from-bottom-4 fade-in duration-300">
+                <div>
+                  <div className="mb-6">
+                    <h2 className="text-2xl font-bold">
+                      {language === "vi" ? "Tạo truyện tranh Manga" : "Manga Comic Creator"}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      {language === "vi"
+                        ? "Tạo truyện tranh phong cách Manga Nhật Bản với khung tranh và lời thoại"
+                        : "Create Japanese manga-style comics with panels and speech bubbles"}
+                    </p>
+                  </div>
+                  <MangaComicCreator />
                 </div>
               </TabsContent>
 
