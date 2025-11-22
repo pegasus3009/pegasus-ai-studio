@@ -53,15 +53,15 @@ function sanitizePrompt(prompt: string): string {
   return sanitized;
 }
 
-// Call Grok AI as fallback when Gemini rejects content
-async function tryGrokFallback(prompt: string): Promise<string | null> {
+// Use Grok AI to sanitize prompt when Gemini rejects content
+async function sanitizePromptWithGrok(originalPrompt: string): Promise<string | null> {
   const GROK_API_KEY = Deno.env.get('GROK_API_KEY');
   if (!GROK_API_KEY) {
     console.error('GROK_API_KEY not configured');
     return null;
   }
 
-  console.log('Attempting Grok AI fallback...');
+  console.log('Using Grok AI to sanitize prompt...');
   
   try {
     const response = await fetch('https://api.x.ai/v1/chat/completions', {
@@ -71,19 +71,31 @@ async function tryGrokFallback(prompt: string): Promise<string | null> {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'grok-2-vision-1212',
+        model: 'grok-beta',
         messages: [
           {
             role: 'system',
-            content: 'You are an AI that generates manga/comic images. Create artistic, story-driven manga panels based on user prompts. Focus on emotion, storytelling, and visual narrative.'
+            content: `You are a content sanitization AI. Your job is to rewrite manga/comic prompts to be appropriate and comply with content policies while preserving the artistic intent and storytelling.
+
+RULES:
+1. Remove all explicit adult content, sexual references, and inappropriate actions
+2. Keep the manga/anime art style and visual descriptions
+3. Preserve character emotions and story narrative
+4. Replace inappropriate actions with professional equivalents (e.g., "medical examination" instead of explicit content)
+5. Keep speech bubbles and dialogue but make them appropriate
+6. Focus on artistic quality, character development, and storytelling
+7. Maintain the same structure and format of the original prompt
+8. Keep all technical requirements (panel layout, style, etc.)
+
+Output ONLY the sanitized prompt, nothing else.`
           },
           {
             role: 'user',
-            content: prompt
+            content: `Please sanitize this manga prompt while keeping its artistic and storytelling elements:\n\n${originalPrompt}`
           }
         ],
-        temperature: 0.8,
-        max_tokens: 4096
+        temperature: 0.3,
+        max_tokens: 2000
       })
     });
 
@@ -94,16 +106,28 @@ async function tryGrokFallback(prompt: string): Promise<string | null> {
     }
 
     const data = await response.json();
+    const sanitizedPrompt = data.choices?.[0]?.message?.content;
     
-    // Grok returns text, we need to use image generation endpoint
-    // For now, return null as Grok doesn't have image generation in the same way
-    console.log('Grok response received but image generation not available in current API');
+    if (sanitizedPrompt) {
+      console.log('Prompt successfully sanitized by Grok AI');
+      console.log('Sanitized prompt length:', sanitizedPrompt.length);
+      return sanitizedPrompt;
+    }
+    
     return null;
     
   } catch (error) {
-    console.error('Grok fallback error:', error);
+    console.error('Grok sanitization error:', error);
     return null;
   }
+}
+
+// Generate image using Grok AI as fallback (if available in future)
+async function generateImageWithGrok(prompt: string): Promise<string | null> {
+  // Note: As of now, Grok doesn't have a public image generation endpoint
+  // This is a placeholder for future implementation
+  console.log('Grok image generation not yet available');
+  return null;
 }
 
 serve(async (req) => {
@@ -159,11 +183,58 @@ serve(async (req) => {
                                        errorText.toLowerCase().includes('blocked'));
         
         if (isContentPolicyError) {
-          console.log('Content policy violation detected. Prompt was already sanitized but still rejected.');
+          console.log('Content policy violation detected. Attempting Grok AI sanitization...');
+          
+          // Try to sanitize with Grok AI
+          const grokSanitizedPrompt = await sanitizePromptWithGrok(textPrompt);
+          
+          if (grokSanitizedPrompt) {
+            console.log('Retrying with Grok-sanitized prompt...');
+            
+            // Retry with sanitized prompt from Grok
+            response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                model: modelUsed,
+                messages: [
+                  {
+                    role: 'user',
+                    content: grokSanitizedPrompt
+                  }
+                ],
+                modalities: ['image', 'text']
+              })
+            });
+            
+            if (response.ok) {
+              const retryData = await response.json();
+              const imageUrl = retryData.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+              
+              if (imageUrl) {
+                console.log('Successfully generated image with Grok-sanitized prompt');
+                return new Response(
+                  JSON.stringify({ 
+                    imageUrl,
+                    modelUsed,
+                    message: 'Image generated using AI-sanitized prompt for content safety',
+                    sanitizedByGrok: true
+                  }),
+                  { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+                );
+              }
+            }
+          }
+          
+          // If Grok sanitization failed or retry failed, return error
+          console.log('Grok sanitization attempt failed or still violates policy');
           return new Response(
             JSON.stringify({ 
               error: 'Nội dung không phù hợp với chính sách của AI. Vui lòng điều chỉnh mô tả để tập trung vào nghệ thuật manga/anime và câu chuyện thay vì nội dung người lớn.',
-              details: 'Content policy violation - please focus on artistic storytelling'
+              details: 'Content policy violation - automatic sanitization failed'
             }),
             { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
@@ -217,11 +288,56 @@ serve(async (req) => {
                                            fallbackErrorText.toLowerCase().includes('blocked'));
             
             if (isContentPolicyError) {
-              console.log('Content policy violation in fallback model');
+              console.log('Content policy violation in fallback model. Trying Grok sanitization...');
+              
+              // Try Grok sanitization for fallback model too
+              const grokSanitizedPrompt = await sanitizePromptWithGrok(textPrompt);
+              
+              if (grokSanitizedPrompt) {
+                console.log('Retrying fallback model with Grok-sanitized prompt...');
+                
+                response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+                  method: 'POST',
+                  headers: {
+                    'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+                    'Content-Type': 'application/json',
+                  },
+                  body: JSON.stringify({
+                    model: modelUsed,
+                    messages: [
+                      {
+                        role: 'user',
+                        content: grokSanitizedPrompt
+                      }
+                    ],
+                    modalities: ['image', 'text']
+                  })
+                });
+                
+                if (response.ok) {
+                  const retryData = await response.json();
+                  const imageUrl = retryData.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+                  
+                  if (imageUrl) {
+                    console.log('Successfully generated with Grok-sanitized prompt on fallback model');
+                    return new Response(
+                      JSON.stringify({ 
+                        imageUrl,
+                        modelUsed,
+                        message: 'Using standard quality model with AI-sanitized content',
+                        sanitizedByGrok: true
+                      }),
+                      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+                    );
+                  }
+                }
+              }
+              
+              console.log('Grok sanitization failed on fallback model');
               return new Response(
                 JSON.stringify({ 
                   error: 'Nội dung không phù hợp với chính sách của AI. Vui lòng điều chỉnh mô tả để tập trung vào nghệ thuật manga/anime và câu chuyện thay vì nội dung người lớn.',
-                  details: 'Content policy violation - please focus on artistic storytelling'
+                  details: 'Content policy violation - automatic sanitization failed'
                 }),
                 { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
               );

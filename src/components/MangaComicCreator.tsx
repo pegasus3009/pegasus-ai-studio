@@ -1020,11 +1020,19 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
 
       if (generatedImage) {
         setWholePageImage(generatedImage);
-        setWholePagePromptUsed(wholePagePrompt); // Store the prompt used
+        setWholePagePromptUsed(wholePagePrompt);
         setGenerationProgress(100);
         setRetryCount(0);
         
-        if (data?.message) {
+        // Show notification about sanitization if Grok was used
+        if (data?.sanitizedByGrok) {
+          toast.info(
+            language === "vi"
+              ? "✨ Nội dung đã được AI tự động điều chỉnh để phù hợp với chính sách. Kết quả tập trung vào nghệ thuật manga."
+              : "✨ Content was automatically adjusted by AI to comply with policies. Result focuses on manga artistry.",
+            { duration: 5000 }
+          );
+        } else if (data?.message) {
           toast.info(
             language === "vi"
               ? (data.modelUsed === 'google/gemini-2.5-flash-image-preview'
@@ -1347,8 +1355,15 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
       }
 
       if (data?.imageUrl) {
-        // Show notification about which model was used
-        if (data.message) {
+        // Show notification about sanitization if Grok was used
+        if (data.sanitizedByGrok) {
+          toast.info(
+            language === "vi"
+              ? "✨ Nội dung đã được AI tự động điều chỉnh để phù hợp với chính sách. Kết quả tập trung vào nghệ thuật manga."
+              : "✨ Content was automatically adjusted by AI to comply with policies. Result focuses on manga artistry.",
+            { duration: 5000 }
+          );
+        } else if (data.message) {
           toast.info(
             language === "vi"
               ? (data.modelUsed === 'google/gemini-2.5-flash-image-preview'
