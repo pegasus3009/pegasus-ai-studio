@@ -15,6 +15,20 @@ interface LanguageContextType {
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
+const detectBrowserLanguage = (): Language => {
+  // Get browser language preference
+  const browserLang = navigator.language || (navigator as any).userLanguage;
+  const langCode = browserLang.toLowerCase().split('-')[0];
+  
+  // If browser is set to Vietnamese, use Vietnamese
+  if (langCode === 'vi') {
+    return 'vi';
+  }
+  
+  // Otherwise default to English
+  return 'en';
+};
+
 const detectLanguageFromIP = async (): Promise<Language> => {
   try {
     // Try to detect country from IP using free geolocation API
@@ -28,11 +42,11 @@ const detectLanguageFromIP = async (): Promise<Language> => {
       return data.country_code === 'VN' ? 'vi' : 'en';
     }
   } catch (error) {
-    console.log('Could not detect location, using default language');
+    console.log('Could not detect location from IP');
   }
   
-  // Fallback to Vietnamese as default
-  return 'vi';
+  // Fallback to browser language if IP detection fails
+  return detectBrowserLanguage();
 };
 
 export const LanguageProvider = ({ children }: { children: ReactNode }) => {
@@ -53,10 +67,16 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
       // Only auto-detect if no language preference is saved
       if (!saved && !hasAutoDetected) {
         setHasAutoDetected(true);
+        
+        // First try browser language (instant)
+        const browserLang = detectBrowserLanguage();
+        
+        // Then try IP-based detection (async, will override if different)
         const detectedLang = await detectLanguageFromIP();
+        
         setLanguageState(detectedLang);
         localStorage.setItem('language', detectedLang);
-        console.log(`Auto-detected language: ${detectedLang}`);
+        console.log(`Auto-detected language: ${detectedLang} (browser: ${browserLang})`);
       }
     };
 
