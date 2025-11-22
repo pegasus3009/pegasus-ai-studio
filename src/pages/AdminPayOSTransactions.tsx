@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { toast } from "sonner";
 import {
   Table,
@@ -47,6 +48,7 @@ interface PaymentTransaction {
 
 export default function AdminPayOSTransactions() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [transactions, setTransactions] = useState<PaymentTransaction[]>([]);
@@ -73,7 +75,7 @@ export default function AdminPayOSTransactions() {
     });
 
     if (!roleData) {
-      toast.error("Bạn không có quyền truy cập trang này");
+      toast.error(t('admin_payos.no_permission', 'Bạn không có quyền truy cập trang này'));
       navigate("/");
       return;
     }
@@ -95,7 +97,7 @@ export default function AdminPayOSTransactions() {
       setTransactions(data as any || []);
     } catch (error) {
       console.error("Error fetching transactions:", error);
-      toast.error("Lỗi khi tải danh sách giao dịch");
+      toast.error(t('admin_payos.fetch_error', 'Lỗi khi tải danh sách giao dịch'));
     } finally {
       setLoading(false);
     }
@@ -120,13 +122,13 @@ export default function AdminPayOSTransactions() {
         throw new Error(data?.error || "Refund failed");
       }
 
-      toast.success(`Đã hoàn tiền thành công - Trừ ${data.creditsRefunded} credits`);
+      toast.success(`${t('admin_payos.refund_success', 'Đã hoàn tiền thành công')} - ${t('admin_payos.credits_deducted', 'Trừ {{count}} credits').replace('{{count}}', data.creditsRefunded)}`);
       setRefundDialogOpen(false);
       setRefundNote("");
       fetchTransactions();
     } catch (error) {
       console.error("Error refunding:", error);
-      toast.error(error instanceof Error ? error.message : "Lỗi khi hoàn tiền");
+      toast.error(error instanceof Error ? error.message : t('admin_payos.refund_error', 'Lỗi khi hoàn tiền'));
     } finally {
       setRefundLoading(false);
     }
@@ -141,10 +143,10 @@ export default function AdminPayOSTransactions() {
     };
 
     const labels: Record<string, string> = {
-      completed: "Thành công",
-      pending: "Chờ xử lý",
-      failed: "Thất bại",
-      refunded: "Đã hoàn tiền",
+      completed: t('admin_payos.status_completed', 'Thành công'),
+      pending: t('admin_payos.status_pending', 'Chờ xử lý'),
+      failed: t('admin_payos.status_failed', 'Thất bại'),
+      refunded: t('admin_payos.status_refunded', 'Đã hoàn tiền'),
     };
 
     return (
@@ -169,14 +171,14 @@ export default function AdminPayOSTransactions() {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold">Giao dịch PayOS</h1>
+            <h1 className="text-3xl font-bold">{t('admin_payos.title', 'Giao dịch PayOS')}</h1>
             <p className="text-muted-foreground">
-              Quản lý tất cả giao dịch thanh toán qua PayOS
+              {t('admin_payos.subtitle', 'Quản lý tất cả giao dịch thanh toán qua PayOS')}
             </p>
           </div>
           <Button onClick={fetchTransactions} variant="outline">
             <RefreshCw className="h-4 w-4 mr-2" />
-            Làm mới
+            {t('admin_payos.refresh', 'Làm mới')}
           </Button>
         </div>
 
@@ -185,7 +187,7 @@ export default function AdminPayOSTransactions() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Tìm kiếm theo gói, mã đơn, user ID, trạng thái..."
+                placeholder={t('admin_payos.search_placeholder', 'Tìm kiếm theo gói, mã đơn, user ID, trạng thái...')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-9"
@@ -199,20 +201,20 @@ export default function AdminPayOSTransactions() {
             </div>
           ) : filteredTransactions.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
-              Không có giao dịch nào
+              {t('admin_payos.no_transactions', 'Không có giao dịch nào')}
             </div>
           ) : (
             <div className="rounded-md border">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Mã đơn</TableHead>
-                    <TableHead>Gói</TableHead>
-                    <TableHead>Số tiền</TableHead>
-                    <TableHead>Trạng thái</TableHead>
+                    <TableHead>{t('admin_payos.order_code', 'Mã đơn')}</TableHead>
+                    <TableHead>{t('admin_payos.package', 'Gói')}</TableHead>
+                    <TableHead>{t('admin_payos.amount', 'Số tiền')}</TableHead>
+                    <TableHead>{t('admin_payos.status', 'Trạng thái')}</TableHead>
                     <TableHead>PayOS Status</TableHead>
-                    <TableHead>Ngày tạo</TableHead>
-                    <TableHead>Thao tác</TableHead>
+                    <TableHead>{t('admin_payos.created_date', 'Ngày tạo')}</TableHead>
+                    <TableHead>{t('admin_payos.actions', 'Thao tác')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -263,7 +265,7 @@ export default function AdminPayOSTransactions() {
                                 setRefundDialogOpen(true);
                               }}
                             >
-                              Hoàn tiền
+                              {t('admin_payos.refund', 'Hoàn tiền')}
                             </Button>
                           )}
                         </div>
@@ -279,9 +281,9 @@ export default function AdminPayOSTransactions() {
         <Dialog open={refundDialogOpen} onOpenChange={setRefundDialogOpen}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Xác nhận hoàn tiền</DialogTitle>
+              <DialogTitle>{t('admin_payos.refund_confirm_title', 'Xác nhận hoàn tiền')}</DialogTitle>
               <DialogDescription>
-                Hoàn tiền cho giao dịch{" "}
+                {t('admin_payos.refund_confirm_desc', 'Hoàn tiền cho giao dịch')}{" "}
                 {selectedTransaction?.bank_info?.payos_order_code}
               </DialogDescription>
             </DialogHeader>
@@ -289,13 +291,13 @@ export default function AdminPayOSTransactions() {
             <div className="space-y-4">
               <div className="p-4 bg-secondary/50 rounded-lg space-y-2">
                 <div className="flex justify-between">
-                  <span className="text-sm text-muted-foreground">Gói:</span>
+                  <span className="text-sm text-muted-foreground">{t('admin_payos.package', 'Gói')}:</span>
                   <span className="font-semibold">
                     {selectedTransaction?.subscription_plan}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-sm text-muted-foreground">Số tiền:</span>
+                  <span className="text-sm text-muted-foreground">{t('admin_payos.amount', 'Số tiền')}:</span>
                   <span className="font-semibold">
                     {selectedTransaction?.amount.toLocaleString("vi-VN")} VND
                   </span>
@@ -303,11 +305,11 @@ export default function AdminPayOSTransactions() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium">Ghi chú (bắt buộc)</label>
+                <label className="text-sm font-medium">{t('admin_payos.refund_note_label', 'Ghi chú (bắt buộc)')}</label>
                 <Textarea
                   value={refundNote}
                   onChange={(e) => setRefundNote(e.target.value)}
-                  placeholder="Lý do hoàn tiền..."
+                  placeholder={t('admin_payos.refund_note_placeholder', 'Lý do hoàn tiền...')}
                   rows={3}
                 />
               </div>
@@ -319,14 +321,14 @@ export default function AdminPayOSTransactions() {
                 onClick={() => setRefundDialogOpen(false)}
                 disabled={refundLoading}
               >
-                Hủy
+                {t('admin_payos.cancel', 'Hủy')}
               </Button>
               <Button
                 onClick={handleRefund}
                 disabled={!refundNote.trim() || refundLoading}
               >
                 {refundLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                Xác nhận hoàn tiền
+                {t('admin_payos.confirm_refund', 'Xác nhận hoàn tiền')}
               </Button>
             </DialogFooter>
           </DialogContent>

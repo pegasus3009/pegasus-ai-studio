@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { toast } from "sonner";
 import { Save, Building2, Wallet, RefreshCw } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -37,6 +38,7 @@ export default function AdminPaymentConfig() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { isAdmin, loading: adminLoading } = useAdminCheck();
+  const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [configs, setConfigs] = useState<PaymentConfig[]>([]);
 
@@ -258,23 +260,23 @@ export default function AdminPaymentConfig() {
                   <div className="grid gap-4">
                     <div className="space-y-2">
                       <Label>Tên ngân hàng</Label>
-                      <Input
+                       <Input
                         value={bankConfig.bank_details?.bank_name || ""}
                         onChange={(e) =>
                           handleBankDetailsChange(bankConfig.id, "bank_name", e.target.value)
                         }
-                        placeholder="Vietcombank, VPBank, Techcombank..."
+                        placeholder={t('admin_payment.bank_name_placeholder', 'Vietcombank, VPBank, Techcombank...')}
                       />
                     </div>
 
                     <div className="space-y-2">
                       <Label>Mã BIN ngân hàng (cho VietQR)</Label>
-                      <Input
+                       <Input
                         value={bankConfig.bank_details?.bank_bin || ""}
                         onChange={(e) =>
                           handleBankDetailsChange(bankConfig.id, "bank_bin", e.target.value)
                         }
-                        placeholder="970415, 970423, 970407..."
+                        placeholder={t('admin_payment.bank_bin_placeholder', '970415, 970423, 970407...')}
                       />
                       <p className="text-xs text-muted-foreground">
                         Mã BIN dùng để tạo VietQR. Xem danh sách tại{" "}
@@ -291,30 +293,30 @@ export default function AdminPaymentConfig() {
 
                     <div className="space-y-2">
                       <Label>Số tài khoản</Label>
-                      <Input
+                       <Input
                         value={bankConfig.bank_details?.account_number || ""}
                         onChange={(e) =>
                           handleBankDetailsChange(bankConfig.id, "account_number", e.target.value)
                         }
-                        placeholder="1234567890"
+                        placeholder={t('admin_payment.account_number_placeholder', '1234567890')}
                       />
                     </div>
 
                     <div className="space-y-2">
                       <Label>Chủ tài khoản</Label>
-                      <Input
+                       <Input
                         value={bankConfig.bank_details?.account_name || ""}
                         onChange={(e) =>
                           handleBankDetailsChange(bankConfig.id, "account_name", e.target.value)
                         }
-                        placeholder="NGUYEN VAN A"
+                        placeholder={t('admin_payment.account_name_placeholder', 'NGUYEN VAN A')}
                       />
                     </div>
 
 
                     <div className="space-y-2">
                       <Label>Hướng dẫn thanh toán</Label>
-                      <Textarea
+                       <Textarea
                         value={bankConfig.instructions || ""}
                         onChange={(e) =>
                           setConfigs(prev =>
@@ -325,7 +327,7 @@ export default function AdminPaymentConfig() {
                             )
                           )
                         }
-                        placeholder="Quét mã QR hoặc chuyển khoản theo thông tin bên dưới..."
+                        placeholder={t('admin_payment.payment_instructions_placeholder', 'Quét mã QR hoặc chuyển khoản theo thông tin bên dưới...')}
                         rows={4}
                       />
                     </div>

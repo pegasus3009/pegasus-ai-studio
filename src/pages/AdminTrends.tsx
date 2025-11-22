@@ -48,7 +48,7 @@ export default function AdminTrends() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { isAdmin, loading: adminLoading } = useAdminCheck();
-  const { tDynamic, language } = useLanguage();
+  const { tDynamic, language, t } = useLanguage();
   const [loading, setLoading] = useState(true);
   const [trends, setTrends] = useState<TrendTemplate[]>([]);
   const [editingTrend, setEditingTrend] = useState<TrendTemplate | null>(null);
@@ -406,41 +406,41 @@ export default function AdminTrends() {
                 <div className="space-y-4">
                   <div>
                     <Label htmlFor="title">Tên Trend *</Label>
-                    <Input
+                     <Input
                       id="title"
                       value={formData.title}
                       onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                      placeholder="VD: Giáng sinh, Tết, Halloween..."
+                      placeholder={t('admin_trends.title_placeholder', 'VD: Giáng sinh, Tết, Halloween...')}
                     />
                   </div>
                   
                   <div>
                     <Label htmlFor="description">Mô tả</Label>
-                    <Input
+                     <Input
                       id="description"
                       value={formData.description}
                       onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                      placeholder="Mô tả ngắn gọn về phong cách"
+                      placeholder={t('admin_trends.description_placeholder', 'Mô tả ngắn gọn về phong cách')}
                     />
                   </div>
 
                   <div>
                     <Label htmlFor="tag">Tag</Label>
-                    <Input
+                     <Input
                       id="tag"
                       value={formData.tag}
                       onChange={(e) => setFormData({ ...formData, tag: e.target.value })}
-                      placeholder="Popular, Trending, New, Hot..."
+                      placeholder={t('admin_trends.tag_placeholder', 'Popular, Trending, New, Hot...')}
                     />
                   </div>
 
                   <div>
                     <Label htmlFor="base_prompt">Base Prompt *</Label>
-                    <Textarea
+                     <Textarea
                       id="base_prompt"
                       value={formData.base_prompt}
                       onChange={(e) => setFormData({ ...formData, base_prompt: e.target.value })}
-                      placeholder="Prompt cơ bản để AI xử lý ảnh..."
+                      placeholder={t('admin_trends.base_prompt_placeholder', 'Prompt cơ bản để AI xử lý ảnh...')}
                       rows={4}
                       className="font-mono text-sm"
                     />
@@ -481,14 +481,14 @@ export default function AdminTrends() {
                           <Label className="text-sm font-semibold">Option {index + 1}</Label>
                           <Badge variant="secondary">Transform Mode {promptOption.transformMode}</Badge>
                         </div>
-                        <Input
+                         <Input
                           value={promptOption.prompt}
                           onChange={(e) => {
                             const newPrompts = [...formData.custom_prompts];
                             newPrompts[index] = { ...promptOption, prompt: e.target.value };
                             setFormData({ ...formData, custom_prompts: newPrompts });
                           }}
-                          placeholder={`Prompt cho Option ${index + 1}`}
+                          placeholder={t('admin_trends.custom_prompt_placeholder', 'Prompt cho Option {{num}}').replace('{{num}}', (index + 1).toString())}
                         />
                         <div className="grid grid-cols-3 gap-2">
                           <div>
