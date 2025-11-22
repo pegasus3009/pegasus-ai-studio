@@ -878,16 +878,35 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
         throw new Error(errorMsg);
       }
 
-      if (data?.previewImage) {
-        setWholePageImage(data.previewImage);
+      const generatedImage = data?.imageUrl || data?.previewImage;
+
+      if (generatedImage) {
+        setWholePageImage(generatedImage);
         setWholePagePromptUsed(wholePagePrompt); // Store the prompt used
         setGenerationProgress(100);
         setRetryCount(0);
+        
+        if (data?.message) {
+          toast.info(
+            language === "vi"
+              ? (data.modelUsed === 'google/gemini-2.5-flash-image-preview'
+                  ? "Đang sử dụng model chất lượng tiêu chuẩn do hạn chế khu vực"
+                  : "Đang sử dụng model Nano Banana 3 Pro chất lượng cao")
+              : data.message,
+            { duration: 3000 }
+          );
+        }
         
         toast.success(
           language === "vi" 
             ? "Đã tạo trang manga hoàn chỉnh!" 
             : "Manga page generated successfully!"
+        );
+      } else {
+        throw new Error(
+          language === "vi"
+            ? "Không nhận được ảnh từ AI"
+            : "No image returned from AI"
         );
       }
     } catch (error: any) {
@@ -1006,15 +1025,34 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
         throw new Error(errorMsg);
       }
 
-      if (data?.previewImage) {
-        setWholePageImage(data.previewImage);
+      const generatedImage = data?.imageUrl || data?.previewImage;
+
+      if (generatedImage) {
+        setWholePageImage(generatedImage);
         setGenerationProgress(100);
         setRetryCount(0);
+        
+        if (data?.message) {
+          toast.info(
+            language === "vi"
+              ? (data.modelUsed === 'google/gemini-2.5-flash-image-preview'
+                  ? "Đang sử dụng model chất lượng tiêu chuẩn do hạn chế khu vực"
+                  : "Đang sử dụng model Nano Banana 3 Pro chất lượng cao")
+              : data.message,
+            { duration: 3000 }
+          );
+        }
         
         toast.success(
           language === "vi" 
             ? "Đã tạo lại trang manga!" 
             : "Manga page regenerated successfully!"
+        );
+      } else {
+        throw new Error(
+          language === "vi"
+            ? "Không nhận được ảnh từ AI"
+            : "No image returned from AI"
         );
       }
     } catch (error: any) {
