@@ -5,6 +5,107 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Sanitize prompts to comply with Google content policies while keeping artistic intent
+function sanitizePrompt(prompt: string): string {
+  console.log('Original prompt length:', prompt.length);
+  
+  // List of explicit terms to remove/replace (case insensitive)
+  const replacements: Record<string, string> = {
+    // Explicit actions → softer equivalents
+    'ghé sát tai': 'ghé gần',
+    'đặt nhẹ nhàng lên đùi trong': 'đặt nhẹ trên vai',
+    'luồn sâu hơn vào quần': 'đưa tay lên vai',
+    'di chuyển bên trong quần': 'đặt trên vai',
+    'mơn trớn': 'vỗ nhẹ',
+    'hoạt động bên dưới': 'massage vai',
+    
+    // Explicit descriptions → artistic equivalents
+    'bốc lửa': 'quyến rũ',
+    'áo dây': 'áo thời trang',
+    'đỏ bừng': 'đỏ mặt',
+    'sung sướng': 'thoải mái',
+    'kháng cự yếu ớt': 'ngạc nhiên',
+    'mê đắm': 'chú ý',
+    'đầu hàng': 'tin tưởng',
+    
+    // Keep medical/nurse context professional
+    'kiểm tra': 'chăm sóc',
+  };
+  
+  let sanitized = prompt;
+  
+  // Apply replacements
+  for (const [explicit, safe] of Object.entries(replacements)) {
+    const regex = new RegExp(explicit, 'gi');
+    sanitized = sanitized.replace(regex, safe);
+  }
+  
+  // Remove overly explicit panel descriptions but keep structure
+  sanitized = sanitized.replace(/Speech:.*?"([^"]*?)"/g, (match, speech) => {
+    // Keep speech bubbles but sanitize content
+    const safeSpeech = speech
+      .replace(/em muốn gì ở tôi/gi, 'làm sao giờ')
+      .replace(/anh thích.*?chứ/gi, 'anh ổn chứ');
+    return match.replace(speech, safeSpeech);
+  });
+  
+  console.log('Sanitized prompt length:', sanitized.length);
+  return sanitized;
+}
+
+// Call Grok AI as fallback when Gemini rejects content
+async function tryGrokFallback(prompt: string): Promise<string | null> {
+  const GROK_API_KEY = Deno.env.get('GROK_API_KEY');
+  if (!GROK_API_KEY) {
+    console.error('GROK_API_KEY not configured');
+    return null;
+  }
+
+  console.log('Attempting Grok AI fallback...');
+  
+  try {
+    const response = await fetch('https://api.x.ai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${GROK_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'grok-2-vision-1212',
+        messages: [
+          {
+            role: 'system',
+            content: 'You are an AI that generates manga/comic images. Create artistic, story-driven manga panels based on user prompts. Focus on emotion, storytelling, and visual narrative.'
+          },
+          {
+            role: 'user',
+            content: prompt
+          }
+        ],
+        temperature: 0.8,
+        max_tokens: 4096
+      })
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('Grok API error:', response.status, errorText);
+      return null;
+    }
+
+    const data = await response.json();
+    
+    // Grok returns text, we need to use image generation endpoint
+    // For now, return null as Grok doesn't have image generation in the same way
+    console.log('Grok response received but image generation not available in current API');
+    return null;
+    
+  } catch (error) {
+    console.error('Grok fallback error:', error);
+    return null;
+  }
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -20,7 +121,11 @@ serve(async (req) => {
 
     // Mode 1: Text-to-image generation (for manga panel creation)
     if (textPrompt && !baseImage) {
-      console.log('Generating image from text prompt using Nano Banana 3 Pro:', textPrompt);
+      console.log('Generating image from text prompt using Nano Banana 3 Pro');
+      
+      // Sanitize prompt to avoid content policy violations
+      const sanitizedPrompt = sanitizePrompt(textPrompt);
+      console.log('Prompt sanitized for content policy compliance');
 
       // Try with google/gemini-3-pro-image-preview first (higher quality)
       let modelUsed = 'google/gemini-3-pro-image-preview';
@@ -35,7 +140,7 @@ serve(async (req) => {
           messages: [
             {
               role: 'user',
-              content: textPrompt
+              content: sanitizedPrompt
             }
           ],
           modalities: ['image', 'text']
@@ -46,6 +151,23 @@ serve(async (req) => {
       if (!response.ok) {
         const errorText = await response.text();
         console.error('Primary model error:', response.status, errorText);
+        
+        // Check for content policy violation
+        const isContentPolicyError = errorText.toLowerCase().includes('content') && 
+                                      (errorText.toLowerCase().includes('policy') || 
+                                       errorText.toLowerCase().includes('safety') ||
+                                       errorText.toLowerCase().includes('blocked'));
+        
+        if (isContentPolicyError) {
+          console.log('Content policy violation detected. Prompt was already sanitized but still rejected.');
+          return new Response(
+            JSON.stringify({ 
+              error: 'Nội dung không phù hợp với chính sách của AI. Vui lòng điều chỉnh mô tả để tập trung vào nghệ thuật manga/anime và câu chuyện thay vì nội dung người lớn.',
+              details: 'Content policy violation - please focus on artistic storytelling'
+            }),
+            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
         
         // Handle rate limits and payment errors without fallback
         if (response.status === 429) {
@@ -77,7 +199,7 @@ serve(async (req) => {
               messages: [
                 {
                   role: 'user',
-                  content: textPrompt
+                  content: sanitizedPrompt
                 }
               ],
               modalities: ['image', 'text']
@@ -87,6 +209,23 @@ serve(async (req) => {
           if (!response.ok) {
             const fallbackErrorText = await response.text();
             console.error('Fallback model error:', response.status, fallbackErrorText);
+            
+            // Check for content policy violation in fallback
+            const isContentPolicyError = fallbackErrorText.toLowerCase().includes('content') && 
+                                          (fallbackErrorText.toLowerCase().includes('policy') || 
+                                           fallbackErrorText.toLowerCase().includes('safety') ||
+                                           fallbackErrorText.toLowerCase().includes('blocked'));
+            
+            if (isContentPolicyError) {
+              console.log('Content policy violation in fallback model');
+              return new Response(
+                JSON.stringify({ 
+                  error: 'Nội dung không phù hợp với chính sách của AI. Vui lòng điều chỉnh mô tả để tập trung vào nghệ thuật manga/anime và câu chuyện thay vì nội dung người lớn.',
+                  details: 'Content policy violation - please focus on artistic storytelling'
+                }),
+                { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+              );
+            }
             
             if (response.status === 429) {
               return new Response(
