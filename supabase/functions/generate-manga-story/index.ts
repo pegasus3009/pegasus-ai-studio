@@ -1,0 +1,180 @@
+import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+interface StoryPanel {
+  prompt: string;
+  dialogue: string[];
+  characterFocus: string;
+  emotion: string;
+}
+
+interface StoryPage {
+  pageNumber: number;
+  panels: StoryPanel[];
+  nextPageSuggestion?: string;
+  storyContext?: string;
+}
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { 
+      storyPrompt, 
+      characterDescriptions, 
+      numberOfPanels, 
+      pageNumber = 1,
+      previousContext,
+      language = 'vi'
+    } = await req.json();
+
+    if (!storyPrompt) {
+      throw new Error('Story prompt is required');
+    }
+
+    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
+    if (!LOVABLE_API_KEY) {
+      throw new Error('LOVABLE_API_KEY not configured');
+    }
+
+    console.log(`Generating manga story page ${pageNumber}...`);
+
+    const systemMessage = language === 'vi'
+      ? `Bạn là chuyên gia viết kịch bản manga/truyện tranh. Nhiệm vụ: tạo kịch bản chi tiết cho ${numberOfPanels} khung tranh manga.
+
+QUY TẮC QUAN TRỌNG:
+- Mỗi khung tranh cần: mô tả hình ảnh chi tiết, lời thoại, nhân vật xuất hiện, cảm xúc
+- Đảm bảo tính liên tục giữa các khung
+- Lời thoại ngắn gọn, phù hợp với bong bóng thoại
+- Mô tả hình ảnh phải rõ ràng cho AI tạo ảnh
+- Giữ nhất quán về ngoại hình nhân vật
+${characterDescriptions ? `\nNHÂN VẬT:\n${characterDescriptions}` : ''}
+${previousContext ? `\nBỐI CẢNH TRƯỚC:\n${previousContext}` : ''}
+
+TRẢ VỀ JSON với cấu trúc:
+{
+  "panels": [
+    {
+      "prompt": "Mô tả hình ảnh chi tiết cho AI tạo ảnh",
+      "dialogue": ["Lời thoại 1", "Lời thoại 2"],
+      "characterFocus": "Tên nhân vật chính trong khung",
+      "emotion": "Cảm xúc của nhân vật"
+    }
+  ],
+  "nextPageSuggestion": "Gợi ý nội dung trang tiếp theo",
+  "storyContext": "Tóm tắt ngắn gọn về tình tiết đã diễn ra"
+}`
+      : `You are a manga/comic script expert. Task: create detailed script for ${numberOfPanels} manga panels.
+
+IMPORTANT RULES:
+- Each panel needs: detailed image description, dialogue, characters appearing, emotions
+- Ensure continuity between panels
+- Keep dialogue short, suitable for speech bubbles
+- Image descriptions must be clear for AI image generation
+- Maintain character appearance consistency
+${characterDescriptions ? `\nCHARACTERS:\n${characterDescriptions}` : ''}
+${previousContext ? `\nPREVIOUS CONTEXT:\n${previousContext}` : ''}
+
+RETURN JSON with structure:
+{
+  "panels": [
+    {
+      "prompt": "Detailed image description for AI generation",
+      "dialogue": ["Dialogue 1", "Dialogue 2"],
+      "characterFocus": "Main character name in this panel",
+      "emotion": "Character emotion"
+    }
+  ],
+  "nextPageSuggestion": "Suggestion for next page content",
+  "storyContext": "Brief summary of story so far"
+}`;
+
+    const userMessage = pageNumber === 1
+      ? `${language === 'vi' ? 'Câu chuyện' : 'Story'}: ${storyPrompt}\n\n${language === 'vi' ? 'Tạo trang đầu tiên với' : 'Create first page with'} ${numberOfPanels} ${language === 'vi' ? 'khung tranh' : 'panels'}.`
+      : `${language === 'vi' ? 'Tiếp tục câu chuyện' : 'Continue story'}: ${storyPrompt}\n\n${language === 'vi' ? 'Trang' : 'Page'} ${pageNumber} ${language === 'vi' ? 'với' : 'with'} ${numberOfPanels} ${language === 'vi' ? 'khung tranh' : 'panels'}.`;
+
+    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash',
+        messages: [
+          { role: 'system', content: systemMessage },
+          { role: 'user', content: userMessage }
+        ],
+        response_format: { type: "json_object" }
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('AI API error:', errorText);
+      
+      if (response.status === 429) {
+        return new Response(
+          JSON.stringify({ error: language === 'vi' ? 'Vượt giới hạn. Vui lòng thử lại sau.' : 'Rate limit exceeded. Please try again later.' }),
+          { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      if (response.status === 402) {
+        return new Response(
+          JSON.stringify({ error: language === 'vi' ? 'Cần nạp thêm credits.' : 'Payment required. Please add credits.' }),
+          { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      
+      throw new Error(`AI story generation failed: ${response.status}`);
+    }
+
+    const data = await response.json();
+    const content = data.choices?.[0]?.message?.content?.trim();
+
+    if (!content) {
+      throw new Error('No story generated');
+    }
+
+    let storyData;
+    try {
+      storyData = JSON.parse(content);
+    } catch (e) {
+      console.error('Failed to parse JSON:', content);
+      throw new Error('Invalid story format generated');
+    }
+
+    const storyPage: StoryPage = {
+      pageNumber,
+      panels: storyData.panels || [],
+      nextPageSuggestion: storyData.nextPageSuggestion,
+      storyContext: storyData.storyContext
+    };
+
+    console.log(`Generated manga story page ${pageNumber} successfully`);
+
+    return new Response(
+      JSON.stringify(storyPage),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+
+  } catch (error: any) {
+    console.error('Error in generate-manga-story:', error);
+    return new Response(
+      JSON.stringify({
+        error: error.message,
+        success: false
+      }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      }
+    );
+  }
+});
