@@ -527,6 +527,48 @@ export const MangaComicCreator = () => {
     setDraggedBubble(null);
   };
 
+  // Validation: Check if all panels have dialogue
+  const validatePanelsHaveDialogue = (): boolean => {
+    const panelsWithoutDialogue = panels.filter(
+      panel => !panel.speechBubbles || panel.speechBubbles.length === 0
+    );
+
+    if (panelsWithoutDialogue.length > 0) {
+      const panelIndices = panelsWithoutDialogue.map(p => 
+        panels.indexOf(p) + 1
+      ).join(', ');
+      
+      toast.error(
+        language === "vi"
+          ? `❌ Lỗi: Khung ${panelIndices} thiếu lời thoại. Mỗi khung bắt buộc phải có ít nhất 1 lời thoại để tạo ảnh.`
+          : `❌ Error: Panel ${panelIndices} missing dialogue. Each panel must have at least 1 dialogue to generate image.`,
+        { duration: 6000 }
+      );
+      return false;
+    }
+
+    // Check for empty dialogue text
+    const panelsWithEmptyDialogue = panels.filter(panel =>
+      panel.speechBubbles.some(bubble => !bubble.text || bubble.text.trim().length === 0)
+    );
+
+    if (panelsWithEmptyDialogue.length > 0) {
+      const panelIndices = panelsWithEmptyDialogue.map(p =>
+        panels.indexOf(p) + 1
+      ).join(', ');
+
+      toast.error(
+        language === "vi"
+          ? `❌ Lỗi: Khung ${panelIndices} có lời thoại rỗng. Vui lòng nhập nội dung lời thoại.`
+          : `❌ Error: Panel ${panelIndices} has empty dialogue. Please enter dialogue text.`,
+        { duration: 6000 }
+      );
+      return false;
+    }
+
+    return true;
+  };
+
   const updateSpeechBubble = (panelId: string, bubbleId: string, updates: Partial<SpeechBubble>) => {
     setPanels(prev => prev.map(p => {
       if (p.id === panelId) {
@@ -718,6 +760,26 @@ export const MangaComicCreator = () => {
       setPanels(newPanels);
       setGenerationProgress(100);
       
+      // ⚠️ Auto-check: Verify all panels have dialogue (should always pass due to edge function validation)
+      const panelsWithoutDialogue = newPanels.filter(p => !p.speechBubbles || p.speechBubbles.length === 0);
+      if (panelsWithoutDialogue.length > 0) {
+        const panelIndices = panelsWithoutDialogue.map(p => newPanels.indexOf(p) + 1).join(', ');
+        toast.warning(
+          language === "vi"
+            ? `⚠️ Cảnh báo: Khung ${panelIndices} thiếu lời thoại. Vui lòng thêm lời thoại phù hợp ngữ cảnh trước khi tạo ảnh.`
+            : `⚠️ Warning: Panel ${panelIndices} missing dialogue. Please add contextually appropriate dialogue before generating images.`,
+          { duration: 7000 }
+        );
+      } else {
+        // Success message with dialogue context reminder
+        toast.info(
+          language === "vi"
+            ? "💡 Mẹo: Kiểm tra và chỉnh sửa lời thoại để phù hợp với ngữ cảnh truyện trước khi tạo ảnh."
+            : "💡 Tip: Review and edit dialogue for story context before generating images.",
+          { duration: 5000 }
+        );
+      }
+      
       // Save page to history
       setStoryPages(prev => {
         const newPages = [...prev];
@@ -784,6 +846,11 @@ export const MangaComicCreator = () => {
   const generateWholeMangaPage = async () => {
     if (panels.length === 0 || panels.every(p => !p.prompt)) {
       toast.error(language === "vi" ? "Vui lòng tạo kịch bản trước" : "Please generate script first");
+      return;
+    }
+
+    // ⚠️ VALIDATION: Check all panels have dialogue
+    if (!validatePanelsHaveDialogue()) {
       return;
     }
 
@@ -1147,6 +1214,11 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
       return;
     }
 
+    // ⚠️ VALIDATION: Check all panels have dialogue
+    if (!validatePanelsHaveDialogue()) {
+      return;
+    }
+
     toast.info(
       language === "vi" 
         ? `Đang tạo ${panelsWithoutImages.length} ảnh manga...` 
@@ -1162,6 +1234,33 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
     const panel = panels.find(p => p.id === panelId);
     if (!panel?.prompt) {
       toast.error(language === "vi" ? "Vui lòng nhập prompt cho khung này" : "Please enter prompt for this panel");
+      return;
+    }
+
+    // ⚠️ VALIDATION: Check this specific panel has dialogue
+    if (!panel.speechBubbles || panel.speechBubbles.length === 0) {
+      const panelIndex = panels.indexOf(panel) + 1;
+      toast.error(
+        language === "vi"
+          ? `❌ Khung ${panelIndex} thiếu lời thoại. Vui lòng thêm ít nhất 1 lời thoại trước khi tạo ảnh.`
+          : `❌ Panel ${panelIndex} missing dialogue. Please add at least 1 dialogue before generating image.`,
+        { duration: 5000 }
+      );
+      return;
+    }
+
+    // Check for empty dialogue text
+    const hasEmptyDialogue = panel.speechBubbles.some(
+      bubble => !bubble.text || bubble.text.trim().length === 0
+    );
+    if (hasEmptyDialogue) {
+      const panelIndex = panels.indexOf(panel) + 1;
+      toast.error(
+        language === "vi"
+          ? `❌ Khung ${panelIndex} có lời thoại rỗng. Vui lòng nhập nội dung lời thoại.`
+          : `❌ Panel ${panelIndex} has empty dialogue. Please enter dialogue text.`,
+        { duration: 5000 }
+      );
       return;
     }
 
@@ -1888,33 +1987,60 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
                       📄 {language === "vi" ? "Kịch bản chi tiết trang truyện" : "Detailed Page Script"}
                     </h4>
                     <div className="space-y-3 max-h-64 overflow-y-auto">
-                      {panels.map((panel, idx) => (
-                        <div key={panel.id} className="bg-white dark:bg-gray-900 p-3 rounded-lg border border-blue-200 dark:border-blue-800">
+                      {panels.map((panel, idx) => {
+                        const hasDialogue = panel.speechBubbles && panel.speechBubbles.length > 0;
+                        const hasEmptyDialogue = panel.speechBubbles?.some(b => !b.text || b.text.trim().length === 0);
+                        const hasWarning = !hasDialogue || hasEmptyDialogue;
+                        
+                        return (
+                        <div key={panel.id} className={`bg-white dark:bg-gray-900 p-3 rounded-lg border ${
+                          hasWarning 
+                            ? 'border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/20' 
+                            : 'border-blue-200 dark:border-blue-800'
+                        }`}>
                           <div className="flex items-start gap-2">
-                            <span className="flex-shrink-0 w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold">
-                              {idx + 1}
+                            <span className={`flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                              hasWarning 
+                                ? 'bg-red-500 text-white' 
+                                : 'bg-primary text-primary-foreground'
+                            }`}>
+                              {hasWarning ? '⚠' : idx + 1}
                             </span>
                             <div className="flex-1">
                               <p className="text-sm font-medium text-muted-foreground mb-1">
                                 {language === "vi" ? `Khung ${idx + 1}:` : `Panel ${idx + 1}:`}
                               </p>
                               <p className="text-sm text-foreground">{panel.prompt}</p>
-                              {panel.speechBubbles.length > 0 && (
+                              {hasDialogue ? (
                                 <div className="mt-2 pl-3 border-l-2 border-primary/30">
                                   <p className="text-xs font-medium text-primary mb-1">
                                     💬 {language === "vi" ? "Lời thoại:" : "Dialogue:"}
                                   </p>
                                   {panel.speechBubbles.map((bubble, bIdx) => (
-                                    <p key={bIdx} className="text-xs text-muted-foreground italic">
-                                      "{bubble.text}"
+                                    <p key={bIdx} className={`text-xs italic ${
+                                      !bubble.text || bubble.text.trim().length === 0
+                                        ? 'text-red-500 font-semibold'
+                                        : 'text-muted-foreground'
+                                    }`}>
+                                       {!bubble.text || bubble.text.trim().length === 0 
+                                        ? `⚠️ ${language === "vi" ? "[Lời thoại rỗng]" : "[Empty dialogue]"}`
+                                        : `"${bubble.text}"`
+                                      }
                                     </p>
                                   ))}
+                                </div>
+                              ) : (
+                                <div className="mt-2 pl-3 border-l-2 border-red-500">
+                                  <p className="text-xs font-semibold text-red-500">
+                                    ❌ {language === "vi" ? "Thiếu lời thoại! Vui lòng thêm lời thoại phù hợp ngữ cảnh." : "Missing dialogue! Please add contextually appropriate dialogue."}
+                                  </p>
                                 </div>
                               )}
                             </div>
                           </div>
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>
                     <p className="text-xs text-muted-foreground mt-3 text-center">
                       {language === "vi"
@@ -2209,12 +2335,21 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
               )
             }}
           >
-            {panels.map((panel, idx) => (
+            {panels.map((panel, idx) => {
+              const hasDialogue = panel.speechBubbles && panel.speechBubbles.length > 0;
+              const hasEmptyDialogue = panel.speechBubbles?.some(b => !b.text || b.text.trim().length === 0);
+              const hasWarning = !hasDialogue || hasEmptyDialogue;
+              
+              return (
               <div
                 key={panel.id}
                 ref={el => panelRefs.current[panel.id] = el}
                 className={`relative border-2 rounded-lg overflow-hidden cursor-pointer transition-all ${
-                  selectedPanelId === panel.id ? "border-primary ring-2 ring-primary" : "border-border hover:border-primary/50"
+                  hasWarning 
+                    ? "border-red-500 dark:border-red-400" 
+                    : selectedPanelId === panel.id 
+                      ? "border-primary ring-2 ring-primary" 
+                      : "border-border hover:border-primary/50"
                 }`}
                 style={{ 
                   aspectRatio: PANEL_LAYOUTS[layout].gridTemplate ? undefined : "1/1",
@@ -2222,6 +2357,13 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
                 }}
                 onClick={() => setSelectedPanelId(panel.id)}
               >
+                {/* Warning Badge for missing/empty dialogue */}
+                {hasWarning && (
+                  <div className="absolute top-2 left-2 z-10 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-full shadow-lg flex items-center gap-1">
+                    ⚠️ {language === "vi" ? "Thiếu lời thoại" : "Missing dialogue"}
+                  </div>
+                )}
+                
                 {panel.image ? (
                   <div className="relative w-full h-full">
                     <img src={panel.image} alt={`Panel ${idx + 1}`} className="w-full h-full object-cover" />
@@ -2264,7 +2406,8 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
                   </div>
                 )}
               </div>
-            ))}
+              );
+            })}
           </div>
           <p className="text-xs text-muted-foreground mt-4">
             {language === "vi" 
