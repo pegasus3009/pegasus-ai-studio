@@ -7,9 +7,45 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-// Face preservation constants - applied to ALL relevant operations
-const PRESERVE_FACE_NOTE_VI = "Giữ nguyên khuôn mặt người dùng từ ảnh tải lên áp dụng cho prompt.";
-const PRESERVE_FACE_NOTE_EN = "Keep the user's face and identity from the uploaded photo unchanged while applying the prompt.";
+// Face preservation constants - CRITICAL for ALL face-related operations
+const PRESERVE_FACE_INSTRUCTION = `
+🔒 CRITICAL FACE PRESERVATION RULES (MANDATORY):
+
+1. FACE STRUCTURE - Keep 100% identical from uploaded photo:
+   - Exact bone structure and facial architecture
+   - Face shape, width, length proportions
+   - Jawline, chin shape and contours
+   - Cheekbone placement and prominence
+   - Forehead size and shape
+
+2. FACIAL FEATURES - Preserve exactly as shown:
+   - Eye shape, size, spacing, and iris color
+   - Eyebrow shape, thickness, and arch
+   - Nose bridge height, width, tip shape
+   - Mouth width, lip fullness and shape
+   - Ear size and position
+   - All facial proportions and ratios
+
+3. SKIN & DETAILS - Maintain authenticity:
+   - Natural skin tone and texture
+   - Facial marks, moles, freckles
+   - Wrinkles, expression lines
+   - Age characteristics
+   - Gender characteristics
+
+4. WHAT YOU CAN TRANSFORM (style elements only):
+   ✅ Clothing and outfit
+   ✅ Hairstyle and hair color
+   ✅ Background and environment
+   ✅ Lighting and atmosphere
+   ✅ Pose and body position
+   ❌ NOT the face features themselves
+
+⚠️ THIS IS A FACE SWAP: Take the EXACT face from the uploaded photo and seamlessly integrate it into the styled scene. The face should look like it naturally belongs in the new style while remaining completely unchanged in its features.
+`;
+
+const PRESERVE_FACE_NOTE_VI = "QUAN TRỌNG: Giữ nguyên 100% đường nét khuôn mặt, cấu trúc xương, tỷ lệ và đặc điểm của người trong ảnh gốc. Chỉ thay đổi trang phục, kiểu tóc, bối cảnh theo phong cách.";
+const PRESERVE_FACE_NOTE_EN = "CRITICAL: Preserve 100% facial features, bone structure, proportions and characteristics from the original photo. Only transform outfit, hairstyle, and background according to the style.";
 
 // Helper function to create hash from prompt parameters
 async function createPromptHash(params: any): Promise<string> {
@@ -910,7 +946,9 @@ Professional photo restoration with specific enhancements: ${tasks.join('. ')}. 
 
 Maintain the subject but apply the artistic style creatively according to the intensity level.
 
-🔒 FACE PRESERVATION:
+${PRESERVE_FACE_INSTRUCTION}
+
+📋 ADDITIONAL NOTES:
 - ${PRESERVE_FACE_NOTE_VI}
 - ${PRESERVE_FACE_NOTE_EN}`;
       
@@ -932,12 +970,15 @@ Maintain the subject but apply the artistic style creatively according to the in
 
       // Add advanced options
       if (options?.preserveFace) {
-        enhancePrompt += `CRITICAL: Preserve all original facial features exactly as they are - skin tone, facial structure, eyes, nose, mouth, and overall appearance must remain completely unchanged. Only enhance lighting and quality around the face without altering any facial characteristics. 
+        enhancePrompt += `CRITICAL: Preserve all original facial features exactly as they are.
 
-🔒 FACE PRESERVATION:
+${PRESERVE_FACE_INSTRUCTION}
+
+📋 ADDITIONAL NOTES:
 - ${PRESERVE_FACE_NOTE_VI}
 - ${PRESERVE_FACE_NOTE_EN}
 
+Only enhance lighting and quality around the face without altering any facial characteristics.
 `;
       }
 
@@ -1014,39 +1055,52 @@ Maintain the subject but apply the artistic style creatively according to the in
       }
 
       // Build style transformation prompt using only text description
-      stylePrompt = `CREATIVE STYLE TRANSFORMATION:
-Apply the following artistic style description to this person's photo while preserving their face and identity.
+      stylePrompt = `CREATIVE STYLE TRANSFORMATION - FACE SWAP MODE
+
+${PRESERVE_FACE_INSTRUCTION}
 
 🎨 STYLE TO APPLY:
 ${userPrompt || '(No specific style description provided)'}
 
 🎯 TRANSFORMATION MODE ${transformMode}:
 ${transformMode === 1 
-  ? '- Keep original background composition\n- Apply style to person, lighting, and atmosphere'
-  : '- Create new background and scene as described in style\n- Transform person to match the described style'
+  ? '- Keep original background composition\n- Apply style to person, lighting, and atmosphere\n- Face remains 100% identical to uploaded photo'
+  : '- Create new background and scene as described in style\n- Transform person to match the described style\n- Face remains 100% identical to uploaded photo'
 }
 
-✅ REQUIREMENTS:
-1. PRESERVE: Person's face, facial features, and identity EXACTLY as shown
-2. APPLY STYLE TO:
-   - Outfit/clothing (as described in style)
-   - Hairstyle (as described in style)
-   - Pose/posture (as described in style)
-   - Background (as described in style)
-   - Lighting, colors, atmosphere (as described in style)
-3. Transformation intensity: ${intensity}%
+⚖️ TRANSFORMATION INTENSITY: ${intensity}%
+- Apply style changes at ${intensity}% strength to outfit, hair, background
+- Face preservation remains at 100% regardless of intensity
 
-❌ CRITICAL RULES:
-- DO NOT change the person's facial features or identity
-- DO NOT create a different person's face
-- Follow the style description accurately
-- Generate a NEW transformed image (not just return the original)
+🔄 STEP-BY-STEP PROCESS:
+1. ANALYZE the uploaded photo's face in detail (all features, proportions, characteristics)
+2. EXTRACT the face identity completely
+3. CREATE the styled scene (outfit, hair, background, lighting as per style description)
+4. SEAMLESSLY INTEGRATE the extracted face into the styled scene
+5. BLEND naturally so face looks like it belongs, but features remain unchanged
 
-🔒 FACE PRESERVATION:
-- ${PRESERVE_FACE_NOTE_VI}
-- ${PRESERVE_FACE_NOTE_EN}
+✅ TRANSFORMATION CHECKLIST:
+☑ New outfit/clothing matching style description
+☑ New hairstyle matching style description
+☑ New background/environment matching style
+☑ New lighting and atmosphere matching style
+☑ New pose if described in style
+☑ Face features 100% identical to uploaded photo
+☑ Natural integration without visible seams
 
-Transform this photo by applying the style description while keeping the person's identity intact.`;
+❌ FORBIDDEN CHANGES:
+✖ Any alteration to facial bone structure
+✖ Any change to eye shape, size, or color
+✖ Any modification to nose shape or size
+✖ Any adjustment to mouth shape or lips
+✖ Any change to face proportions or ratios
+✖ Creating a different person's face
+✖ Returning the original photo unchanged
+
+🎯 EXPECTED RESULT:
+A completely transformed image with the style applied (new outfit, hair, background, lighting) where the person's face is absolutely identical to the uploaded photo - as if we performed a professional face swap, taking their exact face and placing it perfectly into the new styled scene.
+
+Transform this photo NOW using FACE SWAP technique while applying the style description.`;
 
       console.log('✅ STYLE-FROM-TEXT MODE', {
         promptLength: stylePrompt.length,
@@ -1075,7 +1129,9 @@ Transform this photo by applying the style description while keeping the person'
 
 IMPORTANT: Apply the style description above to transform this photo. Use the detailed style instructions in the prompt to recreate the desired visual aesthetic.
 
-🔒 FACE PRESERVATION:
+${PRESERVE_FACE_INSTRUCTION}
+
+📋 ADDITIONAL NOTES:
 - ${PRESERVE_FACE_NOTE_VI}
 - ${PRESERVE_FACE_NOTE_EN}`;
         content = [
@@ -1087,7 +1143,9 @@ IMPORTANT: Apply the style description above to transform this photo. Use the de
         // Regular trend: just transform the image with the prompt
         aiPrompt = `${aiPrompt}
 
-🔒 FACE PRESERVATION:
+${PRESERVE_FACE_INSTRUCTION}
+
+📋 ADDITIONAL NOTES:
 - ${PRESERVE_FACE_NOTE_VI}
 - ${PRESERVE_FACE_NOTE_EN}`;
         content = [
