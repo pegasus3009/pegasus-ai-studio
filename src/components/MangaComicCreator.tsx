@@ -661,6 +661,18 @@ export const MangaComicCreator = () => {
       }
 
       if (data?.imageUrl) {
+        // Show notification about which model was used
+        if (data.message) {
+          toast.info(
+            language === "vi"
+              ? (data.modelUsed === 'google/gemini-2.5-flash-image-preview'
+                  ? "Đang sử dụng model chất lượng tiêu chuẩn do hạn chế khu vực"
+                  : "Đang sử dụng model Nano Banana 3 Pro chất lượng cao")
+              : data.message,
+            { duration: 3000 }
+          );
+        }
+        
         setPanels(prev => prev.map(p => 
           p.id === panelId ? { ...p, image: data.imageUrl, isGenerating: false } : p
         ));
