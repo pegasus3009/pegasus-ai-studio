@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Progress } from "@/components/ui/progress";
 import { Upload, Download, Plus, Trash2, Wand2, Type, X, Grip, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -82,6 +83,10 @@ export const MangaComicCreator = () => {
   const [isGeneratingStory, setIsGeneratingStory] = useState(false);
   const [storyContext, setStoryContext] = useState('');
   const [colorMode, setColorMode] = useState<'color' | 'blackAndWhite'>('blackAndWhite');
+  const [generationProgress, setGenerationProgress] = useState(0);
+  const [generationStartTime, setGenerationStartTime] = useState<number | null>(null);
+  const [abortController, setAbortController] = useState<AbortController | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
   
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -326,13 +331,63 @@ export const MangaComicCreator = () => {
     setCharacterRefs(prev => prev.filter((_, i) => i !== index));
   };
 
-  const generateStoryPage = async () => {
+  const cancelStoryGeneration = () => {
+    if (abortController) {
+      abortController.abort();
+      setAbortController(null);
+      setIsGeneratingStory(false);
+      setGenerationProgress(0);
+      setGenerationStartTime(null);
+      toast.info(language === "vi" ? "Đã hủy tạo truyện" : "Story generation cancelled");
+    }
+  };
+
+  const generateStoryPage = async (isRetry = false) => {
     if (!storyPrompt.trim()) {
       toast.error(language === "vi" ? "Vui lòng nhập mô tả câu chuyện" : "Please enter story description");
       return;
     }
 
+    // Create new AbortController for this request
+    const controller = new AbortController();
+    setAbortController(controller);
     setIsGeneratingStory(true);
+    setGenerationProgress(0);
+    setGenerationStartTime(Date.now());
+    
+    // Progress simulation
+    const progressInterval = setInterval(() => {
+      setGenerationProgress(prev => {
+        if (prev >= 90) return prev;
+        return prev + Math.random() * 10;
+      });
+    }, 1000);
+
+    // Timeout after 60 seconds
+    const timeoutId = setTimeout(() => {
+      controller.abort();
+      clearInterval(progressInterval);
+      setIsGeneratingStory(false);
+      setGenerationProgress(0);
+      setGenerationStartTime(null);
+      
+      toast.error(
+        language === "vi" 
+          ? "Quá thời gian chờ. Vui lòng thử lại." 
+          : "Request timeout. Please try again.",
+        {
+          duration: 6000,
+          action: {
+            label: language === "vi" ? "Thử lại" : "Retry",
+            onClick: () => {
+              setRetryCount(prev => prev + 1);
+              generateStoryPage(true);
+            }
+          }
+        }
+      );
+    }, 60000);
+
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
@@ -361,8 +416,35 @@ export const MangaComicCreator = () => {
         },
       });
 
+      // Clear timeout on success
+      clearTimeout(timeoutId);
+      clearInterval(progressInterval);
+
+      if (controller.signal.aborted) {
+        return; // Request was cancelled
+      }
+
       if (error || data?.error) {
-        throw new Error(data?.error || error?.message || "Story generation failed");
+        const errorMessage = data?.error || error?.message || "Story generation failed";
+        
+        // Handle specific error types
+        if (errorMessage.includes("429") || errorMessage.includes("rate limit")) {
+          throw new Error(
+            language === "vi"
+              ? "Quá nhiều yêu cầu. Vui lòng đợi 1-2 phút rồi thử lại."
+              : "Too many requests. Please wait 1-2 minutes and try again."
+          );
+        }
+        
+        if (errorMessage.includes("402") || errorMessage.includes("credits")) {
+          throw new Error(
+            language === "vi"
+              ? "Không đủ credits. Vui lòng nạp thêm credits để tiếp tục."
+              : "Insufficient credits. Please add more credits to continue."
+          );
+        }
+        
+        throw new Error(errorMessage);
       }
 
       // Update story context for next page
@@ -389,6 +471,7 @@ export const MangaComicCreator = () => {
       }));
 
       setPanels(newPanels);
+      setGenerationProgress(100);
       
       // Save page to history
       setStoryPages(prev => {
@@ -399,6 +482,9 @@ export const MangaComicCreator = () => {
         };
         return newPages;
       });
+
+      // Reset retry count on success
+      setRetryCount(0);
 
       toast.success(
         language === "vi" 
@@ -411,10 +497,45 @@ export const MangaComicCreator = () => {
         setStoryPrompt(data.nextPageSuggestion);
       }
     } catch (error: any) {
+      clearTimeout(timeoutId);
+      clearInterval(progressInterval);
+      
+      if (controller.signal.aborted) {
+        return; // User cancelled, don't show error
+      }
+      
       console.error("Story generation error:", error);
-      toast.error(error.message || (language === "vi" ? "Không thể tạo kịch bản" : "Failed to generate story"));
+      
+      const shouldRetry = retryCount < 2 && !error.message?.includes("credits");
+      
+      toast.error(
+        error.message || (language === "vi" ? "Không thể tạo kịch bản" : "Failed to generate story"),
+        {
+          duration: shouldRetry ? 8000 : 5000,
+          description: shouldRetry 
+            ? (language === "vi" 
+                ? `Lần thử: ${retryCount + 1}/3. Bấm Thử lại để tiếp tục.`
+                : `Attempt: ${retryCount + 1}/3. Click Retry to continue.`)
+            : undefined,
+          action: shouldRetry ? {
+            label: language === "vi" ? "Thử lại" : "Retry",
+            onClick: () => {
+              setRetryCount(prev => prev + 1);
+              setTimeout(() => generateStoryPage(true), 2000 * (retryCount + 1));
+            }
+          } : undefined
+        }
+      );
     } finally {
+      clearTimeout(timeoutId);
+      clearInterval(progressInterval);
       setIsGeneratingStory(false);
+      setAbortController(null);
+      
+      setTimeout(() => {
+        setGenerationProgress(0);
+        setGenerationStartTime(null);
+      }, 2000);
     }
   };
 
@@ -927,7 +1048,7 @@ export const MangaComicCreator = () => {
               <div className="space-y-3">
                 <div className="flex gap-2">
                   <Button 
-                    onClick={generateStoryPage} 
+                    onClick={() => generateStoryPage()} 
                     disabled={isGeneratingStory || !storyPrompt.trim()}
                     className="flex-1"
                   >
@@ -936,7 +1057,44 @@ export const MangaComicCreator = () => {
                       ? (language === "vi" ? "Đang tạo kịch bản..." : "Generating Script...")
                       : (language === "vi" ? "1. Tạo kịch bản trang" : "1. Generate Page Script")}
                   </Button>
+                  {isGeneratingStory && (
+                    <Button 
+                      onClick={cancelStoryGeneration}
+                      variant="destructive"
+                      size="sm"
+                      title={language === "vi" ? "Hủy tạo" : "Cancel"}
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  )}
                 </div>
+                
+                {/* Progress indicator */}
+                {isGeneratingStory && (
+                  <Card className="p-4 bg-muted/50">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-medium">
+                          {language === "vi" ? "Đang tạo kịch bản..." : "Generating script..."}
+                        </span>
+                        {generationStartTime && (
+                          <span className="text-xs text-muted-foreground">
+                            {Math.floor((Date.now() - generationStartTime) / 1000)}s / 60s
+                          </span>
+                        )}
+                      </div>
+                      <Progress value={generationProgress} className="h-2" />
+                      <div className="flex items-center justify-between text-xs text-muted-foreground">
+                        <span>{Math.round(generationProgress)}% {language === "vi" ? "hoàn thành" : "complete"}</span>
+                        {retryCount > 0 && (
+                          <span>
+                            {language === "vi" ? "Lần thử" : "Attempt"} {retryCount + 1}/3
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </Card>
+                )}
 
                 {panels.length > 0 && panels.some(p => p.prompt) && (
                   <div className="bg-primary/10 p-3 rounded-lg border border-primary/20">
