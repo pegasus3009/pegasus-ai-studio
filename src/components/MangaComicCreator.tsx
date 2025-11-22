@@ -1840,16 +1840,25 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
                             : "Review and edit prompts for each panel below, then generate images for all panels or individually.")}
                     </p>
                     <div className="flex gap-2">
-                      <Button 
-                        onClick={() => generationMode === 'whole-page' ? generateWholeMangaPage() : generateAllPanelImages()} 
-                        disabled={panels.length === 0 || isGeneratingStory || panels.every(p => p.isGenerating)}
-                        className="flex-1 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all"
-                      >
-                        <Wand2 className="w-4 h-4 mr-2" />
-                        {generationMode === 'whole-page'
-                          ? (language === "vi" ? "🎨 2. Tạo trang hoàn chỉnh (1 ảnh)" : "🎨 2. Generate Whole Page (1 image)")
-                          : (language === "vi" ? "2. Tạo tất cả ảnh" : "2. Generate All Images")}
-                      </Button>
+                      {generationMode === 'whole-page' ? (
+                        <Button 
+                          onClick={generateWholeMangaPage}
+                          disabled={panels.length === 0 || isGeneratingStory || panels.every(p => p.isGenerating)}
+                          className="flex-1 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all"
+                        >
+                          <Wand2 className="w-4 h-4 mr-2" />
+                          {language === "vi" ? "🎨 2. Tạo trang hoàn chỉnh (1 ảnh)" : "🎨 2. Generate Whole Page (1 image)"}
+                        </Button>
+                      ) : (
+                        <Button 
+                          onClick={generateAllPanelImages}
+                          disabled={panels.length === 0 || isGeneratingStory || panels.every(p => p.isGenerating)}
+                          className="flex-1 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white shadow-lg hover:shadow-xl transition-all"
+                        >
+                          <Wand2 className="w-4 h-4 mr-2" />
+                          {language === "vi" ? "2. Tạo tất cả ảnh" : "2. Generate All Images"}
+                        </Button>
+                      )}
                     </div>
                   </div>
                 )}
