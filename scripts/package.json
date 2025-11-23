@@ -1,0 +1,10 @@
+{
+  "name": "pegasus-ai-scripts",
+  "version": "1.0.0",
+  "description": "Utility scripts for Pegasus AI project",
+  "scripts": {
+    "scan:text": "node scan-hardcoded-text.js",
+    "translate:auto": "node auto-translate.js"
+  },
+  "private": true
+}
