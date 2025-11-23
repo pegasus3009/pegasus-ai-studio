@@ -188,7 +188,13 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
     setPrompts(prompts.filter(p => p.id !== id));
   };
 
-  const generateSingleImage = async (promptItem: PromptItem) => {
+  const generateSingleImage = async (
+    promptItem: PromptItem, 
+    retryCount: number = 0,
+    adjustedPromptPrefix: string = ""
+  ) => {
+    const MAX_RETRIES = 2;
+    
     if (!promptItem.prompt.trim()) {
       toast.error(language === "vi" ? "Prompt không được rỗng" : "Prompt cannot be empty");
       return;
@@ -225,9 +231,26 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
     }, 500);
 
     try {
+      // Build the prompt with adjustments from previous retry (if any)
+      let finalPrompt = promptItem.prompt;
+      
+      if (adjustedPromptPrefix) {
+        finalPrompt = `${adjustedPromptPrefix}\n\n${promptItem.prompt}`;
+      }
+      
       const enhancedPrompt = referenceImage
-        ? `${promptItem.prompt}. ${FACE_PRESERVATION_INSTRUCTION}`
-        : promptItem.prompt;
+        ? `${finalPrompt}. ${FACE_PRESERVATION_INSTRUCTION}`
+        : finalPrompt;
+
+      // Show retry status
+      if (retryCount > 0) {
+        toast.info(
+          language === "vi" 
+            ? `🔄 Retry lần ${retryCount}/${MAX_RETRIES} với prompt đã điều chỉnh...` 
+            : `🔄 Retry attempt ${retryCount}/${MAX_RETRIES} with adjusted prompt...`,
+          { duration: 3000 }
+        );
+      }
 
       const { data, error } = await supabase.functions.invoke("generate-style-preview", {
         body: {
@@ -269,29 +292,84 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
 
             const similarityScore = validationData.similarity_score;
             const passed = validationData.passed;
+            const recommendations = validationData.recommendations;
+            const differences = validationData.differences || [];
 
             if (!passed) {
-              // Similarity below threshold
-              toast.error(
-                language === "vi" 
-                  ? `❌ Độ giống: ${similarityScore}% (cần ≥85%). ${validationData.differences?.slice(0, 2).join(", ") || "Không đủ giống"}` 
-                  : `❌ Similarity: ${similarityScore}% (need ≥85%). ${validationData.differences?.slice(0, 2).join(", ") || "Not similar enough"}`,
-                { duration: 6000 }
-              );
-              
-              setPrompts(prev => prev.map(p =>
-                p.id === promptItem.id
-                  ? { ...p, isGenerating: false, progress: 0, imageUrl: null }
-                  : p
-              ));
-              return;
+              // Check if we can retry
+              if (retryCount < MAX_RETRIES) {
+                toast.warning(
+                  language === "vi" 
+                    ? `⚠️ Độ giống: ${similarityScore}% (cần ≥85%). Đang retry với prompt cải thiện...` 
+                    : `⚠️ Similarity: ${similarityScore}% (need ≥85%). Retrying with improved prompt...`,
+                  { duration: 5000 }
+                );
+                
+                // Build prompt adjustment based on AI recommendations and differences
+                let promptAdjustment = "";
+                
+                if (recommendations) {
+                  promptAdjustment = `CRITICAL ADJUSTMENT - Previous generation failed similarity check (${similarityScore}%):\n`;
+                  promptAdjustment += `AI RECOMMENDATIONS: ${recommendations}\n`;
+                  promptAdjustment += `DETECTED ISSUES: ${differences.slice(0, 3).join("; ")}\n`;
+                  promptAdjustment += `\nYou MUST address these issues and improve character consistency. Focus on:\n`;
+                  
+                  // Add specific instructions based on detected differences
+                  if (differences.some((d: string) => d.toLowerCase().includes('face') || d.toLowerCase().includes('facial'))) {
+                    promptAdjustment += `- EXACT facial structure and features from reference\n`;
+                  }
+                  if (differences.some((d: string) => d.toLowerCase().includes('skin') || d.toLowerCase().includes('tone'))) {
+                    promptAdjustment += `- PRECISE skin tone and texture matching\n`;
+                  }
+                  if (differences.some((d: string) => d.toLowerCase().includes('hair'))) {
+                    promptAdjustment += `- IDENTICAL hair color, style, and texture\n`;
+                  }
+                  if (differences.some((d: string) => d.toLowerCase().includes('eye'))) {
+                    promptAdjustment += `- EXACT eye shape, color, and expression\n`;
+                  }
+                  
+                  promptAdjustment += `\nThis is retry ${retryCount + 1}/${MAX_RETRIES}. Character consistency is MANDATORY.`;
+                }
+                
+                // Reset progress and retry with adjusted prompt
+                setPrompts(prev => prev.map(p =>
+                  p.id === promptItem.id
+                    ? { ...p, progress: 0 }
+                    : p
+                ));
+                
+                // Small delay before retry
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                // Recursive retry with adjusted prompt
+                return generateSingleImage(promptItem, retryCount + 1, promptAdjustment);
+              } else {
+                // Max retries reached
+                toast.error(
+                  language === "vi" 
+                    ? `❌ Đã thử ${MAX_RETRIES} lần nhưng không đạt độ giống ≥85%. Tốt nhất: ${similarityScore}%\n${differences.slice(0, 2).join("; ")}` 
+                    : `❌ Failed after ${MAX_RETRIES} retries. Best similarity: ${similarityScore}%\n${differences.slice(0, 2).join("; ")}`,
+                  { duration: 8000 }
+                );
+                
+                setPrompts(prev => prev.map(p =>
+                  p.id === promptItem.id
+                    ? { ...p, isGenerating: false, progress: 0, imageUrl: null }
+                    : p
+                ));
+                return;
+              }
             }
 
             // Passed validation
+            const retryMessage = retryCount > 0 
+              ? (language === "vi" ? ` (sau ${retryCount} lần retry)` : ` (after ${retryCount} retry attempts)`)
+              : "";
+            
             toast.success(
               language === "vi" 
-                ? `✓ Độ giống: ${similarityScore}% - Đạt yêu cầu!` 
-                : `✓ Similarity: ${similarityScore}% - Passed!`,
+                ? `✓ Độ giống: ${similarityScore}% - Đạt yêu cầu!${retryMessage}` 
+                : `✓ Similarity: ${similarityScore}% - Passed!${retryMessage}`,
               { duration: 4000 }
             );
           } catch (validationError: any) {
