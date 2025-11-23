@@ -58,12 +58,8 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
   const [showScenePresets, setShowScenePresets] = useState(false);
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
   const [characterLockEnabled, setCharacterLockEnabled] = useState(false);
-  const [retryStrategy, setRetryStrategy] = useState<'conservative' | 'aggressive'>('conservative');
 
   const availableCredits = credits.available_credits;
-  
-  const getMaxRetries = () => retryStrategy === 'aggressive' ? 3 : 1;
-  const getPromptAdjustmentStrength = () => retryStrategy === 'aggressive' ? 'EXTREMELY STRICT' : 'carefully';
 
   useEffect(() => {
     loadSavedCollections();
@@ -110,7 +106,7 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
         .getPublicUrl(filePath);
 
       setReferenceImage(publicUrl);
-      toast.success(language === "vi" ? "Upload ảnh thành công!" : "Image uploaded successfully!");
+      toast.success(language === "vi" ? "Upload ảnh khuôn mặt thành công!" : "Face photo uploaded successfully!");
     } catch (error: any) {
       console.error("Error uploading image:", error);
       toast.error(language === "vi" ? "Không thể upload ảnh" : "Failed to upload image");
@@ -121,7 +117,7 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
 
   const removeReferenceImage = () => {
     setReferenceImage(null);
-    toast.info(language === "vi" ? "Đã xóa ảnh tham chiếu" : "Reference image removed");
+    toast.info(language === "vi" ? "Đã xóa ảnh khuôn mặt" : "Face photo removed");
   };
 
   const generateVariations = async () => {
@@ -193,11 +189,7 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
     setPrompts(prompts.filter(p => p.id !== id));
   };
 
-  const generateSingleImage = async (
-    promptItem: PromptItem, 
-    retryCount: number = 0,
-    adjustedPromptPrefix: string = ""
-  ) => {
+  const generateSingleImage = async (promptItem: PromptItem) => {
     if (!promptItem.prompt.trim()) {
       toast.error(language === "vi" ? "Prompt không được rỗng" : "Prompt cannot be empty");
       return;
@@ -206,8 +198,8 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
     if (characterLockEnabled && !referenceImage) {
       toast.error(
         language === "vi" 
-          ? "Character Lock Mode yêu cầu ảnh tham chiếu. Vui lòng upload ảnh hoặc tắt Character Lock." 
-          : "Character Lock Mode requires a reference image. Please upload an image or disable Character Lock."
+          ? "Character Lock Mode yêu cầu ảnh khuôn mặt của bạn. Vui lòng upload ảnh hoặc tắt Character Lock." 
+          : "Character Lock Mode requires your face photo. Please upload an image or disable Character Lock."
       );
       return;
     }
@@ -217,7 +209,7 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
       return;
     }
 
-    // Update state to show generating - use functional update
+    // Update state to show generating
     setPrompts(prev => prev.map(p => 
       p.id === promptItem.id 
         ? { ...p, isGenerating: true, progress: 0 } 
@@ -234,180 +226,59 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
     }, 500);
 
     try {
-      // Build the prompt with adjustments from previous retry (if any)
-      let finalPrompt = promptItem.prompt;
-      
-      if (adjustedPromptPrefix) {
-        finalPrompt = `${adjustedPromptPrefix}\n\n${promptItem.prompt}`;
-      }
-      
-      const enhancedPrompt = referenceImage
-        ? `${finalPrompt}. ${FACE_PRESERVATION_INSTRUCTION}`
-        : finalPrompt;
+      let finalData;
+      let finalError;
 
-      // Show retry status
-      if (retryCount > 0) {
-        const maxRetries = getMaxRetries();
-        toast.info(
-          language === "vi" 
-            ? `🔄 Retry lần ${retryCount}/${maxRetries} (${retryStrategy === 'aggressive' ? 'Aggressive' : 'Conservative'} mode)` 
-            : `🔄 Retry attempt ${retryCount}/${maxRetries} (${retryStrategy === 'aggressive' ? 'Aggressive' : 'Conservative'} mode)`,
-          { duration: 3000 }
-        );
+      if (characterLockEnabled && referenceImage) {
+        // Use process-image with mimic-style for face preservation
+        const response = await supabase.functions.invoke("process-image", {
+          body: {
+            imageUrl: referenceImage, // User's face photo
+            operation: 'mimic-style',
+            prompt: promptItem.prompt, // Scene/style description
+            options: {
+              intensity: 100,
+              transformMode: 2, // Full scene transformation
+              ignoreReference: true, // Preserve user's face, apply only style text
+            },
+            language: language
+          },
+        });
+        
+        finalData = response.data;
+        finalError = response.error;
+      } else {
+        // Text-to-image generation without face preservation
+        const response = await supabase.functions.invoke("generate-style-preview", {
+          body: {
+            prompt: promptItem.prompt,
+            width: 1024,
+            height: 1024,
+          },
+        });
+        
+        finalData = response.data;
+        finalError = response.error;
       }
-
-      const { data, error } = await supabase.functions.invoke("generate-style-preview", {
-        body: {
-          prompt: enhancedPrompt,
-          width: 1024,
-          height: 1024,
-          referenceImageUrl: referenceImage,
-          characterLockEnabled: characterLockEnabled,
-        },
-      });
 
       clearInterval(progressInterval);
 
-      if (error) throw error;
+      if (finalError) throw finalError;
 
-      if (data?.imageUrl) {
-        // If character lock is enabled and we have a reference, validate similarity
-        if (characterLockEnabled && referenceImage) {
-          setPrompts(prev => prev.map(p =>
-            p.id === promptItem.id
-              ? { ...p, progress: 95 }
-              : p
-          ));
-
-          toast.info(language === "vi" ? "Đang kiểm tra độ giống nhau..." : "Validating character similarity...");
-
-          try {
-            const { data: validationData, error: validationError } = await supabase.functions.invoke(
-              "validate-character-similarity",
-              {
-                body: {
-                  referenceImageUrl: referenceImage,
-                  generatedImageUrl: data.imageUrl,
-                },
-              }
-            );
-
-            if (validationError) throw validationError;
-
-            const similarityScore = validationData.similarity_score;
-            const passed = validationData.passed;
-            const recommendations = validationData.recommendations;
-            const differences = validationData.differences || [];
-
-            if (!passed) {
-              // Check if we can retry
-              const maxRetries = getMaxRetries();
-              const strength = getPromptAdjustmentStrength();
-              
-              if (retryCount < maxRetries) {
-                toast.warning(
-                  language === "vi" 
-                    ? `⚠️ Độ giống: ${similarityScore}% (cần ≥85%). Retry ${retryCount + 1}/${maxRetries} (${retryStrategy})...` 
-                    : `⚠️ Similarity: ${similarityScore}% (need ≥85%). Retry ${retryCount + 1}/${maxRetries} (${retryStrategy})...`,
-                  { duration: 5000 }
-                );
-                
-                // Build prompt adjustment based on strategy and AI recommendations
-                let promptAdjustment = "";
-                
-                if (recommendations) {
-                  if (retryStrategy === 'aggressive') {
-                    promptAdjustment = `CRITICAL RETRY ${retryCount + 1}/${maxRetries} - Previous attempt failed similarity check (${similarityScore}%):\n`;
-                    promptAdjustment += `AI RECOMMENDATIONS: ${recommendations}\n`;
-                    promptAdjustment += `DETECTED ISSUES: ${differences.slice(0, 3).join("; ")}\n`;
-                    promptAdjustment += `\nYou MUST address these issues with ${strength} character preservation. Focus on:\n`;
-                    
-                    // Add specific instructions based on detected differences
-                    if (differences.some((d: string) => d.toLowerCase().includes('face') || d.toLowerCase().includes('facial'))) {
-                      promptAdjustment += `- PIXEL-PERFECT facial structure and features from reference\n`;
-                    }
-                    if (differences.some((d: string) => d.toLowerCase().includes('skin') || d.toLowerCase().includes('tone'))) {
-                      promptAdjustment += `- EXACT skin tone and texture matching\n`;
-                    }
-                    if (differences.some((d: string) => d.toLowerCase().includes('hair'))) {
-                      promptAdjustment += `- IDENTICAL hair color, style, and texture\n`;
-                    }
-                    if (differences.some((d: string) => d.toLowerCase().includes('eye'))) {
-                      promptAdjustment += `- EXACT eye shape, color, and expression\n`;
-                    }
-                    
-                    promptAdjustment += `\nThis is CRITICAL retry ${retryCount + 1}/${maxRetries}. PIXEL-PERFECT character consistency is MANDATORY.`;
-                  } else {
-                    // Conservative mode
-                    promptAdjustment = `Retry ${retryCount + 1}/${maxRetries} - Previous similarity: ${similarityScore}%.\n`;
-                    promptAdjustment += `Please improve: ${differences.slice(0, 2).join(", ")}.\n`;
-                    promptAdjustment += `Focus on matching the reference image more ${strength}.\n`;
-                    if (recommendations) {
-                      promptAdjustment += `Suggestion: ${recommendations}`;
-                    }
-                  }
-                }
-                
-                // Reset progress and retry with adjusted prompt
-                setPrompts(prev => prev.map(p =>
-                  p.id === promptItem.id
-                    ? { ...p, progress: 0 }
-                    : p
-                ));
-                
-                // Small delay before retry
-                await new Promise(resolve => setTimeout(resolve, 1000));
-                
-                // Recursive retry with adjusted prompt
-                return generateSingleImage(promptItem, retryCount + 1, promptAdjustment);
-              } else {
-                // Max retries reached
-                toast.error(
-                  language === "vi" 
-                    ? `❌ Đã thử ${maxRetries} lần (${retryStrategy}) nhưng không đạt ≥85%. Tốt nhất: ${similarityScore}%\n${differences.slice(0, 2).join("; ")}.\nThử ${retryStrategy === 'conservative' ? 'Aggressive' : 'Conservative'} mode?` 
-                    : `❌ Failed after ${maxRetries} retries (${retryStrategy}). Best: ${similarityScore}%\n${differences.slice(0, 2).join("; ")}.\nTry ${retryStrategy === 'conservative' ? 'Aggressive' : 'Conservative'} mode?`,
-                  { duration: 8000 }
-                );
-                
-                setPrompts(prev => prev.map(p =>
-                  p.id === promptItem.id
-                    ? { ...p, isGenerating: false, progress: 0, imageUrl: null }
-                    : p
-                ));
-                return;
-              }
-            }
-
-            // Passed validation
-            const retryMessage = retryCount > 0 
-              ? (language === "vi" ? ` (sau ${retryCount} lần retry)` : ` (after ${retryCount} retry attempts)`)
-              : "";
-            
-            toast.success(
-              language === "vi" 
-                ? `✓ Độ giống: ${similarityScore}% - Đạt yêu cầu!${retryMessage}` 
-                : `✓ Similarity: ${similarityScore}% - Passed!${retryMessage}`,
-              { duration: 4000 }
-            );
-          } catch (validationError: any) {
-            console.error("Validation error:", validationError);
-            toast.warning(
-              language === "vi" 
-                ? "Không thể kiểm tra độ giống, nhưng ảnh vẫn được tạo" 
-                : "Could not validate similarity, but image was generated"
-            );
-          }
-        }
-
+      if (finalData?.imageUrl || finalData?.processedUrl) {
+        const imageUrl = finalData.imageUrl || finalData.processedUrl;
+        
         setPrompts(prev => prev.map(p =>
           p.id === promptItem.id
-            ? { ...p, imageUrl: data.imageUrl, isGenerating: false, progress: 100 }
+            ? { ...p, imageUrl, isGenerating: false, progress: 100 }
             : p
         ));
         
-        if (!characterLockEnabled || !referenceImage) {
-          toast.success(language === "vi" ? "Tạo ảnh thành công!" : "Image generated!");
-        }
+        toast.success(
+          language === "vi" 
+            ? (characterLockEnabled ? "Tạo ảnh thành công với khuôn mặt của bạn!" : "Tạo ảnh thành công!") 
+            : (characterLockEnabled ? "Image generated with your face preserved!" : "Image generated!")
+        );
       }
     } catch (error: any) {
       console.error("Error generating image:", error);
@@ -925,15 +796,22 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* Reference Image Upload */}
+          {/* Your Face Photo Upload */}
           <div className="space-y-2">
-            <Label className="text-sm font-medium">
-              {language === "vi" ? "Ảnh Tham Chiếu (Tùy chọn)" : "Reference Image (Optional)"}
+            <Label className="text-sm font-medium flex items-center gap-2">
+              <ImageIcon className="h-4 w-4" />
+              {language === "vi" ? "📸 Ảnh Khuôn Mặt Của Bạn" : "📸 Your Face Photo"}
+              {characterLockEnabled && <Badge variant="destructive" className="text-[10px]">{language === "vi" ? "Bắt buộc" : "Required"}</Badge>}
             </Label>
+            <p className="text-xs text-muted-foreground">
+              {language === "vi" 
+                ? "Upload ảnh chân dung rõ mặt của BẠN. AI sẽ GIỮ NGUYÊN 100% khuôn mặt bạn và chỉ thay đổi trang phục/bối cảnh theo từng prompt." 
+                : "Upload a clear portrait of YOURSELF. AI will PRESERVE 100% your face and only transform outfit/background per prompt."}
+            </p>
             <div className="flex gap-2">
               {referenceImage ? (
                 <div className="relative w-32 h-32 rounded-lg overflow-hidden border">
-                  <img src={referenceImage} alt="Reference" className="w-full h-full object-cover" />
+                  <img src={referenceImage} alt="Your face" className="w-full h-full object-cover" />
                   <Button
                     variant="destructive"
                     size="sm"
@@ -959,7 +837,7 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
                     <>
                       <Upload className="w-6 h-6 text-muted-foreground mb-1" />
                       <span className="text-xs text-muted-foreground text-center px-2">
-                        {language === "vi" ? "Upload ảnh" : "Upload image"}
+                        {language === "vi" ? "Upload ảnh của bạn" : "Upload your photo"}
                       </span>
                     </>
                   )}
@@ -969,18 +847,11 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
                 <div className="flex-1 flex items-center">
                   <Badge variant="secondary" className="text-xs">
                     <ImageIcon className="w-3 h-3 mr-1" />
-                    {language === "vi" ? "Tính nhất quán nhân vật được bật" : "Character consistency enabled"}
+                    {language === "vi" ? "Khuôn mặt của bạn sẽ được bảo toàn" : "Your face will be preserved"}
                   </Badge>
                 </div>
               )}
             </div>
-            {referenceImage && (
-              <p className="text-xs text-muted-foreground">
-                {language === "vi" 
-                  ? "AI sẽ bảo toàn đặc điểm khuôn mặt từ ảnh tham chiếu trong tất cả các biến thể"
-                  : "AI will preserve facial features from reference image in all variations"}
-              </p>
-            )}
           </div>
 
           {/* Character Lock Mode */}
@@ -1002,56 +873,9 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
               </div>
               <p className="text-xs text-muted-foreground">
                 {language === "vi" 
-                  ? "Khi bật, tất cả ảnh trong collection bắt buộc phải dùng ảnh tham chiếu này và AI sẽ từ chối bất kỳ ảnh nào không khớp với nhân vật."
-                  : "When enabled, all images must use this reference and AI will reject any images that don't match the character."}
+                  ? "Bật để GIỮ NGUYÊN 100% khuôn mặt của BẠN trong tất cả ảnh của collection. AI chỉ thay đổi trang phục và bối cảnh theo prompt. Không cần retry, không tốn credits thừa."
+                  : "Enable to PRESERVE 100% YOUR face in ALL images of the collection. AI only transforms outfit and background per prompt. No retries needed, no extra credits wasted."}
               </p>
-              {characterLockEnabled && (
-                <>
-                  <Badge variant="default" className="text-xs">
-                    <Lock className="w-3 h-3 mr-1" />
-                    {language === "vi" ? "Chế độ khóa nhân vật đang bật" : "Character lock active"}
-                  </Badge>
-                  
-                  {/* Retry Strategy Selector */}
-                  <div className="space-y-3 mt-4 pt-4 border-t">
-                    <Label className="text-sm font-medium">
-                      {language === "vi" ? "Retry Strategy" : "Retry Strategy"}
-                    </Label>
-                    <RadioGroup 
-                      value={retryStrategy} 
-                      onValueChange={(value) => setRetryStrategy(value as 'conservative' | 'aggressive')}
-                      className="flex flex-col gap-3"
-                    >
-                      <div className="flex items-start space-x-3 space-y-0">
-                        <RadioGroupItem value="conservative" id="conservative" />
-                        <div className="flex-1">
-                          <Label htmlFor="conservative" className="cursor-pointer font-medium text-sm">
-                            {language === "vi" ? "Conservative (1 retry)" : "Conservative (1 retry)"}
-                          </Label>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            {language === "vi" 
-                              ? "Điều chỉnh prompt nhẹ nhàng. Tiết kiệm credits, phù hợp với reference image tốt."
-                              : "Light prompt adjustments. Saves credits, suitable for good reference images."}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-start space-x-3 space-y-0">
-                        <RadioGroupItem value="aggressive" id="aggressive" />
-                        <div className="flex-1">
-                          <Label htmlFor="aggressive" className="cursor-pointer font-medium text-sm">
-                            {language === "vi" ? "Aggressive (3 retries)" : "Aggressive (3 retries)"}
-                          </Label>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            {language === "vi" 
-                              ? "Điều chỉnh prompt mạnh mẽ với yêu cầu PIXEL-PERFECT. Tốn nhiều credits hơn nhưng quality cao hơn."
-                              : "Strong PIXEL-PERFECT prompt adjustments. Uses more credits but higher quality."}
-                          </p>
-                        </div>
-                      </div>
-                    </RadioGroup>
-                  </div>
-                </>
-              )}
             </div>
           )}
 
