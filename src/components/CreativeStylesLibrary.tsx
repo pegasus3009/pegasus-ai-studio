@@ -303,7 +303,7 @@ export function CreativeStylesLibrary({ onStyleSelect }: CreativeStylesLibraryPr
               className="cursor-pointer transition-colors hover:bg-accent"
               onClick={() => setSelectedTag(tag)}
             >
-              {tag} <span className="ml-1 text-xs opacity-70">({count})</span>
+              {t(`tags.${tag}`, tag)} <span className="ml-1 text-xs opacity-70">({count})</span>
             </Badge>
           ))}
         </div>
