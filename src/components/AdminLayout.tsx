@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Header } from "@/components/Header";
@@ -14,6 +15,7 @@ interface AdminLayoutProps {
 
 export function AdminLayout({ children }: AdminLayoutProps) {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -34,7 +36,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         if (error) throw error;
 
         if (!hasRole) {
-          toast.error("Bạn không có quyền truy cập admin panel");
+          toast.error(t('admin.no_permission', 'Bạn không có quyền truy cập admin panel'));
           navigate("/");
           return;
         }
@@ -42,7 +44,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         setIsAdmin(true);
       } catch (error) {
         console.error("Admin check error:", error);
-        toast.error("Lỗi kiểm tra quyền admin");
+        toast.error(t('admin.check_error', 'Lỗi kiểm tra quyền admin'));
         navigate("/");
       } finally {
         setLoading(false);
