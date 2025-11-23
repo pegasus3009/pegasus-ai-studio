@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Sparkles, Plus, Wand2, Loader2, Download, X, Upload, Image as ImageIcon, Save, Share2, Edit, FolderOpen, Zap, FileDown } from "lucide-react";
+import { Sparkles, Wand2, Loader2, Download, X, Upload, Image as ImageIcon, Save, Share2, Edit, FolderOpen, Zap, FileDown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -31,8 +31,6 @@ interface CollectionGeneratorProps {
     available_credits: number;
   };
 }
-
-const MAX_PROMPTS = 10;
 
 const FACE_PRESERVATION_INSTRUCTION = "Bảo toàn toàn bộ cấu trúc gương mặt, tỷ lệ, biểu cảm, ánh mắt, da và texture của mẫu trong ảnh gốc . Không thay đổi facial vector, không làm lại gương mặt, không chỉnh lại đường nét hay makeup. Da giữ kết cấu tự nhiên, chân thực, sắc độ và ánh sáng gốc của khuôn mặt được bảo toàn,nhưng phù hợp bối cảnh prompt, hòa hợp với môi trường";
 
@@ -128,14 +126,10 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
         ? `${basePrompt}. ${FACE_PRESERVATION_INSTRUCTION}`
         : basePrompt;
 
-      // Calculate how many variations to generate: fill up to 10 max, minimum 5
-      const currentCount = prompts.length;
-      const targetCount = Math.max(5, Math.min(10 - currentCount, 10));
-
+      // Always generate exactly 5 coherent prompts
       const { data, error } = await supabase.functions.invoke("generate-prompt-variations", {
         body: {
           basePrompt: enhancedPrompt,
-          count: targetCount,
           language: language,
         },
       });
@@ -151,11 +145,11 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
           progress: 0,
         }));
 
-        setPrompts([...prompts, ...newPrompts].slice(0, MAX_PROMPTS));
+        setPrompts(newPrompts);
         toast.success(
           language === "vi" 
-            ? `Đã tạo ${newPrompts.length} biến thể prompt chi tiết` 
-            : `Generated ${newPrompts.length} detailed prompt variations`
+            ? `Đã tạo 5 prompt chi tiết trong cùng bối cảnh` 
+            : `Generated 5 detailed prompts in same scene`
         );
       }
     } catch (error: any) {
@@ -170,23 +164,6 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
     } finally {
       setIsGeneratingVariations(false);
     }
-  };
-
-  const addManualPrompt = () => {
-    if (prompts.length >= MAX_PROMPTS) {
-      toast.error(language === "vi" ? `Tối đa ${MAX_PROMPTS} prompt` : `Maximum ${MAX_PROMPTS} prompts`);
-      return;
-    }
-
-    const newPrompt: PromptItem = {
-      id: `prompt-${Date.now()}`,
-      prompt: "",
-      imageUrl: null,
-      isGenerating: false,
-      progress: 0,
-    };
-
-    setPrompts([...prompts, newPrompt]);
   };
 
   const updatePrompt = (id: string, newPrompt: string) => {
@@ -825,33 +802,23 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
           </div>
 
           <div className="space-y-2">
-            <div className="flex gap-2">
-              <Button
-                onClick={generateVariations}
-                disabled={!basePrompt.trim() || isGeneratingVariations || isGeneratingAll}
-                className="flex-1"
-              >
-                {isGeneratingVariations ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    {language === "vi" ? "Đang tạo..." : "Generating..."}
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="w-4 h-4 mr-2" />
-                    {language === "vi" ? "AI Gợi ý Biến Thể" : "AI Suggest Variations"}
-                  </>
-                )}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={addManualPrompt}
-                disabled={prompts.length >= MAX_PROMPTS || isGeneratingAll}
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                {language === "vi" ? "Thêm Prompt" : "Add Prompt"}
-              </Button>
-            </div>
+            <Button
+              onClick={generateVariations}
+              disabled={!basePrompt.trim() || isGeneratingVariations || isGeneratingAll}
+              className="w-full"
+            >
+              {isGeneratingVariations ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  {language === "vi" ? "Đang tạo..." : "Generating..."}
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4 mr-2" />
+                  {language === "vi" ? "AI Gợi ý 5 Biến Thể" : "AI Suggest 5 Variations"}
+                </>
+              )}
+            </Button>
 
             {prompts.length > 0 && (
               <div className="flex gap-2">
@@ -893,7 +860,7 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle className="text-lg">
-                {language === "vi" ? "Danh sách Prompt" : "Prompt List"} ({prompts.length}/{MAX_PROMPTS})
+                {language === "vi" ? "Danh sách Prompt" : "Prompt List"} ({prompts.length})
               </CardTitle>
               <div className="flex gap-2">
                 {prompts.some(p => p.imageUrl) && (
