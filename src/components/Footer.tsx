@@ -3,7 +3,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { Separator } from "@/components/ui/separator";
 
 export const Footer = () => {
-  const { language } = useLanguage();
+  const { t } = useLanguage();
 
   return (
     <footer className="border-t border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -14,34 +14,32 @@ export const Footer = () => {
               to="/faq" 
               className="text-muted-foreground hover:text-foreground transition-colors"
             >
-              {language === 'vi' ? 'Câu Hỏi Thường Gặp' : 'FAQ'}
+              {t('footer.faq', 'FAQ')}
             </Link>
             <Separator orientation="vertical" className="h-4" />
             <Link 
               to="/privacy-policy" 
               className="text-muted-foreground hover:text-foreground transition-colors"
             >
-              {language === 'vi' ? 'Chính Sách Bảo Mật' : 'Privacy Policy'}
+              {t('footer.privacy', 'Privacy Policy')}
             </Link>
             <Separator orientation="vertical" className="h-4" />
             <Link 
               to="/terms-of-service" 
               className="text-muted-foreground hover:text-foreground transition-colors"
             >
-              {language === 'vi' ? 'Điều Khoản Dịch Vụ' : 'Terms of Service'}
+              {t('footer.terms', 'Terms of Service')}
             </Link>
             <Separator orientation="vertical" className="h-4" />
             <Link 
               to="/contact" 
               className="text-muted-foreground hover:text-foreground transition-colors"
             >
-              {language === 'vi' ? 'Liên Hệ' : 'Contact'}
+              {t('footer.contact', 'Contact')}
             </Link>
           </div>
           <p className="text-xs text-muted-foreground text-center">
-            {language === 'vi' 
-              ? '© 2024. Tất cả quyền được bảo lưu.' 
-              : '© 2024. All rights reserved.'}
+            {t('footer.copyright', '© 2024. All rights reserved.')}
           </p>
         </div>
       </div>
