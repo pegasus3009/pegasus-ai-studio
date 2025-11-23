@@ -128,10 +128,14 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
         ? `${basePrompt}. ${FACE_PRESERVATION_INSTRUCTION}`
         : basePrompt;
 
+      // Calculate how many variations to generate: fill up to 10 max, minimum 5
+      const currentCount = prompts.length;
+      const targetCount = Math.max(5, Math.min(10 - currentCount, 10));
+
       const { data, error } = await supabase.functions.invoke("generate-prompt-variations", {
         body: {
           basePrompt: enhancedPrompt,
-          count: 5,
+          count: targetCount,
           language: language,
         },
       });
@@ -147,11 +151,11 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
           progress: 0,
         }));
 
-        setPrompts(newPrompts);
+        setPrompts([...prompts, ...newPrompts].slice(0, MAX_PROMPTS));
         toast.success(
           language === "vi" 
-            ? `Đã tạo ${newPrompts.length} biến thể prompt` 
-            : `Generated ${newPrompts.length} prompt variations`
+            ? `Đã tạo ${newPrompts.length} biến thể prompt chi tiết` 
+            : `Generated ${newPrompts.length} detailed prompt variations`
         );
       }
     } catch (error: any) {
