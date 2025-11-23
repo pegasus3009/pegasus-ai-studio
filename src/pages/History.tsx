@@ -13,13 +13,10 @@ import { useLanguage } from "@/contexts/LanguageContext";
 
 interface ProcessedImage {
   id: string;
-  original_url: string;
   processed_url: string | null;
   operation_type: string;
-  trend_id: string | null;
   status: string;
   created_at: string;
-  metadata: any;
 }
 
 
@@ -83,13 +80,13 @@ const History = () => {
     try {
       setLoading(true);
 
-      // Fetch processed images - only 5 most recent
+      // Fetch processed images - select only needed fields for faster loading
       const { data: imagesData, error: imagesError } = await supabase
         .from("processed_images")
-        .select("*")
+        .select("id, processed_url, operation_type, status, created_at")
         .eq("user_id", user?.id)
         .order("created_at", { ascending: false })
-        .limit(5);
+        .limit(20);
 
       if (imagesError) throw imagesError;
       setImages(imagesData || []);
@@ -199,9 +196,10 @@ const History = () => {
               <Card key={image.id} className="overflow-hidden hover:shadow-lg transition-shadow">
                 <div className="relative aspect-square">
                   <img
-                    src={image.processed_url || image.original_url}
+                    src={image.processed_url || ""}
                     alt="Processed"
                     className="w-full h-full object-cover"
+                    loading="lazy"
                   />
                   {image.status === "processing" && (
                     <div className="absolute inset-0 bg-background/80 flex items-center justify-center">

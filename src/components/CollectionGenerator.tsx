@@ -319,19 +319,74 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
 
     setIsGeneratingAll(true);
 
-    // Generate images sequentially
-    for (const promptItem of ungenerated) {
-      await generateSingleImage(promptItem);
-      // Small delay between generations
-      await new Promise(resolve => setTimeout(resolve, 1000));
+    try {
+      // Batch processing: Generate 4 images at a time for optimal speed
+      const batchSize = 4;
+      const batches: typeof ungenerated[] = [];
+      
+      for (let i = 0; i < ungenerated.length; i += batchSize) {
+        batches.push(ungenerated.slice(i, i + batchSize));
+      }
+      
+      let successCount = 0;
+      let failCount = 0;
+      
+      for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
+        const batch = batches[batchIndex];
+        
+        // Process batch in parallel
+        const batchPromises = batch.map(async (promptItem) => {
+          try {
+            await generateSingleImage(promptItem);
+            return { success: true };
+          } catch (error) {
+            console.error('Error generating image:', error);
+            return { success: false };
+          }
+        });
+        
+        // Wait for batch to complete
+        const results = await Promise.allSettled(batchPromises);
+        
+        // Count results
+        results.forEach((result) => {
+          if (result.status === 'fulfilled' && result.value.success) {
+            successCount++;
+          } else {
+            failCount++;
+          }
+        });
+        
+        // Small delay between batches to avoid rate limits
+        if (batchIndex < batches.length - 1) {
+          await new Promise(resolve => setTimeout(resolve, 500));
+        }
+      }
+      
+      setIsGeneratingAll(false);
+      
+      if (failCount > 0) {
+        toast.success(
+          language === "vi" 
+            ? `Tạo thành công ${successCount}/${ungenerated.length} ảnh (${batches.length} lô)` 
+            : `Generated ${successCount}/${ungenerated.length} images (${batches.length} batches)`
+        );
+      } else {
+        toast.success(
+          language === "vi" 
+            ? `✨ Tạo thành công ${successCount} ảnh trong ${batches.length} lô!` 
+            : `✨ Generated ${successCount} images in ${batches.length} batches!`
+        );
+      }
+    } catch (error: any) {
+      console.error('Batch generation error:', error);
+      setIsGeneratingAll(false);
+      toast.error(
+        language === "vi" 
+          ? "Lỗi khi tạo ảnh hàng loạt" 
+          : "Error generating batch"
+      );
     }
-
-    setIsGeneratingAll(false);
-    toast.success(
-      language === "vi" 
-        ? `Đã tạo ${ungenerated.length} ảnh` 
-        : `Generated ${ungenerated.length} images`
-    );
   };
 
   const downloadImage = (imageUrl: string, index: number) => {
