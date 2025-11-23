@@ -1,16 +1,19 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Sparkles, Plus, Wand2, Loader2, Download, X, Upload, Image as ImageIcon } from "lucide-react";
+import { Sparkles, Plus, Wand2, Loader2, Download, X, Upload, Image as ImageIcon, Save, Share2, Edit, FolderOpen } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { ImageEditor } from "./ImageEditor";
+import { CollectionTemplates } from "./CollectionTemplates";
 
 interface PromptItem {
   id: string;
@@ -40,8 +43,34 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
   const [isGeneratingAll, setIsGeneratingAll] = useState(false);
   const [referenceImage, setReferenceImage] = useState<string | null>(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [collectionName, setCollectionName] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [currentCollectionId, setCurrentCollectionId] = useState<string | null>(null);
+  const [editingImageId, setEditingImageId] = useState<string | null>(null);
+  const [showTemplates, setShowTemplates] = useState(false);
+  const [savedCollections, setSavedCollections] = useState<any[]>([]);
+  const [showLoadDialog, setShowLoadDialog] = useState(false);
 
   const availableCredits = credits.available_credits;
+
+  useEffect(() => {
+    loadSavedCollections();
+  }, []);
+
+  const loadSavedCollections = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("saved_collections")
+        .select("*")
+        .order("updated_at", { ascending: false })
+        .limit(10);
+
+      if (error) throw error;
+      setSavedCollections(data || []);
+    } catch (error: any) {
+      console.error("Error loading collections:", error);
+    }
+  };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -55,17 +84,17 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
     setIsUploadingImage(true);
     try {
       const fileExt = file.name.split(".").pop();
-      const fileName = `${Math.random()}.${fileExt}`;
-      const filePath = `${fileName}`;
+      const fileName = `reference-${Date.now()}.${fileExt}`;
+      const filePath = fileName;
 
       const { error: uploadError } = await supabase.storage
-        .from("processed-images")
+        .from("collection-images")
         .upload(filePath, file);
 
       if (uploadError) throw uploadError;
 
       const { data: { publicUrl } } = supabase.storage
-        .from("processed-images")
+        .from("collection-images")
         .getPublicUrl(filePath);
 
       setReferenceImage(publicUrl);
@@ -284,20 +313,276 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
     toast.success(language === "vi" ? "Đang tải tất cả ảnh" : "Downloading all images");
   };
 
+  const saveCollection = async () => {
+    if (!collectionName.trim()) {
+      toast.error(language === "vi" ? "Vui lòng đặt tên Collection" : "Please name your Collection");
+      return;
+    }
+
+    if (prompts.length === 0) {
+      toast.error(language === "vi" ? "Collection trống" : "Collection is empty");
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      // Generate share token
+      const shareToken = Math.random().toString(36).substring(2, 15);
+
+      // Save or update collection
+      const collectionData = {
+        user_id: user.id,
+        name: collectionName,
+        base_prompt: basePrompt,
+        reference_image_url: referenceImage,
+        share_token: shareToken,
+        is_public: false,
+      };
+
+      let collectionId = currentCollectionId;
+
+      if (collectionId) {
+        const { error } = await supabase
+          .from("saved_collections")
+          .update(collectionData)
+          .eq("id", collectionId);
+
+        if (error) throw error;
+
+        // Delete old prompts
+        await supabase
+          .from("collection_prompts")
+          .delete()
+          .eq("collection_id", collectionId);
+      } else {
+        const { data, error } = await supabase
+          .from("saved_collections")
+          .insert(collectionData)
+          .select()
+          .single();
+
+        if (error) throw error;
+        collectionId = data.id;
+        setCurrentCollectionId(collectionId);
+      }
+
+      // Save prompts
+      const promptsData = prompts.map((p, idx) => ({
+        collection_id: collectionId,
+        prompt_text: p.prompt,
+        image_url: p.imageUrl,
+        display_order: idx,
+      }));
+
+      const { error: promptsError } = await supabase
+        .from("collection_prompts")
+        .insert(promptsData);
+
+      if (promptsError) throw promptsError;
+
+      toast.success(language === "vi" ? "Đã lưu Collection!" : "Collection saved!");
+      loadSavedCollections();
+    } catch (error: any) {
+      console.error("Error saving collection:", error);
+      toast.error(language === "vi" ? "Không thể lưu Collection" : "Failed to save Collection");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const loadCollection = async (collectionId: string) => {
+    try {
+      const { data: collection, error: collError } = await supabase
+        .from("saved_collections")
+        .select("*")
+        .eq("id", collectionId)
+        .single();
+
+      if (collError) throw collError;
+
+      const { data: promptsData, error: promptsError } = await supabase
+        .from("collection_prompts")
+        .select("*")
+        .eq("collection_id", collectionId)
+        .order("display_order", { ascending: true });
+
+      if (promptsError) throw promptsError;
+
+      setCurrentCollectionId(collectionId);
+      setCollectionName(collection.name);
+      setBasePrompt(collection.base_prompt);
+      setReferenceImage(collection.reference_image_url);
+
+      const loadedPrompts: PromptItem[] = promptsData.map((p) => ({
+        id: p.id,
+        prompt: p.prompt_text,
+        imageUrl: p.image_url,
+        isGenerating: false,
+        progress: 100,
+      }));
+
+      setPrompts(loadedPrompts);
+      setShowLoadDialog(false);
+      toast.success(language === "vi" ? "Đã tải Collection!" : "Collection loaded!");
+    } catch (error: any) {
+      console.error("Error loading collection:", error);
+      toast.error(language === "vi" ? "Không thể tải Collection" : "Failed to load Collection");
+    }
+  };
+
+  const shareCollection = async () => {
+    if (!currentCollectionId) {
+      toast.error(language === "vi" ? "Lưu Collection trước khi share" : "Save Collection before sharing");
+      return;
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from("saved_collections")
+        .update({ is_public: true })
+        .eq("id", currentCollectionId)
+        .select("share_token")
+        .single();
+
+      if (error) throw error;
+
+      const shareUrl = `${window.location.origin}/collection/${data.share_token}`;
+      await navigator.clipboard.writeText(shareUrl);
+      
+      toast.success(language === "vi" ? "Đã copy link chia sẻ!" : "Share link copied!");
+    } catch (error: any) {
+      console.error("Error sharing collection:", error);
+      toast.error(language === "vi" ? "Không thể share Collection" : "Failed to share Collection");
+    }
+  };
+
+  const handleSaveEditedImage = async (promptId: string, editedImageDataUrl: string) => {
+    try {
+      // Convert data URL to blob
+      const response = await fetch(editedImageDataUrl);
+      const blob = await response.blob();
+      
+      const fileName = `edited-${Date.now()}.png`;
+      const { error: uploadError } = await supabase.storage
+        .from("collection-images")
+        .upload(fileName, blob);
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from("collection-images")
+        .getPublicUrl(fileName);
+
+      // Update prompt with edited image
+      setPrompts(prompts.map(p =>
+        p.id === promptId
+          ? { ...p, imageUrl: publicUrl }
+          : p
+      ));
+
+      setEditingImageId(null);
+      toast.success(language === "vi" ? "Đã lưu ảnh đã chỉnh sửa!" : "Edited image saved!");
+    } catch (error: any) {
+      console.error("Error saving edited image:", error);
+      toast.error(language === "vi" ? "Không thể lưu ảnh" : "Failed to save image");
+    }
+  };
+
+  const applyTemplate = (template: any) => {
+    setBasePrompt(template.base_prompt_structure);
+    setShowTemplates(false);
+    toast.success(language === "vi" ? `Đã áp dụng template "${template.name}"` : `Applied template "${template.name}"`);
+  };
+
+  const editingPrompt = prompts.find(p => p.id === editingImageId);
+
   return (
     <div className="space-y-6">
+      {/* Image Editor Dialog */}
+      {editingPrompt && editingPrompt.imageUrl && (
+        <Dialog open={!!editingImageId} onOpenChange={() => setEditingImageId(null)}>
+          <DialogContent className="max-w-4xl">
+            <DialogHeader>
+              <DialogTitle>
+                {language === "vi" ? "Chỉnh sửa ảnh" : "Edit Image"}
+              </DialogTitle>
+            </DialogHeader>
+            <ImageEditor
+              imageUrl={editingPrompt.imageUrl}
+              onSave={(dataUrl) => handleSaveEditedImage(editingPrompt.id, dataUrl)}
+              onCancel={() => setEditingImageId(null)}
+            />
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Load Collection Dialog */}
+      <Dialog open={showLoadDialog} onOpenChange={setShowLoadDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {language === "vi" ? "Tải Collection đã lưu" : "Load Saved Collection"}
+            </DialogTitle>
+          </DialogHeader>
+          <ScrollArea className="h-[400px]">
+            <div className="space-y-2">
+              {savedCollections.map((coll) => (
+                <Card
+                  key={coll.id}
+                  className="p-4 cursor-pointer hover:bg-accent"
+                  onClick={() => loadCollection(coll.id)}
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="font-medium">{coll.name}</h3>
+                      <p className="text-sm text-muted-foreground">
+                        {new Date(coll.updated_at).toLocaleDateString()}
+                      </p>
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          </ScrollArea>
+        </DialogContent>
+      </Dialog>
+
+      {/* Templates Dialog */}
+      <Dialog open={showTemplates} onOpenChange={setShowTemplates}>
+        <DialogContent className="max-w-4xl">
+          <CollectionTemplates onSelectTemplate={applyTemplate} />
+        </DialogContent>
+      </Dialog>
+
       {/* Base Prompt Input */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Sparkles className="w-5 h-5" />
-            {language === "vi" ? "Bộ Sưu Tập Ảnh" : "Image Collection"}
-          </CardTitle>
-          <CardDescription>
-            {language === "vi"
-              ? "Tạo nhiều biến thể ảnh từ một chủ đề với AI gợi ý"
-              : "Generate multiple image variations from one theme with AI suggestions"}
-          </CardDescription>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Sparkles className="w-5 h-5" />
+                {language === "vi" ? "Bộ Sưu Tập Ảnh" : "Image Collection"}
+              </CardTitle>
+              <CardDescription>
+                {language === "vi"
+                  ? "Tạo nhiều biến thể ảnh từ một chủ đề với AI gợi ý"
+                  : "Generate multiple image variations from one theme with AI suggestions"}
+              </CardDescription>
+            </div>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" onClick={() => setShowTemplates(true)}>
+                <Sparkles className="w-4 h-4 mr-1" />
+                {language === "vi" ? "Templates" : "Templates"}
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setShowLoadDialog(true)}>
+                <FolderOpen className="w-4 h-4 mr-1" />
+                {language === "vi" ? "Tải" : "Load"}
+              </Button>
+            </div>
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
           {/* Reference Image Upload */}
@@ -381,32 +666,65 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
             />
           </div>
 
-          <div className="flex gap-2">
-            <Button
-              onClick={generateVariations}
-              disabled={!basePrompt.trim() || isGeneratingVariations || isGeneratingAll}
-              className="flex-1"
-            >
-              {isGeneratingVariations ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  {language === "vi" ? "Đang tạo..." : "Generating..."}
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-4 h-4 mr-2" />
-                  {language === "vi" ? "AI Gợi ý Biến Thể" : "AI Suggest Variations"}
-                </>
-              )}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={addManualPrompt}
-              disabled={prompts.length >= MAX_PROMPTS || isGeneratingAll}
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              {language === "vi" ? "Thêm Prompt" : "Add Prompt"}
-            </Button>
+          <div className="space-y-2">
+            <div className="flex gap-2">
+              <Button
+                onClick={generateVariations}
+                disabled={!basePrompt.trim() || isGeneratingVariations || isGeneratingAll}
+                className="flex-1"
+              >
+                {isGeneratingVariations ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    {language === "vi" ? "Đang tạo..." : "Generating..."}
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    {language === "vi" ? "AI Gợi ý Biến Thể" : "AI Suggest Variations"}
+                  </>
+                )}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={addManualPrompt}
+                disabled={prompts.length >= MAX_PROMPTS || isGeneratingAll}
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                {language === "vi" ? "Thêm Prompt" : "Add Prompt"}
+              </Button>
+            </div>
+
+            {prompts.length > 0 && (
+              <div className="flex gap-2">
+                <Input
+                  placeholder={language === "vi" ? "Tên Collection..." : "Collection name..."}
+                  value={collectionName}
+                  onChange={(e) => setCollectionName(e.target.value)}
+                  className="flex-1"
+                />
+                <Button
+                  variant="outline"
+                  onClick={saveCollection}
+                  disabled={isSaving || !collectionName.trim()}
+                >
+                  {isSaving ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <>
+                      <Save className="w-4 h-4 mr-1" />
+                      {language === "vi" ? "Lưu" : "Save"}
+                    </>
+                  )}
+                </Button>
+                {currentCollectionId && (
+                  <Button variant="outline" onClick={shareCollection}>
+                    <Share2 className="w-4 h-4 mr-1" />
+                    {language === "vi" ? "Share" : "Share"}
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -486,14 +804,25 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
                             </Label>
                             <div className="flex gap-1">
                               {promptItem.imageUrl && (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => downloadImage(promptItem.imageUrl!, index)}
-                                  className="h-7 w-7 p-0"
-                                >
-                                  <Download className="w-3 h-3" />
-                                </Button>
+                                <>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setEditingImageId(promptItem.id)}
+                                    className="h-7 w-7 p-0"
+                                    title={language === "vi" ? "Chỉnh sửa" : "Edit"}
+                                  >
+                                    <Edit className="w-3 h-3" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => downloadImage(promptItem.imageUrl!, index)}
+                                    className="h-7 w-7 p-0"
+                                  >
+                                    <Download className="w-3 h-3" />
+                                  </Button>
+                                </>
                               )}
                               <Button
                                 variant="ghost"
