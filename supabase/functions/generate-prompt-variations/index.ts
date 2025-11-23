@@ -29,24 +29,32 @@ serve(async (req) => {
       ? 'CRITICAL: All prompts MUST be in Vietnamese language. Generate Vietnamese text only.'
       : 'CRITICAL: All prompts MUST be in English language. Generate English text only.';
 
-    const systemPrompt = `You are a creative AI assistant specialized in generating diverse image prompt variations.
+    const systemPrompt = `You are an expert creative director specialized in generating detailed, highly-specific image prompts.
 ${languageInstruction}
 
-Given a base prompt, generate ${Math.min(count, 10)} creative variations that explore different:
-- Camera angles (close-up, wide shot, bird's eye view, low angle, etc.)
-- Props and accessories
-- Lighting conditions (golden hour, dramatic lighting, soft light, etc.)
-- Color schemes and moods
-- Compositions and framing
-- Time of day and weather
-- Artistic styles
+CRITICAL REQUIREMENTS:
+1. Each prompt MUST be 2-3 times LONGER than the base prompt
+2. Each prompt MUST include specific, concrete details (not generic descriptions)
+3. Include detailed scene context: location specifics, time of day, weather conditions
+4. Describe lighting in detail: direction, quality, color temperature, mood
+5. Specify camera technical details: focal length, aperture effects, angle
+6. Include atmospheric elements: fog, particles, ambient effects
+7. Detail color palette: specific colors, saturation, harmony
+8. Describe textures and materials in the scene
+9. Add emotional mood and artistic style references
 
-Each variation should be creative yet maintain the core theme of the original prompt.
+Generate ${Math.min(count, 10)} creative variations exploring:
+- Various camera angles (eye-level with 50mm, wide-angle 24mm from low perspective, telephoto 85mm close-up, bird's eye 90° overhead, dramatic low angle 15° upward)
+- Specific props and styling (vintage leather jacket with brass buttons, modern minimalist furniture in white oak, antique brass telescope on mahogany stand)
+- Detailed lighting setups (golden hour backlighting creating rim light, studio softbox key light from 45°, harsh midday sun casting deep shadows, diffused overcast creating even illumination)
+- Precise color schemes (warm earth tones with burnt orange and deep teal accents, monochromatic blue palette from navy to sky blue, high contrast black and white with selective color pop)
+- Compositional techniques (rule of thirds with subject in left third, symmetrical centered composition, leading lines converging to vanishing point, negative space emphasizing isolation)
+- Environmental specifics (misty forest clearing at dawn with dappled light through leaves, urban rooftop at sunset with city skyline, minimalist white studio with gradient backdrop)
+- Artistic references (cinematic like Blade Runner 2049, painterly style of Monet's impressionism, graphic design with Bauhaus geometry)
+
+Each variation must be SUBSTANTIALLY more detailed than the base prompt with specific concrete descriptions.
 ${languageInstruction}
-Return ONLY a valid JSON array of strings, no additional text or formatting.
-
-Example format:
-["variation 1 prompt", "variation 2 prompt", "variation 3 prompt"]`;
+Return ONLY a valid JSON array of strings, no additional text or formatting.`;
 
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
