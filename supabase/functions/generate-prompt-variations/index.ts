@@ -11,7 +11,7 @@ serve(async (req) => {
   }
 
   try {
-    const { basePrompt, count = 5, language = 'en' } = await req.json();
+    const { basePrompt, language = 'en' } = await req.json();
 
     if (!basePrompt) {
       return new Response(
@@ -29,32 +29,40 @@ serve(async (req) => {
       ? 'CRITICAL: All prompts MUST be in Vietnamese language. Generate Vietnamese text only.'
       : 'CRITICAL: All prompts MUST be in English language. Generate English text only.';
 
-    const systemPrompt = `You are an expert creative director specialized in generating detailed, highly-specific image prompts.
+    const systemPrompt = `You are an expert creative director specialized in generating a COHERENT COLLECTION of detailed image prompts.
 ${languageInstruction}
 
-CRITICAL REQUIREMENTS:
+CRITICAL COLLECTION COHERENCE REQUIREMENTS:
+1. ALL 5 prompts MUST be variations of the SAME SCENE/LOCATION/SETTING
+2. Keep CONSISTENT: same location, same time of day, same weather, same overall environment, same main subject
+3. VARY ONLY these elements across the 5 prompts:
+   - Camera angle (wide shot, medium shot, close-up, low angle, high angle)
+   - Subject pose and position within the scene
+   - Props and accessories placement
+   - Specific framing and composition
+   - Depth of field and focus points
+   - Minor background details (while keeping overall environment same)
+
+DETAILED PROMPT REQUIREMENTS:
 1. Each prompt MUST be 2-3 times LONGER than the base prompt
-2. Each prompt MUST include specific, concrete details (not generic descriptions)
-3. Include detailed scene context: location specifics, time of day, weather conditions
-4. Describe lighting in detail: direction, quality, color temperature, mood
-5. Specify camera technical details: focal length, aperture effects, angle
-6. Include atmospheric elements: fog, particles, ambient effects
-7. Detail color palette: specific colors, saturation, harmony
-8. Describe textures and materials in the scene
-9. Add emotional mood and artistic style references
+2. Include detailed scene context: specific location details, exact time of day, precise weather conditions
+3. Describe lighting in detail: direction, quality, color temperature, shadows, highlights
+4. Specify camera technical details: focal length (e.g., 35mm, 85mm), aperture (e.g., f/1.8, f/5.6), angle
+5. Include atmospheric elements: specific fog density, light particles, ambient effects
+6. Detail color palette: exact colors with descriptors (burnt sienna, cool azure, warm honey gold)
+7. Describe textures and materials: fabric weaves, surface finishes, material qualities
+8. Add emotional mood and specific artistic style references
 
-Generate ${Math.min(count, 10)} creative variations exploring:
-- Various camera angles (eye-level with 50mm, wide-angle 24mm from low perspective, telephoto 85mm close-up, bird's eye 90° overhead, dramatic low angle 15° upward)
-- Specific props and styling (vintage leather jacket with brass buttons, modern minimalist furniture in white oak, antique brass telescope on mahogany stand)
-- Detailed lighting setups (golden hour backlighting creating rim light, studio softbox key light from 45°, harsh midday sun casting deep shadows, diffused overcast creating even illumination)
-- Precise color schemes (warm earth tones with burnt orange and deep teal accents, monochromatic blue palette from navy to sky blue, high contrast black and white with selective color pop)
-- Compositional techniques (rule of thirds with subject in left third, symmetrical centered composition, leading lines converging to vanishing point, negative space emphasizing isolation)
-- Environmental specifics (misty forest clearing at dawn with dappled light through leaves, urban rooftop at sunset with city skyline, minimalist white studio with gradient backdrop)
-- Artistic references (cinematic like Blade Runner 2049, painterly style of Monet's impressionism, graphic design with Bauhaus geometry)
+EXAMPLE COHERENT SET (if base prompt is "woman in a cafe"):
+Prompt 1: "Wide establishing shot at 24mm, elegant woman sitting at vintage wooden table in cozy Parisian-style cafe, warm afternoon golden light streaming through large front windows at 4 PM, warm color palette with amber and cream tones..."
+Prompt 2: "Medium shot at 50mm f/2.8, same woman at same table, now leaning forward with coffee cup in hands, same golden afternoon light creating soft shadows, focus on her contemplative expression..."
+Prompt 3: "Close-up portrait at 85mm f/1.8, same woman same location, shallow depth of field focusing on her eyes, same warm lighting but from slight side angle, background cafe softly blurred..."
+Prompt 4: "Low angle shot at 35mm, same scene same woman, camera positioned near table level looking up, same afternoon light creating dramatic rim lighting on hair..."
+Prompt 5: "Over-the-shoulder shot at 50mm, same cafe same lighting, view past woman's shoulder toward cafe window, maintaining same warm afternoon ambiance and color palette..."
 
-Each variation must be SUBSTANTIALLY more detailed than the base prompt with specific concrete descriptions.
+Generate exactly 5 variations maintaining this SAME SCENE coherence.
 ${languageInstruction}
-Return ONLY a valid JSON array of strings, no additional text or formatting.`;
+Return ONLY a valid JSON array of 5 strings, no additional text or formatting.`;
 
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
@@ -66,7 +74,7 @@ Return ONLY a valid JSON array of strings, no additional text or formatting.`;
         model: 'google/gemini-2.5-flash',
         messages: [
           { role: 'system', content: systemPrompt },
-          { role: 'user', content: `Base prompt: "${basePrompt}"\n\nGenerate ${Math.min(count, 10)} creative variations.` }
+          { role: 'user', content: `Base prompt: "${basePrompt}"\n\nGenerate exactly 5 coherent variations in the SAME scene.` }
         ],
       }),
     });
@@ -112,20 +120,26 @@ Return ONLY a valid JSON array of strings, no additional text or formatting.`;
       console.error('Failed to parse AI response:', parseError);
       // Generate fallback variations
       variations = [
-        `${basePrompt}, close-up shot, dramatic lighting`,
-        `${basePrompt}, wide angle view, golden hour`,
-        `${basePrompt}, bird's eye view, vibrant colors`,
-        `${basePrompt}, low angle shot, moody atmosphere`,
-        `${basePrompt}, macro perspective, soft focus`,
-      ].slice(0, Math.min(count, 10));
+        `${basePrompt}, wide establishing shot at 24mm, golden hour lighting`,
+        `${basePrompt}, medium shot at 50mm, same location, different angle`,
+        `${basePrompt}, close-up at 85mm f/1.8, shallow depth of field`,
+        `${basePrompt}, low angle shot at 35mm, dramatic perspective`,
+        `${basePrompt}, over-the-shoulder composition, same environment`,
+      ];
     }
 
-    // Ensure we have the requested number of variations
-    const limitedVariations = variations.slice(0, Math.min(count, 10));
+    // Ensure exactly 5 variations
+    const exactFiveVariations = variations.slice(0, 5);
+    if (exactFiveVariations.length < 5) {
+      // Pad with variations if less than 5
+      while (exactFiveVariations.length < 5) {
+        exactFiveVariations.push(`${basePrompt}, variation ${exactFiveVariations.length + 1} in same scene`);
+      }
+    }
 
     return new Response(
       JSON.stringify({ 
-        variations: limitedVariations,
+        variations: exactFiveVariations,
         original: basePrompt 
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
