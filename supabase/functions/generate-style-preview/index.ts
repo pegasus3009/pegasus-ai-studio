@@ -192,7 +192,7 @@ serve(async (req) => {
   }
 
   try {
-    const { baseImage, stylePreset, styleDescription, prompt: textPrompt, width = 1024, height = 1024, referenceImageUrl } = await req.json();
+    const { baseImage, stylePreset, styleDescription, prompt: textPrompt, width = 1024, height = 1024, referenceImageUrl, characterLockEnabled } = await req.json();
     
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) {
@@ -208,10 +208,12 @@ serve(async (req) => {
       console.log('Prompt sanitized for content policy compliance');
 
       // If reference image is provided, use multimodal approach for character consistency
+      // If reference image is provided, use multimodal approach for character consistency
       if (referenceImageUrl) {
         console.log('Using reference image for strict character consistency...');
         
-        const characterConsistencyPrompt = `CRITICAL CHARACTER CONSISTENCY REQUIREMENTS:
+        // Build strict character consistency prompt based on Character Lock Mode
+        const baseCharacterPrompt = `CRITICAL CHARACTER CONSISTENCY REQUIREMENTS:
 You MUST preserve the EXACT character shown in the reference image with absolute precision.
 
 MANDATORY PRESERVATION - NEVER MODIFY THESE:
@@ -237,7 +239,25 @@ WHAT YOU CAN VARY (based on prompt):
 - Camera angle and framing
 - Scene lighting and atmosphere (skin adapts naturally while keeping authentic tone)
 - Background and environment
-- Minor clothing accessories only if specified in prompt
+- Minor clothing accessories only if specified in prompt`;
+
+        const characterConsistencyPrompt = characterLockEnabled 
+          ? `${baseCharacterPrompt}
+
+${sanitizedPrompt}
+
+⚠️ CHARACTER LOCK MODE ACTIVE ⚠️
+This is a CHARACTER LOCKED collection. The character identity is ABSOLUTE and CANNOT change in ANY way.
+STRICT VALIDATION REQUIRED:
+- Every pixel of the face must match the reference
+- Hair style, color, and texture must be IDENTICAL
+- Skin tone and texture must be PRESERVED exactly
+- Body proportions must match PRECISELY
+- If you cannot maintain 100% character consistency, DO NOT generate the image
+- This is NON-NEGOTIABLE - character identity override everything else
+
+CRITICAL REMINDER: The character in the reference image is the SAME EXACT PERSON in all generated images. Every facial feature, hair detail, skin tone, and core appearance element must remain IDENTICAL and consistent across all variations. The face, proportions, skin quality, and character identity are absolute constants that must never change.`
+          : `${baseCharacterPrompt}
 
 ${sanitizedPrompt}
 

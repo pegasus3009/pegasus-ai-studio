@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Sparkles, Wand2, Loader2, Download, X, Upload, Image as ImageIcon, Save, Share2, Edit, FolderOpen, Zap, FileDown, LayoutGrid, List } from "lucide-react";
+import { Sparkles, Wand2, Loader2, Download, X, Upload, Image as ImageIcon, Save, Share2, Edit, FolderOpen, Zap, FileDown, LayoutGrid, List, Lock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -12,6 +12,7 @@ import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Switch } from "@/components/ui/switch";
 import { ImageEditor } from "./ImageEditor";
 import { CollectionTemplates } from "./CollectionTemplates";
 import { BatchExportDialog } from "./BatchExportDialog";
@@ -55,6 +56,7 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
   const [isTransferringStyle, setIsTransferringStyle] = useState(false);
   const [showScenePresets, setShowScenePresets] = useState(false);
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
+  const [characterLockEnabled, setCharacterLockEnabled] = useState(false);
 
   const availableCredits = credits.available_credits;
 
@@ -123,6 +125,15 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
       return;
     }
 
+    if (characterLockEnabled && !referenceImage) {
+      toast.error(
+        language === "vi" 
+          ? "Character Lock Mode yêu cầu ảnh tham chiếu" 
+          : "Character Lock Mode requires a reference image"
+      );
+      return;
+    }
+
     setIsGeneratingVariations(true);
     try {
       const enhancedPrompt = referenceImage 
@@ -183,6 +194,15 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
       return;
     }
 
+    if (characterLockEnabled && !referenceImage) {
+      toast.error(
+        language === "vi" 
+          ? "Character Lock Mode yêu cầu ảnh tham chiếu. Vui lòng upload ảnh hoặc tắt Character Lock." 
+          : "Character Lock Mode requires a reference image. Please upload an image or disable Character Lock."
+      );
+      return;
+    }
+
     if (availableCredits < 1) {
       toast.error(language === "vi" ? "Không đủ credits" : "Not enough credits");
       return;
@@ -215,6 +235,7 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
           width: 1024,
           height: 1024,
           referenceImageUrl: referenceImage,
+          characterLockEnabled: characterLockEnabled,
         },
       });
 
@@ -329,6 +350,7 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
         reference_image_url: referenceImage,
         share_token: shareToken,
         is_public: false,
+        character_lock_enabled: characterLockEnabled,
       };
 
       let collectionId = currentCollectionId;
@@ -404,6 +426,7 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
       setCollectionName(collection.name);
       setBasePrompt(collection.base_prompt);
       setReferenceImage(collection.reference_image_url);
+      setCharacterLockEnabled(collection.character_lock_enabled || false);
 
       const loadedPrompts: PromptItem[] = promptsData.map((p) => ({
         id: p.id,
@@ -801,6 +824,37 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
               </p>
             )}
           </div>
+
+          {/* Character Lock Mode */}
+          {referenceImage && (
+            <div className="space-y-2 p-4 border rounded-lg bg-muted/30">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Lock className={`w-4 h-4 ${characterLockEnabled ? "text-primary" : "text-muted-foreground"}`} />
+                  <Label htmlFor="character-lock" className="text-sm font-medium cursor-pointer">
+                    {language === "vi" ? "Character Lock Mode" : "Character Lock Mode"}
+                  </Label>
+                </div>
+                <Switch
+                  id="character-lock"
+                  checked={characterLockEnabled}
+                  onCheckedChange={setCharacterLockEnabled}
+                  disabled={isGeneratingVariations || isGeneratingAll}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {language === "vi" 
+                  ? "Khi bật, tất cả ảnh trong collection bắt buộc phải dùng ảnh tham chiếu này và AI sẽ từ chối bất kỳ ảnh nào không khớp với nhân vật."
+                  : "When enabled, all images must use this reference and AI will reject any images that don't match the character."}
+              </p>
+              {characterLockEnabled && (
+                <Badge variant="default" className="text-xs">
+                  <Lock className="w-3 h-3 mr-1" />
+                  {language === "vi" ? "Chế độ khóa nhân vật đang bật" : "Character lock active"}
+                </Badge>
+              )}
+            </div>
+          )}
 
           <div>
             <div className="flex items-center justify-between mb-2">

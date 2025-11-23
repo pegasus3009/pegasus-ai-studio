@@ -1157,6 +1157,7 @@ export type Database = {
       saved_collections: {
         Row: {
           base_prompt: string
+          character_lock_enabled: boolean | null
           created_at: string | null
           description: string | null
           id: string
@@ -1169,6 +1170,7 @@ export type Database = {
         }
         Insert: {
           base_prompt: string
+          character_lock_enabled?: boolean | null
           created_at?: string | null
           description?: string | null
           id?: string
@@ -1181,6 +1183,7 @@ export type Database = {
         }
         Update: {
           base_prompt?: string
+          character_lock_enabled?: boolean | null
           created_at?: string | null
           description?: string | null
           id?: string
