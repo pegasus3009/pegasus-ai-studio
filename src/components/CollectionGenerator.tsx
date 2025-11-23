@@ -1,0 +1,447 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Sparkles, Plus, Wand2, Loader2, Download, X } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { Progress } from "@/components/ui/progress";
+import { ScrollArea } from "@/components/ui/scroll-area";
+
+interface PromptItem {
+  id: string;
+  prompt: string;
+  imageUrl: string | null;
+  isGenerating: boolean;
+  progress: number;
+}
+
+interface CollectionGeneratorProps {
+  credits: {
+    total_credits: number;
+    used_credits: number;
+    available_credits: number;
+  };
+}
+
+const MAX_PROMPTS = 10;
+
+export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
+  const { t, language } = useLanguage();
+  const [basePrompt, setBasePrompt] = useState("");
+  const [prompts, setPrompts] = useState<PromptItem[]>([]);
+  const [isGeneratingVariations, setIsGeneratingVariations] = useState(false);
+  const [isGeneratingAll, setIsGeneratingAll] = useState(false);
+
+  const availableCredits = credits.available_credits;
+
+  const generateVariations = async () => {
+    if (!basePrompt.trim()) {
+      toast.error(language === "vi" ? "Vui lòng nhập mô tả chủ đề" : "Please enter a theme description");
+      return;
+    }
+
+    setIsGeneratingVariations(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("generate-prompt-variations", {
+        body: {
+          basePrompt: basePrompt,
+          count: 5,
+        },
+      });
+
+      if (error) throw error;
+
+      if (data?.variations) {
+        const newPrompts: PromptItem[] = data.variations.map((variation: string, idx: number) => ({
+          id: `prompt-${Date.now()}-${idx}`,
+          prompt: variation,
+          imageUrl: null,
+          isGenerating: false,
+          progress: 0,
+        }));
+
+        setPrompts(newPrompts);
+        toast.success(
+          language === "vi" 
+            ? `Đã tạo ${newPrompts.length} biến thể prompt` 
+            : `Generated ${newPrompts.length} prompt variations`
+        );
+      }
+    } catch (error: any) {
+      console.error("Error generating variations:", error);
+      if (error.message?.includes("429")) {
+        toast.error(language === "vi" ? "Quá tải, vui lòng thử lại sau" : "Rate limit exceeded");
+      } else if (error.message?.includes("402")) {
+        toast.error(language === "vi" ? "Cần nạp thêm credits" : "Payment required");
+      } else {
+        toast.error(language === "vi" ? "Không thể tạo biến thể" : "Failed to generate variations");
+      }
+    } finally {
+      setIsGeneratingVariations(false);
+    }
+  };
+
+  const addManualPrompt = () => {
+    if (prompts.length >= MAX_PROMPTS) {
+      toast.error(language === "vi" ? `Tối đa ${MAX_PROMPTS} prompt` : `Maximum ${MAX_PROMPTS} prompts`);
+      return;
+    }
+
+    const newPrompt: PromptItem = {
+      id: `prompt-${Date.now()}`,
+      prompt: "",
+      imageUrl: null,
+      isGenerating: false,
+      progress: 0,
+    };
+
+    setPrompts([...prompts, newPrompt]);
+  };
+
+  const updatePrompt = (id: string, newPrompt: string) => {
+    setPrompts(prompts.map(p => p.id === id ? { ...p, prompt: newPrompt } : p));
+  };
+
+  const removePrompt = (id: string) => {
+    setPrompts(prompts.filter(p => p.id !== id));
+  };
+
+  const generateSingleImage = async (promptItem: PromptItem) => {
+    if (!promptItem.prompt.trim()) {
+      toast.error(language === "vi" ? "Prompt không được rỗng" : "Prompt cannot be empty");
+      return;
+    }
+
+    if (availableCredits < 1) {
+      toast.error(language === "vi" ? "Không đủ credits" : "Not enough credits");
+      return;
+    }
+
+    // Update state to show generating
+    setPrompts(prompts.map(p => 
+      p.id === promptItem.id 
+        ? { ...p, isGenerating: true, progress: 0 } 
+        : p
+    ));
+
+    // Simulate progress
+    const progressInterval = setInterval(() => {
+      setPrompts(prev => prev.map(p => 
+        p.id === promptItem.id && p.progress < 90
+          ? { ...p, progress: p.progress + 10 }
+          : p
+      ));
+    }, 500);
+
+    try {
+      const { data, error } = await supabase.functions.invoke("generate-style-preview", {
+        body: {
+          prompt: promptItem.prompt,
+          width: 1024,
+          height: 1024,
+        },
+      });
+
+      clearInterval(progressInterval);
+
+      if (error) throw error;
+
+      if (data?.imageUrl) {
+        setPrompts(prompts.map(p =>
+          p.id === promptItem.id
+            ? { ...p, imageUrl: data.imageUrl, isGenerating: false, progress: 100 }
+            : p
+        ));
+        toast.success(language === "vi" ? "Tạo ảnh thành công!" : "Image generated!");
+      }
+    } catch (error: any) {
+      console.error("Error generating image:", error);
+      clearInterval(progressInterval);
+      
+      setPrompts(prompts.map(p =>
+        p.id === promptItem.id
+          ? { ...p, isGenerating: false, progress: 0 }
+          : p
+      ));
+
+      if (error.message?.includes("429")) {
+        toast.error(language === "vi" ? "Quá tải, vui lòng thử lại" : "Rate limit exceeded");
+      } else if (error.message?.includes("402")) {
+        toast.error(language === "vi" ? "Cần nạp credits" : "Payment required");
+      } else {
+        toast.error(language === "vi" ? "Không thể tạo ảnh" : "Failed to generate");
+      }
+    }
+  };
+
+  const generateAllImages = async () => {
+    const ungenerated = prompts.filter(p => !p.imageUrl && p.prompt.trim());
+    
+    if (ungenerated.length === 0) {
+      toast.error(language === "vi" ? "Không có prompt nào để tạo" : "No prompts to generate");
+      return;
+    }
+
+    if (availableCredits < ungenerated.length) {
+      toast.error(
+        language === "vi" 
+          ? `Cần ${ungenerated.length} credits, bạn có ${availableCredits}` 
+          : `Need ${ungenerated.length} credits, you have ${availableCredits}`
+      );
+      return;
+    }
+
+    setIsGeneratingAll(true);
+
+    // Generate images sequentially
+    for (const promptItem of ungenerated) {
+      await generateSingleImage(promptItem);
+      // Small delay between generations
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+
+    setIsGeneratingAll(false);
+    toast.success(
+      language === "vi" 
+        ? `Đã tạo ${ungenerated.length} ảnh` 
+        : `Generated ${ungenerated.length} images`
+    );
+  };
+
+  const downloadImage = (imageUrl: string, index: number) => {
+    const link = document.createElement("a");
+    link.href = imageUrl;
+    link.download = `collection-${index + 1}-${Date.now()}.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const downloadAll = () => {
+    prompts.forEach((p, idx) => {
+      if (p.imageUrl) {
+        setTimeout(() => downloadImage(p.imageUrl!, idx), idx * 500);
+      }
+    });
+    toast.success(language === "vi" ? "Đang tải tất cả ảnh" : "Downloading all images");
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Base Prompt Input */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Sparkles className="w-5 h-5" />
+            {language === "vi" ? "Bộ Sưu Tập Ảnh" : "Image Collection"}
+          </CardTitle>
+          <CardDescription>
+            {language === "vi"
+              ? "Tạo nhiều biến thể ảnh từ một chủ đề với AI gợi ý"
+              : "Generate multiple image variations from one theme with AI suggestions"}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <Label htmlFor="base-prompt" className="text-sm font-medium">
+                {language === "vi" ? "Chủ đề gốc" : "Base Theme"}
+              </Label>
+              <Badge variant="outline" className="text-xs">
+                {availableCredits} credits
+              </Badge>
+            </div>
+            <Textarea
+              id="base-prompt"
+              value={basePrompt}
+              onChange={(e) => setBasePrompt(e.target.value)}
+              placeholder={
+                language === "vi"
+                  ? "VD: Một cô gái trong rừng mùa thu..."
+                  : "E.g.: A girl in autumn forest..."
+              }
+              className="min-h-[100px]"
+              disabled={isGeneratingVariations || isGeneratingAll}
+            />
+          </div>
+
+          <div className="flex gap-2">
+            <Button
+              onClick={generateVariations}
+              disabled={!basePrompt.trim() || isGeneratingVariations || isGeneratingAll}
+              className="flex-1"
+            >
+              {isGeneratingVariations ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  {language === "vi" ? "Đang tạo..." : "Generating..."}
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4 mr-2" />
+                  {language === "vi" ? "AI Gợi ý Biến Thể" : "AI Suggest Variations"}
+                </>
+              )}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={addManualPrompt}
+              disabled={prompts.length >= MAX_PROMPTS || isGeneratingAll}
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              {language === "vi" ? "Thêm Prompt" : "Add Prompt"}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Prompt List */}
+      {prompts.length > 0 && (
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-lg">
+                {language === "vi" ? "Danh sách Prompt" : "Prompt List"} ({prompts.length}/{MAX_PROMPTS})
+              </CardTitle>
+              <div className="flex gap-2">
+                {prompts.some(p => p.imageUrl) && (
+                  <Button variant="outline" size="sm" onClick={downloadAll}>
+                    <Download className="w-4 h-4 mr-1" />
+                    {language === "vi" ? "Tải tất cả" : "Download All"}
+                  </Button>
+                )}
+                <Button
+                  onClick={generateAllImages}
+                  disabled={
+                    isGeneratingAll || 
+                    prompts.filter(p => !p.imageUrl && p.prompt.trim()).length === 0 ||
+                    availableCredits < prompts.filter(p => !p.imageUrl && p.prompt.trim()).length
+                  }
+                  size="sm"
+                >
+                  {isGeneratingAll ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                      {language === "vi" ? "Đang tạo..." : "Generating..."}
+                    </>
+                  ) : (
+                    <>
+                      <Wand2 className="w-4 h-4 mr-1" />
+                      {language === "vi" ? "Tạo tất cả" : "Generate All"}
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <ScrollArea className="h-[600px] pr-4">
+              <div className="space-y-4">
+                {prompts.map((promptItem, index) => (
+                  <Card key={promptItem.id} className="overflow-hidden">
+                    <CardContent className="p-4">
+                      <div className="flex gap-4">
+                        {/* Image Preview */}
+                        <div className="w-32 h-32 flex-shrink-0 rounded-lg overflow-hidden bg-muted border">
+                          {promptItem.isGenerating ? (
+                            <div className="w-full h-full flex flex-col items-center justify-center">
+                              <Loader2 className="w-6 h-6 animate-spin text-primary mb-2" />
+                              <Progress value={promptItem.progress} className="w-20" />
+                            </div>
+                          ) : promptItem.imageUrl ? (
+                            <img 
+                              src={promptItem.imageUrl} 
+                              alt={`Generated ${index + 1}`}
+                              className="w-full h-full object-cover cursor-pointer hover:scale-105 transition-transform"
+                              onClick={() => window.open(promptItem.imageUrl!, '_blank')}
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+                              <Sparkles className="w-8 h-8 opacity-30" />
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Prompt Input */}
+                        <div className="flex-1 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <Label className="text-xs text-muted-foreground">
+                              Prompt #{index + 1}
+                            </Label>
+                            <div className="flex gap-1">
+                              {promptItem.imageUrl && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => downloadImage(promptItem.imageUrl!, index)}
+                                  className="h-7 w-7 p-0"
+                                >
+                                  <Download className="w-3 h-3" />
+                                </Button>
+                              )}
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => removePrompt(promptItem.id)}
+                                disabled={promptItem.isGenerating || isGeneratingAll}
+                                className="h-7 w-7 p-0"
+                              >
+                                <X className="w-3 h-3" />
+                              </Button>
+                            </div>
+                          </div>
+
+                          <Textarea
+                            value={promptItem.prompt}
+                            onChange={(e) => updatePrompt(promptItem.id, e.target.value)}
+                            placeholder={language === "vi" ? "Nhập mô tả..." : "Enter description..."}
+                            className="min-h-[80px] text-sm"
+                            disabled={promptItem.isGenerating || isGeneratingAll}
+                          />
+
+                          <Button
+                            onClick={() => generateSingleImage(promptItem)}
+                            disabled={
+                              !promptItem.prompt.trim() ||
+                              promptItem.isGenerating ||
+                              isGeneratingAll ||
+                              availableCredits < 1
+                            }
+                            size="sm"
+                            variant="outline"
+                            className="w-full"
+                          >
+                            {promptItem.isGenerating ? (
+                              <>
+                                <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                                {language === "vi" ? "Đang tạo..." : "Generating..."}
+                              </>
+                            ) : promptItem.imageUrl ? (
+                              <>
+                                <Wand2 className="w-3 h-3 mr-1" />
+                                {language === "vi" ? "Tạo lại" : "Regenerate"}
+                              </>
+                            ) : (
+                              <>
+                                <Wand2 className="w-3 h-3 mr-1" />
+                                {language === "vi" ? "Tạo ảnh" : "Generate"}
+                              </>
+                            )}
+                          </Button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </ScrollArea>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

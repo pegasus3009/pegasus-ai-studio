@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Wand2, Sparkles, Download } from "lucide-react";
+import { Wand2, Sparkles, Download, Upload, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { ResultImageViewer } from "@/components/ResultImageViewer";
@@ -63,6 +63,8 @@ export function TextToImageTab({ credits, initialPrompt }: TextToImageTabProps) 
   const [isGenerating, setIsGenerating] = useState(false);
   const [progress, setProgress] = useState(0);
   const [generatedImage, setGeneratedImage] = useState<string | null>(null);
+  const [referenceImage, setReferenceImage] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const availableCredits = credits.available_credits;
 
@@ -165,6 +167,31 @@ export function TextToImageTab({ credits, initialPrompt }: TextToImageTabProps) 
     setPrompt("");
     setSelectedStyle(null);
     setSelectedRatio(ASPECT_RATIOS[0]);
+    setReferenceImage(null);
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast.error(language === "vi" ? "Vui lòng chọn file ảnh" : "Please select an image file");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      setReferenceImage(event.target?.result as string);
+      toast.success(language === "vi" ? "Đã tải ảnh tham chiếu" : "Reference image uploaded");
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const removeReferenceImage = () => {
+    setReferenceImage(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
   };
 
   return (
@@ -258,6 +285,50 @@ export function TextToImageTab({ credits, initialPrompt }: TextToImageTabProps) 
                   </Button>
                 ))}
               </div>
+            </div>
+
+            {/* Reference Image Upload */}
+            <div>
+              <Label className="text-sm font-medium mb-2 block">
+                {language === "vi" ? "Ảnh tham chiếu (Tùy chọn)" : "Reference Image (Optional)"}
+              </Label>
+              {referenceImage ? (
+                <div className="relative w-full h-32 rounded-lg overflow-hidden border border-border">
+                  <img
+                    src={referenceImage}
+                    alt="Reference"
+                    className="w-full h-full object-cover"
+                  />
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    className="absolute top-2 right-2 h-7 w-7 p-0"
+                    onClick={removeReferenceImage}
+                  >
+                    <X className="w-4 h-4" />
+                  </Button>
+                </div>
+              ) : (
+                <div>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileUpload}
+                    className="hidden"
+                    id="reference-upload"
+                  />
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isGenerating}
+                  >
+                    <Upload className="w-4 h-4 mr-2" />
+                    {language === "vi" ? "Tải ảnh người để tham chiếu" : "Upload person reference image"}
+                  </Button>
+                </div>
+              )}
             </div>
 
             {/* Generate Button */}
