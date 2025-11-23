@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 export const Hero = () => {
-  const { t, isLoading } = useLanguage();
+  const { t, isLoading, language } = useLanguage();
   
   if (isLoading) {
     return (
@@ -141,9 +141,11 @@ export const Hero = () => {
                 <div className="p-4 rounded-xl bg-[hsl(var(--feature-id-photo))]/20 group-hover:bg-[hsl(var(--feature-id-photo))]/30 transition-colors group-hover:scale-110">
                   <Image className="w-8 h-8 text-[hsl(var(--feature-id-photo))]" />
                 </div>
-                <h3 className="font-semibold text-lg text-foreground">{t('home.features.id_photo.title')}</h3>
+                <h3 className="font-semibold text-lg text-foreground">
+                  {t('home.features.id_photo.title', language === 'vi' ? 'Ảnh Thẻ' : 'ID Photo')}
+                </h3>
                 <p className="text-sm text-muted-foreground text-center line-clamp-2">
-                  {t('home.features.id_photo.description')}
+                  {t('home.features.id_photo.description', language === 'vi' ? 'Tạo ảnh thẻ chuyên nghiệp với nhiều kích thước và màu nền' : 'Create professional ID photos with multiple sizes and backgrounds')}
                 </p>
                 <Button 
                   size="sm" 
@@ -160,9 +162,11 @@ export const Hero = () => {
                 <div className="p-4 rounded-xl bg-[hsl(var(--feature-remix))]/20 group-hover:bg-[hsl(var(--feature-remix))]/30 transition-colors group-hover:scale-110">
                   <Type className="w-8 h-8 text-[hsl(var(--feature-remix))]" />
                 </div>
-                <h3 className="font-semibold text-lg text-foreground">{t('home.features.text_to_image.title')}</h3>
+                <h3 className="font-semibold text-lg text-foreground">
+                  {t('home.features.text_to_image.title', language === 'vi' ? 'Tạo ảnh với Prompt' : 'Text to Image')}
+                </h3>
                 <p className="text-sm text-muted-foreground text-center line-clamp-2">
-                  {t('home.features.text_to_image.description')}
+                  {t('home.features.text_to_image.description', language === 'vi' ? 'Tạo ảnh từ mô tả văn bản với AI' : 'Generate images from text descriptions with AI')}
                 </p>
                 <Button 
                   size="sm" 
@@ -179,9 +183,11 @@ export const Hero = () => {
                 <div className="p-4 rounded-xl bg-[hsl(var(--feature-trends))]/20 group-hover:bg-[hsl(var(--feature-trends))]/30 transition-colors group-hover:scale-110">
                   <BookOpen className="w-8 h-8 text-[hsl(var(--feature-trends))]" />
                 </div>
-                <h3 className="font-semibold text-lg text-foreground">{t('home.features.manga.title')}</h3>
+                <h3 className="font-semibold text-lg text-foreground">
+                  {t('home.features.manga.title', language === 'vi' ? 'Tạo Comic' : 'Create Comics')}
+                </h3>
                 <p className="text-sm text-muted-foreground text-center line-clamp-2">
-                  {t('home.features.manga.description')}
+                  {t('home.features.manga.description', language === 'vi' ? 'Tạo truyện tranh với AI' : 'Create manga and comics with AI')}
                 </p>
                 <Button 
                   size="sm" 
