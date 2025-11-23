@@ -59,6 +59,7 @@ const routeTranslations: Record<string, { vi: string; en: string }> = {
   "/admin/payos-transactions": { vi: "Giao dịch PayOS", en: "PayOS Transactions" },
   "/admin/nowpayments": { vi: "NowPayments", en: "NowPayments" },
   "/admin/nowpayments-config": { vi: "Cấu hình NowPayments", en: "NowPayments Configuration" },
+  "/admin/translation-scanner": { vi: "Scanner Dịch thuật", en: "Translation Scanner" },
 };
 
 export function PageBreadcrumb() {

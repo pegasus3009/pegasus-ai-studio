@@ -4,9 +4,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, Search, FileText, AlertTriangle, CheckCircle2, Copy } from "lucide-react";
+import { Loader2, Search, FileText, AlertTriangle, CheckCircle2, Copy, Database } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { supabase } from "@/integrations/supabase/client";
 
 interface HardcodedPattern {
   file: string;
@@ -23,6 +24,7 @@ export const TranslationScanner = () => {
   const [scanning, setScanning] = useState(false);
   const [results, setResults] = useState<HardcodedPattern[]>([]);
   const [summary, setSummary] = useState({ total: 0, pages: 0, admin: 0, components: 0 });
+  const [executing, setExecuting] = useState(false);
 
   const scanForHardcodedText = async () => {
     setScanning(true);
@@ -89,6 +91,57 @@ export const TranslationScanner = () => {
     ).join(',\n');
 
     return `INSERT INTO translations (translation_key, language, translation_value, category) VALUES\n${sqlStatements}\nON CONFLICT (translation_key, language) DO NOTHING;`;
+  };
+
+  const executeSQL = async () => {
+    setExecuting(true);
+    try {
+      const valuesToInsert: Array<{
+        translation_key: string;
+        language: string;
+        translation_value: string;
+        category: string;
+      }> = [];
+
+      results.forEach(result => {
+        valuesToInsert.push({
+          translation_key: result.suggestedKey,
+          language: 'vi',
+          translation_value: result.viText,
+          category: 'ui'
+        });
+
+        valuesToInsert.push({
+          translation_key: result.suggestedKey,
+          language: 'en',
+          translation_value: result.enText || 'TODO',
+          category: 'ui'
+        });
+      });
+
+      for (const value of valuesToInsert) {
+        const { error } = await supabase
+          .from('translations')
+          .upsert(value, { onConflict: 'translation_key,language' });
+
+        if (error) throw error;
+      }
+
+      toast.success(
+        language === 'vi' 
+          ? `Đã thêm ${valuesToInsert.length} translation keys vào database` 
+          : `Added ${valuesToInsert.length} translation keys to database`
+      );
+    } catch (error) {
+      console.error('Execute SQL error:', error);
+      toast.error(
+        language === 'vi' 
+          ? 'Không thể thực thi SQL statements' 
+          : 'Cannot execute SQL statements'
+      );
+    } finally {
+      setExecuting(false);
+    }
   };
 
   return (
@@ -242,7 +295,7 @@ export const TranslationScanner = () => {
                   <TabsContent value="sql" className="mt-4">
                     <Card>
                       <CardContent className="pt-6">
-                        <div className="space-y-3">
+                        <div className="space-y-4">
                           <div className="flex justify-between items-center">
                             <p className="text-sm text-muted-foreground">
                               {language === 'vi' 
@@ -261,6 +314,24 @@ export const TranslationScanner = () => {
                           <pre className="bg-muted p-4 rounded-md overflow-x-auto text-xs">
                             <code>{generateInsertSQL()}</code>
                           </pre>
+                          <Button
+                            onClick={executeSQL}
+                            disabled={executing}
+                            className="w-full"
+                            size="lg"
+                          >
+                            {executing ? (
+                              <>
+                                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                {language === 'vi' ? 'Đang thực thi...' : 'Executing...'}
+                              </>
+                            ) : (
+                              <>
+                                <Database className="w-4 h-4 mr-2" />
+                                {language === 'vi' ? 'Thực thi SQL vào Database' : 'Execute SQL to Database'}
+                              </>
+                            )}
+                          </Button>
                         </div>
                       </CardContent>
                     </Card>

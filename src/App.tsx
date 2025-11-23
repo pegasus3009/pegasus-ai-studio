@@ -57,6 +57,7 @@ import TestVNPayPayment from "./pages/TestVNPayPayment";
 import AdminNavigationSettings from "./pages/AdminNavigationSettings";
 import AdminBanners from "./pages/AdminBanners";
 import AdminPromptRewriter from "./pages/AdminPromptRewriter";
+import AdminTranslationScanner from "./pages/AdminTranslationScanner";
 import { AdminLayout } from "./components/AdminLayout";
 
 const queryClient = new QueryClient();
@@ -82,6 +83,7 @@ const App = () => (
               <Route path="/admin/users" element={<AdminLayout><AdminUsers /></AdminLayout>} />
               <Route path="/admin/translations" element={<AdminLayout><AdminTranslations /></AdminLayout>} />
               <Route path="/admin/translations-dashboard" element={<AdminLayout><AdminTranslationsDashboard /></AdminLayout>} />
+              <Route path="/admin/translation-scanner" element={<AdminLayout><AdminTranslationScanner /></AdminLayout>} />
               <Route path="/admin/payments" element={<AdminLayout><AdminPayments /></AdminLayout>} />
               <Route path="/admin/payment-methods" element={<AdminLayout><AdminPaymentMethods /></AdminLayout>} />
               <Route path="/admin/revenue" element={<AdminLayout><AdminRevenue /></AdminLayout>} />
