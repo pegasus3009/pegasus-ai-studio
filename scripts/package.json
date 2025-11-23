@@ -4,7 +4,11 @@
   "description": "Utility scripts for Pegasus AI project",
   "scripts": {
     "scan:text": "node scan-hardcoded-text.js",
-    "translate:auto": "node auto-translate.js"
+    "translate:auto": "node auto-translate.js",
+    "batch:scan": "node batch-translate-setup.js --scan",
+    "batch:sql": "node batch-translate-setup.js --sql",
+    "batch:fix": "node batch-translate-setup.js --fix",
+    "batch:fix-only": "node batch-translate-setup.js --fix-only"
   },
   "private": true
 }

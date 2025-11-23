@@ -2,6 +2,294 @@
 
 Scripts tự động để quản lý translations trong dự án.
 
+## 🎯 Batch Translation Setup (RECOMMENDED)
+
+**Script tổng hợp**: `batch-translate-setup.js` - All-in-one tool để scan, generate SQL, và replace code tự động.
+
+### Tại sao dùng script này?
+
+✅ **Tự động hóa hoàn toàn**: Scan → Generate SQL → Replace code trong 1 command
+✅ **An toàn hơn**: Tự động thêm imports và hooks đúng vị trí
+✅ **Nhanh hơn**: Xử lý hàng trăm strings trong vài giây
+✅ **Thông minh hơn**: Detect ngôn ngữ và generate keys phù hợp
+
+### Quick Start
+
+```bash
+# BƯỚC 1: Scan và tạo SQL (không sửa code)
+npm run batch:scan
+
+# BƯỚC 2: Review SQL file trong translation-output/ và execute trong Lovable Cloud
+
+# BƯỚC 3: Tự động replace code
+npm run batch:fix-only
+
+# HOẶC: Làm tất cả cùng lúc (scan + SQL + fix)
+npm run batch:fix
+```
+
+### Chi tiết các commands
+
+#### 1. `--scan` - Scan và tạo SQL (an toàn, không sửa code)
+
+```bash
+node scripts/batch-translate-setup.js --scan
+# hoặc
+npm run batch:scan
+```
+
+**Output:**
+- Hiển thị summary: số strings found, số files affected
+- Tạo SQL file trong `translation-output/translations-{timestamp}.sql`
+- Không thay đổi code
+
+**Khi nào dùng:** Để audit và review trước khi make changes
+
+#### 2. `--sql` - Chỉ tạo SQL (không scan lại, không sửa code)
+
+```bash
+node scripts/batch-translate-setup.js --sql
+# hoặc
+npm run batch:sql
+```
+
+**Dùng khi:** Đã scan rồi, chỉ cần regenerate SQL file
+
+#### 3. `--fix` - Làm tất cả (scan + SQL + replace code)
+
+```bash
+node scripts/batch-translate-setup.js --fix
+# hoặc
+npm run batch:fix
+```
+
+**⚠️ CẢNH BÁO**: Command này sẽ:
+1. Scan toàn bộ codebase
+2. Generate SQL file
+3. **TỰ ĐỘNG SỬA CODE** (thêm imports, hooks, replace strings)
+
+**Backup code trước khi chạy:**
+```bash
+git add -A && git commit -m "Before batch translation"
+```
+
+#### 4. `--fix-only` - Chỉ replace code (assumes SQL đã executed)
+
+```bash
+node scripts/batch-translate-setup.js --fix-only
+# hoặc
+npm run batch:fix-only
+```
+
+**Workflow khuyến nghị:**
+1. Chạy `--scan` để tạo SQL
+2. Execute SQL trong database
+3. Chạy `--fix-only` để replace code
+
+### Workflow đề xuất (Step-by-step)
+
+```bash
+# ============================================
+# CHUẨN BỊ
+# ============================================
+
+# 1. Backup code
+git add -A
+git commit -m "Before batch translation setup"
+
+# 2. Đảm bảo đang ở root directory
+pwd
+
+# ============================================
+# THỰC HIỆN
+# ============================================
+
+# 3. Scan và tạo SQL
+npm run batch:scan
+
+# Output mẫu:
+# 📊 Found 156 hardcoded strings
+# 📄 In 28 files
+# ✅ SQL file generated: translation-output/translations-2024-12-01T10-30-00.sql
+
+# 4. Review SQL file
+cat translation-output/translations-*.sql | head -50
+
+# 5. Copy SQL và execute trong Lovable Cloud
+# - Mở Lovable Cloud → Database → SQL Editor  
+# - Paste SQL từ file
+# - Click Execute
+
+# 6. Replace code
+npm run batch:fix-only
+
+# Output mẫu:
+# 🔧 Replacing hardcoded strings...
+#   Processing: pages/AdminTranslations.tsx
+#   Processing: pages/Studio.tsx
+#   ...
+# ✅ Processed 28 files
+
+# ============================================
+# VERIFY
+# ============================================
+
+# 7. Kiểm tra changes
+git diff | head -100
+
+# 8. Test build
+npm run build
+
+# 9. Test app
+npm run dev
+# - Kiểm tra các trang đã fix
+# - Chuyển đổi ngôn ngữ VI/EN
+# - Verify tất cả text hiển thị đúng
+
+# ============================================
+# HOÀN TẤT
+# ============================================
+
+# 10a. Nếu OK → Commit
+git add -A
+git commit -m "Batch translate all hardcoded strings to use translation system"
+git push
+
+# 10b. Nếu có lỗi → Rollback
+git reset --hard HEAD
+```
+
+### Advanced Usage
+
+#### Xử lý file cụ thể
+
+```bash
+# Scan một file
+node scripts/batch-translate-setup.js --scan --file=pages/Profile.tsx
+
+# Fix một file
+node scripts/batch-translate-setup.js --fix-only --file=pages/Profile.tsx
+```
+
+#### Xử lý theo batch nhỏ
+
+```bash
+# Batch 1: Admin pages
+npm run batch:fix-only --file=pages/Admin*.tsx
+
+# Batch 2: Components
+npm run batch:fix-only --file=components/*.tsx
+
+# Batch 3: Studio
+npm run batch:fix-only --file=pages/Studio*.tsx
+```
+
+### Các thay đổi script sẽ làm
+
+#### 1. Thêm import (nếu chưa có)
+
+```tsx
+// BEFORE
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+
+// AFTER
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+import { useLanguage } from "@/contexts/LanguageContext";
+```
+
+#### 2. Thêm hook (nếu chưa có)
+
+```tsx
+// BEFORE
+export function MyComponent() {
+  const [loading, setLoading] = useState(false);
+
+// AFTER  
+export function MyComponent() {
+  const { t } = useLanguage();
+  const [loading, setLoading] = useState(false);
+```
+
+#### 3. Replace strings
+
+```tsx
+// Toast messages
+toast.error("Không thể tải dữ liệu")
+→ toast.error(t('page.error.khong_the_tai_du_lieu', 'Không thể tải dữ liệu'))
+
+// Placeholders
+placeholder="Nhập email"
+→ placeholder={t('page.placeholder.nhap_email', 'Nhập email')}
+
+// Button text
+<Button>Lưu thay đổi</Button>
+→ <Button>{t('page.button.luu_thay_doi', 'Lưu thay đổi')}</Button>
+
+// Headings
+<h1>Trang quản lý</h1>
+→ <h1>{t('page.heading.trang_quan_ly', 'Trang quản lý')}</h1>
+```
+
+### Translation Keys Generated
+
+Pattern: `{category}.{type}.{text_slug}`
+
+**Categories:**
+- Pages: `admin_translations`, `studio`, `profile`, etc.
+- Components: `component`
+- Common: `common`
+
+**Types:**
+- `error` - Toast error messages
+- `success` - Toast success messages
+- `info` - Toast info messages
+- `button` - Button text
+- `heading` - H1/H2/H3 text
+- `placeholder` - Input placeholders
+- `title` - Title attributes
+- `label` - Label text
+
+**Examples:**
+- `admin_translations.error.khong_the_tai`
+- `studio.success.remix_phong_cach_thanh`
+- `profile.button.luu_thay_doi`
+- `component.placeholder.nhap_email`
+
+### Troubleshooting
+
+#### ❌ Build error sau khi fix
+
+```bash
+# Xem lỗi cụ thể
+npm run build
+
+# Thường gặp: Quotes không escape đúng
+# VD: toast.error(t('key', 'Don't do this'))  ❌
+# Fix: toast.error(t('key', "Don't do this"))  ✅
+
+# Rollback nếu cần
+git reset --hard HEAD
+```
+
+#### ❌ Text không hiển thị
+
+**Nguyên nhân**: Chưa execute SQL
+
+**Fix:**
+1. Kiểm tra file SQL đã được tạo: `ls translation-output/`
+2. Execute SQL trong Lovable Cloud
+3. Reload app: Ctrl+Shift+R
+
+#### ❌ Translation keys sai format
+
+**Nguyên nhân**: Script generate key không phù hợp
+
+**Fix:** Edit function `generateTranslationKey()` trong script để customize format
+
+---
+
 ## 🔍 Scan Hardcoded Text Script
 
 **Script mới**: `scan-hardcoded-text.js` - Tool chuyên dụng để tìm kiếm tất cả hardcoded strings trong codebase.
