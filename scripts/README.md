@@ -2,7 +2,133 @@
 
 Scripts tự động để quản lý translations trong dự án.
 
-## Auto-Translate Script
+## 🔍 Scan Hardcoded Text Script
+
+**Script mới**: `scan-hardcoded-text.js` - Tool chuyên dụng để tìm kiếm tất cả hardcoded strings trong codebase.
+
+### Tính năng
+
+- ✅ Scan toàn bộ codebase (src/) tìm hardcoded strings
+- ✅ Phát hiện Vietnamese & English text
+- ✅ Loại trừ technical strings (CSS, paths, URLs, etc.)
+- ✅ Đề xuất translation keys cho từng string
+- ✅ Tạo SQL statements để add vào database
+- ✅ Ưu tiên files chưa có translation import
+
+### Sử dụng
+
+```bash
+# Chạy scan
+node scripts/scan-hardcoded-text.js
+
+# Hoặc dùng npm script
+npm run scan:text
+```
+
+### Output mẫu
+
+```
+🔍 Starting hardcoded text scan...
+
+=== HARDCODED TEXT SCAN REPORT ===
+
+📊 Summary:
+   Total hardcoded strings found: 45
+   Vietnamese strings: 28
+   English strings: 17
+   Files with issues: 8
+
+================================================================================
+
+📁 src/pages/Profile.tsx
+   ⚠️  Missing translation import: import { useLanguage } from "@/contexts/LanguageContext";
+   ⚠️  Add: const { t } = useLanguage();
+   12 hardcoded string(s) found:
+
+   1. Line 42:
+      Text: "Cập nhật thông tin"
+      Language: 🇻🇳 Vietnamese
+      Suggested key: profile.cap_nhat_thong_tin
+      Context: <Button onClick={handleUpdate}>Cập nhật thông tin</Button>
+
+   2. Line 58:
+      Text: "Lưu thay đổi thành công!"
+      Language: 🇻🇳 Vietnamese
+      Suggested key: profile.luu_thay_doi_thanh_cong
+      Context: toast.success("Lưu thay đổi thành công!");
+
+📝 Suggested SQL for new translation keys:
+
+-- From Profile.tsx:42
+INSERT INTO translations (language, translation_key, translation_value, category) VALUES
+('vi', 'profile.cap_nhat_thong_tin', 'Cập nhật thông tin', 'ui'),
+('en', 'profile.cap_nhat_thong_tin', '[Translation needed]', 'ui')
+ON CONFLICT (language, translation_key) DO UPDATE SET translation_value = EXCLUDED.translation_value;
+
+-- From Profile.tsx:58
+INSERT INTO translations (language, translation_key, translation_value, category) VALUES
+('vi', 'profile.luu_thay_doi_thanh_cong', 'Lưu thay đổi thành công!', 'ui'),
+('en', 'profile.luu_thay_doi_thanh_cong', '[Translation needed]', 'ui')
+ON CONFLICT (language, translation_key) DO UPDATE SET translation_value = EXCLUDED.translation_value;
+```
+
+### Workflow đề xuất với scan-hardcoded-text.js
+
+```bash
+# ============================================
+# BƯỚC 1: Scan để tìm hardcoded text
+# ============================================
+node scripts/scan-hardcoded-text.js > scan-report.txt
+
+# Review report
+cat scan-report.txt
+
+# ============================================
+# BƯỚC 2: Add translation imports (nếu thiếu)
+# ============================================
+# Với mỗi file báo "Missing translation import":
+# 1. Thêm: import { useLanguage } from '@/contexts/LanguageContext';
+# 2. Thêm: const { t } = useLanguage(); (trong component)
+
+# ============================================
+# BƯỚC 3: Copy SQL statements và execute
+# ============================================
+# 1. Copy phần SQL từ report
+# 2. Vào Admin → Translations hoặc SQL Editor
+# 3. Execute SQL để add translation keys
+
+# ============================================
+# BƯỚC 4: Replace hardcoded strings
+# ============================================
+# Manual: Thay từng string bằng t() function
+# VD: "Lưu" → {t('page.button.luu', 'Lưu')}
+
+# Hoặc dùng auto-translate.js (xem section dưới)
+node scripts/auto-translate.js --fix
+
+# ============================================
+# BƯỚC 5: Verify
+# ============================================
+# Chạy scan lại để kiểm tra
+node scripts/scan-hardcoded-text.js
+# Nếu report sạch = Done!
+```
+
+### So sánh: scan-hardcoded-text.js vs auto-translate.js
+
+| Feature | scan-hardcoded-text.js | auto-translate.js |
+|---------|----------------------|-------------------|
+| **Mục đích** | Tìm & report hardcoded text | Tự động fix code |
+| **Output** | Report + SQL suggestions | Modified code files |
+| **Risk** | 🟢 No risk (read-only) | 🟡 Medium (modifies code) |
+| **Use when** | Audit/review codebase | Quick bulk fixes |
+| **Best for** | Initial scan, quality check | Mass automation |
+
+**Recommendation**: Dùng `scan-hardcoded-text.js` trước để audit, sau đó quyết định fix manually hoặc dùng `auto-translate.js`.
+
+---
+
+## 🤖 Auto-Translate Script
 
 Script tự động quét và thay thế hardcoded text thành `t()` calls với khả năng phát hiện toàn diện.
 
