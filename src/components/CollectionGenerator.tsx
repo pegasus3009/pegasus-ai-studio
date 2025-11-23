@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Sparkles, Plus, Wand2, Loader2, Download, X, Upload, Image as ImageIcon, Save, Share2, Edit, FolderOpen } from "lucide-react";
+import { Sparkles, Plus, Wand2, Loader2, Download, X, Upload, Image as ImageIcon, Save, Share2, Edit, FolderOpen, Zap, FileDown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ImageEditor } from "./ImageEditor";
 import { CollectionTemplates } from "./CollectionTemplates";
+import { BatchExportDialog } from "./BatchExportDialog";
 
 interface PromptItem {
   id: string;
@@ -50,6 +51,8 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
   const [showTemplates, setShowTemplates] = useState(false);
   const [savedCollections, setSavedCollections] = useState<any[]>([]);
   const [showLoadDialog, setShowLoadDialog] = useState(false);
+  const [isEnhancing, setIsEnhancing] = useState(false);
+  const [showExportDialog, setShowExportDialog] = useState(false);
 
   const availableCredits = credits.available_credits;
 
@@ -497,10 +500,93 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
     toast.success(language === "vi" ? `Đã áp dụng template "${template.name}"` : `Applied template "${template.name}"`);
   };
 
+  const enhanceAllImages = async () => {
+    const imagesWithUrl = prompts.filter(p => p.imageUrl);
+    
+    if (imagesWithUrl.length === 0) {
+      toast.error(language === "vi" ? "Không có ảnh nào để enhance" : "No images to enhance");
+      return;
+    }
+
+    if (availableCredits < imagesWithUrl.length) {
+      toast.error(
+        language === "vi" 
+          ? `Cần ${imagesWithUrl.length} credits, bạn có ${availableCredits}` 
+          : `Need ${imagesWithUrl.length} credits, you have ${availableCredits}`
+      );
+      return;
+    }
+
+    setIsEnhancing(true);
+    let successCount = 0;
+
+    try {
+      for (const promptItem of imagesWithUrl) {
+        try {
+          const { data, error } = await supabase.functions.invoke("enhance-image", {
+            body: { imageUrl: promptItem.imageUrl },
+          });
+
+          if (error) throw error;
+
+          if (data?.enhancedImageUrl) {
+            // Convert base64 to blob and upload
+            const response = await fetch(data.enhancedImageUrl);
+            const blob = await response.blob();
+            
+            const fileName = `enhanced-${Date.now()}-${Math.random()}.png`;
+            const { error: uploadError } = await supabase.storage
+              .from("collection-images")
+              .upload(fileName, blob);
+
+            if (uploadError) throw uploadError;
+
+            const { data: { publicUrl } } = supabase.storage
+              .from("collection-images")
+              .getPublicUrl(fileName);
+
+            // Update prompt with enhanced image
+            setPrompts(prev => prev.map(p =>
+              p.id === promptItem.id
+                ? { ...p, imageUrl: publicUrl }
+                : p
+            ));
+
+            successCount++;
+          }
+        } catch (error: any) {
+          console.error(`Failed to enhance image ${promptItem.id}:`, error);
+        }
+
+        // Small delay between enhancements
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+
+      toast.success(
+        language === "vi" 
+          ? `Đã enhance ${successCount}/${imagesWithUrl.length} ảnh!` 
+          : `Enhanced ${successCount}/${imagesWithUrl.length} images!`
+      );
+    } catch (error: any) {
+      console.error("Error enhancing images:", error);
+      toast.error(language === "vi" ? "Không thể enhance ảnh" : "Failed to enhance images");
+    } finally {
+      setIsEnhancing(false);
+    }
+  };
+
   const editingPrompt = prompts.find(p => p.id === editingImageId);
 
   return (
     <div className="space-y-6">
+      {/* Export Dialog */}
+      <BatchExportDialog
+        open={showExportDialog}
+        onOpenChange={setShowExportDialog}
+        prompts={prompts}
+        collectionName={collectionName}
+      />
+
       {/* Image Editor Dialog */}
       {editingPrompt && editingPrompt.imageUrl && (
         <Dialog open={!!editingImageId} onOpenChange={() => setEditingImageId(null)}>
@@ -739,10 +825,34 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
               </CardTitle>
               <div className="flex gap-2">
                 {prompts.some(p => p.imageUrl) && (
-                  <Button variant="outline" size="sm" onClick={downloadAll}>
-                    <Download className="w-4 h-4 mr-1" />
-                    {language === "vi" ? "Tải tất cả" : "Download All"}
-                  </Button>
+                  <>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={enhanceAllImages}
+                      disabled={isEnhancing || availableCredits < prompts.filter(p => p.imageUrl).length}
+                    >
+                      {isEnhancing ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                          {language === "vi" ? "Đang enhance..." : "Enhancing..."}
+                        </>
+                      ) : (
+                        <>
+                          <Zap className="w-4 h-4 mr-1" />
+                          {language === "vi" ? "AI Enhance" : "AI Enhance"}
+                        </>
+                      )}
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => setShowExportDialog(true)}>
+                      <FileDown className="w-4 h-4 mr-1" />
+                      {language === "vi" ? "Export" : "Export"}
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={downloadAll}>
+                      <Download className="w-4 h-4 mr-1" />
+                      {language === "vi" ? "Tải tất cả" : "Download All"}
+                    </Button>
+                  </>
                 )}
                 <Button
                   onClick={generateAllImages}
