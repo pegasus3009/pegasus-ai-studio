@@ -11,7 +11,7 @@ serve(async (req) => {
   }
 
   try {
-    const { basePrompt, count = 5 } = await req.json();
+    const { basePrompt, count = 5, language = 'en' } = await req.json();
 
     if (!basePrompt) {
       return new Response(
@@ -25,7 +25,13 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY is not configured');
     }
 
+    const languageInstruction = language === 'vi' 
+      ? 'CRITICAL: All prompts MUST be in Vietnamese language. Generate Vietnamese text only.'
+      : 'CRITICAL: All prompts MUST be in English language. Generate English text only.';
+
     const systemPrompt = `You are a creative AI assistant specialized in generating diverse image prompt variations.
+${languageInstruction}
+
 Given a base prompt, generate ${Math.min(count, 10)} creative variations that explore different:
 - Camera angles (close-up, wide shot, bird's eye view, low angle, etc.)
 - Props and accessories
@@ -36,6 +42,7 @@ Given a base prompt, generate ${Math.min(count, 10)} creative variations that ex
 - Artistic styles
 
 Each variation should be creative yet maintain the core theme of the original prompt.
+${languageInstruction}
 Return ONLY a valid JSON array of strings, no additional text or formatting.
 
 Example format:

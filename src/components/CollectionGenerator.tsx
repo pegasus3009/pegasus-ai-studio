@@ -132,6 +132,7 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
         body: {
           basePrompt: enhancedPrompt,
           count: 5,
+          language: language,
         },
       });
 
@@ -203,8 +204,8 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
       return;
     }
 
-    // Update state to show generating
-    setPrompts(prompts.map(p => 
+    // Update state to show generating - use functional update
+    setPrompts(prev => prev.map(p => 
       p.id === promptItem.id 
         ? { ...p, isGenerating: true, progress: 0 } 
         : p
@@ -238,7 +239,7 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
       if (error) throw error;
 
       if (data?.imageUrl) {
-        setPrompts(prompts.map(p =>
+        setPrompts(prev => prev.map(p =>
           p.id === promptItem.id
             ? { ...p, imageUrl: data.imageUrl, isGenerating: false, progress: 100 }
             : p
@@ -249,7 +250,7 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
       console.error("Error generating image:", error);
       clearInterval(progressInterval);
       
-      setPrompts(prompts.map(p =>
+      setPrompts(prev => prev.map(p =>
         p.id === promptItem.id
           ? { ...p, isGenerating: false, progress: 0 }
           : p
