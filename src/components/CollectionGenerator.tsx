@@ -5,6 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Sparkles, Wand2, Loader2, Download, X, Upload, Image as ImageIcon, Save, Share2, Edit, FolderOpen, Zap, FileDown, LayoutGrid, List, Lock } from "lucide-react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -57,8 +58,12 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
   const [showScenePresets, setShowScenePresets] = useState(false);
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
   const [characterLockEnabled, setCharacterLockEnabled] = useState(false);
+  const [retryStrategy, setRetryStrategy] = useState<'conservative' | 'aggressive'>('conservative');
 
   const availableCredits = credits.available_credits;
+  
+  const getMaxRetries = () => retryStrategy === 'aggressive' ? 3 : 1;
+  const getPromptAdjustmentStrength = () => retryStrategy === 'aggressive' ? 'EXTREMELY STRICT' : 'carefully';
 
   useEffect(() => {
     loadSavedCollections();
@@ -193,8 +198,6 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
     retryCount: number = 0,
     adjustedPromptPrefix: string = ""
   ) => {
-    const MAX_RETRIES = 2;
-    
     if (!promptItem.prompt.trim()) {
       toast.error(language === "vi" ? "Prompt không được rỗng" : "Prompt cannot be empty");
       return;
@@ -244,10 +247,11 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
 
       // Show retry status
       if (retryCount > 0) {
+        const maxRetries = getMaxRetries();
         toast.info(
           language === "vi" 
-            ? `🔄 Retry lần ${retryCount}/${MAX_RETRIES} với prompt đã điều chỉnh...` 
-            : `🔄 Retry attempt ${retryCount}/${MAX_RETRIES} with adjusted prompt...`,
+            ? `🔄 Retry lần ${retryCount}/${maxRetries} (${retryStrategy === 'aggressive' ? 'Aggressive' : 'Conservative'} mode)` 
+            : `🔄 Retry attempt ${retryCount}/${maxRetries} (${retryStrategy === 'aggressive' ? 'Aggressive' : 'Conservative'} mode)`,
           { duration: 3000 }
         );
       }
@@ -297,38 +301,51 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
 
             if (!passed) {
               // Check if we can retry
-              if (retryCount < MAX_RETRIES) {
+              const maxRetries = getMaxRetries();
+              const strength = getPromptAdjustmentStrength();
+              
+              if (retryCount < maxRetries) {
                 toast.warning(
                   language === "vi" 
-                    ? `⚠️ Độ giống: ${similarityScore}% (cần ≥85%). Đang retry với prompt cải thiện...` 
-                    : `⚠️ Similarity: ${similarityScore}% (need ≥85%). Retrying with improved prompt...`,
+                    ? `⚠️ Độ giống: ${similarityScore}% (cần ≥85%). Retry ${retryCount + 1}/${maxRetries} (${retryStrategy})...` 
+                    : `⚠️ Similarity: ${similarityScore}% (need ≥85%). Retry ${retryCount + 1}/${maxRetries} (${retryStrategy})...`,
                   { duration: 5000 }
                 );
                 
-                // Build prompt adjustment based on AI recommendations and differences
+                // Build prompt adjustment based on strategy and AI recommendations
                 let promptAdjustment = "";
                 
                 if (recommendations) {
-                  promptAdjustment = `CRITICAL ADJUSTMENT - Previous generation failed similarity check (${similarityScore}%):\n`;
-                  promptAdjustment += `AI RECOMMENDATIONS: ${recommendations}\n`;
-                  promptAdjustment += `DETECTED ISSUES: ${differences.slice(0, 3).join("; ")}\n`;
-                  promptAdjustment += `\nYou MUST address these issues and improve character consistency. Focus on:\n`;
-                  
-                  // Add specific instructions based on detected differences
-                  if (differences.some((d: string) => d.toLowerCase().includes('face') || d.toLowerCase().includes('facial'))) {
-                    promptAdjustment += `- EXACT facial structure and features from reference\n`;
+                  if (retryStrategy === 'aggressive') {
+                    promptAdjustment = `CRITICAL RETRY ${retryCount + 1}/${maxRetries} - Previous attempt failed similarity check (${similarityScore}%):\n`;
+                    promptAdjustment += `AI RECOMMENDATIONS: ${recommendations}\n`;
+                    promptAdjustment += `DETECTED ISSUES: ${differences.slice(0, 3).join("; ")}\n`;
+                    promptAdjustment += `\nYou MUST address these issues with ${strength} character preservation. Focus on:\n`;
+                    
+                    // Add specific instructions based on detected differences
+                    if (differences.some((d: string) => d.toLowerCase().includes('face') || d.toLowerCase().includes('facial'))) {
+                      promptAdjustment += `- PIXEL-PERFECT facial structure and features from reference\n`;
+                    }
+                    if (differences.some((d: string) => d.toLowerCase().includes('skin') || d.toLowerCase().includes('tone'))) {
+                      promptAdjustment += `- EXACT skin tone and texture matching\n`;
+                    }
+                    if (differences.some((d: string) => d.toLowerCase().includes('hair'))) {
+                      promptAdjustment += `- IDENTICAL hair color, style, and texture\n`;
+                    }
+                    if (differences.some((d: string) => d.toLowerCase().includes('eye'))) {
+                      promptAdjustment += `- EXACT eye shape, color, and expression\n`;
+                    }
+                    
+                    promptAdjustment += `\nThis is CRITICAL retry ${retryCount + 1}/${maxRetries}. PIXEL-PERFECT character consistency is MANDATORY.`;
+                  } else {
+                    // Conservative mode
+                    promptAdjustment = `Retry ${retryCount + 1}/${maxRetries} - Previous similarity: ${similarityScore}%.\n`;
+                    promptAdjustment += `Please improve: ${differences.slice(0, 2).join(", ")}.\n`;
+                    promptAdjustment += `Focus on matching the reference image more ${strength}.\n`;
+                    if (recommendations) {
+                      promptAdjustment += `Suggestion: ${recommendations}`;
+                    }
                   }
-                  if (differences.some((d: string) => d.toLowerCase().includes('skin') || d.toLowerCase().includes('tone'))) {
-                    promptAdjustment += `- PRECISE skin tone and texture matching\n`;
-                  }
-                  if (differences.some((d: string) => d.toLowerCase().includes('hair'))) {
-                    promptAdjustment += `- IDENTICAL hair color, style, and texture\n`;
-                  }
-                  if (differences.some((d: string) => d.toLowerCase().includes('eye'))) {
-                    promptAdjustment += `- EXACT eye shape, color, and expression\n`;
-                  }
-                  
-                  promptAdjustment += `\nThis is retry ${retryCount + 1}/${MAX_RETRIES}. Character consistency is MANDATORY.`;
                 }
                 
                 // Reset progress and retry with adjusted prompt
@@ -347,8 +364,8 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
                 // Max retries reached
                 toast.error(
                   language === "vi" 
-                    ? `❌ Đã thử ${MAX_RETRIES} lần nhưng không đạt độ giống ≥85%. Tốt nhất: ${similarityScore}%\n${differences.slice(0, 2).join("; ")}` 
-                    : `❌ Failed after ${MAX_RETRIES} retries. Best similarity: ${similarityScore}%\n${differences.slice(0, 2).join("; ")}`,
+                    ? `❌ Đã thử ${maxRetries} lần (${retryStrategy}) nhưng không đạt ≥85%. Tốt nhất: ${similarityScore}%\n${differences.slice(0, 2).join("; ")}.\nThử ${retryStrategy === 'conservative' ? 'Aggressive' : 'Conservative'} mode?` 
+                    : `❌ Failed after ${maxRetries} retries (${retryStrategy}). Best: ${similarityScore}%\n${differences.slice(0, 2).join("; ")}.\nTry ${retryStrategy === 'conservative' ? 'Aggressive' : 'Conservative'} mode?`,
                   { duration: 8000 }
                 );
                 
@@ -989,10 +1006,51 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
                   : "When enabled, all images must use this reference and AI will reject any images that don't match the character."}
               </p>
               {characterLockEnabled && (
-                <Badge variant="default" className="text-xs">
-                  <Lock className="w-3 h-3 mr-1" />
-                  {language === "vi" ? "Chế độ khóa nhân vật đang bật" : "Character lock active"}
-                </Badge>
+                <>
+                  <Badge variant="default" className="text-xs">
+                    <Lock className="w-3 h-3 mr-1" />
+                    {language === "vi" ? "Chế độ khóa nhân vật đang bật" : "Character lock active"}
+                  </Badge>
+                  
+                  {/* Retry Strategy Selector */}
+                  <div className="space-y-3 mt-4 pt-4 border-t">
+                    <Label className="text-sm font-medium">
+                      {language === "vi" ? "Retry Strategy" : "Retry Strategy"}
+                    </Label>
+                    <RadioGroup 
+                      value={retryStrategy} 
+                      onValueChange={(value) => setRetryStrategy(value as 'conservative' | 'aggressive')}
+                      className="flex flex-col gap-3"
+                    >
+                      <div className="flex items-start space-x-3 space-y-0">
+                        <RadioGroupItem value="conservative" id="conservative" />
+                        <div className="flex-1">
+                          <Label htmlFor="conservative" className="cursor-pointer font-medium text-sm">
+                            {language === "vi" ? "Conservative (1 retry)" : "Conservative (1 retry)"}
+                          </Label>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {language === "vi" 
+                              ? "Điều chỉnh prompt nhẹ nhàng. Tiết kiệm credits, phù hợp với reference image tốt."
+                              : "Light prompt adjustments. Saves credits, suitable for good reference images."}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-start space-x-3 space-y-0">
+                        <RadioGroupItem value="aggressive" id="aggressive" />
+                        <div className="flex-1">
+                          <Label htmlFor="aggressive" className="cursor-pointer font-medium text-sm">
+                            {language === "vi" ? "Aggressive (3 retries)" : "Aggressive (3 retries)"}
+                          </Label>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {language === "vi" 
+                              ? "Điều chỉnh prompt mạnh mẽ với yêu cầu PIXEL-PERFECT. Tốn nhiều credits hơn nhưng quality cao hơn."
+                              : "Strong PIXEL-PERFECT prompt adjustments. Uses more credits but higher quality."}
+                          </p>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                  </div>
+                </>
               )}
             </div>
           )}
