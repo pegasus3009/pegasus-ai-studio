@@ -86,6 +86,40 @@ export function BatchExportDialog({ open, onOpenChange, prompts, collectionName 
     document.body.removeChild(link);
   };
 
+  const getImageDimensions = (imageData: string): Promise<{ width: number; height: number }> => {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        resolve({ width: img.width, height: img.height });
+      };
+      img.src = imageData;
+    });
+  };
+
+  const calculateFitDimensions = (
+    imgWidth: number,
+    imgHeight: number,
+    maxWidth: number,
+    maxHeight: number
+  ): { width: number; height: number } => {
+    const imgRatio = imgWidth / imgHeight;
+    const maxRatio = maxWidth / maxHeight;
+
+    if (imgRatio > maxRatio) {
+      // Image is wider than container
+      return {
+        width: maxWidth,
+        height: maxWidth / imgRatio,
+      };
+    } else {
+      // Image is taller than container
+      return {
+        width: maxHeight * imgRatio,
+        height: maxHeight,
+      };
+    }
+  };
+
   const exportAsPDF = async () => {
     const pdf = new jsPDF({
       orientation: pdfLayout === "slideshow" ? "landscape" : "portrait",
@@ -118,41 +152,50 @@ export function BatchExportDialog({ open, onOpenChange, prompts, collectionName 
         }
 
         const imageData = await blobToBase64(finalBlob);
+        const imgDimensions = await getImageDimensions(imageData);
         
         pdf.addPage();
 
         if (pdfLayout === "slideshow") {
-          // Full page image
-          const imgWidth = pageWidth - 2 * margin;
-          const imgHeight = pageHeight - 2 * margin - 20;
-          pdf.addImage(imageData, "PNG", margin, margin, imgWidth, imgHeight);
+          // Full page image with aspect ratio
+          const maxWidth = pageWidth - 2 * margin;
+          const maxHeight = pageHeight - 2 * margin - 20;
+          const fitted = calculateFitDimensions(imgDimensions.width, imgDimensions.height, maxWidth, maxHeight);
+          
+          const x = margin + (maxWidth - fitted.width) / 2;
+          const y = margin + (maxHeight - fitted.height) / 2;
+          
+          pdf.addImage(imageData, "PNG", x, y, fitted.width, fitted.height);
         } else if (pdfLayout === "grid") {
-          // 2x2 grid
-          const imgSize = (pageWidth - 3 * margin) / 2;
+          // 2x2 grid with aspect ratio
+          const maxImgSize = (pageWidth - 3 * margin) / 2;
           const col = i % 2;
           const row = Math.floor((i % 4) / 2);
           
           if (i % 4 === 0 && i > 0) pdf.addPage();
           
-          pdf.addImage(
-            imageData,
-            "PNG",
-            margin + col * (imgSize + margin),
-            margin + row * (imgSize + margin),
-            imgSize,
-            imgSize
-          );
-        } else {
-          // Catalog layout with prompt
-          const imgWidth = pageWidth - 2 * margin;
-          const imgHeight = (pageHeight - 3 * margin - 30) / 2;
+          const fitted = calculateFitDimensions(imgDimensions.width, imgDimensions.height, maxImgSize, maxImgSize);
+          const baseX = margin + col * (maxImgSize + margin);
+          const baseY = margin + row * (maxImgSize + margin);
           
-          pdf.addImage(imageData, "PNG", margin, margin, imgWidth, imgHeight);
+          const x = baseX + (maxImgSize - fitted.width) / 2;
+          const y = baseY + (maxImgSize - fitted.height) / 2;
+          
+          pdf.addImage(imageData, "PNG", x, y, fitted.width, fitted.height);
+        } else {
+          // Catalog layout with prompt and aspect ratio
+          const maxWidth = pageWidth - 2 * margin;
+          const maxHeight = (pageHeight - 3 * margin - 40) / 2;
+          const fitted = calculateFitDimensions(imgDimensions.width, imgDimensions.height, maxWidth, maxHeight);
+          
+          const x = margin + (maxWidth - fitted.width) / 2;
+          
+          pdf.addImage(imageData, "PNG", x, margin, fitted.width, fitted.height);
           
           // Add prompt below image
           pdf.setFontSize(10);
-          const promptY = margin + imgHeight + 5;
-          const splitPrompt = pdf.splitTextToSize(p.prompt, imgWidth);
+          const promptY = margin + fitted.height + 5;
+          const splitPrompt = pdf.splitTextToSize(p.prompt, maxWidth);
           pdf.text(splitPrompt, margin, promptY);
         }
 
