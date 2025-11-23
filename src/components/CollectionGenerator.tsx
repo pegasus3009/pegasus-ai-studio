@@ -244,12 +244,75 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
       if (error) throw error;
 
       if (data?.imageUrl) {
+        // If character lock is enabled and we have a reference, validate similarity
+        if (characterLockEnabled && referenceImage) {
+          setPrompts(prev => prev.map(p =>
+            p.id === promptItem.id
+              ? { ...p, progress: 95 }
+              : p
+          ));
+
+          toast.info(language === "vi" ? "Đang kiểm tra độ giống nhau..." : "Validating character similarity...");
+
+          try {
+            const { data: validationData, error: validationError } = await supabase.functions.invoke(
+              "validate-character-similarity",
+              {
+                body: {
+                  referenceImageUrl: referenceImage,
+                  generatedImageUrl: data.imageUrl,
+                },
+              }
+            );
+
+            if (validationError) throw validationError;
+
+            const similarityScore = validationData.similarity_score;
+            const passed = validationData.passed;
+
+            if (!passed) {
+              // Similarity below threshold
+              toast.error(
+                language === "vi" 
+                  ? `❌ Độ giống: ${similarityScore}% (cần ≥85%). ${validationData.differences?.slice(0, 2).join(", ") || "Không đủ giống"}` 
+                  : `❌ Similarity: ${similarityScore}% (need ≥85%). ${validationData.differences?.slice(0, 2).join(", ") || "Not similar enough"}`,
+                { duration: 6000 }
+              );
+              
+              setPrompts(prev => prev.map(p =>
+                p.id === promptItem.id
+                  ? { ...p, isGenerating: false, progress: 0, imageUrl: null }
+                  : p
+              ));
+              return;
+            }
+
+            // Passed validation
+            toast.success(
+              language === "vi" 
+                ? `✓ Độ giống: ${similarityScore}% - Đạt yêu cầu!` 
+                : `✓ Similarity: ${similarityScore}% - Passed!`,
+              { duration: 4000 }
+            );
+          } catch (validationError: any) {
+            console.error("Validation error:", validationError);
+            toast.warning(
+              language === "vi" 
+                ? "Không thể kiểm tra độ giống, nhưng ảnh vẫn được tạo" 
+                : "Could not validate similarity, but image was generated"
+            );
+          }
+        }
+
         setPrompts(prev => prev.map(p =>
           p.id === promptItem.id
             ? { ...p, imageUrl: data.imageUrl, isGenerating: false, progress: 100 }
             : p
         ));
-        toast.success(language === "vi" ? "Tạo ảnh thành công!" : "Image generated!");
+        
+        if (!characterLockEnabled || !referenceImage) {
+          toast.success(language === "vi" ? "Tạo ảnh thành công!" : "Image generated!");
+        }
       }
     } catch (error: any) {
       console.error("Error generating image:", error);

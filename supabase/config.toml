@@ -137,3 +137,6 @@ verify_jwt = false
 [functions.generate-prompt-variations]
 verify_jwt = false
 
+[functions.validate-character-similarity]
+verify_jwt = false
+
