@@ -4,12 +4,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Sparkles, Plus, Wand2, Loader2, Download, X } from "lucide-react";
+import { Sparkles, Plus, Wand2, Loader2, Download, X, Upload, Image as ImageIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Input } from "@/components/ui/input";
 
 interface PromptItem {
   id: string;
@@ -29,14 +30,58 @@ interface CollectionGeneratorProps {
 
 const MAX_PROMPTS = 10;
 
+const FACE_PRESERVATION_INSTRUCTION = "Bảo toàn toàn bộ cấu trúc gương mặt, tỷ lệ, biểu cảm, ánh mắt, da và texture của mẫu trong ảnh gốc . Không thay đổi facial vector, không làm lại gương mặt, không chỉnh lại đường nét hay makeup. Da giữ kết cấu tự nhiên, chân thực, sắc độ và ánh sáng gốc của khuôn mặt được bảo toàn,nhưng phù hợp bối cảnh prompt, hòa hợp với môi trường";
+
 export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
   const { t, language } = useLanguage();
   const [basePrompt, setBasePrompt] = useState("");
   const [prompts, setPrompts] = useState<PromptItem[]>([]);
   const [isGeneratingVariations, setIsGeneratingVariations] = useState(false);
   const [isGeneratingAll, setIsGeneratingAll] = useState(false);
+  const [referenceImage, setReferenceImage] = useState<string | null>(null);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
 
   const availableCredits = credits.available_credits;
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      toast.error(language === "vi" ? "Vui lòng chọn file ảnh" : "Please select an image file");
+      return;
+    }
+
+    setIsUploadingImage(true);
+    try {
+      const fileExt = file.name.split(".").pop();
+      const fileName = `${Math.random()}.${fileExt}`;
+      const filePath = `${fileName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("processed-images")
+        .upload(filePath, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from("processed-images")
+        .getPublicUrl(filePath);
+
+      setReferenceImage(publicUrl);
+      toast.success(language === "vi" ? "Upload ảnh thành công!" : "Image uploaded successfully!");
+    } catch (error: any) {
+      console.error("Error uploading image:", error);
+      toast.error(language === "vi" ? "Không thể upload ảnh" : "Failed to upload image");
+    } finally {
+      setIsUploadingImage(false);
+    }
+  };
+
+  const removeReferenceImage = () => {
+    setReferenceImage(null);
+    toast.info(language === "vi" ? "Đã xóa ảnh tham chiếu" : "Reference image removed");
+  };
 
   const generateVariations = async () => {
     if (!basePrompt.trim()) {
@@ -46,9 +91,13 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
 
     setIsGeneratingVariations(true);
     try {
+      const enhancedPrompt = referenceImage 
+        ? `${basePrompt}. ${FACE_PRESERVATION_INSTRUCTION}`
+        : basePrompt;
+
       const { data, error } = await supabase.functions.invoke("generate-prompt-variations", {
         body: {
-          basePrompt: basePrompt,
+          basePrompt: enhancedPrompt,
           count: 5,
         },
       });
@@ -138,11 +187,16 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
     }, 500);
 
     try {
+      const enhancedPrompt = referenceImage
+        ? `${promptItem.prompt}. ${FACE_PRESERVATION_INSTRUCTION}`
+        : promptItem.prompt;
+
       const { data, error } = await supabase.functions.invoke("generate-style-preview", {
         body: {
-          prompt: promptItem.prompt,
+          prompt: enhancedPrompt,
           width: 1024,
           height: 1024,
+          referenceImageUrl: referenceImage,
         },
       });
 
@@ -246,6 +300,64 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          {/* Reference Image Upload */}
+          <div className="space-y-2">
+            <Label className="text-sm font-medium">
+              {language === "vi" ? "Ảnh Tham Chiếu (Tùy chọn)" : "Reference Image (Optional)"}
+            </Label>
+            <div className="flex gap-2">
+              {referenceImage ? (
+                <div className="relative w-32 h-32 rounded-lg overflow-hidden border">
+                  <img src={referenceImage} alt="Reference" className="w-full h-full object-cover" />
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    className="absolute top-1 right-1 h-6 w-6 p-0"
+                    onClick={removeReferenceImage}
+                    disabled={isGeneratingVariations || isGeneratingAll}
+                  >
+                    <X className="w-3 h-3" />
+                  </Button>
+                </div>
+              ) : (
+                <label className="w-32 h-32 border-2 border-dashed rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-primary transition-colors">
+                  <Input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                    disabled={isUploadingImage || isGeneratingVariations || isGeneratingAll}
+                    className="hidden"
+                  />
+                  {isUploadingImage ? (
+                    <Loader2 className="w-6 h-6 animate-spin text-primary" />
+                  ) : (
+                    <>
+                      <Upload className="w-6 h-6 text-muted-foreground mb-1" />
+                      <span className="text-xs text-muted-foreground text-center px-2">
+                        {language === "vi" ? "Upload ảnh" : "Upload image"}
+                      </span>
+                    </>
+                  )}
+                </label>
+              )}
+              {referenceImage && (
+                <div className="flex-1 flex items-center">
+                  <Badge variant="secondary" className="text-xs">
+                    <ImageIcon className="w-3 h-3 mr-1" />
+                    {language === "vi" ? "Tính nhất quán nhân vật được bật" : "Character consistency enabled"}
+                  </Badge>
+                </div>
+              )}
+            </div>
+            {referenceImage && (
+              <p className="text-xs text-muted-foreground">
+                {language === "vi" 
+                  ? "AI sẽ bảo toàn đặc điểm khuôn mặt từ ảnh tham chiếu trong tất cả các biến thể"
+                  : "AI will preserve facial features from reference image in all variations"}
+              </p>
+            )}
+          </div>
+
           <div>
             <div className="flex items-center justify-between mb-2">
               <Label htmlFor="base-prompt" className="text-sm font-medium">
