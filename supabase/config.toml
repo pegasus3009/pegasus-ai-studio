@@ -130,3 +130,7 @@ verify_jwt = true
 
 [functions.rewrite-style-prompts]
 verify_jwt = true
+
+[functions.generate-prompt-variations]
+verify_jwt = false
+

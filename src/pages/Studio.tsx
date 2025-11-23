@@ -58,6 +58,7 @@ import { ImageToPrompt } from "@/components/ImageToPrompt";
 import { ArtStyleMixer } from "@/components/ArtStyleMixer";
 import { CouplePhotoEditor } from "@/components/CouplePhotoEditor";
 import { MangaComicCreator } from "@/components/MangaComicCreator";
+import { CollectionGenerator } from "@/components/CollectionGenerator";
 
 export default function Studio() {
   const { user } = useAuth();
@@ -74,10 +75,10 @@ export default function Studio() {
   const tabFromUrl = searchParams.get("tab");
 
   const [activeTab, setActiveTab] = useState<
-    "studio" | "restoration" | "id-photo" | "trends" | "generate" | "prompt-enhancer" | "bg-removal" | "variations" | "batch" | "smart-crop" | "face-enhance" | "image-to-prompt" | "style-mixer" | "couple-photo" | "manga-comic"
+    "studio" | "restoration" | "id-photo" | "trends" | "generate" | "prompt-enhancer" | "bg-removal" | "variations" | "batch" | "smart-crop" | "face-enhance" | "image-to-prompt" | "style-mixer" | "couple-photo" | "manga-comic" | "collection"
   >(() => {
     const savedTab = tabFromUrl || sessionStorage.getItem("studio_active_tab") || "studio";
-    const validTabs = ["studio", "restoration", "id-photo", "trends", "generate", "prompt-enhancer", "bg-removal", "variations", "batch", "smart-crop", "face-enhance", "image-to-prompt", "style-mixer", "couple-photo", "manga-comic"];
+    const validTabs = ["studio", "restoration", "id-photo", "trends", "generate", "prompt-enhancer", "bg-removal", "variations", "batch", "smart-crop", "face-enhance", "image-to-prompt", "style-mixer", "couple-photo", "manga-comic", "collection"];
     return validTabs.includes(savedTab) ? (savedTab as typeof activeTab) : "studio";
   });
 
@@ -1053,7 +1054,36 @@ export default function Studio() {
                   </TabsList>
                 </div>
 
-                {/* Row 2: AI Enhancement Tools */}
+                {/* Row 2: Collection & Batch */}
+                <div className="space-y-2">
+                  <Label className="text-xs text-muted-foreground px-2">
+                    {language === "vi" ? "Bộ sưu tập" : "Collection"}
+                  </Label>
+                  <TabsList className="grid grid-cols-1 sm:grid-cols-1 w-full p-1 h-auto gap-2 bg-muted/50 backdrop-blur-sm">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <TabsTrigger
+                          value="collection"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-violet-500 data-[state=active]:to-purple-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                        >
+                          <BookOpen className="w-4 h-4 shrink-0" />
+                          <span className="text-xs sm:text-sm truncate">
+                            {language === "vi" ? "Bộ sưu tập ảnh" : "Image Collection"}
+                          </span>
+                        </TabsTrigger>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="max-w-xs">
+                        <p className="text-sm">
+                          {language === "vi"
+                            ? "Tạo nhiều biến thể ảnh từ một chủ đề với AI gợi ý"
+                            : "Generate multiple image variations from one theme with AI suggestions"}
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TabsList>
+                </div>
+
+                {/* Row 3: AI Enhancement Tools */}
                 <div className="space-y-2">
                   <Label className="text-xs text-muted-foreground px-2">
                     {language === "vi" ? "Nâng cấp AI" : "AI Enhancement"}
@@ -2032,6 +2062,22 @@ export default function Studio() {
                     </p>
                   </div>
                   <MangaComicCreator />
+                </div>
+              </TabsContent>
+
+              <TabsContent value="collection" className="animate-in slide-in-from-bottom-4 fade-in duration-300">
+                <div>
+                  <div className="mb-6">
+                    <h2 className="text-2xl font-bold">
+                      {language === "vi" ? "Bộ Sưu Tập Ảnh AI" : "AI Image Collection"}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      {language === "vi"
+                        ? "Tạo nhiều biến thể ảnh từ một chủ đề với AI gợi ý. Thêm prompt thủ công hoặc để AI gợi ý các góc chụp, đạo cụ khác nhau."
+                        : "Generate multiple image variations from one theme with AI suggestions. Add prompts manually or let AI suggest different angles, props, and compositions."}
+                    </p>
+                  </div>
+                  <CollectionGenerator credits={credits.credits} />
                 </div>
               </TabsContent>
 
