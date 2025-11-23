@@ -48,10 +48,29 @@ export function ImageVariations() {
     }
   };
 
+  const calculateBatchCredits = (count: number): number => {
+    if (count <= 1) return 1;
+    if (count <= 3) return count;
+    if (count <= 5) return count - 1;
+    if (count <= 10) return count - 2;
+    return Math.ceil(count * 0.8);
+  };
+
   const handleGenerate = async () => {
     if (!originalImage) {
       toast.error(language === "vi" ? "Vui lòng chọn ảnh" : "Please select an image");
       return;
+    }
+
+    const creditsNeeded = calculateBatchCredits(variationCount[0]);
+    const discount = variationCount[0] - creditsNeeded;
+    
+    if (discount > 0) {
+      toast.info(
+        language === "vi" 
+          ? `Tạo ${variationCount[0]} ảnh chỉ tốn ${creditsNeeded} credits (tiết kiệm ${discount} credits)! 🎉`
+          : `Generate ${variationCount[0]} images for only ${creditsNeeded} credits (save ${discount} credits)! 🎉`
+      );
     }
 
     setIsGenerating(true);
@@ -84,11 +103,20 @@ export function ImageVariations() {
 
       if (data?.variations && Array.isArray(data.variations)) {
         setVariations(data.variations);
-        toast.success(
-          language === "vi"
-            ? `Đã tạo ${data.variations.length} biến thể!`
-            : `Generated ${data.variations.length} variations!`
-        );
+        const savedCredits = data.credits_saved || 0;
+        if (savedCredits > 0) {
+          toast.success(
+            language === "vi"
+              ? `Đã tạo ${data.variations.length} ảnh! Sử dụng ${data.credits_used} credits (tiết kiệm ${savedCredits} credits) 💰`
+              : `Generated ${data.variations.length} images! Used ${data.credits_used} credits (saved ${savedCredits} credits) 💰`
+          );
+        } else {
+          toast.success(
+            language === "vi"
+              ? `Đã tạo ${data.variations.length} biến thể!`
+              : `Generated ${data.variations.length} variations!`
+          );
+        }
       } else {
         throw new Error("No variations received");
       }
@@ -195,9 +223,24 @@ export function ImageVariations() {
                     step={1}
                     disabled={isGenerating}
                   />
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {language === "vi" ? "2-6 biến thể" : "2-6 variations"}
-                  </p>
+                  <div className="flex items-center justify-between mt-2">
+                    <p className="text-xs text-muted-foreground">
+                      {language === "vi" ? "2-6 biến thể" : "2-6 variations"}
+                    </p>
+                    {(() => {
+                      const credits = calculateBatchCredits(variationCount[0]);
+                      const discount = variationCount[0] - credits;
+                      return discount > 0 ? (
+                        <Badge variant="secondary" className="text-xs">
+                          {credits} credits (-{discount} 💰)
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline" className="text-xs">
+                          {credits} credits
+                        </Badge>
+                      );
+                    })()}
+                  </div>
                 </div>
 
                 {/* Similarity Level */}
