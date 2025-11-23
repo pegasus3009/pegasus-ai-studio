@@ -226,47 +226,46 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
     }, 500);
 
     try {
-      let finalData;
-      let finalError;
+      // Add timeout wrapper for API calls (60 seconds)
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('timeout')), 60000)
+      );
 
+      let apiCall;
       if (characterLockEnabled && referenceImage) {
         // Use process-image with mimic-style for face preservation
-        const response = await supabase.functions.invoke("process-image", {
+        apiCall = supabase.functions.invoke("process-image", {
           body: {
-            imageUrl: referenceImage, // User's face photo
+            imageUrl: referenceImage,
             operation: 'mimic-style',
-            prompt: promptItem.prompt, // Scene/style description
+            prompt: promptItem.prompt,
             options: {
               intensity: 100,
-              transformMode: 2, // Full scene transformation
-              ignoreReference: true, // Preserve user's face, apply only style text
+              transformMode: 2,
+              ignoreReference: true,
             },
             language: language
           },
         });
-        
-        finalData = response.data;
-        finalError = response.error;
       } else {
         // Text-to-image generation without face preservation
-        const response = await supabase.functions.invoke("generate-style-preview", {
+        apiCall = supabase.functions.invoke("generate-style-preview", {
           body: {
             prompt: promptItem.prompt,
             width: 1024,
             height: 1024,
           },
         });
-        
-        finalData = response.data;
-        finalError = response.error;
       }
 
+      const response = await Promise.race([apiCall, timeoutPromise]) as any;
+      
       clearInterval(progressInterval);
 
-      if (finalError) throw finalError;
+      if (response.error) throw response.error;
 
-      if (finalData?.imageUrl || finalData?.processedUrl) {
-        const imageUrl = finalData.imageUrl || finalData.processedUrl;
+      if (response.data?.imageUrl || response.data?.processedUrl) {
+        const imageUrl = response.data.imageUrl || response.data.processedUrl;
         
         setPrompts(prev => prev.map(p =>
           p.id === promptItem.id
@@ -290,7 +289,9 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
           : p
       ));
 
-      if (error.message?.includes("429")) {
+      if (error.message === 'timeout') {
+        toast.error(language === "vi" ? "Quá thời gian chờ, vui lòng thử lại" : "Request timeout, please retry");
+      } else if (error.message?.includes("429")) {
         toast.error(language === "vi" ? "Quá tải, vui lòng thử lại" : "Rate limit exceeded");
       } else if (error.message?.includes("402")) {
         toast.error(language === "vi" ? "Cần nạp credits" : "Payment required");
@@ -334,19 +335,33 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
       for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
         const batch = batches[batchIndex];
         
-        // Process batch in parallel
+        // Process batch in parallel with timeout for each image
         const batchPromises = batch.map(async (promptItem) => {
           try {
             await generateSingleImage(promptItem);
-            return { success: true };
+            
+            // Check if the image was actually generated successfully
+            const updatedPrompt = prompts.find(p => p.id === promptItem.id);
+            if (updatedPrompt?.imageUrl) {
+              return { success: true };
+            } else {
+              return { success: false };
+            }
           } catch (error) {
             console.error('Error generating image:', error);
             return { success: false };
           }
         });
         
-        // Wait for batch to complete
-        const results = await Promise.allSettled(batchPromises);
+        // Wait for batch to complete with timeout per batch
+        const batchTimeout = new Promise<{ success: boolean }[]>((_, reject) => 
+          setTimeout(() => reject(new Error('Batch timeout')), 300000) // 5 minutes per batch
+        );
+        
+        const results = await Promise.race([
+          Promise.allSettled(batchPromises),
+          batchTimeout
+        ]) as PromiseSettledResult<{ success: boolean }>[];
         
         // Count results
         results.forEach((result) => {
@@ -363,8 +378,6 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
         }
       }
       
-      setIsGeneratingAll(false);
-      
       if (failCount > 0) {
         toast.success(
           language === "vi" 
@@ -380,12 +393,14 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
       }
     } catch (error: any) {
       console.error('Batch generation error:', error);
-      setIsGeneratingAll(false);
       toast.error(
         language === "vi" 
           ? "Lỗi khi tạo ảnh hàng loạt" 
           : "Error generating batch"
       );
+    } finally {
+      // Always reset loading state
+      setIsGeneratingAll(false);
     }
   };
 
