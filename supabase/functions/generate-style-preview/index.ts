@@ -212,27 +212,36 @@ serve(async (req) => {
         console.log('Using reference image for strict character consistency...');
         
         const characterConsistencyPrompt = `CRITICAL CHARACTER CONSISTENCY REQUIREMENTS:
-You MUST use the EXACT character shown in the reference image.
+You MUST preserve the EXACT character shown in the reference image with absolute precision.
 
-MANDATORY PRESERVATION (DO NOT CHANGE):
-1. Face: EXACT facial structure, features, proportions, bone structure
-2. Hair: EXACT hairstyle, color, length, texture, styling
-3. Skin: EXACT skin tone, texture, complexion
-4. Eyes: EXACT eye color, shape, expression style
-5. Body type: EXACT body shape and proportions
-6. Core clothing: Maintain similar clothing style/color scheme
+MANDATORY PRESERVATION - NEVER MODIFY THESE:
+1. Facial Structure: Preserve the complete facial structure including bone structure, facial proportions, facial ratios, and face shape. Do NOT alter facial vectors or reconstruct the face.
+2. Facial Features: Keep exact eyes (color, shape, size), nose shape, mouth shape, eyebrows, chin, and all facial landmarks identical to the reference.
+3. Skin: Maintain natural skin texture, realistic tone, original complexion, and authentic lighting quality. Preserve the skin's authentic appearance without artificial smoothing or makeup changes.
+4. Hair: EXACT hairstyle, hair color, hair length, hair texture, and hair styling must match the reference precisely.
+5. Expression & Eyes: Keep the natural gaze, eye expression style, and facial expression patterns consistent with the reference character.
+6. Body Type: Preserve exact body proportions and physique from the reference.
+7. Core Clothing: Maintain the fundamental clothing style and color scheme that defines the character.
+
+TECHNICAL REQUIREMENTS:
+- Do NOT change facial vectors or facial geometry
+- Do NOT reconstruct or redraw the face
+- Do NOT modify facial features or proportions
+- Do NOT alter makeup or skin processing
+- Keep skin texture natural, realistic, with original tone and lighting
+- Skin must harmonize with the scene context while maintaining authentic appearance
 
 WHAT YOU CAN VARY (based on prompt):
-- Pose and body position
-- Facial expression and emotion
-- Camera angle and composition
-- Lighting and atmosphere
+- Body pose and positioning
+- Facial expression nuances (while keeping the character's natural expression style)
+- Camera angle and framing
+- Scene lighting and atmosphere (skin adapts naturally while keeping authentic tone)
 - Background and environment
-- Minor clothing accessories (if prompt specifies)
+- Minor clothing accessories only if specified in prompt
 
 ${sanitizedPrompt}
 
-Remember: The character in the reference image is the SAME PERSON in all variations. Keep facial features, hair, and skin tone IDENTICAL across all generated images.`;
+CRITICAL REMINDER: The character in the reference image is the SAME EXACT PERSON in all generated images. Every facial feature, hair detail, skin tone, and core appearance element must remain IDENTICAL and consistent across all variations. The face, proportions, skin quality, and character identity are absolute constants that must never change.`;
         
         const modelUsed = 'google/gemini-2.5-flash';
         const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {

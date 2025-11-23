@@ -29,7 +29,7 @@ export function CollectionTemplates({ onSelectTemplate }: CollectionTemplatesPro
 
   useEffect(() => {
     loadTemplates();
-  }, []);
+  }, [language]);
 
   const loadTemplates = async () => {
     setIsLoading(true);
@@ -42,7 +42,42 @@ export function CollectionTemplates({ onSelectTemplate }: CollectionTemplatesPro
 
       if (error) throw error;
 
-      setTemplates(data || []);
+      // Load translations for templates if language is Vietnamese
+      if (data && language === "vi") {
+        const templateIds = data.map(t => t.id);
+        const { data: translations } = await supabase
+          .from("dynamic_content_translations")
+          .select("*")
+          .eq("content_type", "collection_template")
+          .eq("language", "vi")
+          .in("content_id", templateIds);
+
+        // Map translations to templates
+        const translationsMap = new Map();
+        translations?.forEach(t => {
+          if (!translationsMap.has(t.content_id)) {
+            translationsMap.set(t.content_id, {});
+          }
+          translationsMap.get(t.content_id)[t.field_name] = t.translated_value;
+        });
+
+        // Apply translations
+        const translatedData = data.map(template => {
+          const trans = translationsMap.get(template.id);
+          if (trans) {
+            return {
+              ...template,
+              name: trans.name || template.name,
+              description: trans.description || template.description,
+            };
+          }
+          return template;
+        });
+        
+        setTemplates(translatedData);
+      } else {
+        setTemplates(data || []);
+      }
     } catch (error: any) {
       console.error("Error loading templates:", error);
       toast.error(language === "vi" ? "Không thể tải templates" : "Failed to load templates");
