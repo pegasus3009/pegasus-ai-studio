@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -194,6 +195,52 @@ serve(async (req) => {
   try {
     const { baseImage, stylePreset, styleDescription, prompt: textPrompt, width = 1024, height = 1024, referenceImageUrl, characterLockEnabled } = await req.json();
     
+    // Check authorization
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Create Supabase client
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
+
+    // Get user
+    const supabaseUser = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+      { global: { headers: { Authorization: authHeader } } }
+    );
+
+    const { data: { user }, error: userError } = await supabaseUser.auth.getUser();
+    if (userError || !user) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Check credit balance
+    const { data: creditBalance } = await supabase.rpc('get_user_credit_balance', {
+      _user_id: user.id
+    });
+
+    if (!creditBalance || creditBalance < 1) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'Insufficient credits',
+          credits_required: 1,
+          current_balance: creditBalance || 0
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 402 }
+      );
+    }
+    
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) {
       throw new Error('LOVABLE_API_KEY is not configured');
@@ -318,6 +365,20 @@ CRITICAL REMINDER: The character in the reference image is the SAME EXACT PERSON
 
           if (imageUrl) {
             console.log('Image generated successfully with reference image');
+            
+            // Deduct credit after successful generation
+            try {
+              await supabase.rpc('deduct_credit', {
+                _user_id: user.id,
+                _amount: 1,
+                _reference_id: null
+              });
+              console.log('Credit deducted successfully');
+            } catch (creditError) {
+              console.error('Failed to deduct credit:', creditError);
+              // Continue anyway since image was generated
+            }
+            
             return new Response(
               JSON.stringify({
                 imageUrl,
@@ -337,6 +398,20 @@ CRITICAL REMINDER: The character in the reference image is the SAME EXACT PERSON
       
       if (grokResult?.imageUrl) {
         console.log('Successfully generated image with Grok AI');
+        
+        // Deduct credit after successful generation
+        try {
+          await supabase.rpc('deduct_credit', {
+            _user_id: user.id,
+            _amount: 1,
+            _reference_id: null
+          });
+          console.log('Credit deducted successfully');
+        } catch (creditError) {
+          console.error('Failed to deduct credit:', creditError);
+          // Continue anyway since image was generated
+        }
+        
         return new Response(
           JSON.stringify({ 
             imageUrl: grokResult.imageUrl,
@@ -389,6 +464,20 @@ CRITICAL REMINDER: The character in the reference image is the SAME EXACT PERSON
           
           if (grokResult?.imageUrl) {
             console.log('Successfully generated image with Grok AI');
+            
+            // Deduct credit after successful generation
+            try {
+              await supabase.rpc('deduct_credit', {
+                _user_id: user.id,
+                _amount: 1,
+                _reference_id: null
+              });
+              console.log('Credit deducted successfully');
+            } catch (creditError) {
+              console.error('Failed to deduct credit:', creditError);
+              // Continue anyway since image was generated
+            }
+            
             return new Response(
               JSON.stringify({ 
                 imageUrl: grokResult.imageUrl,
@@ -490,6 +579,20 @@ CRITICAL REMINDER: The character in the reference image is the SAME EXACT PERSON
 
           if (grokResult?.imageUrl) {
             console.log('Successfully generated image with Grok AI after auto-fixing prompt');
+            
+            // Deduct credit after successful generation
+            try {
+              await supabase.rpc('deduct_credit', {
+                _user_id: user.id,
+                _amount: 1,
+                _reference_id: null
+              });
+              console.log('Credit deducted successfully');
+            } catch (creditError) {
+              console.error('Failed to deduct credit:', creditError);
+              // Continue anyway since image was generated
+            }
+            
             return new Response(
               JSON.stringify({
                 imageUrl: grokResult.imageUrl,
@@ -510,6 +613,20 @@ CRITICAL REMINDER: The character in the reference image is the SAME EXACT PERSON
 
         if (grokSafeResult?.imageUrl) {
           console.log('Successfully generated image with Grok AI using safe fallback prompt');
+          
+          // Deduct credit after successful generation
+          try {
+            await supabase.rpc('deduct_credit', {
+              _user_id: user.id,
+              _amount: 1,
+              _reference_id: null
+            });
+            console.log('Credit deducted successfully');
+          } catch (creditError) {
+            console.error('Failed to deduct credit:', creditError);
+            // Continue anyway since image was generated
+          }
+          
           return new Response(
             JSON.stringify({
               imageUrl: grokSafeResult.imageUrl,
@@ -534,6 +651,19 @@ CRITICAL REMINDER: The character in the reference image is the SAME EXACT PERSON
       }
 
       console.log(`Image generated successfully using ${modelUsed}`);
+
+      // Deduct credit after successful generation
+      try {
+        await supabase.rpc('deduct_credit', {
+          _user_id: user.id,
+          _amount: 1,
+          _reference_id: null
+        });
+        console.log('Credit deducted successfully');
+      } catch (creditError) {
+        console.error('Failed to deduct credit:', creditError);
+        // Continue anyway since image was generated
+      }
 
       return new Response(
         JSON.stringify({
@@ -665,6 +795,19 @@ CRITICAL REMINDER: The character in the reference image is the SAME EXACT PERSON
     }
 
     console.log('Preview generated successfully');
+
+    // Deduct credit after successful preview generation
+    try {
+      await supabase.rpc('deduct_credit', {
+        _user_id: user.id,
+        _amount: 1,
+        _reference_id: null
+      });
+      console.log('Credit deducted successfully');
+    } catch (creditError) {
+      console.error('Failed to deduct credit:', creditError);
+      // Continue anyway since preview was generated
+    }
 
     return new Response(
       JSON.stringify({ previewImage }),

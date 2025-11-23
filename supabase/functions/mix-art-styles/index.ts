@@ -1,5 +1,6 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -16,6 +17,52 @@ serve(async (req) => {
     
     if (!imageUrl || !styles || styles.length === 0) {
       throw new Error('Image URL and styles are required');
+    }
+
+    // Check authorization
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Create Supabase client
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
+
+    // Get user
+    const supabaseUser = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+      { global: { headers: { Authorization: authHeader } } }
+    );
+
+    const { data: { user }, error: userError } = await supabaseUser.auth.getUser();
+    if (userError || !user) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Check credit balance
+    const { data: creditBalance } = await supabase.rpc('get_user_credit_balance', {
+      _user_id: user.id
+    });
+
+    if (!creditBalance || creditBalance < 1) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'Insufficient credits',
+          credits_required: 1,
+          current_balance: creditBalance || 0
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 402 }
+      );
     }
 
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
@@ -74,6 +121,19 @@ serve(async (req) => {
 
     if (!mixedImage) {
       throw new Error('No mixed image in response');
+    }
+
+    // Deduct credit after successful generation
+    try {
+      await supabase.rpc('deduct_credit', {
+        _user_id: user.id,
+        _amount: 1,
+        _reference_id: null
+      });
+      console.log('Credit deducted successfully');
+    } catch (creditError) {
+      console.error('Failed to deduct credit:', creditError);
+      // Continue anyway since image was generated
     }
 
     return new Response(

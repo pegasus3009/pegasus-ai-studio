@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -15,6 +16,52 @@ serve(async (req) => {
 
     if (!imageUrl) {
       throw new Error('Image URL is required');
+    }
+
+    // Check authorization
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Create Supabase client
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
+
+    // Get user
+    const supabaseUser = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+      { global: { headers: { Authorization: authHeader } } }
+    );
+
+    const { data: { user }, error: userError } = await supabaseUser.auth.getUser();
+    if (userError || !user) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Check credit balance (need count credits)
+    const { data: creditBalance } = await supabase.rpc('get_user_credit_balance', {
+      _user_id: user.id
+    });
+
+    if (!creditBalance || creditBalance < count) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'Insufficient credits',
+          credits_required: count,
+          current_balance: creditBalance || 0
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 402 }
+      );
     }
 
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
@@ -95,6 +142,19 @@ serve(async (req) => {
     const variations = await Promise.all(variationPromises);
 
     console.log(`Successfully generated ${variations.length} variations`);
+
+    // Deduct credits after successful generation (count credits)
+    try {
+      await supabase.rpc('deduct_credit', {
+        _user_id: user.id,
+        _amount: count,
+        _reference_id: null
+      });
+      console.log(`${count} credits deducted successfully`);
+    } catch (creditError) {
+      console.error('Failed to deduct credits:', creditError);
+      // Continue anyway since images were generated
+    }
 
     return new Response(
       JSON.stringify({ 
