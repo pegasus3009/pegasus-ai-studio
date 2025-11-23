@@ -259,7 +259,7 @@ serve(async (req) => {
       if (referenceImageUrl) {
         console.log('Using reference image for strict character consistency...');
         
-        // Build strict character consistency prompt based on Character Lock Mode
+        // Build ultra-strict character consistency prompt based on Character Lock Mode
         const baseCharacterPrompt = `CRITICAL CHARACTER CONSISTENCY REQUIREMENTS:
 You MUST preserve the EXACT character shown in the reference image with absolute precision.
 
@@ -293,20 +293,66 @@ WHAT YOU CAN VARY (based on prompt):
 
 ${sanitizedPrompt}
 
-⚠️ CHARACTER LOCK MODE ACTIVE ⚠️
-This is a CHARACTER LOCKED collection. The character identity is ABSOLUTE and CANNOT change in ANY way.
-STRICT VALIDATION REQUIRED:
-- Every pixel of the face must match the reference
-- Hair style, color, and texture must be IDENTICAL
-- Skin tone and texture must be PRESERVED exactly
-- Body proportions must match PRECISELY
-- If you cannot maintain 100% character consistency, DO NOT generate the image
-- This is NON-NEGOTIABLE - character identity override everything else
+⚠️ ⚠️ ⚠️ CHARACTER LOCK MODE ACTIVATED ⚠️ ⚠️ ⚠️
 
-CRITICAL REMINDER: The character in the reference image is the SAME EXACT PERSON in all generated images. Every facial feature, hair detail, skin tone, and core appearance element must remain IDENTICAL and consistent across all variations. The face, proportions, skin quality, and character identity are absolute constants that must never change.`
+ABSOLUTE CHARACTER PRESERVATION PROTOCOL:
+This is MAXIMUM SECURITY CHARACTER LOCK. The character identity is NON-NEGOTIABLE and IMMUTABLE.
+
+🔒 ULTRA-STRICT VALIDATION CHECKLIST:
+✓ Face shape EXACTLY matches reference (100% match required)
+✓ Eye color, shape, and size IDENTICAL to reference
+✓ Nose structure PERFECTLY preserved
+✓ Mouth and lip shape EXACTLY the same
+✓ Eyebrow shape, thickness, and position UNCHANGED
+✓ Skin tone PRECISELY matched (no variation allowed)
+✓ Hair color, style, length IDENTICAL to reference
+✓ Body proportions EXACTLY as in reference
+✓ Facial features alignment and proportions PRESERVED
+✓ ALL distinctive marks (moles, freckles, etc.) MAINTAINED
+
+GENERATION CONSISTENCY REQUIREMENT:
+If generating multiple images in a batch:
+- ALL images MUST show the EXACT SAME character
+- Facial features MUST be IDENTICAL across ALL variations
+- Only background, pose, and scene should vary
+- Character identity MUST remain UNCHANGED throughout the entire collection
+- Each image should look like it's the SAME PERSON in different situations
+
+REJECTION CRITERIA:
+❌ If facial structure differs by more than 1%
+❌ If skin tone varies noticeably
+❌ If hair color or style changes
+❌ If body proportions are altered
+❌ If facial features are not PIXEL-PERFECT match
+❌ If the character would not be recognized as the same person
+
+CRITICAL: Before finalizing, ask yourself:
+1. Would facial recognition software identify this as the SAME person?
+2. Would this pass a "same person" test in a police lineup?
+3. Could a family member instantly recognize this as the SAME character?
+4. Is the similarity score 95%+ compared to reference?
+
+If the answer to ANY of these is NO, REJECT the generation.
+
+🎯 CONSISTENCY ACROSS BATCH:
+Remember: This image may be part of a collection where ALL images must show the EXACT same character. Think of it like a photo shoot where the same model appears in multiple scenes - the person NEVER changes, only the setting does.
+
+The character in the reference is your ANCHOR POINT. Every pixel of their identity must be preserved across ALL generated images.`
           : `${baseCharacterPrompt}
 
 ${sanitizedPrompt}
+
+⚠️ HIGH CHARACTER CONSISTENCY MODE ⚠️
+
+CONSISTENCY REQUIREMENTS:
+- Maintain the same character identity from the reference image
+- Preserve all facial features, hair, skin tone, and body proportions
+- Ensure the character is clearly recognizable as the same person
+- Keep core appearance elements identical
+- Only vary pose, background, lighting, and scene elements
+
+BATCH GENERATION NOTE:
+If this is part of a collection, remember to keep the character CONSISTENT across all images. The person should look the same in every variation - same face, same features, same appearance - just in different situations.
 
 CRITICAL REMINDER: The character in the reference image is the SAME EXACT PERSON in all generated images. Every facial feature, hair detail, skin tone, and core appearance element must remain IDENTICAL and consistent across all variations. The face, proportions, skin quality, and character identity are absolute constants that must never change.`;
         
