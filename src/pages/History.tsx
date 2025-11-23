@@ -5,11 +5,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { Download, Trash2, Image as ImageIcon } from "lucide-react";
+import { Download, Trash2, Image as ImageIcon, HardDrive } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Header } from "@/components/Header";
 import { PageBreadcrumb } from "@/components/PageBreadcrumb";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { imageCache } from "@/lib/imageCache";
+import { Badge } from "@/components/ui/badge";
 
 interface ProcessedImage {
   id: string;
@@ -27,6 +29,8 @@ const History = () => {
   const { tDynamic, language, t } = useLanguage();
   const [images, setImages] = useState<ProcessedImage[]>([]);
   const [loading, setLoading] = useState(true);
+  const [cachedImages, setCachedImages] = useState<Map<string, string>>(new Map());
+  const [cacheStats, setCacheStats] = useState({ count: 0, totalSize: 0 });
 
   useEffect(() => {
     if (!user) {
@@ -90,6 +94,36 @@ const History = () => {
 
       if (imagesError) throw imagesError;
       setImages(imagesData || []);
+
+      // Preload and cache images in background
+      if (imagesData && imagesData.length > 0) {
+        const imageUrls = imagesData
+          .filter(img => img.processed_url)
+          .map(img => img.processed_url!);
+        
+        // Cache images with compression
+        imageCache.preloadImages(imageUrls).then(() => {
+          console.log('✅ Images preloaded and cached');
+          
+          // Load cached versions
+          const cached = new Map<string, string>();
+          Promise.all(
+            imageUrls.map(async (url) => {
+              try {
+                const cachedUrl = await imageCache.getOptimizedImage(url, true);
+                cached.set(url, cachedUrl);
+              } catch (error) {
+                console.warn('Failed to get cached image:', error);
+              }
+            })
+          ).then(() => {
+            setCachedImages(cached);
+          });
+        });
+
+        // Update cache stats
+        imageCache.getCacheStats().then(setCacheStats);
+      }
     } catch (error: any) {
       console.error("Error fetching data:", error);
       toast({
@@ -129,6 +163,8 @@ const History = () => {
     if (!confirm(t('history.delete_confirm', 'Are you sure you want to delete this image?'))) return;
 
     try {
+      const imageToDelete = images.find(img => img.id === id);
+      
       const { error } = await supabase
         .from("processed_images")
         .delete()
@@ -136,10 +172,42 @@ const History = () => {
 
       if (error) throw error;
 
+      // Remove from cache
+      if (imageToDelete?.processed_url) {
+        await imageCache.deleteFromIndexedDB(imageToDelete.processed_url);
+      }
+
       setImages(images.filter((img) => img.id !== id));
+      
+      // Update cache stats
+      imageCache.getCacheStats().then(setCacheStats);
+      
       toast({
         title: t('common.success', 'Success'),
         description: t('history.deleted', 'Image deleted'),
+      });
+    } catch (error: any) {
+      toast({
+        title: t('common.error', 'Error'),
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleClearCache = async () => {
+    if (!confirm(language === 'vi' 
+      ? 'Xóa toàn bộ cache ảnh? Điều này sẽ giải phóng bộ nhớ.' 
+      : 'Clear all image cache? This will free up memory.')) return;
+
+    try {
+      await imageCache.clearCache();
+      setCachedImages(new Map());
+      setCacheStats({ count: 0, totalSize: 0 });
+      
+      toast({
+        title: t('common.success', 'Success'),
+        description: language === 'vi' ? 'Đã xóa cache' : 'Cache cleared',
       });
     } catch (error: any) {
       toast({
@@ -160,8 +228,28 @@ const History = () => {
       <PageBreadcrumb />
       
       <main className="container mx-auto px-4 pt-24 pb-12">
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold">{t('history.title', 'Processing History')}</h1>
+        <div className="mb-8 flex items-center justify-between">
+          <div>
+            <h1 className="text-4xl font-bold">{t('history.title', 'Processing History')}</h1>
+          </div>
+          <div className="flex items-center gap-2">
+            {cacheStats.count > 0 && (
+              <Badge variant="secondary" className="gap-1">
+                <HardDrive className="w-3 h-3" />
+                {cacheStats.count} {language === 'vi' ? 'ảnh' : 'images'} 
+                ({(cacheStats.totalSize / 1024 / 1024).toFixed(1)}MB)
+              </Badge>
+            )}
+            {cacheStats.count > 0 && (
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={handleClearCache}
+              >
+                {language === 'vi' ? 'Xóa cache' : 'Clear cache'}
+              </Button>
+            )}
+          </div>
         </div>
 
         {loading ? (
@@ -194,17 +282,27 @@ const History = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {images.map((image) => (
               <Card key={image.id} className="overflow-hidden hover:shadow-lg transition-shadow">
-                <div className="relative aspect-square">
+                <div className="relative aspect-square bg-muted">
                   <img
-                    src={image.processed_url || ""}
+                    src={cachedImages.get(image.processed_url!) || image.processed_url || ""}
                     alt="Processed"
                     className="w-full h-full object-cover"
                     loading="lazy"
+                    decoding="async"
                   />
                   {image.status === "processing" && (
                     <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
                       <p className="text-sm font-medium">{tDynamic('history', 'processing', 'text', 'Processing...')}</p>
                     </div>
+                  )}
+                  {cachedImages.has(image.processed_url!) && (
+                    <Badge 
+                      variant="secondary" 
+                      className="absolute top-2 right-2 text-xs gap-1"
+                    >
+                      <HardDrive className="w-3 h-3" />
+                      {language === 'vi' ? 'Cached' : 'Cached'}
+                    </Badge>
                   )}
                 </div>
                 
