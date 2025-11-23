@@ -4,7 +4,24 @@ import { Link } from "react-router-dom";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 export const Hero = () => {
-  const { t } = useLanguage();
+  const { t, isLoading } = useLanguage();
+  
+  if (isLoading) {
+    return (
+      <section className="relative pt-32 pb-20 px-4 overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-hero -z-10" />
+        <div className="container mx-auto max-w-6xl">
+          <div className="text-center space-y-8">
+            <div className="animate-pulse space-y-4">
+              <div className="h-8 bg-muted rounded w-48 mx-auto" />
+              <div className="h-16 bg-muted rounded w-96 mx-auto" />
+              <div className="h-6 bg-muted rounded w-64 mx-auto" />
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
   
   return (
     <section className="relative pt-32 pb-20 px-4 overflow-hidden">
@@ -124,9 +141,9 @@ export const Hero = () => {
                 <div className="p-4 rounded-xl bg-[hsl(var(--feature-id-photo))]/20 group-hover:bg-[hsl(var(--feature-id-photo))]/30 transition-colors group-hover:scale-110">
                   <Image className="w-8 h-8 text-[hsl(var(--feature-id-photo))]" />
                 </div>
-                <h3 className="font-semibold text-lg text-foreground">{t('home.features.id_photo.title', 'Ảnh Thẻ')}</h3>
+                <h3 className="font-semibold text-lg text-foreground">{t('home.features.id_photo.title')}</h3>
                 <p className="text-sm text-muted-foreground text-center line-clamp-2">
-                  {t('home.features.id_photo.description', 'Tạo ảnh thẻ chuyên nghiệp với nhiều kích thước và màu nền')}
+                  {t('home.features.id_photo.description')}
                 </p>
                 <Button 
                   size="sm" 
@@ -143,9 +160,9 @@ export const Hero = () => {
                 <div className="p-4 rounded-xl bg-[hsl(var(--feature-remix))]/20 group-hover:bg-[hsl(var(--feature-remix))]/30 transition-colors group-hover:scale-110">
                   <Type className="w-8 h-8 text-[hsl(var(--feature-remix))]" />
                 </div>
-                <h3 className="font-semibold text-lg text-foreground">{t('home.features.text_to_image.title', 'Tạo ảnh với Prompt')}</h3>
+                <h3 className="font-semibold text-lg text-foreground">{t('home.features.text_to_image.title')}</h3>
                 <p className="text-sm text-muted-foreground text-center line-clamp-2">
-                  {t('home.features.text_to_image.description', 'Tạo ảnh từ mô tả văn bản với AI')}
+                  {t('home.features.text_to_image.description')}
                 </p>
                 <Button 
                   size="sm" 
@@ -162,9 +179,9 @@ export const Hero = () => {
                 <div className="p-4 rounded-xl bg-[hsl(var(--feature-trends))]/20 group-hover:bg-[hsl(var(--feature-trends))]/30 transition-colors group-hover:scale-110">
                   <BookOpen className="w-8 h-8 text-[hsl(var(--feature-trends))]" />
                 </div>
-                <h3 className="font-semibold text-lg text-foreground">{t('home.features.manga.title', 'Tạo Comic')}</h3>
+                <h3 className="font-semibold text-lg text-foreground">{t('home.features.manga.title')}</h3>
                 <p className="text-sm text-muted-foreground text-center line-clamp-2">
-                  {t('home.features.manga.description', 'Tạo truyện tranh với AI')}
+                  {t('home.features.manga.description')}
                 </p>
                 <Button 
                   size="sm" 
