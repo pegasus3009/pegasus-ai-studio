@@ -19,38 +19,32 @@ interface CouplePhotoEditorProps {
 const COUPLE_STYLE_PRESETS = [
   {
     id: "modern-wedding",
-    name: "Ảnh cưới hiện đại",
-    nameEn: "Modern Wedding Photo",
+    translationKey: "couple_editor.style_modern_wedding",
     prompt: "Professional modern wedding photography, elegant couple portrait, natural lighting, romantic atmosphere, high-end fashion style, cinematic composition"
   },
   {
     id: "traditional-wedding",
-    name: "Ảnh cưới truyền thống",
-    nameEn: "Traditional Wedding Photo",
+    translationKey: "couple_editor.style_traditional_wedding",
     prompt: "Traditional Vietnamese wedding photo, áo dài, cultural heritage, classic pose, red and gold colors, ceremonial atmosphere"
   },
   {
     id: "school-uniform",
-    name: "Ảnh đồng phục học sinh",
-    nameEn: "School Uniform Photo",
+    translationKey: "couple_editor.style_school_uniform",
     prompt: "High school couple in uniform, youthful and innocent, Vietnamese school uniform, campus background, natural teenage romance"
   },
   {
     id: "matching-outfits",
-    name: "Ảnh áo đôi",
-    nameEn: "Matching Outfit Photo",
+    translationKey: "couple_editor.style_matching_outfits",
     prompt: "Couple wearing matching outfits, coordinated colors and style, casual and trendy, playful and fun atmosphere, street fashion"
   },
   {
     id: "beach-sunset",
-    name: "Ảnh biển hoàng hôn",
-    nameEn: "Beach Sunset Photo",
+    translationKey: "couple_editor.style_beach_sunset",
     prompt: "Romantic couple at beach during sunset, golden hour lighting, ocean waves, intimate moment, dreamy atmosphere"
   },
   {
     id: "cafe-date",
-    name: "Ảnh hẹn hò quán cafe",
-    nameEn: "Cafe Date Photo",
+    translationKey: "couple_editor.style_cafe_date",
     prompt: "Couple at cozy cafe, warm lighting, intimate conversation, coffee cups, modern interior, relaxed and natural"
   }
 ];
@@ -77,12 +71,12 @@ export const CouplePhotoEditor = ({ t, language, credits }: CouplePhotoEditorPro
 
     const validTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
     if (!validTypes.includes(file.type)) {
-      toast.error("Định dạng không hỗ trợ! Vui lòng chọn JPG, PNG hoặc WEBP.");
+      toast.error(t('couple_editor.error_format'));
       return;
     }
 
     if (file.size > 10 * 1024 * 1024) {
-      toast.error("Kích thước file quá lớn! Vui lòng chọn ảnh nhỏ hơn 10MB.");
+      toast.error(t('couple_editor.error_size'));
       return;
     }
 
@@ -95,12 +89,12 @@ export const CouplePhotoEditor = ({ t, language, credits }: CouplePhotoEditorPro
 
   const handleGenerate = async () => {
     if (!image1) {
-      toast.error("Vui lòng tải lên ít nhất một ảnh!");
+      toast.error(t('couple_editor.error_no_image'));
       return;
     }
 
     if (!selectedStyle) {
-      toast.error("Vui lòng chọn phong cách!");
+      toast.error(t('couple_editor.error_no_style'));
       return;
     }
 
@@ -109,7 +103,7 @@ export const CouplePhotoEditor = ({ t, language, credits }: CouplePhotoEditorPro
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
-        toast.error("Vui lòng đăng nhập");
+        toast.error(t('couple_editor.error_login'));
         return;
       }
 
@@ -133,13 +127,13 @@ export const CouplePhotoEditor = ({ t, language, credits }: CouplePhotoEditorPro
 
       if (data?.resultImage) {
         setResult(data.resultImage);
-        toast.success("Đã tạo ảnh đôi thành công!");
+        toast.success(t('couple_editor.success_generate'));
       } else {
-        throw new Error("Không nhận được kết quả từ server");
+        throw new Error(t('couple_editor.error_no_result'));
       }
     } catch (error: any) {
       console.error("Couple photo generation error:", error);
-      toast.error(error.message || "Không thể tạo ảnh. Vui lòng thử lại.");
+      toast.error(error.message || t('couple_editor.error_generate'));
     } finally {
       setIsProcessing(false);
     }
@@ -157,9 +151,9 @@ export const CouplePhotoEditor = ({ t, language, credits }: CouplePhotoEditorPro
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
-      toast.success("Đã tải xuống ảnh!");
+      toast.success(t('couple_editor.success_download'));
     } catch (error) {
-      toast.error("Không thể tải xuống ảnh");
+      toast.error(t('couple_editor.error_download'));
     }
   };
 
@@ -178,11 +172,11 @@ export const CouplePhotoEditor = ({ t, language, credits }: CouplePhotoEditorPro
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Users className="h-6 w-6 text-primary" />
-          <h2 className="text-2xl font-bold">Ảnh Đôi</h2>
+          <h2 className="text-2xl font-bold">{t('couple_editor.title')}</h2>
         </div>
         {credits && (
           <div className="text-sm text-muted-foreground">
-            Credits: {credits.remaining}/{credits.total}
+            {t('couple_editor.credits')}: {credits.remaining}/{credits.total}
           </div>
         )}
       </div>
@@ -192,12 +186,12 @@ export const CouplePhotoEditor = ({ t, language, credits }: CouplePhotoEditorPro
         <div className="flex items-start gap-2">
           <Heart className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />
           <div className="space-y-1">
-            <p className="text-sm font-medium">Hướng dẫn tạo ảnh đôi:</p>
+            <p className="text-sm font-medium">{t('couple_editor.guide_title')}</p>
             <ol className="text-sm text-muted-foreground space-y-1 list-decimal list-inside">
-              <li>Tải lên 1 ảnh có 2 người hoặc 2 ảnh riêng biệt</li>
-              <li>Chọn phong cách mong muốn</li>
-              <li>Thêm chi tiết về bối cảnh, trang phục (tùy chọn)</li>
-              <li>Nhấn "Tạo ảnh đôi" và chờ AI xử lý</li>
+              <li>{t('couple_editor.guide_step1')}</li>
+              <li>{t('couple_editor.guide_step2')}</li>
+              <li>{t('couple_editor.guide_step3')}</li>
+              <li>{t('couple_editor.guide_step4')}</li>
             </ol>
           </div>
         </div>
@@ -210,13 +204,13 @@ export const CouplePhotoEditor = ({ t, language, credits }: CouplePhotoEditorPro
           <Card className="p-6">
             <h3 className="font-semibold mb-4 flex items-center gap-2">
               <Upload className="h-5 w-5" />
-              Tải ảnh lên
+              {t('couple_editor.upload_section')}
             </h3>
 
             <div className="space-y-4">
               {/* Image 1 */}
               <div>
-                <Label className="mb-2">Ảnh 1 (bắt buộc)</Label>
+                <Label className="mb-2">{t('couple_editor.image1_label')}</Label>
                 <input
                   ref={image1InputRef}
                   type="file"
@@ -232,7 +226,7 @@ export const CouplePhotoEditor = ({ t, language, credits }: CouplePhotoEditorPro
                   >
                     <div className="text-center">
                       <Upload className="h-8 w-8 mx-auto mb-2" />
-                      <span>Chọn ảnh thứ nhất</span>
+                      <span>{t('couple_editor.choose_first')}</span>
                     </div>
                   </Button>
                 ) : (
@@ -256,7 +250,7 @@ export const CouplePhotoEditor = ({ t, language, credits }: CouplePhotoEditorPro
 
               {/* Image 2 */}
               <div>
-                <Label className="mb-2">Ảnh 2 (tùy chọn - nếu có 2 ảnh riêng)</Label>
+                <Label className="mb-2">{t('couple_editor.image2_label')}</Label>
                 <input
                   ref={image2InputRef}
                   type="file"
@@ -272,7 +266,7 @@ export const CouplePhotoEditor = ({ t, language, credits }: CouplePhotoEditorPro
                   >
                     <div className="text-center">
                       <Upload className="h-8 w-8 mx-auto mb-2" />
-                      <span>Chọn ảnh thứ hai (nếu có)</span>
+                      <span>{t('couple_editor.choose_second')}</span>
                     </div>
                   </Button>
                 ) : (
@@ -298,7 +292,7 @@ export const CouplePhotoEditor = ({ t, language, credits }: CouplePhotoEditorPro
 
           {/* Style Selection */}
           <Card className="p-6">
-            <h3 className="font-semibold mb-4">Chọn phong cách</h3>
+            <h3 className="font-semibold mb-4">{t('couple_editor.style_section')}</h3>
             <Select value={selectedStyle} onValueChange={setSelectedStyle}>
               <SelectTrigger>
                 <SelectValue placeholder={t('couple_editor.select_style')} />
@@ -306,7 +300,7 @@ export const CouplePhotoEditor = ({ t, language, credits }: CouplePhotoEditorPro
               <SelectContent>
                 {COUPLE_STYLE_PRESETS.map((style) => (
                   <SelectItem key={style.id} value={style.id}>
-                    {style.name}
+                    {t(style.translationKey)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -317,7 +311,7 @@ export const CouplePhotoEditor = ({ t, language, credits }: CouplePhotoEditorPro
           <Card className="p-6">
             <h3 className="font-semibold mb-4 flex items-center gap-2">
               <SlidersHorizontal className="h-5 w-5" />
-              Chi tiết bổ sung (tùy chọn)
+              {t('couple_editor.custom_section')}
             </h3>
             <Textarea
               value={customPrompt}
@@ -336,12 +330,12 @@ export const CouplePhotoEditor = ({ t, language, credits }: CouplePhotoEditorPro
               size="lg"
             >
               <Wand2 className="h-5 w-5 mr-2" />
-              {isProcessing ? "Đang xử lý..." : "Tạo ảnh đôi"}
+              {isProcessing ? t('couple_editor.processing') : t('couple_editor.generate')}
             </Button>
             {result && (
               <Button onClick={handleReset} variant="outline" size="lg">
                 <X className="h-5 w-5 mr-2" />
-                Tạo mới
+                {t('couple_editor.create_new')}
               </Button>
             )}
           </div>
@@ -351,7 +345,7 @@ export const CouplePhotoEditor = ({ t, language, credits }: CouplePhotoEditorPro
         <div className="space-y-4">
           <Card className="p-6">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-semibold">Kết quả</h3>
+              <h3 className="font-semibold">{t('couple_editor.result')}</h3>
               {result && (
                 <div className="flex gap-2">
                   <Button
@@ -379,15 +373,15 @@ export const CouplePhotoEditor = ({ t, language, credits }: CouplePhotoEditorPro
               <div className="aspect-square bg-muted rounded-lg flex items-center justify-center">
                 <div className="text-center text-muted-foreground">
                   <Heart className="h-16 w-16 mx-auto mb-4 opacity-20" />
-                  <p>Ảnh đôi sẽ xuất hiện ở đây</p>
+                  <p>{t('couple_editor.result_placeholder')}</p>
                 </div>
               </div>
             ) : viewMode === 'slider' && image1 ? (
               <ImageComparisonSlider
                 beforeImage={image1}
                 afterImage={result}
-                beforeLabel="Ảnh gốc"
-                afterLabel="Ảnh đôi"
+                beforeLabel={t('couple_editor.original_label')}
+                afterLabel={t('couple_editor.result_label')}
               />
             ) : (
               <img
