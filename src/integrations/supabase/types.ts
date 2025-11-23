@@ -104,6 +104,92 @@ export type Database = {
           },
         ]
       }
+      collection_prompts: {
+        Row: {
+          collection_id: string
+          created_at: string | null
+          display_order: number | null
+          edited_image_url: string | null
+          id: string
+          image_url: string | null
+          metadata: Json | null
+          prompt_text: string
+          updated_at: string | null
+        }
+        Insert: {
+          collection_id: string
+          created_at?: string | null
+          display_order?: number | null
+          edited_image_url?: string | null
+          id?: string
+          image_url?: string | null
+          metadata?: Json | null
+          prompt_text: string
+          updated_at?: string | null
+        }
+        Update: {
+          collection_id?: string
+          created_at?: string | null
+          display_order?: number | null
+          edited_image_url?: string | null
+          id?: string
+          image_url?: string | null
+          metadata?: Json | null
+          prompt_text?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "collection_prompts_collection_id_fkey"
+            columns: ["collection_id"]
+            isOneToOne: false
+            referencedRelation: "saved_collections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      collection_templates: {
+        Row: {
+          base_prompt_structure: string
+          category: string
+          created_at: string | null
+          description: string
+          display_order: number | null
+          id: string
+          is_active: boolean | null
+          name: string
+          preview_image_url: string | null
+          settings: Json | null
+          updated_at: string | null
+        }
+        Insert: {
+          base_prompt_structure: string
+          category: string
+          created_at?: string | null
+          description: string
+          display_order?: number | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          preview_image_url?: string | null
+          settings?: Json | null
+          updated_at?: string | null
+        }
+        Update: {
+          base_prompt_structure?: string
+          category?: string
+          created_at?: string | null
+          description?: string
+          display_order?: number | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          preview_image_url?: string | null
+          settings?: Json | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       collections: {
         Row: {
           created_at: string
@@ -1067,6 +1153,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      saved_collections: {
+        Row: {
+          base_prompt: string
+          created_at: string | null
+          description: string | null
+          id: string
+          is_public: boolean | null
+          name: string
+          reference_image_url: string | null
+          share_token: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          base_prompt: string
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_public?: boolean | null
+          name: string
+          reference_image_url?: string | null
+          share_token?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          base_prompt?: string
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_public?: boolean | null
+          name?: string
+          reference_image_url?: string | null
+          share_token?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
       }
       system_settings: {
         Row: {
