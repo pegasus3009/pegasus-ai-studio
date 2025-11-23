@@ -209,7 +209,30 @@ serve(async (req) => {
 
       // If reference image is provided, use multimodal approach for character consistency
       if (referenceImageUrl) {
-        console.log('Using reference image for character consistency...');
+        console.log('Using reference image for strict character consistency...');
+        
+        const characterConsistencyPrompt = `CRITICAL CHARACTER CONSISTENCY REQUIREMENTS:
+You MUST use the EXACT character shown in the reference image.
+
+MANDATORY PRESERVATION (DO NOT CHANGE):
+1. Face: EXACT facial structure, features, proportions, bone structure
+2. Hair: EXACT hairstyle, color, length, texture, styling
+3. Skin: EXACT skin tone, texture, complexion
+4. Eyes: EXACT eye color, shape, expression style
+5. Body type: EXACT body shape and proportions
+6. Core clothing: Maintain similar clothing style/color scheme
+
+WHAT YOU CAN VARY (based on prompt):
+- Pose and body position
+- Facial expression and emotion
+- Camera angle and composition
+- Lighting and atmosphere
+- Background and environment
+- Minor clothing accessories (if prompt specifies)
+
+${sanitizedPrompt}
+
+Remember: The character in the reference image is the SAME PERSON in all variations. Keep facial features, hair, and skin tone IDENTICAL across all generated images.`;
         
         const modelUsed = 'google/gemini-2.5-flash';
         const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
@@ -226,7 +249,7 @@ serve(async (req) => {
                 content: [
                   {
                     type: 'text',
-                    text: sanitizedPrompt
+                    text: characterConsistencyPrompt
                   },
                   {
                     type: 'image_url',
