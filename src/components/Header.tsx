@@ -141,7 +141,7 @@ export const Header = () => {
                 <DropdownMenuItem asChild className="cursor-pointer transition-colors group">
                   <Link to="/studio?tab=generate" className="flex items-center">
                     <Type className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:scale-110" />
-                    {language === 'vi' ? 'Tạo ảnh với Prompt' : 'Text to Image'}
+                    {t('home.features.text_to_image.title', language === 'vi' ? 'Tạo ảnh với Prompt' : 'Text to Image')}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className="cursor-pointer transition-colors group">
@@ -201,7 +201,7 @@ export const Header = () => {
                 <DropdownMenuItem asChild className="cursor-pointer transition-colors group">
                   <Link to="/studio?tab=manga-comic" className="flex items-center">
                     <BookOpen className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:scale-110" />
-                    {language === 'vi' ? 'Tạo Comic' : 'Comic Creator'}
+                    {t('home.features.manga.title', language === 'vi' ? 'Tạo Comic' : 'Comic Creator')}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className="cursor-pointer transition-colors group">
