@@ -48,17 +48,29 @@ serve(async (req) => {
       );
     }
 
-    // Check credit balance (need count credits)
+    // Calculate batch pricing with discount
+    const calculateBatchCredits = (imageCount: number): number => {
+      if (imageCount <= 1) return 1;
+      if (imageCount <= 3) return imageCount; // No discount for 2-3 images
+      if (imageCount <= 5) return imageCount - 1; // 1 credit discount for 4-5 images
+      if (imageCount <= 10) return imageCount - 2; // 2 credit discount for 6-10 images
+      return Math.ceil(imageCount * 0.8); // 20% discount for 10+ images
+    };
+
+    const creditsRequired = calculateBatchCredits(count);
+
+    // Check credit balance
     const { data: creditBalance } = await supabase.rpc('get_user_credit_balance', {
       _user_id: user.id
     });
 
-    if (!creditBalance || creditBalance < count) {
+    if (!creditBalance || creditBalance < creditsRequired) {
       return new Response(
         JSON.stringify({ 
           error: 'Insufficient credits',
-          credits_required: count,
-          current_balance: creditBalance || 0
+          credits_required: creditsRequired,
+          current_balance: creditBalance || 0,
+          discount_applied: count - creditsRequired
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 402 }
       );
@@ -143,14 +155,14 @@ serve(async (req) => {
 
     console.log(`Successfully generated ${variations.length} variations`);
 
-    // Deduct credits after successful generation (count credits)
+    // Deduct credits after successful generation (with batch discount)
     try {
       await supabase.rpc('deduct_credit', {
         _user_id: user.id,
-        _amount: count,
+        _amount: creditsRequired,
         _reference_id: null
       });
-      console.log(`${count} credits deducted successfully`);
+      console.log(`${creditsRequired} credits deducted successfully (${count - creditsRequired} credit discount applied)`);
     } catch (creditError) {
       console.error('Failed to deduct credits:', creditError);
       // Continue anyway since images were generated
@@ -159,7 +171,9 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({ 
         variations,
-        count: variations.length
+        count: variations.length,
+        credits_used: creditsRequired,
+        credits_saved: count - creditsRequired
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
