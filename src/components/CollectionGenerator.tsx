@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Sparkles, Wand2, Loader2, Download, X, Upload, Image as ImageIcon, Save, Share2, Edit, FolderOpen, Zap, FileDown } from "lucide-react";
+import { Sparkles, Wand2, Loader2, Download, X, Upload, Image as ImageIcon, Save, Share2, Edit, FolderOpen, Zap, FileDown, LayoutGrid, List } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { ImageEditor } from "./ImageEditor";
 import { CollectionTemplates } from "./CollectionTemplates";
 import { BatchExportDialog } from "./BatchExportDialog";
+import { ScenePresetLibrary } from "./ScenePresetLibrary";
 
 interface PromptItem {
   id: string;
@@ -52,6 +53,8 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
   const [isEnhancing, setIsEnhancing] = useState(false);
   const [showExportDialog, setShowExportDialog] = useState(false);
   const [isTransferringStyle, setIsTransferringStyle] = useState(false);
+  const [showScenePresets, setShowScenePresets] = useState(false);
+  const [viewMode, setViewMode] = useState<"list" | "grid">("list");
 
   const availableCredits = credits.available_credits;
 
@@ -483,6 +486,16 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
     toast.success(language === "vi" ? `Đã áp dụng template "${template.name}"` : `Applied template "${template.name}"`);
   };
 
+  const applyScenePreset = (preset: any) => {
+    setBasePrompt(preset.basePrompt);
+    setShowScenePresets(false);
+    toast.success(
+      language === "vi" 
+        ? `Đã áp dụng bối cảnh "${preset.nameVi}"` 
+        : `Applied scene "${preset.nameEn}"`
+    );
+  };
+
   const transferStyleToAll = async () => {
     if (!referenceImage) {
       toast.error(language === "vi" ? "Vui lòng upload ảnh tham chiếu để transfer style" : "Please upload a reference image for style transfer");
@@ -692,6 +705,13 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
         </DialogContent>
       </Dialog>
 
+      {/* Scene Presets Dialog */}
+      <Dialog open={showScenePresets} onOpenChange={setShowScenePresets}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+          <ScenePresetLibrary onSelectPreset={applyScenePreset} />
+        </DialogContent>
+      </Dialog>
+
       {/* Base Prompt Input */}
       <Card>
         <CardHeader>
@@ -708,6 +728,10 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
               </CardDescription>
             </div>
             <div className="flex gap-2">
+              <Button variant="outline" size="sm" onClick={() => setShowScenePresets(true)}>
+                <LayoutGrid className="w-4 h-4 mr-1" />
+                {language === "vi" ? "Bối Cảnh" : "Scenes"}
+              </Button>
               <Button variant="outline" size="sm" onClick={() => setShowTemplates(true)}>
                 <Sparkles className="w-4 h-4 mr-1" />
                 {language === "vi" ? "Templates" : "Templates"}
@@ -866,6 +890,22 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
                 {prompts.some(p => p.imageUrl) && (
                   <>
                     <Button
+                      variant={viewMode === "grid" ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => setViewMode("grid")}
+                    >
+                      <LayoutGrid className="w-4 h-4 mr-1" />
+                      {language === "vi" ? "Mood Board" : "Mood Board"}
+                    </Button>
+                    <Button
+                      variant={viewMode === "list" ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => setViewMode("list")}
+                    >
+                      <List className="w-4 h-4 mr-1" />
+                      {language === "vi" ? "Danh Sách" : "List"}
+                    </Button>
+                    <Button
                       variant="outline"
                       size="sm"
                       onClick={enhanceAllImages}
@@ -938,8 +978,57 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
             </div>
           </CardHeader>
           <CardContent>
-            <ScrollArea className="h-[600px] pr-4">
-              <div className="space-y-4">
+            {viewMode === "grid" && prompts.some(p => p.imageUrl) ? (
+              // Mood Board Grid View
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                {prompts
+                  .filter(p => p.imageUrl)
+                  .map((promptItem, index) => (
+                    <div key={promptItem.id} className="group relative">
+                      <div className="aspect-square rounded-lg overflow-hidden bg-muted border">
+                        {promptItem.imageUrl && (
+                          <img 
+                            src={promptItem.imageUrl} 
+                            alt={`Generated ${index + 1}`}
+                            className="w-full h-full object-cover"
+                          />
+                        )}
+                      </div>
+                      <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex flex-col items-center justify-center gap-2 p-2">
+                        <div className="flex gap-1">
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => window.open(promptItem.imageUrl!, '_blank')}
+                          >
+                            <ImageIcon className="w-3 h-3" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => setEditingImageId(promptItem.id)}
+                          >
+                            <Edit className="w-3 h-3" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => downloadImage(promptItem.imageUrl!, index)}
+                          >
+                            <Download className="w-3 h-3" />
+                          </Button>
+                        </div>
+                        <p className="text-xs text-white text-center line-clamp-2">
+                          {promptItem.prompt}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            ) : (
+              // List View
+              <ScrollArea className="h-[600px] pr-4">
+                <div className="space-y-4">
                 {prompts.map((promptItem, index) => (
                   <Card key={promptItem.id} className="overflow-hidden">
                     <CardContent className="p-4">
@@ -1049,6 +1138,7 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
                 ))}
               </div>
             </ScrollArea>
+            )}
           </CardContent>
         </Card>
       )}
