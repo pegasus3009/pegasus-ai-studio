@@ -192,20 +192,92 @@ serve(async (req) => {
   }
 
   try {
-    const { baseImage, stylePreset, styleDescription, prompt: textPrompt, width = 1024, height = 1024 } = await req.json();
+    const { baseImage, stylePreset, styleDescription, prompt: textPrompt, width = 1024, height = 1024, referenceImageUrl } = await req.json();
     
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) {
       throw new Error('LOVABLE_API_KEY is not configured');
     }
 
-    // Mode 1: Text-to-image generation (for manga panel creation)
+    // Mode 1: Text-to-image generation (for manga panel creation or with reference image)
     if (textPrompt && !baseImage) {
-      console.log('Generating image from text prompt - prioritizing Grok AI for manga content');
+      console.log('Generating image from text prompt', referenceImageUrl ? 'with reference image for character consistency' : '');
       
       // Sanitize prompt to avoid content policy violations
       const sanitizedPrompt = sanitizePrompt(textPrompt);
       console.log('Prompt sanitized for content policy compliance');
+
+      // If reference image is provided, use multimodal approach for character consistency
+      if (referenceImageUrl) {
+        console.log('Using reference image for character consistency...');
+        
+        const modelUsed = 'google/gemini-2.5-flash';
+        const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model: modelUsed,
+            messages: [
+              {
+                role: 'user',
+                content: [
+                  {
+                    type: 'text',
+                    text: sanitizedPrompt
+                  },
+                  {
+                    type: 'image_url',
+                    image_url: {
+                      url: referenceImageUrl
+                    }
+                  }
+                ]
+              }
+            ],
+            modalities: ['image', 'text']
+          })
+        });
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error('Gemini multimodal error:', response.status, errorText);
+          
+          if (response.status === 429) {
+            return new Response(
+              JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
+              { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            );
+          }
+          if (response.status === 402) {
+            return new Response(
+              JSON.stringify({ error: 'Payment required. Please add credits to your workspace.' }),
+              { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            );
+          }
+          
+          // Fall through to text-only generation if multimodal fails
+          console.log('Multimodal generation failed, falling back to text-only...');
+        } else {
+          const data = await response.json();
+          const imageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+
+          if (imageUrl) {
+            console.log('Image generated successfully with reference image');
+            return new Response(
+              JSON.stringify({
+                imageUrl,
+                modelUsed,
+                message: 'Image generated with character reference',
+                usedReference: true
+              }),
+              { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            );
+          }
+        }
+      }
 
       // Try Grok AI first (better for manga/comic content that might trigger policies)
       console.log('Attempting image generation with Grok AI (grok-2-image)...');
@@ -425,6 +497,7 @@ serve(async (req) => {
     }
 
     // Mode 2: Image-to-image style transfer (existing functionality)
+    // When baseImage is provided, we do style transfer
     if (!baseImage) {
       return new Response(
         JSON.stringify({ error: 'Base image or text prompt is required' }),
@@ -432,9 +505,14 @@ serve(async (req) => {
       );
     }
 
-    // Construct style prompt based on preset
+    // If reference image is provided with base image, use it as style reference
     let stylePrompt = styleDescription || '';
-    if (stylePreset) {
+    
+    if (referenceImageUrl) {
+      console.log('Using reference image as style guide for image-to-image transfer');
+      stylePrompt = `Apply the exact visual style, artistic characteristics, color palette, lighting, and overall aesthetic from the reference image to the base image. Preserve the composition and subject of the base image but adopt the style completely.`;
+    } else if (stylePreset) {
+      // Construct style prompt based on preset
       const styleDescriptions: Record<string, string> = {
         'van-gogh': 'impressionist style with bold brush strokes, vivid colors, and swirling patterns like Van Gogh',
         'anime': 'Japanese anime art style with clean lines, vibrant colors, and expressive features',
@@ -448,9 +526,37 @@ serve(async (req) => {
       stylePrompt = styleDescriptions[stylePreset] || stylePrompt;
     }
 
-    const prompt = `Transform this image into a ${stylePrompt}. Create a quick preview version. Keep the composition similar but apply the artistic style clearly. Make it visually appealing as a thumbnail preview.`;
+    const prompt = referenceImageUrl 
+      ? stylePrompt
+      : `Transform this image into a ${stylePrompt}. Create a quick preview version. Keep the composition similar but apply the artistic style clearly. Make it visually appealing as a thumbnail preview.`;
 
     console.log('Generating preview with prompt:', prompt);
+
+    // Build the content array for the API call
+    const messageContent: any[] = [
+      {
+        type: 'text',
+        text: prompt
+      }
+    ];
+
+    // Add reference image first if provided (as style guide)
+    if (referenceImageUrl) {
+      messageContent.push({
+        type: 'image_url',
+        image_url: {
+          url: referenceImageUrl
+        }
+      });
+    }
+
+    // Add base image (to be transformed)
+    messageContent.push({
+      type: 'image_url',
+      image_url: {
+        url: baseImage
+      }
+    });
 
     // Call Lovable AI for fast preview generation using gemini-2.5-flash-lite for speed
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
@@ -464,18 +570,7 @@ serve(async (req) => {
         messages: [
           {
             role: 'user',
-            content: [
-              {
-                type: 'text',
-                text: prompt
-              },
-              {
-                type: 'image_url',
-                image_url: {
-                  url: baseImage
-                }
-              }
-            ]
+            content: messageContent
           }
         ],
         modalities: ['image', 'text']

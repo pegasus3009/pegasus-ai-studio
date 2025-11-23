@@ -53,6 +53,7 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
   const [showLoadDialog, setShowLoadDialog] = useState(false);
   const [isEnhancing, setIsEnhancing] = useState(false);
   const [showExportDialog, setShowExportDialog] = useState(false);
+  const [isTransferringStyle, setIsTransferringStyle] = useState(false);
 
   const availableCredits = credits.available_credits;
 
@@ -500,6 +501,72 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
     toast.success(language === "vi" ? `Đã áp dụng template "${template.name}"` : `Applied template "${template.name}"`);
   };
 
+  const transferStyleToAll = async () => {
+    if (!referenceImage) {
+      toast.error(language === "vi" ? "Vui lòng upload ảnh tham chiếu để transfer style" : "Please upload a reference image for style transfer");
+      return;
+    }
+
+    const generatedImages = prompts.filter(p => p.imageUrl);
+    
+    if (generatedImages.length === 0) {
+      toast.error(language === "vi" ? "Chưa có ảnh nào để transfer style" : "No images to transfer style");
+      return;
+    }
+
+    if (availableCredits < generatedImages.length) {
+      toast.error(
+        language === "vi" 
+          ? `Cần ${generatedImages.length} credits cho style transfer` 
+          : `Need ${generatedImages.length} credits for style transfer`
+      );
+      return;
+    }
+
+    setIsTransferringStyle(true);
+
+    try {
+      for (const promptItem of generatedImages) {
+        console.log(`Transferring style to image ${promptItem.id}...`);
+
+        const { data, error } = await supabase.functions.invoke("generate-style-preview", {
+          body: {
+            baseImage: promptItem.imageUrl,
+            prompt: `Apply the exact visual style, color palette, lighting, and artistic characteristics from the reference image to this image. Maintain the original composition and subject but adopt the style completely.`,
+            referenceImageUrl: referenceImage,
+          },
+        });
+
+        if (error) {
+          console.error(`Error transferring style to ${promptItem.id}:`, error);
+          continue;
+        }
+
+        if (data?.previewImage) {
+          setPrompts(prev => prev.map(p =>
+            p.id === promptItem.id
+              ? { ...p, imageUrl: data.previewImage }
+              : p
+          ));
+        }
+
+        // Small delay between requests
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+
+      toast.success(
+        language === "vi" 
+          ? `Đã transfer style cho ${generatedImages.length} ảnh!` 
+          : `Style transferred to ${generatedImages.length} images!`
+      );
+    } catch (error: any) {
+      console.error("Error transferring style:", error);
+      toast.error(language === "vi" ? "Không thể transfer style" : "Failed to transfer style");
+    } finally {
+      setIsTransferringStyle(false);
+    }
+  };
+
   const enhanceAllImages = async () => {
     const imagesWithUrl = prompts.filter(p => p.imageUrl);
     
@@ -844,6 +911,26 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
                         </>
                       )}
                     </Button>
+                    {referenceImage && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={transferStyleToAll}
+                        disabled={isTransferringStyle || availableCredits < prompts.filter(p => p.imageUrl).length}
+                      >
+                        {isTransferringStyle ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                            {language === "vi" ? "Đang transfer..." : "Transferring..."}
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="w-4 h-4 mr-1" />
+                            {language === "vi" ? "Style Transfer" : "Style Transfer"}
+                          </>
+                        )}
+                      </Button>
+                    )}
                     <Button variant="outline" size="sm" onClick={() => setShowExportDialog(true)}>
                       <FileDown className="w-4 h-4 mr-1" />
                       {language === "vi" ? "Export" : "Export"}
