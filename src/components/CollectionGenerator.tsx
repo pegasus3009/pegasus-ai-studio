@@ -58,6 +58,9 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
   const [showScenePresets, setShowScenePresets] = useState(false);
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
   const [characterLockEnabled, setCharacterLockEnabled] = useState(false);
+  const [batchProgress, setBatchProgress] = useState({ current: 0, total: 0 });
+  const [estimatedTimeRemaining, setEstimatedTimeRemaining] = useState<number | null>(null);
+  const [batchStartTime, setBatchStartTime] = useState<number | null>(null);
 
   const availableCredits = credits.available_credits;
 
@@ -319,6 +322,9 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
     }
 
     setIsGeneratingAll(true);
+    setBatchProgress({ current: 0, total: ungenerated.length });
+    setBatchStartTime(Date.now());
+    setEstimatedTimeRemaining(null);
 
     try {
       // Batch processing: Generate 4 images at a time for optimal speed
@@ -336,9 +342,22 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
         const batch = batches[batchIndex];
         
         // Process batch in parallel with timeout for each image
-        const batchPromises = batch.map(async (promptItem) => {
+        const batchPromises = batch.map(async (promptItem, indexInBatch) => {
           try {
             await generateSingleImage(promptItem);
+            
+            // Update progress
+            const currentProgress = batchIndex * batchSize + indexInBatch + 1;
+            setBatchProgress({ current: currentProgress, total: ungenerated.length });
+            
+            // Calculate estimated time remaining
+            if (batchStartTime) {
+              const elapsedTime = Date.now() - batchStartTime;
+              const avgTimePerImage = elapsedTime / currentProgress;
+              const remainingImages = ungenerated.length - currentProgress;
+              const estimatedRemaining = Math.ceil((avgTimePerImage * remainingImages) / 1000); // in seconds
+              setEstimatedTimeRemaining(estimatedRemaining);
+            }
             
             // Check if the image was actually generated successfully
             const updatedPrompt = prompts.find(p => p.id === promptItem.id);
@@ -401,6 +420,9 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
     } finally {
       // Always reset loading state
       setIsGeneratingAll(false);
+      setBatchProgress({ current: 0, total: 0 });
+      setEstimatedTimeRemaining(null);
+      setBatchStartTime(null);
     }
   };
 
@@ -833,6 +855,61 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
           <ScenePresetLibrary onSelectPreset={applyScenePreset} />
         </DialogContent>
       </Dialog>
+
+      {/* Batch Generation Progress */}
+      {isGeneratingAll && batchProgress.total > 0 && (
+        <Card className="border-primary bg-primary/5">
+          <CardContent className="pt-6">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="relative">
+                    <Loader2 className="w-6 h-6 animate-spin text-primary" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-lg">
+                      {language === "vi" ? "Đang tạo ảnh hàng loạt..." : "Batch Generation in Progress..."}
+                    </h3>
+                    <p className="text-sm text-muted-foreground">
+                      {language === "vi" 
+                        ? `Đang tạo ảnh ${batchProgress.current}/${batchProgress.total}` 
+                        : `Generating image ${batchProgress.current}/${batchProgress.total}`}
+                    </p>
+                  </div>
+                </div>
+                {estimatedTimeRemaining !== null && estimatedTimeRemaining > 0 && (
+                  <div className="text-right">
+                    <p className="text-sm font-medium">
+                      {language === "vi" ? "Thời gian còn lại" : "Time Remaining"}
+                    </p>
+                    <p className="text-2xl font-bold text-primary">
+                      {estimatedTimeRemaining < 60 
+                        ? `${estimatedTimeRemaining}s`
+                        : `${Math.floor(estimatedTimeRemaining / 60)}m ${estimatedTimeRemaining % 60}s`
+                      }
+                    </p>
+                  </div>
+                )}
+              </div>
+              
+              <div className="space-y-2">
+                <Progress 
+                  value={(batchProgress.current / batchProgress.total) * 100} 
+                  className="h-3"
+                />
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>
+                    {language === "vi" ? "Tiến độ:" : "Progress:"} {Math.round((batchProgress.current / batchProgress.total) * 100)}%
+                  </span>
+                  <span>
+                    {batchProgress.current}/{batchProgress.total} {language === "vi" ? "ảnh" : "images"}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Base Prompt Input */}
       <Card>
