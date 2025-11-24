@@ -80,7 +80,7 @@ const History = () => {
     };
   }, [user, navigate]);
 
-  const fetchData = async () => {
+  const fetchData = async (retryCount = 0) => {
     try {
       setLoading(true);
 
@@ -89,11 +89,19 @@ const History = () => {
         .from("processed_images")
         .select("id, processed_url, operation_type, status, created_at")
         .eq("user_id", user?.id)
-        .in("status", ["completed", "processing"]) // Only fetch relevant statuses
         .order("created_at", { ascending: false })
         .limit(20);
 
-      if (imagesError) throw imagesError;
+      if (imagesError) {
+        // Retry on network errors
+        if (retryCount < 2 && (imagesError.message.includes('fetch') || imagesError.message.includes('network'))) {
+          console.log(`Retrying fetch (attempt ${retryCount + 1})...`);
+          await new Promise(resolve => setTimeout(resolve, 1000 * (retryCount + 1)));
+          return fetchData(retryCount + 1);
+        }
+        throw imagesError;
+      }
+      
       setImages(imagesData || []);
 
       // Only cache completed images in background
@@ -131,7 +139,9 @@ const History = () => {
       console.error("Error fetching data:", error);
       toast({
         title: t('common.error', 'Error'),
-        description: error.message,
+        description: error.message?.includes('fetch') || error.message?.includes('network')
+          ? (language === 'vi' ? 'Lỗi kết nối. Vui lòng kiểm tra internet và thử lại.' : 'Connection error. Please check your internet and try again.')
+          : error.message,
         variant: "destructive",
       });
     } finally {
@@ -236,6 +246,14 @@ const History = () => {
             <h1 className="text-4xl font-bold">{t('history.title', 'Processing History')}</h1>
           </div>
           <div className="flex items-center gap-2">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => fetchData()}
+              disabled={loading}
+            >
+              {language === 'vi' ? 'Làm mới' : 'Refresh'}
+            </Button>
             {cacheStats.count > 0 && (
               <Badge variant="secondary" className="gap-1">
                 <HardDrive className="w-3 h-3" />
