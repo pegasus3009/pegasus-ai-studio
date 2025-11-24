@@ -265,22 +265,36 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
       
       clearInterval(progressInterval);
 
-      if (response.error) throw response.error;
+      if (response.error) {
+        console.error("API error:", response.error);
+        throw response.error;
+      }
 
-      if (response.data?.imageUrl || response.data?.processedUrl) {
-        const imageUrl = response.data.imageUrl || response.data.processedUrl;
+      // Handle successful response
+      const imageUrl = response.data?.imageUrl || response.data?.processedUrl;
+      
+      if (imageUrl) {
+        // Force state update to ensure UI reflects the change
+        setPrompts(prev => {
+          const updated = prev.map(p =>
+            p.id === promptItem.id
+              ? { ...p, imageUrl, isGenerating: false, progress: 100 }
+              : p
+          );
+          console.log("Updated prompts state:", updated);
+          return updated;
+        });
         
-        setPrompts(prev => prev.map(p =>
-          p.id === promptItem.id
-            ? { ...p, imageUrl, isGenerating: false, progress: 100 }
-            : p
-        ));
+        // Force a re-render to ensure the UI updates
+        await new Promise(resolve => setTimeout(resolve, 100));
         
         toast.success(
           language === "vi" 
             ? (characterLockEnabled ? "Tạo ảnh thành công với khuôn mặt của bạn!" : "Tạo ảnh thành công!") 
             : (characterLockEnabled ? "Image generated with your face preserved!" : "Image generated!")
         );
+      } else {
+        throw new Error("No image URL returned from API");
       }
     } catch (error: any) {
       console.error("Error generating image:", error);
