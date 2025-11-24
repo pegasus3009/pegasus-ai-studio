@@ -84,45 +84,48 @@ const History = () => {
     try {
       setLoading(true);
 
-      // Fetch processed images - select only needed fields for faster loading
+      // Fetch processed images with optimized query - only completed images
       const { data: imagesData, error: imagesError } = await supabase
         .from("processed_images")
         .select("id, processed_url, operation_type, status, created_at")
         .eq("user_id", user?.id)
+        .in("status", ["completed", "processing"]) // Only fetch relevant statuses
         .order("created_at", { ascending: false })
         .limit(20);
 
       if (imagesError) throw imagesError;
       setImages(imagesData || []);
 
-      // Preload and cache images in background
+      // Only cache completed images in background
       if (imagesData && imagesData.length > 0) {
         const imageUrls = imagesData
-          .filter(img => img.processed_url)
+          .filter(img => img.processed_url && img.status === 'completed')
           .map(img => img.processed_url!);
         
-        // Cache images with compression
-        imageCache.preloadImages(imageUrls).then(() => {
-          console.log('✅ Images preloaded and cached');
-          
-          // Load cached versions
-          const cached = new Map<string, string>();
-          Promise.all(
-            imageUrls.map(async (url) => {
-              try {
-                const cachedUrl = await imageCache.getOptimizedImage(url, true);
-                cached.set(url, cachedUrl);
-              } catch (error) {
-                console.warn('Failed to get cached image:', error);
-              }
-            })
-          ).then(() => {
-            setCachedImages(cached);
+        if (imageUrls.length > 0) {
+          // Cache images with compression in background
+          imageCache.preloadImages(imageUrls).then(() => {
+            console.log('✅ Images preloaded and cached');
+            
+            // Load cached versions
+            const cached = new Map<string, string>();
+            Promise.all(
+              imageUrls.map(async (url) => {
+                try {
+                  const cachedUrl = await imageCache.getOptimizedImage(url, true);
+                  cached.set(url, cachedUrl);
+                } catch (error) {
+                  console.warn('Failed to get cached image:', error);
+                }
+              })
+            ).then(() => {
+              setCachedImages(cached);
+            });
           });
-        });
 
-        // Update cache stats
-        imageCache.getCacheStats().then(setCacheStats);
+          // Update cache stats
+          imageCache.getCacheStats().then(setCacheStats);
+        }
       }
     } catch (error: any) {
       console.error("Error fetching data:", error);
