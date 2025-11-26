@@ -100,6 +100,10 @@ export const Header = () => {
               <img 
                 src="/pegasus-logo.jpg" 
                 alt="Pegasus AI" 
+                width="40"
+                height="40"
+                loading="eager"
+                decoding="async"
                 className="w-full h-full object-contain transition-all duration-300 group-hover:scale-110 group-hover:rotate-3 group-hover:drop-shadow-[0_0_8px_hsl(var(--primary)/0.5)]"
               />
               <div className="absolute inset-0 bg-primary/5 blur-lg rounded-full group-hover:bg-primary/20 group-hover:blur-xl transition-all duration-300" />
@@ -110,7 +114,7 @@ export const Header = () => {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-1">
+          <nav className="hidden md:flex items-center gap-1 min-h-[36px]">
             {/* AI Features Dropdown */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

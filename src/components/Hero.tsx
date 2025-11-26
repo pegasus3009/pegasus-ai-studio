@@ -33,6 +33,10 @@ export const Hero = () => {
         <img 
           src="/pegasus-logo.jpg" 
           alt="" 
+          width="800"
+          height="800"
+          loading="eager"
+          decoding="async"
           className="w-[800px] h-[800px] object-contain opacity-[0.08] mix-blend-luminosity"
         />
       </div>
