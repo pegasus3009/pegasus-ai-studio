@@ -6,24 +6,45 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-// Free Google Translate function using web API
-async function translateText(text: string, sourceLang: string, targetLang: string): Promise<string> {
+// Free Google Translate function using web API with retry logic
+async function translateText(text: string, sourceLang: string, targetLang: string, retries = 3): Promise<string> {
   const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sourceLang}&tl=${targetLang}&dt=t&q=${encodeURIComponent(text)}`;
   
-  const response = await fetch(url);
-  
-  if (!response.ok) {
-    throw new Error(`Translation failed: ${response.status}`);
+  for (let attempt = 0; attempt < retries; attempt++) {
+    try {
+      // Add delay between retries to avoid rate limiting
+      if (attempt > 0) {
+        await new Promise(resolve => setTimeout(resolve, 1000 * Math.pow(2, attempt)));
+      }
+      
+      const response = await fetch(url);
+      
+      if (!response.ok) {
+        // If it's a rate limit error (429) or server error (5xx), retry
+        if ((response.status === 429 || response.status >= 500) && attempt < retries - 1) {
+          console.log(`Translation attempt ${attempt + 1} failed with status ${response.status}, retrying...`);
+          continue;
+        }
+        throw new Error(`Translation failed with status ${response.status}`);
+      }
+      
+      const data = await response.json();
+      
+      // The response format is: [[[translated_text, original_text, null, null, 0]], null, source_lang]
+      if (data && data[0] && Array.isArray(data[0])) {
+        return data[0].map((item: any) => item[0]).join('');
+      }
+      
+      throw new Error('Invalid translation response format');
+    } catch (error) {
+      if (attempt === retries - 1) {
+        throw error;
+      }
+      console.log(`Translation attempt ${attempt + 1} failed:`, error);
+    }
   }
   
-  const data = await response.json();
-  
-  // The response format is: [[[translated_text, original_text, null, null, 0]], null, source_lang]
-  if (data && data[0] && Array.isArray(data[0])) {
-    return data[0].map((item: any) => item[0]).join('');
-  }
-  
-  throw new Error('Invalid translation response format');
+  throw new Error('Translation failed after all retries');
 }
 
 serve(async (req) => {
