@@ -105,11 +105,17 @@ export const saveBilingualTranslations = async (
   contentId: string,
   fields: Record<string, string>
 ): Promise<void> => {
-  const promises = Object.entries(fields)
-    .filter(([_, value]) => value && value.trim())
-    .map(([field, value]) => 
-      saveBilingualTranslation(contentType, contentId, field, value)
-    );
-
-  await Promise.all(promises);
+  // Process translations sequentially with delay to avoid rate limiting
+  const entries = Object.entries(fields).filter(([_, value]) => value && value.trim());
+  
+  for (const [field, value] of entries) {
+    try {
+      await saveBilingualTranslation(contentType, contentId, field, value);
+      // Add small delay between requests to avoid overwhelming the API
+      await new Promise(resolve => setTimeout(resolve, 500));
+    } catch (error) {
+      console.error(`Failed to translate field ${field}:`, error);
+      // Continue with other fields even if one fails
+    }
+  }
 };
