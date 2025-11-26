@@ -104,6 +104,7 @@ export const Header = () => {
                 height="40"
                 loading="eager"
                 decoding="async"
+                fetchPriority="high"
                 className="w-full h-full object-contain transition-all duration-300 group-hover:scale-110 group-hover:rotate-3 group-hover:drop-shadow-[0_0_8px_hsl(var(--primary)/0.5)]"
               />
               <div className="absolute inset-0 bg-primary/5 blur-lg rounded-full group-hover:bg-primary/20 group-hover:blur-xl transition-all duration-300" />

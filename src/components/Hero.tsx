@@ -37,6 +37,8 @@ export const Hero = () => {
           height="800"
           loading="eager"
           decoding="async"
+          fetchPriority="high"
+          style={{ aspectRatio: '1/1' }}
           className="w-[800px] h-[800px] object-contain opacity-[0.08] mix-blend-luminosity"
         />
       </div>
