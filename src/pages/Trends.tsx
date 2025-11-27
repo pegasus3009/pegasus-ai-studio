@@ -298,6 +298,18 @@ export default function Trends() {
         throw new Error(t('trends.errors.no_response', 'Không nhận được phản hồi từ server'));
       }
 
+      // Check for payment required error (out of AI credits)
+      if (data.error === 'payment_required') {
+        toast.error(
+          data.message || 'Dự án đã hết Lovable AI credits. Vui lòng vào Settings → Workspace → Usage để nạp thêm credits hoặc nâng cấp plan.',
+          { duration: 8000 }
+        );
+        setIsProcessing(false);
+        setSelectedStyle(null);
+        setProgress(0);
+        return;
+      }
+
       if (data.error) {
         throw new Error(data.error);
       }
@@ -405,6 +417,14 @@ export default function Trends() {
       });
 
       if (error || data?.error) {
+        // Check for payment required error
+        if (data?.error === 'payment_required') {
+          toast.error(
+            data.message || 'Dự án đã hết Lovable AI credits. Vui lòng vào Settings → Workspace → Usage để nạp thêm credits hoặc nâng cấp plan.',
+            { duration: 8000 }
+          );
+          return;
+        }
         throw new Error(data?.error || error?.message || 'Phân tích thất bại');
       }
 

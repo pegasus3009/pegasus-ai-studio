@@ -830,9 +830,10 @@ CRITICAL: Keep the person's facial identity from the reference image. Transform 
           if (status === 402) {
             return new Response(
               JSON.stringify({ 
-                error: 'Workspace đã hết Lovable AI credits. Vui lòng liên hệ admin để nạp thêm credits.' 
+                error: 'payment_required',
+                message: 'Dự án đã hết Lovable AI credits. Vui lòng vào Settings → Workspace → Usage để nạp thêm credits hoặc nâng cấp plan.' 
               }), 
-              { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+              { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
             );
           }
           
@@ -1581,10 +1582,11 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 
       if (status === 402) {
         return new Response(
           JSON.stringify({ 
-            error: 'Workspace đã hết Lovable AI credits. Vui lòng liên hệ admin để nạp thêm credits tại Settings > Workspace > Usage.' 
+            error: 'payment_required',
+            message: 'Dự án đã hết Lovable AI credits. Vui lòng vào Settings → Workspace → Usage để nạp thêm credits hoặc nâng cấp plan.' 
           }), 
           {
-            status: 402,
+            status: 200,
             headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           }
         );
