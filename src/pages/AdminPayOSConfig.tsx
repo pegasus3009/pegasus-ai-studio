@@ -5,20 +5,29 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Loader2, CreditCard, CheckCircle2, AlertCircle, Copy, ExternalLink } from "lucide-react";
+import { Loader2, CreditCard, CheckCircle2, AlertCircle, ExternalLink, Wifi, WifiOff } from "lucide-react";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
-import { useLanguage } from "@/contexts/LanguageContext";
+
+interface TestResult {
+  isActive: boolean;
+  connectionStatus: string;
+  statusMessage: string;
+  testResult?: {
+    httpStatus: number;
+    payosCode: string;
+    payosDesc: string;
+  };
+}
 
 export default function AdminPayOSConfig() {
   const navigate = useNavigate();
   const { isAdmin, loading: adminLoading } = useAdminCheck();
-  const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
   const [clientId, setClientId] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [checksumKey, setChecksumKey] = useState("");
@@ -26,6 +35,7 @@ export default function AdminPayOSConfig() {
   const [enabled, setEnabled] = useState(false);
   const [secretsConfigured, setSecretsConfigured] = useState(false);
   const [checkingSecrets, setCheckingSecrets] = useState(true);
+  const [testResult, setTestResult] = useState<TestResult | null>(null);
 
   useEffect(() => {
     if (!adminLoading && !isAdmin) {
@@ -41,7 +51,6 @@ export default function AdminPayOSConfig() {
     setLoading(true);
     setCheckingSecrets(true);
     try {
-      // Check if secrets exist in edge functions
       const { data: secretsData, error: secretsError } = await supabase.functions.invoke(
         'check-payos-config'
       );
@@ -50,7 +59,6 @@ export default function AdminPayOSConfig() {
         setSecretsConfigured(secretsData.isConfigured);
       }
 
-      // Check if PayOS is enabled in system settings
       const { data, error } = await supabase
         .from('system_settings')
         .select('setting_value')
@@ -68,6 +76,48 @@ export default function AdminPayOSConfig() {
     }
   };
 
+  const handleTestConnection = async () => {
+    setTesting(true);
+    setTestResult(null);
+    try {
+      const { data, error } = await supabase.functions.invoke('check-payos-config', {
+        body: {},
+      });
+
+      // Call with test=true query param
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/check-payos-config?test=true`,
+        {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+
+      const testData = await response.json();
+      
+      if (testData.error) {
+        toast.error(`Lỗi: ${testData.error}`);
+        return;
+      }
+
+      setTestResult(testData);
+      
+      if (testData.isActive) {
+        toast.success('Kết nối PayOS thành công!');
+      } else {
+        toast.warning(testData.statusMessage || 'PayOS chưa sẵn sàng');
+      }
+    } catch (error: any) {
+      console.error('Test connection error:', error);
+      toast.error('Lỗi khi test kết nối: ' + error.message);
+    } finally {
+      setTesting(false);
+    }
+  };
+
   const handleSave = async () => {
     if (!clientId || !apiKey || !checksumKey || !partnerCode) {
       toast.error('Vui lòng điền đầy đủ thông tin PayOS');
@@ -76,11 +126,8 @@ export default function AdminPayOSConfig() {
 
     setSaving(true);
     try {
-      // Store secrets using secrets API (these should be stored as environment secrets)
-      // Note: In production, you should store these via Supabase secrets management
       console.log('Saving PayOS credentials...');
       
-      // Save enabled status to system_settings
       const { data: existing } = await supabase
         .from('system_settings')
         .select('id')
@@ -171,7 +218,7 @@ export default function AdminPayOSConfig() {
             </AlertDescription>
           </Alert>
 
-          <Alert className={secretsConfigured ? "border-green-200 bg-green-50" : "border-orange-200 bg-orange-50"}>
+          <Alert className={secretsConfigured ? "border-green-200 bg-green-50 dark:bg-green-950/20" : "border-orange-200 bg-orange-50 dark:bg-orange-950/20"}>
             <CheckCircle2 className={`h-4 w-4 ${secretsConfigured ? "text-green-600" : "text-orange-600"}`} />
             <AlertDescription>
               <strong>Trạng thái Secrets: </strong>
@@ -185,6 +232,71 @@ export default function AdminPayOSConfig() {
             </AlertDescription>
           </Alert>
         </div>
+
+        {/* Test Connection Card */}
+        {secretsConfigured && (
+          <Card className="mb-6">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Wifi className="h-5 w-5" />
+                Test Kết Nối PayOS
+              </CardTitle>
+              <CardDescription>
+                Kiểm tra xem PayOS có hoạt động đúng không
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Button 
+                onClick={handleTestConnection} 
+                disabled={testing}
+                variant={testResult?.isActive ? "default" : "secondary"}
+              >
+                {testing ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Đang test...
+                  </>
+                ) : (
+                  <>
+                    <Wifi className="mr-2 h-4 w-4" />
+                    Test Connection
+                  </>
+                )}
+              </Button>
+
+              {testResult && (
+                <Alert className={testResult.isActive ? "border-green-200 bg-green-50 dark:bg-green-950/20" : "border-red-200 bg-red-50 dark:bg-red-950/20"}>
+                  {testResult.isActive ? (
+                    <CheckCircle2 className="h-4 w-4 text-green-600" />
+                  ) : (
+                    <WifiOff className="h-4 w-4 text-red-600" />
+                  )}
+                  <AlertDescription>
+                    <div className="space-y-2">
+                      <p className={testResult.isActive ? "text-green-700 dark:text-green-400 font-medium" : "text-red-700 dark:text-red-400 font-medium"}>
+                        {testResult.statusMessage}
+                      </p>
+                      {testResult.testResult && (
+                        <div className="text-sm text-muted-foreground space-y-1">
+                          <p>HTTP Status: {testResult.testResult.httpStatus}</p>
+                          <p>PayOS Code: {testResult.testResult.payosCode}</p>
+                          {testResult.testResult.payosDesc && (
+                            <p>PayOS Message: {testResult.testResult.payosDesc}</p>
+                          )}
+                        </div>
+                      )}
+                      {!testResult.isActive && testResult.connectionStatus === 'inactive' && (
+                        <p className="text-sm mt-2 text-orange-600 dark:text-orange-400">
+                          <strong>Giải pháp:</strong> Vui lòng đăng nhập vào dashboard PayOS và kích hoạt cổng thanh toán.
+                        </p>
+                      )}
+                    </div>
+                  </AlertDescription>
+                </Alert>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         <Card className="mb-6">
           <CardHeader>
@@ -306,15 +418,26 @@ export default function AdminPayOSConfig() {
             </div>
 
             <div>
-              <h4 className="font-semibold mb-2">3. Thiết lập Webhook</h4>
+              <h4 className="font-semibold mb-2">3. Kích hoạt cổng thanh toán</h4>
               <p className="text-muted-foreground">
-                Cấu hình webhook URL trong dashboard PayOS để nhận thông báo thanh toán.
+                <strong className="text-orange-600">Quan trọng:</strong> Đảm bảo cổng thanh toán đã được kích hoạt trong dashboard PayOS. 
+                Nếu chưa kích hoạt, bạn sẽ gặp lỗi "Cổng thanh toán không tồn tại hoặc đã tạm dừng" (code 214).
               </p>
             </div>
 
             <div>
-              <h4 className="font-semibold mb-2">4. Cấu hình Secrets</h4>
-              <Alert className={secretsConfigured ? "border-green-200 bg-green-50" : ""}>
+              <h4 className="font-semibold mb-2">4. Thiết lập Webhook</h4>
+              <p className="text-muted-foreground">
+                Cấu hình webhook URL trong dashboard PayOS:
+              </p>
+              <code className="block mt-2 p-2 bg-muted rounded text-xs break-all">
+                {import.meta.env.VITE_SUPABASE_URL}/functions/v1/payos-webhook
+              </code>
+            </div>
+
+            <div>
+              <h4 className="font-semibold mb-2">5. Cấu hình Secrets</h4>
+              <Alert className={secretsConfigured ? "border-green-200 bg-green-50 dark:bg-green-950/20" : ""}>
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription>
                   {secretsConfigured ? (
@@ -327,26 +450,18 @@ export default function AdminPayOSConfig() {
                         <li>PAYOS_PARTNER_CODE</li>
                       </ul>
                       <p className="mt-2 text-green-600">
-                        Secrets đã sẵn sàng. PayOS có thể sử dụng ngay.
-                      </p>
-                      <p className="mt-2 text-sm text-muted-foreground">
-                        <strong>Lưu ý:</strong> Nếu gặp lỗi "Cổng thanh toán không tồn tại hoặc đã tạm dừng" (error 214), 
-                        vui lòng kiểm tra tài khoản PayOS và đảm bảo cổng thanh toán đã được kích hoạt trên dashboard PayOS.
+                        Nhấn "Test Connection" ở trên để kiểm tra kết nối.
                       </p>
                     </>
                   ) : (
                     <>
-                      <strong>Quan trọng:</strong> Sau khi nhập thông tin API ở trên, bạn cần thêm secrets vào Supabase:
+                      <strong>Quan trọng:</strong> Cần thêm secrets vào Lovable Cloud:
                       <ul className="list-disc list-inside mt-2 space-y-1">
                         <li>PAYOS_CLIENT_ID</li>
                         <li>PAYOS_API_KEY</li>
                         <li>PAYOS_CHECKSUM_KEY</li>
                         <li>PAYOS_PARTNER_CODE (mặc định: PEGA)</li>
                       </ul>
-                      <p className="mt-2">
-                        Secrets này cần được thêm vào Supabase Edge Functions để edge function có thể sử dụng. 
-                        Vui lòng liên hệ quản trị viên hệ thống để được hỗ trợ thêm secrets.
-                      </p>
                     </>
                   )}
                 </AlertDescription>
