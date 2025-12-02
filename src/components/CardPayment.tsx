@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { CreditCard, Loader2 } from "lucide-react";
+import { CreditCard, Loader2, AlertCircle, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 interface CardPaymentProps {
   packageId: string;
@@ -25,6 +26,43 @@ export const CardPayment = ({
 }: CardPaymentProps) => {
   const { t } = useLanguage();
   const [loading, setLoading] = useState(false);
+  const [checkingConfig, setCheckingConfig] = useState(true);
+  const [configError, setConfigError] = useState<string | null>(null);
+  const [payosConfigured, setPayosConfigured] = useState(false);
+
+  // Check PayOS configuration on mount
+  useEffect(() => {
+    const checkPayOSConfig = async () => {
+      try {
+        const { data, error } = await supabase.functions.invoke('check-payos-config');
+        
+        if (error) {
+          console.error('Error checking PayOS config:', error);
+          setConfigError('Không thể kiểm tra cấu hình PayOS');
+          return;
+        }
+
+        if (data?.isConfigured) {
+          setPayosConfigured(true);
+          setConfigError(null);
+        } else {
+          const missingSecrets = [];
+          if (!data?.secrets?.client_id) missingSecrets.push('Client ID');
+          if (!data?.secrets?.api_key) missingSecrets.push('API Key');
+          if (!data?.secrets?.checksum_key) missingSecrets.push('Checksum Key');
+          
+          setConfigError(`PayOS chưa được cấu hình đầy đủ. Thiếu: ${missingSecrets.join(', ')}`);
+        }
+      } catch (err) {
+        console.error('PayOS config check failed:', err);
+        setConfigError('Lỗi kiểm tra cấu hình PayOS');
+      } finally {
+        setCheckingConfig(false);
+      }
+    };
+
+    checkPayOSConfig();
+  }, []);
 
   const handlePayWithCard = async () => {
     try {
@@ -44,7 +82,7 @@ export const CardPayment = ({
           user_id: session.user.id,
           amount: amountVND,
           currency: 'VND',
-          payment_method: 'card',
+          payment_method: 'payos',
           subscription_plan: packageName,
           status: 'pending',
           transaction_type: 'credit_purchase',
@@ -71,17 +109,28 @@ export const CardPayment = ({
 
       // Check if PayOS returned fallback to static QR
       if (payosData?.useStaticQR) {
-        const errorMsg = payosData?.payosError?.description || 
-          payosData?.message || 
-          'PayOS không khả dụng hiện tại';
+        const errorCode = payosData?.payosError?.code || '';
+        const errorDesc = payosData?.payosError?.description || payosData?.message || '';
         
-        toast.error(
-          `PayOS: ${errorMsg}`,
-          { 
-            duration: 7000,
-            description: 'Vui lòng sử dụng phương thức Chuyển khoản VietQR thay thế.'
-          }
-        );
+        // Handle specific PayOS error codes
+        let userMessage = '';
+        let suggestion = '';
+        
+        if (errorCode === '214') {
+          userMessage = 'Cổng thanh toán PayOS chưa được kích hoạt';
+          suggestion = 'Admin cần liên hệ PayOS để kích hoạt tài khoản merchant. Vui lòng sử dụng VietQR để thanh toán.';
+        } else if (errorCode === '401' || errorCode === '403') {
+          userMessage = 'Lỗi xác thực PayOS';
+          suggestion = 'Vui lòng kiểm tra lại API credentials trong Admin → PayOS Config.';
+        } else {
+          userMessage = errorDesc || 'PayOS không khả dụng';
+          suggestion = 'Vui lòng sử dụng phương thức Chuyển khoản VietQR thay thế.';
+        }
+        
+        toast.error(userMessage, { 
+          duration: 8000,
+          description: suggestion
+        });
         return;
       }
 
@@ -107,6 +156,46 @@ export const CardPayment = ({
       setLoading(false);
     }
   };
+
+  // Show loading state while checking config
+  if (checkingConfig) {
+    return (
+      <Card className="w-full">
+        <CardContent className="py-8">
+          <div className="flex items-center justify-center gap-2 text-muted-foreground">
+            <Loader2 className="w-5 h-5 animate-spin" />
+            <span>Đang kiểm tra cấu hình PayOS...</span>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  // Show error if PayOS is not configured
+  if (configError || !payosConfigured) {
+    return (
+      <Card className="w-full">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <CreditCard className="w-5 h-5" />
+            {t('premium.card_payment', 'Thanh toán bằng thẻ')}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>PayOS chưa sẵn sàng</AlertTitle>
+            <AlertDescription className="space-y-2">
+              <p>{configError || 'Cổng thanh toán PayOS chưa được cấu hình hoặc chưa kích hoạt.'}</p>
+              <p className="text-sm">
+                Vui lòng sử dụng <strong>VietQR</strong> hoặc <strong>Chuyển khoản ngân hàng</strong> để thanh toán.
+              </p>
+            </AlertDescription>
+          </Alert>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className="w-full">
