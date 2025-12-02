@@ -50,6 +50,7 @@ serve(async (req) => {
     const PAYOS_CLIENT_ID = Deno.env.get('PAYOS_CLIENT_ID');
     const PAYOS_API_KEY = Deno.env.get('PAYOS_API_KEY');
     const PAYOS_CHECKSUM_KEY = Deno.env.get('PAYOS_CHECKSUM_KEY');
+    const PAYOS_PARTNER_CODE = Deno.env.get('PAYOS_PARTNER_CODE') || 'PEGA';
 
     if (!PAYOS_CLIENT_ID || !PAYOS_API_KEY || !PAYOS_CHECKSUM_KEY) {
       return new Response(JSON.stringify({ error: 'PayOS not configured' }), {
@@ -89,6 +90,7 @@ serve(async (req) => {
       headers: {
         'x-client-id': PAYOS_CLIENT_ID,
         'x-api-key': PAYOS_API_KEY,
+        'x-partner-code': PAYOS_PARTNER_CODE,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({

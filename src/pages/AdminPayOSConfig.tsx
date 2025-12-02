@@ -22,6 +22,7 @@ export default function AdminPayOSConfig() {
   const [clientId, setClientId] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [checksumKey, setChecksumKey] = useState("");
+  const [partnerCode, setPartnerCode] = useState("PEGA");
   const [enabled, setEnabled] = useState(false);
   const [secretsConfigured, setSecretsConfigured] = useState(false);
   const [checkingSecrets, setCheckingSecrets] = useState(true);
@@ -68,7 +69,7 @@ export default function AdminPayOSConfig() {
   };
 
   const handleSave = async () => {
-    if (!clientId || !apiKey || !checksumKey) {
+    if (!clientId || !apiKey || !checksumKey || !partnerCode) {
       toast.error('Vui lòng điền đầy đủ thông tin PayOS');
       return;
     }
@@ -105,7 +106,7 @@ export default function AdminPayOSConfig() {
 
       setEnabled(true);
       toast.success('Đã lưu cấu hình PayOS. Vui lòng thêm secrets vào Supabase Edge Functions.');
-      toast.info('Cần thêm: PAYOS_CLIENT_ID, PAYOS_API_KEY, PAYOS_CHECKSUM_KEY');
+      toast.info('Cần thêm: PAYOS_CLIENT_ID, PAYOS_API_KEY, PAYOS_CHECKSUM_KEY, PAYOS_PARTNER_CODE');
     } catch (error: any) {
       console.error('Error saving config:', error);
       toast.error('Lỗi khi lưu cấu hình: ' + error.message);
@@ -240,10 +241,24 @@ export default function AdminPayOSConfig() {
               </p>
             </div>
 
+            <div className="space-y-2">
+              <Label htmlFor="partnerCode">Partner Code</Label>
+              <Input
+                id="partnerCode"
+                type="text"
+                placeholder="Nhập Partner Code (mặc định: PEGA)"
+                value={partnerCode}
+                onChange={(e) => setPartnerCode(e.target.value)}
+              />
+              <p className="text-sm text-muted-foreground">
+                Partner Code dùng để xác định đối tác tích hợp với PayOS
+              </p>
+            </div>
+
             <div className="flex gap-3 pt-4">
               <Button 
                 onClick={handleSave} 
-                disabled={saving || !clientId || !apiKey || !checksumKey}
+                disabled={saving || !clientId || !apiKey || !checksumKey || !partnerCode}
               >
                 {saving ? (
                   <>
@@ -309,6 +324,7 @@ export default function AdminPayOSConfig() {
                         <li>PAYOS_CLIENT_ID</li>
                         <li>PAYOS_API_KEY</li>
                         <li>PAYOS_CHECKSUM_KEY</li>
+                        <li>PAYOS_PARTNER_CODE</li>
                       </ul>
                       <p className="mt-2 text-green-600">
                         Secrets đã sẵn sàng. PayOS có thể sử dụng ngay.
@@ -325,6 +341,7 @@ export default function AdminPayOSConfig() {
                         <li>PAYOS_CLIENT_ID</li>
                         <li>PAYOS_API_KEY</li>
                         <li>PAYOS_CHECKSUM_KEY</li>
+                        <li>PAYOS_PARTNER_CODE (mặc định: PEGA)</li>
                       </ul>
                       <p className="mt-2">
                         Secrets này cần được thêm vào Supabase Edge Functions để edge function có thể sử dụng. 

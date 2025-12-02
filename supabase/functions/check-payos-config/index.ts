@@ -14,6 +14,7 @@ serve(async (req) => {
     const PAYOS_CLIENT_ID = Deno.env.get('PAYOS_CLIENT_ID');
     const PAYOS_API_KEY = Deno.env.get('PAYOS_API_KEY');
     const PAYOS_CHECKSUM_KEY = Deno.env.get('PAYOS_CHECKSUM_KEY');
+    const PAYOS_PARTNER_CODE = Deno.env.get('PAYOS_PARTNER_CODE');
 
     const isConfigured = !!(PAYOS_CLIENT_ID && PAYOS_API_KEY && PAYOS_CHECKSUM_KEY);
 
@@ -23,7 +24,8 @@ serve(async (req) => {
         secrets: {
           client_id: !!PAYOS_CLIENT_ID,
           api_key: !!PAYOS_API_KEY,
-          checksum_key: !!PAYOS_CHECKSUM_KEY
+          checksum_key: !!PAYOS_CHECKSUM_KEY,
+          partner_code: !!PAYOS_PARTNER_CODE
         }
       }),
       {
