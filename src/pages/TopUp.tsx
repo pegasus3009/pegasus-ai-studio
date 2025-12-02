@@ -54,11 +54,13 @@ export default function TopUp() {
     vietqr: boolean;
     bank: boolean;
     crypto: boolean;
+    payos: boolean;
   }>({
     vnpay: true,
     vietqr: true,
     bank: true,
-    crypto: true
+    crypto: true,
+    payos: false
   });
 
   // Auto-select valid package when switching to crypto tab
@@ -97,6 +99,7 @@ export default function TopUp() {
             vietqr: data.find(s => s.payment_method === 'vietqr')?.is_enabled ?? true,
             bank: data.find(s => s.payment_method === 'bank_transfer')?.is_enabled ?? true,
             crypto: data.find(s => s.payment_method === 'crypto')?.is_enabled ?? true,
+            payos: data.find(s => s.payment_method === 'payos')?.is_enabled ?? false,
           };
           setPaymentSettings(settings);
 
@@ -108,6 +111,8 @@ export default function TopUp() {
 
           if ((isVNTimezone || isVNLanguage) && settings.vietqr) {
             setActiveTab("vietqr");
+          } else if (settings.payos) {
+            setActiveTab("payos");
           } else if (settings.vnpay) {
             setActiveTab("vnpay");
           } else if (settings.vietqr) {
@@ -368,6 +373,12 @@ export default function TopUp() {
                     Crypto (≥$10)
                   </TabsTrigger>
                 )}
+                {paymentSettings.payos && (
+                  <TabsTrigger value="payos">
+                    <CreditCard className="w-4 h-4 mr-2" />
+                    PayOS
+                  </TabsTrigger>
+                )}
               </TabsList>
 
               {paymentSettings.vnpay && (
@@ -512,6 +523,34 @@ export default function TopUp() {
                     </AlertDescription>
                   </Alert>
                 )}
+              </TabsContent>
+              )}
+
+              {paymentSettings.payos && (
+              <TabsContent value="payos" className="space-y-4">
+                <div className="bg-muted/50 rounded-lg p-4 space-y-2 text-sm">
+                  <div className="flex items-center gap-2 font-semibold">
+                    <Settings className="w-4 h-4" />
+                    <span>{t('topup.payment_info', 'Thông tin thanh toán')}</span>
+                  </div>
+                  <ul className="space-y-1 text-muted-foreground ml-6 list-disc">
+                    <li>{t('topup.payos_info_1', 'Thanh toán qua cổng PayOS')}</li>
+                    <li>{t('topup.payos_info_2', 'Hỗ trợ nhiều phương thức: QR, thẻ ngân hàng')}</li>
+                    <li>{t('topup.payos_info_3', 'Credits được cộng tự động sau khi thanh toán thành công')}</li>
+                  </ul>
+                </div>
+
+                <CardPayment
+                  packageId={selectedPackage.id}
+                  packageName={selectedPackage.name}
+                  amountUSD={selectedPackage.price_usd}
+                  amountVND={selectedPackage.price_vnd}
+                  credits={getTotalCredits(selectedPackage)}
+                  onSuccess={() => {
+                    toast.success(t('topup.payment_initiated', 'Thanh toán đã được khởi tạo'));
+                    fetchTransactions();
+                  }}
+                />
               </TabsContent>
               )}
             </Tabs>
