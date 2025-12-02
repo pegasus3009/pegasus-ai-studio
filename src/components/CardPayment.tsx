@@ -136,7 +136,27 @@ export const CardPayment = ({
 
       if (payosData?.paymentUrl) {
         // Open PayOS payment page in new window
-        window.open(payosData.paymentUrl, '_blank');
+        const paymentWindow = window.open(payosData.paymentUrl, '_blank');
+        
+        // Check if popup was blocked
+        if (!paymentWindow || paymentWindow.closed || typeof paymentWindow.closed === 'undefined') {
+          toast.error(
+            t('premium.popup_blocked', 'Trình duyệt đã chặn cửa sổ thanh toán!'),
+            {
+              duration: 10000,
+              description: t('premium.popup_blocked_desc', 'Vui lòng cho phép popup cho trang này và nhấn nút thanh toán lại. Cách làm: Click vào biểu tượng chặn popup trên thanh địa chỉ → Chọn "Luôn cho phép"'),
+              action: {
+                label: t('premium.copy_link', 'Copy link'),
+                onClick: () => {
+                  navigator.clipboard.writeText(payosData.paymentUrl);
+                  toast.success(t('premium.link_copied', 'Đã copy link thanh toán! Mở tab mới và dán link để thanh toán.'));
+                }
+              }
+            }
+          );
+          return;
+        }
+        
         toast.success(t('premium.payment_window_opened', 'Cửa sổ thanh toán đã mở. Vui lòng hoàn tất thanh toán.'));
         
         if (onSuccess) {
