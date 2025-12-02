@@ -62,6 +62,7 @@ export default function TopUp() {
     crypto: true,
     payos: false
   });
+  const [payosAvailable, setPayosAvailable] = useState<boolean>(true);
 
   // Auto-select valid package when switching to crypto tab
   useEffect(() => {
@@ -84,6 +85,24 @@ export default function TopUp() {
   useEffect(() => {
     setCryptoPaymentUrl(null);
   }, [selectedPackage?.id]);
+
+  // Check PayOS availability
+  useEffect(() => {
+    const checkPayOSAvailability = async () => {
+      try {
+        const { data, error } = await supabase.functions.invoke('check-payos-config');
+        if (!error && data) {
+          // PayOS is available only if configured
+          setPayosAvailable(data.isConfigured === true);
+        }
+      } catch (error) {
+        console.error('Error checking PayOS:', error);
+        setPayosAvailable(false);
+      }
+    };
+    
+    checkPayOSAvailability();
+  }, []);
 
   // Fetch payment settings and detect default tab
   useEffect(() => {
@@ -111,7 +130,7 @@ export default function TopUp() {
 
           if ((isVNTimezone || isVNLanguage) && settings.vietqr) {
             setActiveTab("vietqr");
-          } else if (settings.payos) {
+          } else if (settings.payos && payosAvailable) {
             setActiveTab("payos");
           } else if (settings.vnpay) {
             setActiveTab("vnpay");
@@ -129,7 +148,7 @@ export default function TopUp() {
     };
 
     fetchPaymentSettings();
-  }, []);
+  }, [payosAvailable]);
 
   useEffect(() => {
     if (!user) {
@@ -373,7 +392,7 @@ export default function TopUp() {
                     Crypto (≥$10)
                   </TabsTrigger>
                 )}
-                {paymentSettings.payos && (
+                {paymentSettings.payos && payosAvailable && (
                   <TabsTrigger value="payos">
                     <CreditCard className="w-4 h-4 mr-2" />
                     PayOS

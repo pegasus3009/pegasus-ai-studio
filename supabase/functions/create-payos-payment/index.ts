@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, origin',
 };
 
 interface PayOSRequest {
@@ -38,7 +38,7 @@ serve(async (req) => {
       });
     }
 
-    const { transactionId, amount, packageName } = await req.json();
+    const { transactionId, amount, packageName, frontendUrl } = await req.json();
 
     if (!transactionId || !amount) {
       return new Response(JSON.stringify({ error: 'Missing required fields' }), {
@@ -53,36 +53,66 @@ serve(async (req) => {
     const PAYOS_PARTNER_CODE = Deno.env.get('PAYOS_PARTNER_CODE') || 'PEGA';
 
     if (!PAYOS_CLIENT_ID || !PAYOS_API_KEY || !PAYOS_CHECKSUM_KEY) {
-      return new Response(JSON.stringify({ error: 'PayOS not configured' }), {
-        status: 500,
+      console.error('PayOS not configured - missing secrets');
+      return new Response(JSON.stringify({ 
+        error: 'PayOS not configured',
+        useStaticQR: true,
+        message: 'PayOS chưa được cấu hình. Vui lòng sử dụng VietQR.'
+      }), {
+        status: 200,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
 
-    // Create unique order code from transaction ID
-    const orderCode = parseInt(transactionId.replace(/-/g, '').substring(0, 10), 16);
+    // Use frontend URL from request or fallback to origin header
+    const origin = req.headers.get('origin') || frontendUrl || 'https://pegasusvn.com';
+    const baseUrl = origin.replace(/\/$/, ''); // Remove trailing slash
     
-    const currentUrl = new URL(req.url);
-    const baseUrl = `${currentUrl.protocol}//${currentUrl.host}`;
+    console.log('Using frontend URL for callbacks:', baseUrl);
+
+    // Create unique order code from transaction ID (use timestamp + random for uniqueness)
+    const timestamp = Date.now();
+    const randomPart = Math.floor(Math.random() * 1000);
+    const orderCode = parseInt(`${timestamp}${randomPart}`.slice(-10));
     
     const payosRequest: PayOSRequest = {
       orderCode,
       amount: Math.round(amount),
-      description: `${packageName} - Transaction ${transactionId.substring(0, 8)}`,
-      returnUrl: `${baseUrl}/payment-history?status=success`,
-      cancelUrl: `${baseUrl}/premium?status=cancel`,
+      description: `${packageName || 'Credit'} - ${transactionId.substring(0, 8)}`.substring(0, 25), // PayOS limits description to 25 chars
+      returnUrl: `${baseUrl}/payment-status?status=success&transactionId=${transactionId}`,
+      cancelUrl: `${baseUrl}/payment-status?status=cancel&transactionId=${transactionId}`,
     };
 
-    console.log('Creating PayOS payment:', payosRequest);
+    console.log('Creating PayOS payment:', {
+      orderCode: payosRequest.orderCode,
+      amount: payosRequest.amount,
+      description: payosRequest.description,
+      returnUrl: payosRequest.returnUrl,
+      cancelUrl: payosRequest.cancelUrl,
+    });
 
-    // Generate checksum (signature) for PayOS
+    // Generate checksum (signature) for PayOS - must be in alphabetical order
     const dataStr = `amount=${payosRequest.amount}&cancelUrl=${payosRequest.cancelUrl}&description=${payosRequest.description}&orderCode=${payosRequest.orderCode}&returnUrl=${payosRequest.returnUrl}`;
     
     const encoder = new TextEncoder();
-    const data = encoder.encode(dataStr + PAYOS_CHECKSUM_KEY);
-    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    const signature = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    const keyData = encoder.encode(PAYOS_CHECKSUM_KEY);
+    const messageData = encoder.encode(dataStr);
+    
+    // Use HMAC-SHA256 for signature
+    const cryptoKey = await crypto.subtle.importKey(
+      'raw',
+      keyData,
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['sign']
+    );
+    
+    const signatureBuffer = await crypto.subtle.sign('HMAC', cryptoKey, messageData);
+    const signature = Array.from(new Uint8Array(signatureBuffer))
+      .map(b => b.toString(16).padStart(2, '0'))
+      .join('');
+
+    console.log('Generated signature for data:', dataStr.substring(0, 100) + '...');
 
     // Call PayOS API
     const payosResponse = await fetch('https://api-merchant.payos.vn/v2/payment-requests', {
@@ -99,19 +129,25 @@ serve(async (req) => {
       }),
     });
 
+    const payosData = await payosResponse.json();
+    console.log('PayOS API response:', {
+      status: payosResponse.status,
+      code: payosData.code,
+      desc: payosData.desc,
+      hasData: !!payosData.data,
+    });
+
     if (!payosResponse.ok) {
-      const errorText = await payosResponse.text();
-      console.error('PayOS API error:', payosResponse.status, errorText);
-      // Return 200 with useStaticQR flag instead of error
+      console.error('PayOS API HTTP error:', payosResponse.status);
       return new Response(
         JSON.stringify({ 
           success: false,
           useStaticQR: true,
           paymentUrl: null,
-          message: 'Using static QR code - PayOS API error',
+          message: 'PayOS API không phản hồi. Vui lòng sử dụng VietQR.',
           payosError: {
             status: payosResponse.status,
-            details: errorText
+            details: payosData
           }
         }),
         {
@@ -121,42 +157,58 @@ serve(async (req) => {
       );
     }
 
-    const payosData = await payosResponse.json();
-    console.log('PayOS response:', payosData);
-
-    // Check if PayOS returned an error (e.g., code: "214")
+    // Check PayOS error codes
     if (payosData.code && payosData.code !== "00") {
-      console.error('PayOS returned error code:', payosData.code, payosData.desc);
+      console.error('PayOS returned error:', payosData.code, payosData.desc);
       
-      // Return 200 status with useStaticQR flag so frontend can handle gracefully
+      let userMessage = 'PayOS tạm thời không khả dụng. Vui lòng sử dụng VietQR.';
+      
+      // Specific error messages based on PayOS error codes
+      switch (payosData.code) {
+        case "214":
+          userMessage = 'Cổng thanh toán PayOS chưa được kích hoạt. Vui lòng sử dụng VietQR.';
+          break;
+        case "401":
+        case "403":
+          userMessage = 'Lỗi xác thực PayOS. Admin cần kiểm tra lại API credentials.';
+          break;
+        case "400":
+          userMessage = 'Dữ liệu thanh toán không hợp lệ. Vui lòng thử lại hoặc sử dụng VietQR.';
+          break;
+        case "500":
+          userMessage = 'Máy chủ PayOS đang bảo trì. Vui lòng sử dụng VietQR.';
+          break;
+      }
+      
       return new Response(
         JSON.stringify({ 
           success: false,
           useStaticQR: true,
           paymentUrl: null,
-          message: 'Using static QR code - PayOS gateway unavailable',
+          message: userMessage,
           payosError: {
             code: payosData.code,
             description: payosData.desc
           }
         }),
         {
-          status: 200, // Return 200 so frontend gets the data
+          status: 200,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         }
       );
     }
 
     const paymentUrl = payosData.data?.checkoutUrl || payosData.data?.paymentLinkId;
+    const qrCode = payosData.data?.qrCode;
 
     if (!paymentUrl) {
-      // Return 200 status with useStaticQR flag
+      console.error('No payment URL in PayOS response');
       return new Response(
         JSON.stringify({ 
           success: false,
           useStaticQR: true,
           paymentUrl: null,
-          message: 'Using static QR code - No payment URL from PayOS'
+          message: 'PayOS không trả về link thanh toán. Vui lòng sử dụng VietQR.'
         }),
         {
           status: 200,
@@ -165,13 +217,14 @@ serve(async (req) => {
       );
     }
 
-    // Update transaction with PayOS payment URL
+    // Update transaction with PayOS payment info
     const { error: updateError } = await supabaseClient
       .from('payment_transactions')
       .update({
         bank_info: {
           payos_order_code: orderCode,
           payos_payment_url: paymentUrl,
+          payos_qr_code: qrCode,
         }
       })
       .eq('id', transactionId);
@@ -180,10 +233,13 @@ serve(async (req) => {
       console.error('Error updating transaction:', updateError);
     }
 
+    console.log('PayOS payment created successfully:', { orderCode, paymentUrl: paymentUrl.substring(0, 50) + '...' });
+
     return new Response(
       JSON.stringify({ 
         success: true,
         paymentUrl,
+        qrCode,
         orderCode,
       }),
       {
@@ -193,13 +249,12 @@ serve(async (req) => {
 
   } catch (error) {
     console.error('Error in create-payos-payment:', error);
-    // Return 200 with useStaticQR flag for graceful fallback
     return new Response(
       JSON.stringify({ 
         success: false,
         useStaticQR: true,
         paymentUrl: null,
-        message: 'Using static QR code - Unexpected error',
+        message: 'Lỗi hệ thống. Vui lòng sử dụng VietQR.',
         error: error instanceof Error ? error.message : 'Unknown error'
       }),
       {
