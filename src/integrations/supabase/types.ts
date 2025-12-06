@@ -527,6 +527,30 @@ export type Database = {
         }
         Relationships: []
       }
+      daily_free_credits: {
+        Row: {
+          claim_date: string
+          created_at: string
+          credits_claimed: number
+          id: string
+          user_id: string
+        }
+        Insert: {
+          claim_date?: string
+          created_at?: string
+          credits_claimed?: number
+          id?: string
+          user_id: string
+        }
+        Update: {
+          claim_date?: string
+          created_at?: string
+          credits_claimed?: number
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       daily_usage: {
         Row: {
           created_at: string

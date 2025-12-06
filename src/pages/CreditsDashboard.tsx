@@ -18,6 +18,7 @@ export default function CreditsDashboard() {
   const { t } = useLanguage();
   const [canClaimDaily, setCanClaimDaily] = useState(false);
   const [claiming, setClaiming] = useState(false);
+  const [checking, setChecking] = useState(true);
 
   useEffect(() => {
     if (!user) {
@@ -28,13 +29,60 @@ export default function CreditsDashboard() {
   }, [user, navigate]);
 
   const checkDailyClaim = async () => {
-    // Daily credits feature removed - no longer needed
-    setCanClaimDaily(false);
+    if (!user) return;
+    
+    setChecking(true);
+    try {
+      // Check if user already claimed today
+      const today = new Date().toISOString().split('T')[0];
+      const { data, error } = await supabase
+        .from('daily_free_credits')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('claim_date', today)
+        .maybeSingle();
+      
+      if (error) {
+        console.error('Error checking daily claim:', error);
+        setCanClaimDaily(false);
+      } else {
+        // Can claim if no record exists for today
+        setCanClaimDaily(!data);
+      }
+    } catch (error) {
+      console.error('Error checking daily claim:', error);
+      setCanClaimDaily(false);
+    }
+    setChecking(false);
   };
 
   const handleClaimDaily = async () => {
-    // Daily credits feature removed
-    toast.info(t('credits.feature_removed', 'Daily free credits feature has been removed'));
+    if (!user || !canClaimDaily) return;
+    
+    setClaiming(true);
+    try {
+      const { data, error } = await supabase.rpc('claim_daily_credits', {
+        _user_id: user.id
+      });
+
+      const result = data as { success?: boolean; credits_added?: number; message?: string } | null;
+
+      if (error) {
+        console.error('Error claiming daily credits:', error);
+        toast.error(t('credits.claim_error', 'Không thể nhận credits. Vui lòng thử lại sau.'));
+      } else if (result?.success) {
+        toast.success(t('credits.claim_success', `Đã nhận ${result.credits_added} credits miễn phí!`));
+        setCanClaimDaily(false);
+        refetch();
+      } else {
+        toast.info(t('credits.already_claimed', 'Bạn đã nhận credits hôm nay rồi!'));
+        setCanClaimDaily(false);
+      }
+    } catch (error) {
+      console.error('Error claiming daily credits:', error);
+      toast.error(t('credits.claim_error', 'Không thể nhận credits. Vui lòng thử lại sau.'));
+    }
+    setClaiming(false);
   };
 
   return (
@@ -70,16 +118,21 @@ export default function CreditsDashboard() {
             <CardContent>
               <Button 
                 onClick={handleClaimDaily} 
-                disabled={!canClaimDaily || claiming}
+                disabled={!canClaimDaily || claiming || checking}
                 className="w-full"
               >
-                {claiming 
-                  ? t('credits.claiming', 'Đang nhận...') 
-                  : canClaimDaily 
-                    ? t('credits.claim_5', 'Nhận 5 credits') 
-                    : t('credits.claimed_today', 'Đã nhận hôm nay')
+                {checking
+                  ? t('credits.checking', 'Đang kiểm tra...')
+                  : claiming 
+                    ? t('credits.claiming', 'Đang nhận...') 
+                    : canClaimDaily 
+                      ? t('credits.claim_3', 'Nhận 3 credits')
+                      : t('credits.claimed_today', 'Đã nhận hôm nay')
                 }
               </Button>
+              <p className="text-xs text-muted-foreground mt-2 text-center">
+                {t('credits.daily_reset', 'Làm mới mỗi ngày lúc 00:00')}
+              </p>
             </CardContent>
           </Card>
 
