@@ -93,14 +93,15 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
   const { language } = useLanguage();
   const [location, setLocation] = useState("");
   const [selectedThemes, setSelectedThemes] = useState<string[]>([]);
-  const [selectedStyle, setSelectedStyle] = useState(MAP_STYLES[0].id);
+  const [selectedStyles, setSelectedStyles] = useState<string[]>([MAP_STYLES[0].id]);
   const [aspectRatio, setAspectRatio] = useState(ASPECT_RATIOS[0]);
   const [quality, setQuality] = useState(QUALITY_OPTIONS[0].id);
   const [extraNotes, setExtraNotes] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
   const [isBuildingPrompt, setIsBuildingPrompt] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [generatedImage, setGeneratedImage] = useState<string | null>(null);
+  const [generatedImages, setGeneratedImages] = useState<{styleId: string; styleName: string; imageUrl: string}[]>([]);
+  const [currentGeneratingIndex, setCurrentGeneratingIndex] = useState(0);
   
   // New state for prompt building flow
   const [promptData, setPromptData] = useState<{
@@ -135,6 +136,24 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
     }
   };
 
+  // Toggle style selection (multi-select)
+  const toggleStyle = (styleId: string) => {
+    setSelectedStyles(prev => {
+      if (prev.includes(styleId)) {
+        // Don't allow deselecting if it's the only one
+        if (prev.length === 1) return prev;
+        return prev.filter(s => s !== styleId);
+      }
+      return [...prev, styleId];
+    });
+    if (showPromptEditor) {
+      setNeedsReanalyze(true);
+    }
+  };
+
+  // Calculate credits needed
+  const creditsNeeded = selectedStyles.length * 2;
+
   const availableCredits = credits.available_credits;
   const themePresets = THEME_PRESETS[language as keyof typeof THEME_PRESETS] || THEME_PRESETS.en;
 
@@ -156,7 +175,8 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
         return;
       }
 
-      const styleConfig = MAP_STYLES.find(s => s.id === selectedStyle);
+      // Use first selected style for analysis
+      const styleConfig = MAP_STYLES.find(s => s.id === selectedStyles[0]);
 
       const { data, error } = await supabase.functions.invoke("generate-fun-map", {
         body: {
@@ -187,10 +207,9 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
     }
   };
 
-  // Step 2: Generate image using the editable prompt
+  // Step 2: Generate images for all selected styles
   const handleGenerate = async () => {
     if (!editablePrompt.trim() && !showPromptEditor) {
-      // If no prompt built yet, run build prompt first
       await handleBuildPrompt();
       return;
     }
@@ -200,132 +219,120 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
       return;
     }
 
-    if (availableCredits < 2) {
-      toast.error(language === "vi" ? "Cần ít nhất 2 credits để tạo bản đồ" : "Need at least 2 credits to generate map");
+    if (availableCredits < creditsNeeded) {
+      toast.error(
+        language === "vi" 
+          ? `Cần ${creditsNeeded} credits để tạo ${selectedStyles.length} bản đồ` 
+          : `Need ${creditsNeeded} credits to generate ${selectedStyles.length} maps`
+      );
       return;
     }
 
     setIsGenerating(true);
     setProgress(0);
+    setGeneratedImages([]);
+    setCurrentGeneratingIndex(0);
 
-    const progressInterval = setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 90) {
-          clearInterval(progressInterval);
-          return 90;
-        }
-        return prev + 10;
-      });
-    }, 800);
-
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        toast.error(language === "vi" ? "Vui lòng đăng nhập" : "Please sign in");
-        return;
-      }
-
-      const styleConfig = MAP_STYLES.find(s => s.id === selectedStyle);
-
-      const { data, error } = await supabase.functions.invoke("generate-fun-map", {
-        body: {
-          action: "generate",
-          location,
-          theme: combinedTheme || undefined,
-          style: styleConfig?.prompt || "diorama miniature model",
-          styleName: language === "vi" ? styleConfig?.labelVi : styleConfig?.labelEn,
-          quality: quality === "high" ? "8k Ultra HD" : "HD",
-          extraNotes: editablePrompt,
-          width: aspectRatio.width,
-          height: aspectRatio.height,
-          language,
-          customPrompt: `${editablePrompt}. Image dimensions: ${aspectRatio.width}x${aspectRatio.height} pixels, aspect ratio ${aspectRatio.label}.`,
-          referenceImage,
-          labelDetail,
-        },
-      });
-
-      clearInterval(progressInterval);
-      setProgress(100);
-
-      if (error) {
-        // Parse error response for detailed message
-        const errorBody = error.message ? JSON.parse(error.message.replace('Edge function returned error: ', '')) : null;
-        throw { ...error, details: errorBody };
-      }
-
-      if (data?.error) {
-        // Handle structured error from edge function
-        const errorMsg = data.message || (language === "vi" ? "Không thể tạo bản đồ" : "Failed to generate map");
-        toast.error(errorMsg, {
-          action: data.canRetry ? {
-            label: language === "vi" ? "Thử lại" : "Retry",
-            onClick: () => handleGenerate()
-          } : undefined,
-          duration: 8000
-        });
-        return;
-      }
-
-      if (data?.imageUrl) {
-        setGeneratedImage(data.imageUrl);
-        toast.success(language === "vi" ? "Tạo bản đồ thành công!" : "Map generated successfully!");
-      } else {
-        throw new Error("No image URL received");
-      }
-    } catch (error: any) {
-      console.error("Error generating map:", error);
-      clearInterval(progressInterval);
-      
-      // Check for structured error with message
-      if (error.details?.message) {
-        toast.error(error.details.message, {
-          action: error.details.canRetry ? {
-            label: language === "vi" ? "Thử lại" : "Retry",
-            onClick: () => handleGenerate()
-          } : undefined,
-          duration: 8000
-        });
-      } else if (error.message?.includes("429")) {
-        toast.error(language === "vi" ? "Quá tải, vui lòng thử lại sau 30 giây" : "Rate limit exceeded, please try again in 30 seconds", { duration: 8000 });
-      } else if (error.message?.includes("402")) {
-        toast.error(language === "vi" ? "Hết credits! Vui lòng nạp thêm để tiếp tục" : "Out of credits! Please top up to continue", { duration: 8000 });
-      } else if (error.message?.includes("Insufficient credits")) {
-        toast.error(language === "vi" ? "Không đủ credits! Cần ít nhất 2 credits" : "Insufficient credits! Need at least 2 credits", { duration: 8000 });
-      } else {
-        toast.error(
-          language === "vi" 
-            ? "Không thể tạo bản đồ. Nhấn Thử lại hoặc điều chỉnh prompt." 
-            : "Failed to generate map. Click Retry or adjust the prompt.",
-          {
-            action: {
-              label: language === "vi" ? "Thử lại" : "Retry",
-              onClick: () => handleGenerate()
-            },
-            duration: 8000
-          }
-        );
-      }
-    } finally {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      toast.error(language === "vi" ? "Vui lòng đăng nhập" : "Please sign in");
       setIsGenerating(false);
-      setProgress(0);
+      return;
+    }
+
+    const results: {styleId: string; styleName: string; imageUrl: string}[] = [];
+    
+    for (let i = 0; i < selectedStyles.length; i++) {
+      const styleId = selectedStyles[i];
+      const styleConfig = MAP_STYLES.find(s => s.id === styleId);
+      if (!styleConfig) continue;
+
+      setCurrentGeneratingIndex(i + 1);
+      setProgress((i / selectedStyles.length) * 100);
+
+      try {
+        const { data, error } = await supabase.functions.invoke("generate-fun-map", {
+          body: {
+            action: "generate",
+            location,
+            theme: combinedTheme || undefined,
+            style: styleConfig.prompt,
+            styleName: language === "vi" ? styleConfig.labelVi : styleConfig.labelEn,
+            quality: quality === "high" ? "8k Ultra HD" : "HD",
+            extraNotes: editablePrompt,
+            width: aspectRatio.width,
+            height: aspectRatio.height,
+            language,
+            customPrompt: `${editablePrompt}. Style: ${styleConfig.prompt}. Image dimensions: ${aspectRatio.width}x${aspectRatio.height} pixels.`,
+            referenceImage,
+            labelDetail,
+          },
+        });
+
+        if (error) {
+          console.error(`Error generating ${styleConfig.labelVi}:`, error);
+          toast.error(`${language === "vi" ? "Lỗi tạo" : "Error generating"} ${language === "vi" ? styleConfig.labelVi : styleConfig.labelEn}`);
+          continue;
+        }
+
+        if (data?.error) {
+          toast.error(data.message || `${language === "vi" ? "Lỗi tạo" : "Error"} ${language === "vi" ? styleConfig.labelVi : styleConfig.labelEn}`);
+          continue;
+        }
+
+        if (data?.imageUrl) {
+          results.push({
+            styleId,
+            styleName: language === "vi" ? styleConfig.labelVi : styleConfig.labelEn,
+            imageUrl: data.imageUrl
+          });
+          setGeneratedImages([...results]);
+        }
+      } catch (error: any) {
+        console.error(`Error generating ${styleConfig.labelVi}:`, error);
+        if (error.message?.includes("429")) {
+          toast.error(language === "vi" ? "Quá tải, đợi 30 giây..." : "Rate limit, waiting 30s...");
+          await new Promise(resolve => setTimeout(resolve, 30000));
+          i--; // Retry this style
+        } else if (error.message?.includes("402")) {
+          toast.error(language === "vi" ? "Hết credits!" : "Out of credits!");
+          break;
+        }
+      }
+    }
+
+    setProgress(100);
+    setIsGenerating(false);
+    
+    if (results.length > 0) {
+      toast.success(
+        language === "vi" 
+          ? `Đã tạo ${results.length}/${selectedStyles.length} bản đồ!` 
+          : `Generated ${results.length}/${selectedStyles.length} maps!`
+      );
     }
   };
 
-  const handleDownload = () => {
-    if (!generatedImage) return;
-
+  const handleDownload = (imageUrl: string, styleName: string) => {
     const link = document.createElement("a");
-    link.href = generatedImage;
-    link.download = `fun-map-${location.replace(/\s+/g, '-')}-${Date.now()}.png`;
+    link.href = imageUrl;
+    link.download = `fun-map-${location.replace(/\s+/g, '-')}-${styleName}-${Date.now()}.png`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     toast.success(language === "vi" ? "Đã tải xuống" : "Downloaded");
   };
 
+  const handleDownloadAll = () => {
+    generatedImages.forEach((img, idx) => {
+      setTimeout(() => {
+        handleDownload(img.imageUrl, img.styleName);
+      }, idx * 500);
+    });
+  };
+
   const handleReset = () => {
-    setGeneratedImage(null);
+    setGeneratedImages([]);
     setPromptData(null);
     setEditablePrompt("");
     setShowPromptEditor(false);
@@ -333,18 +340,12 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
     setShowEditPrompt(false);
     setEditPrompt("");
     setNeedsReanalyze(false);
+    setCurrentGeneratingIndex(0);
   };
 
   // Handler to track when re-analysis is needed
   const handleLocationChange = (value: string) => {
     setLocation(value);
-    if (showPromptEditor) {
-      setNeedsReanalyze(true);
-    }
-  };
-
-  const handleStyleChange = (styleId: string) => {
-    setSelectedStyle(styleId);
     if (showPromptEditor) {
       setNeedsReanalyze(true);
     }
@@ -391,6 +392,8 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
       return;
     }
 
+    if (generatedImages.length === 0) return;
+
     setIsGenerating(true);
     setProgress(0);
     setShowEditPrompt(false);
@@ -412,7 +415,9 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
         return;
       }
 
-      const styleConfig = MAP_STYLES.find(s => s.id === selectedStyle);
+      // Regenerate the first image with edit
+      const firstImage = generatedImages[0];
+      const styleConfig = MAP_STYLES.find(s => s.id === firstImage.styleId);
 
       const { data, error } = await supabase.functions.invoke("generate-fun-map", {
         body: {
@@ -427,7 +432,7 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
           height: aspectRatio.height,
           language,
           customPrompt: `${editablePrompt} ${editPrompt}`,
-          referenceImage: generatedImage, // Use current image as reference
+          referenceImage: firstImage.imageUrl,
           editMode: true,
           editPrompt,
           labelDetail,
@@ -440,7 +445,10 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
       if (error) throw error;
 
       if (data?.imageUrl) {
-        setGeneratedImage(data.imageUrl);
+        setGeneratedImages([{
+          ...firstImage,
+          imageUrl: data.imageUrl
+        }, ...generatedImages.slice(1)]);
         setEditPrompt("");
         toast.success(language === "vi" ? "Đã tạo lại bản đồ!" : "Map regenerated!");
       } else {
@@ -522,25 +530,41 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
               )}
             </div>
 
-            {/* Map Style */}
+            {/* Map Style - Multi-select */}
             <div>
-              <Label className="text-sm font-medium mb-2 block">
-                {language === "vi" ? "Phong cách bản đồ" : "Map Style"}
-              </Label>
+              <div className="flex items-center justify-between mb-2">
+                <Label className="text-sm font-medium">
+                  {language === "vi" ? "Phong cách bản đồ (chọn nhiều)" : "Map Styles (multi-select)"}
+                </Label>
+                {selectedStyles.length > 1 && (
+                  <Badge variant="secondary" className="text-xs">
+                    {selectedStyles.length} × 2 = {creditsNeeded} credits
+                  </Badge>
+                )}
+              </div>
               <div className="grid grid-cols-3 gap-2">
                 {MAP_STYLES.map((style) => (
                   <Button
                     key={style.id}
-                    variant={selectedStyle === style.id ? "default" : "outline"}
+                    variant={selectedStyles.includes(style.id) ? "default" : "outline"}
                     size="sm"
-                    onClick={() => handleStyleChange(style.id)}
+                    onClick={() => toggleStyle(style.id)}
                     disabled={isGenerating}
                     className="h-auto py-2 text-xs justify-center"
                   >
+                    {selectedStyles.includes(style.id) && "✓ "}
                     {language === "vi" ? style.labelVi : style.labelEn}
                   </Button>
                 ))}
               </div>
+              {selectedStyles.length > 1 && (
+                <p className="text-xs text-muted-foreground mt-1">
+                  {language === "vi" 
+                    ? `Sẽ tạo ${selectedStyles.length} bản đồ với các phong cách khác nhau`
+                    : `Will generate ${selectedStyles.length} maps with different styles`
+                  }
+                </p>
+              )}
             </div>
 
             {/* Label Detail Options */}
@@ -805,18 +829,18 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
               {showPromptEditor && (
                 <Button
                   onClick={handleGenerate}
-                  disabled={isGenerating || !editablePrompt.trim() || availableCredits < 2}
+                  disabled={isGenerating || !editablePrompt.trim() || availableCredits < creditsNeeded}
                   className="flex-1"
                   size="lg"
                 >
                   <Sparkles className="w-4 h-4 mr-2" />
                   {isGenerating
                     ? language === "vi"
-                      ? "Đang tạo bản đồ..."
-                      : "Generating..."
+                      ? `Đang tạo ${currentGeneratingIndex}/${selectedStyles.length}...`
+                      : `Generating ${currentGeneratingIndex}/${selectedStyles.length}...`
                     : language === "vi"
-                    ? "Bước 2: Tạo ảnh (2 credits)"
-                    : "Step 2: Generate (2 credits)"}
+                    ? `Bước 2: Tạo ${selectedStyles.length} ảnh (${creditsNeeded} credits)`
+                    : `Step 2: Generate ${selectedStyles.length} (${creditsNeeded} credits)`}
                 </Button>
               )}
             </div>
@@ -830,25 +854,20 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
           <div className="flex items-center justify-between">
             <Label className="text-base font-semibold">
               {language === "vi" ? "Kết quả" : "Result"}
+              {generatedImages.length > 1 && ` (${generatedImages.length} ảnh)`}
             </Label>
-            {generatedImage && (
+            {generatedImages.length > 0 && (
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" onClick={handleReset}>
                   <RotateCcw className="w-4 h-4 mr-1" />
                   {language === "vi" ? "Tạo mới" : "New"}
                 </Button>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  onClick={() => setShowEditPrompt(!showEditPrompt)}
-                >
-                  <Edit3 className="w-4 h-4 mr-1" />
-                  {language === "vi" ? "Chỉnh sửa" : "Edit"}
-                </Button>
-                <Button variant="outline" size="sm" onClick={handleDownload}>
-                  <Download className="w-4 h-4 mr-1" />
-                  {language === "vi" ? "Tải xuống" : "Download"}
-                </Button>
+                {generatedImages.length > 1 && (
+                  <Button variant="outline" size="sm" onClick={handleDownloadAll}>
+                    <Download className="w-4 h-4 mr-1" />
+                    {language === "vi" ? "Tải tất cả" : "Download All"}
+                  </Button>
+                )}
               </div>
             )}
           </div>
@@ -858,7 +877,10 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
               <div className="text-center px-8 w-full max-w-xs">
                 <Sparkles className="w-12 h-12 mx-auto mb-4 text-primary animate-pulse" />
                 <p className="text-sm font-medium text-foreground mb-2">
-                  {language === "vi" ? "Đang tạo bản đồ thú vị..." : "Creating fun map..."}
+                  {language === "vi" 
+                    ? `Đang tạo bản đồ ${currentGeneratingIndex}/${selectedStyles.length}...` 
+                    : `Creating map ${currentGeneratingIndex}/${selectedStyles.length}...`
+                  }
                 </p>
                 <Progress value={progress} className="mb-2" />
                 <p className="text-xs text-muted-foreground">
@@ -866,24 +888,56 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
                 </p>
               </div>
             </div>
-          ) : generatedImage ? (
+          ) : generatedImages.length > 0 ? (
             <div className="space-y-4">
-              <div className="rounded-lg overflow-hidden border border-border">
-                <img src={generatedImage} alt="Generated Map" className="w-full h-auto object-contain" />
+              {/* Image Gallery */}
+              <div className={`grid gap-4 ${generatedImages.length === 1 ? '' : 'grid-cols-1 md:grid-cols-2'}`}>
+                {generatedImages.map((img, idx) => (
+                  <div key={idx} className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Badge variant="secondary" className="text-xs">
+                        {img.styleName}
+                      </Badge>
+                      <div className="flex gap-1">
+                        {idx === 0 && (
+                          <Button 
+                            variant="ghost" 
+                            size="icon"
+                            className="h-7 w-7"
+                            onClick={() => setShowEditPrompt(!showEditPrompt)}
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </Button>
+                        )}
+                        <Button 
+                          variant="ghost" 
+                          size="icon"
+                          className="h-7 w-7"
+                          onClick={() => handleDownload(img.imageUrl, img.styleName)}
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+                    <div className="rounded-lg overflow-hidden border border-border">
+                      <img src={img.imageUrl} alt={`${img.styleName} Map`} className="w-full h-auto object-contain" />
+                    </div>
+                  </div>
+                ))}
               </div>
               
               {/* Edit Prompt Section */}
               {showEditPrompt && (
                 <Card className="p-4 bg-muted/50 space-y-3">
                   <Label className="text-sm font-medium">
-                    {language === "vi" ? "Chỉnh sửa bản đồ" : "Edit Map"}
+                    {language === "vi" ? "Chỉnh sửa bản đồ đầu tiên" : "Edit First Map"}
                   </Label>
                   <Textarea
                     value={editPrompt}
                     onChange={(e) => setEditPrompt(e.target.value)}
                     placeholder={language === "vi" 
-                      ? "VD: Thêm nhiều cây xanh hơn, đổi màu mái nhà thành đỏ, thêm sông ở giữa..." 
-                      : "E.g: Add more trees, change roof color to red, add river in the middle..."
+                      ? "VD: Thêm nhiều cây xanh hơn, đổi màu mái nhà thành đỏ..." 
+                      : "E.g: Add more trees, change roof color to red..."
                     }
                     className="min-h-[80px] resize-none"
                     disabled={isGenerating}
