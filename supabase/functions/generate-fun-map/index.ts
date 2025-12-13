@@ -276,10 +276,25 @@ ${landmarksStr || '- Characteristic buildings and landmarks of the area'}
       }
 
       const imageData = await imageResponse.json();
+      console.log('AI Gateway response structure:', JSON.stringify({
+        hasChoices: !!imageData.choices,
+        choicesLength: imageData.choices?.length,
+        hasMessage: !!imageData.choices?.[0]?.message,
+        hasImages: !!imageData.choices?.[0]?.message?.images,
+        imagesLength: imageData.choices?.[0]?.message?.images?.length,
+        messageContent: imageData.choices?.[0]?.message?.content?.substring?.(0, 200) || 'N/A'
+      }));
+      
       const imageUrl = imageData.choices?.[0]?.message?.images?.[0]?.image_url?.url;
 
       if (!imageUrl) {
-        throw new Error('No image generated');
+        console.error('No image in response. Full response:', JSON.stringify(imageData).substring(0, 1000));
+        // Check if there's a text response explaining why no image was generated
+        const textContent = imageData.choices?.[0]?.message?.content;
+        if (textContent) {
+          console.log('AI text response:', textContent.substring(0, 500));
+        }
+        throw new Error('No image generated - AI may have filtered the request or encountered an issue');
       }
 
       // Step 5: Deduct credits
