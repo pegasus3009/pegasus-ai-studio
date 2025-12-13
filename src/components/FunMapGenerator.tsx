@@ -64,25 +64,35 @@ const QUALITY_OPTIONS = [
   { id: "high", label: "4K Ultra HD" },
 ];
 
+const LABEL_DETAIL_OPTIONS = [
+  { id: "all", labelVi: "Tất cả địa danh", labelEn: "All locations" },
+  { id: "important", labelVi: "Chỉ quan trọng", labelEn: "Important only" },
+  { id: "none", labelVi: "Không hiển thị", labelEn: "No labels" },
+];
+
 const THEME_PRESETS = {
   vi: [
-    { label: "Kiến trúc và giao thông", value: "Kiến trúc đặc trưng và hệ thống giao thông" },
+    { label: "Kiến trúc & Giao thông", value: "Kiến trúc đặc trưng và hệ thống giao thông" },
     { label: "Địa điểm nổi tiếng", value: "Các địa điểm du lịch và công trình nổi tiếng" },
     { label: "Ẩm thực", value: "Văn hóa ẩm thực và các món ăn đặc sản địa phương" },
     { label: "Địa hình tự nhiên", value: "Địa hình tự nhiên với núi đồi, sông ngòi và cảnh quan" },
+    { label: "Lịch sử & Di tích", value: "Di tích lịch sử và các công trình cổ" },
+    { label: "Công nghiệp", value: "Khu công nghiệp, nhà máy và hoạt động sản xuất" },
   ],
   en: [
     { label: "Architecture & Transport", value: "Characteristic architecture and transportation systems" },
     { label: "Famous Places", value: "Tourist attractions and famous landmarks" },
     { label: "Cuisine", value: "Food culture and local specialty dishes" },
     { label: "Natural Terrain", value: "Natural terrain with mountains, rivers and landscapes" },
+    { label: "History & Heritage", value: "Historical sites and ancient monuments" },
+    { label: "Industry", value: "Industrial zones, factories and manufacturing activities" },
   ],
 };
 
 export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
   const { language } = useLanguage();
   const [location, setLocation] = useState("");
-  const [theme, setTheme] = useState("");
+  const [selectedThemes, setSelectedThemes] = useState<string[]>([]);
   const [selectedStyle, setSelectedStyle] = useState(MAP_STYLES[0].id);
   const [aspectRatio, setAspectRatio] = useState(ASPECT_RATIOS[0]);
   const [quality, setQuality] = useState(QUALITY_OPTIONS[0].id);
@@ -106,9 +116,24 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
   const [referenceImage, setReferenceImage] = useState<string | null>(null);
   const [showEditPrompt, setShowEditPrompt] = useState(false);
   const [editPrompt, setEditPrompt] = useState("");
-  const [showLabels, setShowLabels] = useState(true);
+  const [labelDetail, setLabelDetail] = useState<"all" | "important" | "none">("all");
   const [needsReanalyze, setNeedsReanalyze] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Combine selected themes into a single string
+  const combinedTheme = selectedThemes.length > 0 ? selectedThemes.join(" + ") : "";
+
+  // Toggle theme selection
+  const toggleTheme = (themeValue: string) => {
+    setSelectedThemes(prev => 
+      prev.includes(themeValue) 
+        ? prev.filter(t => t !== themeValue)
+        : [...prev, themeValue]
+    );
+    if (showPromptEditor) {
+      setNeedsReanalyze(true);
+    }
+  };
 
   const availableCredits = credits.available_credits;
   const themePresets = THEME_PRESETS[language as keyof typeof THEME_PRESETS] || THEME_PRESETS.en;
@@ -137,7 +162,7 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
         body: {
           action: "build-prompt",
           location,
-          theme: theme || undefined,
+          theme: combinedTheme || undefined,
           style: styleConfig?.prompt || "diorama miniature model",
           styleName: language === "vi" ? styleConfig?.labelVi : styleConfig?.labelEn,
           quality: quality === "high" ? "8k Ultra HD" : "HD",
@@ -206,7 +231,7 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
         body: {
           action: "generate",
           location,
-          theme: theme || undefined,
+          theme: combinedTheme || undefined,
           style: styleConfig?.prompt || "diorama miniature model",
           styleName: language === "vi" ? styleConfig?.labelVi : styleConfig?.labelEn,
           quality: quality === "high" ? "8k Ultra HD" : "HD",
@@ -216,7 +241,7 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
           language,
           customPrompt: `${editablePrompt}. Image dimensions: ${aspectRatio.width}x${aspectRatio.height} pixels, aspect ratio ${aspectRatio.label}.`,
           referenceImage,
-          showLabels,
+          labelDetail,
         },
       });
 
@@ -393,7 +418,7 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
         body: {
           action: "generate",
           location,
-          theme: theme || undefined,
+          theme: combinedTheme || undefined,
           style: styleConfig?.prompt || "diorama miniature model",
           styleName: language === "vi" ? styleConfig?.labelVi : styleConfig?.labelEn,
           quality: quality === "high" ? "8k Ultra HD" : "HD",
@@ -405,6 +430,7 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
           referenceImage: generatedImage, // Use current image as reference
           editMode: true,
           editPrompt,
+          labelDetail,
         },
       });
 
@@ -468,35 +494,32 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
               </p>
             </div>
 
-            {/* Theme Selection */}
+            {/* Theme Selection - Multi-select */}
             <div>
               <Label className="text-sm font-medium mb-2 block">
-                {language === "vi" ? "Chủ đề / Theme" : "Theme"}
+                {language === "vi" ? "Chủ đề (chọn nhiều)" : "Themes (multi-select)"}
               </Label>
-              <Textarea
-                value={theme}
-                onChange={(e) => setTheme(e.target.value)}
-                placeholder={language === "vi" 
-                  ? "VD: Công nghiệp hiện đại kết hợp Di tích lịch sử" 
-                  : "E.g: Modern industry combined with historical sites"
-                }
-                className="min-h-[60px] resize-none"
-                disabled={isGenerating}
-              />
-              <div className="flex flex-wrap gap-2 mt-2">
+              <div className="flex flex-wrap gap-2">
                 {themePresets.map((preset, idx) => (
                   <Button
                     key={idx}
-                    variant="outline"
+                    variant={selectedThemes.includes(preset.value) ? "default" : "outline"}
                     size="sm"
-                    onClick={() => setTheme(preset.value)}
+                    onClick={() => toggleTheme(preset.value)}
                     disabled={isGenerating}
                     className="text-xs h-auto py-1.5 px-2"
                   >
+                    {selectedThemes.includes(preset.value) && "✓ "}
                     {preset.label}
                   </Button>
                 ))}
               </div>
+              {selectedThemes.length > 0 && (
+                <p className="text-xs text-muted-foreground mt-2">
+                  {language === "vi" ? "Đã chọn: " : "Selected: "}
+                  {selectedThemes.length} {language === "vi" ? "chủ đề" : "themes"}
+                </p>
+              )}
             </div>
 
             {/* Map Style */}
@@ -520,20 +543,26 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
               </div>
             </div>
 
-            {/* Show Labels Toggle */}
-            <div className="flex items-center justify-between py-2 px-3 bg-muted/30 rounded-lg">
-              <div className="flex items-center gap-2">
-                <Type className="w-4 h-4 text-muted-foreground" />
-                <Label htmlFor="show-labels" className="text-sm font-medium cursor-pointer">
-                  {language === "vi" ? "Hiển thị tên địa danh" : "Show place names"}
-                </Label>
+            {/* Label Detail Options */}
+            <div>
+              <Label className="text-sm font-medium mb-2 block flex items-center gap-2">
+                <Type className="w-4 h-4" />
+                {language === "vi" ? "Hiển thị địa danh" : "Location Labels"}
+              </Label>
+              <div className="grid grid-cols-3 gap-2">
+                {LABEL_DETAIL_OPTIONS.map((option) => (
+                  <Button
+                    key={option.id}
+                    variant={labelDetail === option.id ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setLabelDetail(option.id as "all" | "important" | "none")}
+                    disabled={isGenerating}
+                    className="text-xs"
+                  >
+                    {language === "vi" ? option.labelVi : option.labelEn}
+                  </Button>
+                ))}
               </div>
-              <Switch
-                id="show-labels"
-                checked={showLabels}
-                onCheckedChange={setShowLabels}
-                disabled={isGenerating}
-              />
             </div>
 
             {/* Aspect Ratio */}

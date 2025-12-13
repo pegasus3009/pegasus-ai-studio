@@ -28,7 +28,7 @@ serve(async (req) => {
       referenceImage,
       editMode,
       editPrompt,
-      showLabels = true
+      labelDetail = "all"
     } = await req.json();
 
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
@@ -255,9 +255,20 @@ IMPORTANT:
       let finalPrompt: string;
       
       // Core requirements to always include
-      const labelRequirement = showLabels 
-        ? "- Large, readable text labels for all location names with correct Vietnamese spelling and diacritics"
-        : "- NO text labels, NO location names on the map, pure visual map only";
+      let labelRequirement: string;
+      switch (labelDetail) {
+        case "all":
+          labelRequirement = "- Large, readable text labels for ALL location names with correct Vietnamese spelling and diacritics";
+          break;
+        case "important":
+          labelRequirement = "- Show ONLY major/important location names with large readable text labels, skip minor locations";
+          break;
+        case "none":
+          labelRequirement = "- NO text labels, NO location names on the map, pure visual map only";
+          break;
+        default:
+          labelRequirement = "- Large, readable text labels for all location names with correct Vietnamese spelling and diacritics";
+      }
       
       const coreRequirements = `
 CRITICAL REQUIREMENTS:
