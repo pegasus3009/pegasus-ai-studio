@@ -1,12 +1,11 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { MapPin, Wand2, Sparkles, Download, RotateCcw, Loader2 } from "lucide-react";
+import { MapPin, Wand2, Sparkles, Download, RotateCcw, Loader2, Upload, X, Edit3 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Progress } from "@/components/ui/progress";
@@ -107,6 +106,11 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
     vibe?: string;
     characters?: string;
   } | null>(null);
+  const [referenceImage, setReferenceImage] = useState<string | null>(null);
+  const [showEditPrompt, setShowEditPrompt] = useState(false);
+  const [editPrompt, setEditPrompt] = useState("");
+  const [lastPrompt, setLastPrompt] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const availableCredits = credits.available_credits;
   const themePresets = THEME_PRESETS[language as keyof typeof THEME_PRESETS] || THEME_PRESETS.en;
@@ -194,8 +198,13 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
           height: aspectRatio.height,
           language,
           analysisData,
+          referenceImage,
         },
       });
+
+      // Store the prompt for potential edits
+      const stylePrompt = `${location} - ${styleConfig?.labelVi || styleConfig?.labelEn} - ${theme || "Default"}`;
+      setLastPrompt(stylePrompt);
 
       clearInterval(progressInterval);
       setProgress(100);
@@ -241,6 +250,113 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
     setGeneratedImage(null);
     setAnalysisData(null);
     setProgress(0);
+    setShowEditPrompt(false);
+    setEditPrompt("");
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      toast.error(language === "vi" ? "Vui lòng chọn file ảnh" : "Please select an image file");
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error(language === "vi" ? "Ảnh không được quá 5MB" : "Image must be under 5MB");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const base64 = event.target?.result as string;
+      setReferenceImage(base64);
+      toast.success(language === "vi" ? "Đã tải ảnh tham khảo" : "Reference image uploaded");
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveReferenceImage = () => {
+    setReferenceImage(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const handleRegenerate = async () => {
+    if (!editPrompt.trim()) {
+      toast.error(language === "vi" ? "Vui lòng nhập yêu cầu chỉnh sửa" : "Please enter edit request");
+      return;
+    }
+
+    if (availableCredits < 2) {
+      toast.error(language === "vi" ? "Cần ít nhất 2 credits" : "Need at least 2 credits");
+      return;
+    }
+
+    setIsGenerating(true);
+    setProgress(0);
+    setShowEditPrompt(false);
+
+    const progressInterval = setInterval(() => {
+      setProgress((prev) => {
+        if (prev >= 90) {
+          clearInterval(progressInterval);
+          return 90;
+        }
+        return prev + 10;
+      });
+    }, 800);
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.error(language === "vi" ? "Vui lòng đăng nhập" : "Please sign in");
+        return;
+      }
+
+      const styleConfig = MAP_STYLES.find(s => s.id === selectedStyle);
+
+      const { data, error } = await supabase.functions.invoke("generate-fun-map", {
+        body: {
+          action: "generate",
+          location,
+          theme: theme || undefined,
+          style: styleConfig?.prompt || "diorama miniature model",
+          styleName: language === "vi" ? styleConfig?.labelVi : styleConfig?.labelEn,
+          quality: quality === "high" ? "8k Ultra HD" : "HD",
+          extraNotes: `${extraNotes} ${editPrompt}`,
+          width: aspectRatio.width,
+          height: aspectRatio.height,
+          language,
+          analysisData,
+          referenceImage: generatedImage, // Use current image as reference
+          editMode: true,
+          editPrompt,
+        },
+      });
+
+      clearInterval(progressInterval);
+      setProgress(100);
+
+      if (error) throw error;
+
+      if (data?.imageUrl) {
+        setGeneratedImage(data.imageUrl);
+        setEditPrompt("");
+        toast.success(language === "vi" ? "Đã tạo lại bản đồ!" : "Map regenerated!");
+      } else {
+        throw new Error("No image URL received");
+      }
+    } catch (error: any) {
+      console.error("Error regenerating map:", error);
+      clearInterval(progressInterval);
+      toast.error(language === "vi" ? "Không thể tạo lại bản đồ" : "Failed to regenerate map");
+    } finally {
+      setIsGenerating(false);
+      setProgress(0);
+    }
   };
 
   return (
@@ -386,6 +502,59 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
               </div>
             </div>
 
+            {/* Reference Image Upload */}
+            <div>
+              <Label className="text-sm font-medium mb-2 block">
+                {language === "vi" ? "Ảnh tham khảo (Tùy chọn)" : "Reference Image (Optional)"}
+              </Label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleFileUpload}
+                ref={fileInputRef}
+                className="hidden"
+                disabled={isGenerating}
+              />
+              {referenceImage ? (
+                <div className="relative">
+                  <img 
+                    src={referenceImage} 
+                    alt="Reference" 
+                    className="w-full h-32 object-cover rounded-lg border border-border"
+                  />
+                  <Button
+                    variant="destructive"
+                    size="icon"
+                    className="absolute top-2 right-2 h-6 w-6"
+                    onClick={handleRemoveReferenceImage}
+                    disabled={isGenerating}
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  variant="outline"
+                  className="w-full h-20 border-dashed"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isGenerating}
+                >
+                  <div className="flex flex-col items-center gap-1">
+                    <Upload className="w-5 h-5" />
+                    <span className="text-xs">
+                      {language === "vi" ? "Tải ảnh bản đồ 2D hoặc vẽ tay" : "Upload 2D map or sketch"}
+                    </span>
+                  </div>
+                </Button>
+              )}
+              <p className="text-xs text-muted-foreground mt-1">
+                {language === "vi" 
+                  ? "Ảnh sẽ giúp AI hiểu rõ hơn về khu vực" 
+                  : "Image helps AI understand the area better"
+                }
+              </p>
+            </div>
+
             {/* Extra Notes */}
             <div>
               <Label className="text-sm font-medium mb-2 block">
@@ -467,6 +636,14 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
                   <RotateCcw className="w-4 h-4 mr-1" />
                   {language === "vi" ? "Tạo mới" : "New"}
                 </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => setShowEditPrompt(!showEditPrompt)}
+                >
+                  <Edit3 className="w-4 h-4 mr-1" />
+                  {language === "vi" ? "Chỉnh sửa" : "Edit"}
+                </Button>
                 <Button variant="outline" size="sm" onClick={handleDownload}>
                   <Download className="w-4 h-4 mr-1" />
                   {language === "vi" ? "Tải xuống" : "Download"}
@@ -489,8 +666,50 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
               </div>
             </div>
           ) : generatedImage ? (
-            <div className="rounded-lg overflow-hidden border border-border">
-              <img src={generatedImage} alt="Generated Map" className="w-full h-auto object-contain" />
+            <div className="space-y-4">
+              <div className="rounded-lg overflow-hidden border border-border">
+                <img src={generatedImage} alt="Generated Map" className="w-full h-auto object-contain" />
+              </div>
+              
+              {/* Edit Prompt Section */}
+              {showEditPrompt && (
+                <Card className="p-4 bg-muted/50 space-y-3">
+                  <Label className="text-sm font-medium">
+                    {language === "vi" ? "Chỉnh sửa bản đồ" : "Edit Map"}
+                  </Label>
+                  <Textarea
+                    value={editPrompt}
+                    onChange={(e) => setEditPrompt(e.target.value)}
+                    placeholder={language === "vi" 
+                      ? "VD: Thêm nhiều cây xanh hơn, đổi màu mái nhà thành đỏ, thêm sông ở giữa..." 
+                      : "E.g: Add more trees, change roof color to red, add river in the middle..."
+                    }
+                    className="min-h-[80px] resize-none"
+                    disabled={isGenerating}
+                  />
+                  <div className="flex gap-2">
+                    <Button
+                      onClick={handleRegenerate}
+                      disabled={isGenerating || !editPrompt.trim() || availableCredits < 2}
+                      size="sm"
+                      className="flex-1"
+                    >
+                      <Wand2 className="w-4 h-4 mr-1" />
+                      {language === "vi" ? "Tạo lại (2 credits)" : "Regenerate (2 credits)"}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setShowEditPrompt(false);
+                        setEditPrompt("");
+                      }}
+                    >
+                      {language === "vi" ? "Hủy" : "Cancel"}
+                    </Button>
+                  </div>
+                </Card>
+              )}
             </div>
           ) : (
             <div className="aspect-square bg-gradient-card rounded-lg flex items-center justify-center border border-border">

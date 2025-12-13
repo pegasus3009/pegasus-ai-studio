@@ -24,7 +24,10 @@ serve(async (req) => {
       width, 
       height, 
       language,
-      analysisData 
+      analysisData,
+      referenceImage,
+      editMode,
+      editPrompt
     } = await req.json();
 
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
@@ -182,7 +185,41 @@ ${landmarksStr || '- Characteristic buildings and landmarks of the area'}
 **Technical:** ${qualityStr} resolution, cinematic lighting, 3D render style, octane render, ${style}.
 **Composition:** Full map view, isolated on a clean background or blending with neighbors.`;
 
-      console.log('Final prompt:', fullPrompt);
+      // Add edit instructions if in edit mode
+      let finalPrompt = fullPrompt;
+      if (editMode && editPrompt) {
+        finalPrompt = `${fullPrompt}\n\n**Important modifications:** ${editPrompt}`;
+      }
+
+      console.log('Final prompt:', finalPrompt);
+
+      // Prepare messages for image generation
+      const messages: any[] = [];
+      
+      // If there's a reference image, include it
+      if (referenceImage && referenceImage.startsWith('data:image')) {
+        console.log('Including reference image in generation');
+        messages.push({
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: `Use this reference image as a guide for the map layout and features. ${finalPrompt}`
+            },
+            {
+              type: "image_url",
+              image_url: {
+                url: referenceImage
+              }
+            }
+          ]
+        });
+      } else {
+        messages.push({
+          role: "user",
+          content: finalPrompt
+        });
+      }
 
       // Step 4: Generate image
       const imageResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
@@ -193,12 +230,7 @@ ${landmarksStr || '- Characteristic buildings and landmarks of the area'}
         },
         body: JSON.stringify({
           model: "google/gemini-2.5-flash-image-preview",
-          messages: [
-            {
-              role: "user",
-              content: fullPrompt
-            }
-          ],
+          messages,
           modalities: ["image", "text"]
         })
       });
