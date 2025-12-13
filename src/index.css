@@ -46,12 +46,25 @@ All colors MUST be HSL.
     --admin-foreground: 0 0% 100%;
     --admin-glow: 0 84% 70%;
 
-    /* Feature colors - 5 distinct vibrant colors */
+    /* Feature colors - Distinct vibrant colors for each tab */
     --feature-remix: 271 81% 56%;      /* Purple for Remix Style */
     --feature-restoration: 142 76% 36%; /* Green for Restoration */
     --feature-trends: 330 81% 60%;     /* Pink/Magenta for Trends */
     --feature-id-photo: 217 91% 60%;   /* Blue for ID Photo */
     --feature-social-id: 45 93% 47%;   /* Gold/Yellow for Social ID Cards */
+    --feature-generate: 262 83% 58%;   /* Violet for AI Generate */
+    --feature-prompt: 189 94% 43%;     /* Cyan for Prompt Enhancer */
+    --feature-face: 340 82% 52%;       /* Rose for Face Enhance */
+    --feature-bg: 280 68% 55%;         /* Purple-Pink for BG Removal */
+    --feature-crop: 160 84% 39%;       /* Emerald for Smart Crop */
+    --feature-variations: 22 93% 53%;  /* Orange for Variations */
+    --feature-mixer: 280 68% 55%;      /* Purple for Style Mixer */
+    --feature-i2p: 225 73% 57%;        /* Blue-Indigo for Image→Prompt */
+    --feature-batch: 195 85% 48%;      /* Cyan for Batch */
+    --feature-couple: 350 83% 60%;     /* Pink for Couple Photo */
+    --feature-manga: 260 70% 58%;      /* Indigo-Purple for Manga */
+    --feature-collection: 270 70% 55%; /* Violet for Collection */
+    --feature-funmap: 165 82% 40%;     /* Teal for Fun Map */
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
@@ -119,6 +132,19 @@ All colors MUST be HSL.
     --feature-restoration: 142 76% 36%; /* Green for Restoration */
     --feature-trends: 330 81% 60%;     /* Pink/Magenta for Trends */
     --feature-id-photo: 217 91% 60%;   /* Blue for ID Photo */
+    --feature-generate: 262 83% 58%;   /* Violet for AI Generate */
+    --feature-prompt: 189 94% 43%;     /* Cyan for Prompt Enhancer */
+    --feature-face: 340 82% 52%;       /* Rose for Face Enhance */
+    --feature-bg: 280 68% 55%;         /* Purple-Pink for BG Removal */
+    --feature-crop: 160 84% 39%;       /* Emerald for Smart Crop */
+    --feature-variations: 22 93% 53%;  /* Orange for Variations */
+    --feature-mixer: 280 68% 55%;      /* Purple for Style Mixer */
+    --feature-i2p: 225 73% 57%;        /* Blue-Indigo for Image→Prompt */
+    --feature-batch: 195 85% 48%;      /* Cyan for Batch */
+    --feature-couple: 350 83% 60%;     /* Pink for Couple Photo */
+    --feature-manga: 260 70% 58%;      /* Indigo-Purple for Manga */
+    --feature-collection: 270 70% 55%; /* Violet for Collection */
+    --feature-funmap: 165 82% 40%;     /* Teal for Fun Map */
     --accent-glow: 189 94% 53%;
 
     --cta: 24 95% 53%;
