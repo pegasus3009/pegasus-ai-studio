@@ -38,7 +38,15 @@ serve(async (req) => {
     // Get authorization header for user verification
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
+      console.error('Missing Authorization header');
       throw new Error('Authorization required');
+    }
+
+    // Extract bearer token
+    const accessToken = authHeader.replace('Bearer', '').trim();
+    if (!accessToken) {
+      console.error('Authorization header present but no bearer token');
+      throw new Error('Authorization token missing');
     }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -48,12 +56,10 @@ serve(async (req) => {
     // Create service role client for database operations
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
     
-    // Create auth client with the user's token to verify authentication
-    const supabaseAuth = createClient(supabaseUrl, supabaseAnonKey, {
-      global: { headers: { Authorization: authHeader } }
-    });
+    // Create auth client and verify the user using the access token
+    const supabaseAuth = createClient(supabaseUrl, supabaseAnonKey);
     
-    const { data: { user }, error: authError } = await supabaseAuth.auth.getUser();
+    const { data: { user }, error: authError } = await supabaseAuth.auth.getUser(accessToken);
     if (authError || !user) {
       console.error('Auth error:', authError);
       throw new Error('Unauthorized');
