@@ -268,6 +268,27 @@ ${landmarksStr || '- Characteristic buildings and landmarks of the area'}
         _reference_id: `fun-map-${Date.now()}`
       });
 
+      // Step 6: Save to history
+      const { error: saveError } = await supabase
+        .from('generated_fun_maps')
+        .insert({
+          user_id: user.id,
+          location,
+          theme: theme || null,
+          style: styleName || style,
+          quality: quality || 'HD',
+          image_url: imageUrl,
+          reference_image_url: referenceImage ? 'has_reference' : null, // Don't store base64
+          extra_notes: extraNotes || null,
+          analysis_data: analysisData || null,
+          credits_used: 2
+        });
+
+      if (saveError) {
+        console.error('Error saving to history:', saveError);
+        // Don't fail the request, just log the error
+      }
+
       return new Response(
         JSON.stringify({ imageUrl }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

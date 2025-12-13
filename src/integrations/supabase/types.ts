@@ -731,6 +731,51 @@ export type Database = {
         }
         Relationships: []
       }
+      generated_fun_maps: {
+        Row: {
+          analysis_data: Json | null
+          created_at: string
+          credits_used: number
+          extra_notes: string | null
+          id: string
+          image_url: string
+          location: string
+          quality: string
+          reference_image_url: string | null
+          style: string
+          theme: string | null
+          user_id: string
+        }
+        Insert: {
+          analysis_data?: Json | null
+          created_at?: string
+          credits_used?: number
+          extra_notes?: string | null
+          id?: string
+          image_url: string
+          location: string
+          quality?: string
+          reference_image_url?: string | null
+          style: string
+          theme?: string | null
+          user_id: string
+        }
+        Update: {
+          analysis_data?: Json | null
+          created_at?: string
+          credits_used?: number
+          extra_notes?: string | null
+          id?: string
+          image_url?: string
+          location?: string
+          quality?: string
+          reference_image_url?: string | null
+          style?: string
+          theme?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       navigation_settings: {
         Row: {
           created_at: string
