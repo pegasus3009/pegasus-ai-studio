@@ -21,6 +21,7 @@ import {
   Palette,
   Crop,
   BookOpen,
+  MapPin,
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
@@ -59,6 +60,7 @@ import { ArtStyleMixer } from "@/components/ArtStyleMixer";
 import { CouplePhotoEditor } from "@/components/CouplePhotoEditor";
 import { MangaComicCreator } from "@/components/MangaComicCreator";
 import { CollectionGenerator } from "@/components/CollectionGenerator";
+import { FunMapGenerator } from "@/components/FunMapGenerator";
 
 export default function Studio() {
   const { user } = useAuth();
@@ -75,10 +77,10 @@ export default function Studio() {
   const tabFromUrl = searchParams.get("tab");
 
   const [activeTab, setActiveTab] = useState<
-    "studio" | "restoration" | "id-photo" | "trends" | "generate" | "prompt-enhancer" | "bg-removal" | "variations" | "batch" | "smart-crop" | "face-enhance" | "image-to-prompt" | "style-mixer" | "couple-photo" | "manga-comic" | "collection"
+    "studio" | "restoration" | "id-photo" | "trends" | "generate" | "prompt-enhancer" | "bg-removal" | "variations" | "batch" | "smart-crop" | "face-enhance" | "image-to-prompt" | "style-mixer" | "couple-photo" | "manga-comic" | "collection" | "fun-map"
   >(() => {
     const savedTab = tabFromUrl || sessionStorage.getItem("studio_active_tab") || "studio";
-    const validTabs = ["studio", "restoration", "id-photo", "trends", "generate", "prompt-enhancer", "bg-removal", "variations", "batch", "smart-crop", "face-enhance", "image-to-prompt", "style-mixer", "couple-photo", "manga-comic", "collection"];
+    const validTabs = ["studio", "restoration", "id-photo", "trends", "generate", "prompt-enhancer", "bg-removal", "variations", "batch", "smart-crop", "face-enhance", "image-to-prompt", "style-mixer", "couple-photo", "manga-comic", "collection", "fun-map"];
     return validTabs.includes(savedTab) ? (savedTab as typeof activeTab) : "studio";
   });
 
@@ -1180,7 +1182,7 @@ export default function Studio() {
                   <Label className="text-xs text-muted-foreground px-2">
                     {language === "vi" ? "Sáng tạo & Biên tập" : "Creation & Editing"}
                   </Label>
-                  <TabsList className="grid grid-cols-2 sm:grid-cols-5 w-full p-1 h-auto gap-2 bg-muted/50 backdrop-blur-sm">
+                  <TabsList className="grid grid-cols-2 sm:grid-cols-6 w-full p-1 h-auto gap-2 bg-muted/50 backdrop-blur-sm">
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <TabsTrigger
@@ -1303,6 +1305,27 @@ export default function Studio() {
                           {language === "vi"
                             ? "Tạo truyện tranh phong cách Comic"
                             : "Create comic-style stories"}
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
+
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <TabsTrigger
+                          value="fun-map"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                        >
+                          <MapPin className="w-4 h-4 shrink-0" />
+                          <span className="text-xs sm:text-sm truncate">
+                            {language === "vi" ? "Bản đồ 3D" : "Fun Map"}
+                          </span>
+                        </TabsTrigger>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="max-w-xs">
+                        <p className="text-sm">
+                          {language === "vi"
+                            ? "Tạo bản đồ 3D thú vị cho địa điểm"
+                            : "Create fun 3D maps for locations"}
                         </p>
                       </TooltipContent>
                     </Tooltip>
@@ -2078,6 +2101,22 @@ export default function Studio() {
                     </p>
                   </div>
                   <CollectionGenerator credits={credits.credits} />
+                </div>
+              </TabsContent>
+
+              <TabsContent value="fun-map" className="animate-in slide-in-from-bottom-4 fade-in duration-300">
+                <div>
+                  <div className="mb-6">
+                    <h2 className="text-2xl font-bold">
+                      {language === "vi" ? "Tạo Bản Đồ Thú Vị" : "Fun Map Generator"}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      {language === "vi"
+                        ? "Tạo bản đồ 3D đẹp mắt cho bất kỳ địa điểm nào. AI tự động phân tích địa danh và tạo bản đồ phong cách diorama, isometric hoặc minh họa."
+                        : "Create beautiful 3D maps for any location. AI automatically analyzes landmarks and creates diorama, isometric, or illustrated style maps."}
+                    </p>
+                  </div>
+                  <FunMapGenerator credits={credits.credits} />
                 </div>
               </TabsContent>
 
