@@ -93,31 +93,39 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
   const [quality, setQuality] = useState(QUALITY_OPTIONS[0].id);
   const [extraNotes, setExtraNotes] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isBuildingPrompt, setIsBuildingPrompt] = useState(false);
   const [progress, setProgress] = useState(0);
   const [generatedImage, setGeneratedImage] = useState<string | null>(null);
-  const [analysisData, setAnalysisData] = useState<{
-    landscape?: string;
+  
+  // New state for prompt building flow
+  const [promptData, setPromptData] = useState<{
+    location_info?: string;
     landmarks?: string[];
-    vibe?: string;
-    characters?: string;
+    suggested_elements?: string[];
+    final_prompt?: string;
   } | null>(null);
+  const [editablePrompt, setEditablePrompt] = useState("");
+  const [showPromptEditor, setShowPromptEditor] = useState(false);
+  
   const [referenceImage, setReferenceImage] = useState<string | null>(null);
   const [showEditPrompt, setShowEditPrompt] = useState(false);
   const [editPrompt, setEditPrompt] = useState("");
-  const [lastPrompt, setLastPrompt] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const availableCredits = credits.available_credits;
   const themePresets = THEME_PRESETS[language as keyof typeof THEME_PRESETS] || THEME_PRESETS.en;
 
-  const handleAnalyzeLocation = async () => {
+  // Step 1: Build prompt - AI analyzes location and creates detailed prompt
+  const handleBuildPrompt = async () => {
     if (!location.trim()) {
       toast.error(language === "vi" ? "Vui lòng nhập địa điểm" : "Please enter a location");
       return;
     }
 
-    setIsAnalyzing(true);
+    setIsBuildingPrompt(true);
+    setPromptData(null);
+    setShowPromptEditor(false);
+
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
@@ -125,32 +133,46 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
         return;
       }
 
+      const styleConfig = MAP_STYLES.find(s => s.id === selectedStyle);
+
       const { data, error } = await supabase.functions.invoke("generate-fun-map", {
         body: {
-          action: "analyze",
+          action: "build-prompt",
           location,
           theme: theme || undefined,
+          style: styleConfig?.prompt || "diorama miniature model",
+          styleName: language === "vi" ? styleConfig?.labelVi : styleConfig?.labelEn,
+          quality: quality === "high" ? "8k Ultra HD" : "HD",
           language,
         },
       });
 
       if (error) throw error;
 
-      if (data?.analysis) {
-        setAnalysisData(data.analysis);
-        toast.success(language === "vi" ? "Đã phân tích địa điểm!" : "Location analyzed!");
+      if (data?.promptData) {
+        setPromptData(data.promptData);
+        setEditablePrompt(data.promptData.final_prompt || "");
+        setShowPromptEditor(true);
+        toast.success(language === "vi" ? "Đã phân tích xong! Chỉnh sửa prompt bên dưới" : "Analysis complete! Edit prompt below");
       }
     } catch (error: any) {
-      console.error("Analysis error:", error);
+      console.error("Build prompt error:", error);
       toast.error(language === "vi" ? "Không thể phân tích địa điểm" : "Failed to analyze location");
     } finally {
-      setIsAnalyzing(false);
+      setIsBuildingPrompt(false);
     }
   };
 
+  // Step 2: Generate image using the editable prompt
   const handleGenerate = async () => {
-    if (!location.trim()) {
-      toast.error(language === "vi" ? "Vui lòng nhập địa điểm" : "Please enter a location");
+    if (!editablePrompt.trim() && !showPromptEditor) {
+      // If no prompt built yet, run build prompt first
+      await handleBuildPrompt();
+      return;
+    }
+
+    if (!editablePrompt.trim()) {
+      toast.error(language === "vi" ? "Vui lòng nhập prompt" : "Please enter a prompt");
       return;
     }
 
@@ -189,18 +211,14 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
           style: styleConfig?.prompt || "diorama miniature model",
           styleName: language === "vi" ? styleConfig?.labelVi : styleConfig?.labelEn,
           quality: quality === "high" ? "8k Ultra HD" : "HD",
-          extraNotes,
+          extraNotes: editablePrompt, // Use the user-edited prompt as main content
           width: aspectRatio.width,
           height: aspectRatio.height,
           language,
-          analysisData,
+          customPrompt: editablePrompt, // Pass custom prompt
           referenceImage,
         },
       });
-
-      // Store the prompt for potential edits
-      const stylePrompt = `${location} - ${styleConfig?.labelVi || styleConfig?.labelEn} - ${theme || "Default"}`;
-      setLastPrompt(stylePrompt);
 
       clearInterval(progressInterval);
       setProgress(100);
@@ -244,7 +262,9 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
 
   const handleReset = () => {
     setGeneratedImage(null);
-    setAnalysisData(null);
+    setPromptData(null);
+    setEditablePrompt("");
+    setShowPromptEditor(false);
     setProgress(0);
     setShowEditPrompt(false);
     setEditPrompt("");
@@ -322,11 +342,11 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
           style: styleConfig?.prompt || "diorama miniature model",
           styleName: language === "vi" ? styleConfig?.labelVi : styleConfig?.labelEn,
           quality: quality === "high" ? "8k Ultra HD" : "HD",
-          extraNotes: `${extraNotes} ${editPrompt}`,
+          extraNotes: `${editablePrompt} ${editPrompt}`,
           width: aspectRatio.width,
           height: aspectRatio.height,
           language,
-          analysisData,
+          customPrompt: `${editablePrompt} ${editPrompt}`,
           referenceImage: generatedImage, // Use current image as reference
           editMode: true,
           editPrompt,
@@ -373,7 +393,7 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
                 </Badge>
               </div>
               <div className="flex gap-2">
-                <Input
+              <Input
                   id="location"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
@@ -381,25 +401,14 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
                     ? "VD: Phường Vĩnh Tân, Bình Dương" 
                     : "E.g: Tokyo, Japan"
                   }
-                  disabled={isGenerating}
+                  disabled={isGenerating || isBuildingPrompt}
                   className="flex-1"
                 />
-                <Button 
-                  variant="outline" 
-                  onClick={handleAnalyzeLocation}
-                  disabled={isAnalyzing || isGenerating || !location.trim()}
-                >
-                  {isAnalyzing ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Wand2 className="w-4 h-4" />
-                  )}
-                </Button>
               </div>
               <p className="text-xs text-muted-foreground mt-1">
                 {language === "vi" 
-                  ? "Nhập tên địa điểm, AI sẽ tự động tìm các địa danh nổi tiếng" 
-                  : "Enter location name, AI will find famous landmarks automatically"
+                  ? "Nhập tên địa điểm để AI phân tích và tạo prompt" 
+                  : "Enter location name for AI to analyze and build prompt"
                 }
               </p>
             </div>
@@ -568,53 +577,124 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
               />
             </div>
 
-            {/* Analysis Results */}
-            {analysisData && (
-              <Card className="p-4 bg-muted/50 space-y-2">
-                <Label className="text-sm font-semibold">
-                  {language === "vi" ? "Kết quả phân tích:" : "Analysis Results:"}
-                </Label>
-                {analysisData.landscape && (
+            {/* Prompt Editor Section - Shows after AI analysis */}
+            {showPromptEditor && promptData && (
+              <Card className="p-4 bg-primary/5 border-primary/20 space-y-3">
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm font-semibold text-primary">
+                    {language === "vi" ? "📝 Bước 2: Chỉnh sửa Prompt" : "📝 Step 2: Edit Prompt"}
+                  </Label>
+                  <Badge variant="secondary" className="text-xs">
+                    {language === "vi" ? "AI đã phân tích xong" : "AI analyzed"}
+                  </Badge>
+                </div>
+
+                {/* Location Info */}
+                {promptData.location_info && (
                   <p className="text-xs text-muted-foreground">
-                    <strong>{language === "vi" ? "Địa hình: " : "Terrain: "}</strong>
-                    {analysisData.landscape}
+                    <strong>{language === "vi" ? "Thông tin: " : "Info: "}</strong>
+                    {promptData.location_info}
                   </p>
                 )}
-                {analysisData.landmarks && analysisData.landmarks.length > 0 && (
+
+                {/* Landmarks */}
+                {promptData.landmarks && promptData.landmarks.length > 0 && (
                   <div className="text-xs text-muted-foreground">
-                    <strong>{language === "vi" ? "Địa danh: " : "Landmarks: "}</strong>
-                    <ul className="list-disc list-inside mt-1">
-                      {analysisData.landmarks.map((lm, idx) => (
+                    <strong>{language === "vi" ? "Địa danh nổi tiếng: " : "Famous Landmarks: "}</strong>
+                    <ul className="list-disc list-inside mt-1 space-y-0.5">
+                      {promptData.landmarks.map((lm, idx) => (
                         <li key={idx}>{lm}</li>
                       ))}
                     </ul>
                   </div>
                 )}
-                {analysisData.vibe && (
-                  <p className="text-xs text-muted-foreground">
-                    <strong>{language === "vi" ? "Không khí: " : "Vibe: "}</strong>
-                    {analysisData.vibe}
-                  </p>
+
+                {/* Suggested Elements */}
+                {promptData.suggested_elements && promptData.suggested_elements.length > 0 && (
+                  <div className="flex flex-wrap gap-1">
+                    {promptData.suggested_elements.map((el, idx) => (
+                      <Badge 
+                        key={idx} 
+                        variant="outline" 
+                        className="text-xs cursor-pointer hover:bg-primary/10"
+                        onClick={() => setEditablePrompt(prev => `${prev}, ${el}`)}
+                      >
+                        + {el}
+                      </Badge>
+                    ))}
+                  </div>
                 )}
+
+                {/* Editable Prompt */}
+                <div>
+                  <Label className="text-xs font-medium mb-1 block">
+                    {language === "vi" ? "Prompt (chỉnh sửa trước khi tạo ảnh):" : "Prompt (edit before generating):"}
+                  </Label>
+                  <Textarea
+                    value={editablePrompt}
+                    onChange={(e) => setEditablePrompt(e.target.value)}
+                    className="min-h-[120px] resize-none text-sm"
+                    disabled={isGenerating}
+                    placeholder={language === "vi" 
+                      ? "Thêm bớt nội dung theo ý muốn..." 
+                      : "Add or remove content as desired..."
+                    }
+                  />
+                </div>
+
+                <p className="text-xs text-muted-foreground">
+                  {language === "vi" 
+                    ? "💡 Click vào các badge ở trên để thêm vào prompt, hoặc tự chỉnh sửa" 
+                    : "💡 Click badges above to add to prompt, or edit manually"
+                  }
+                </p>
               </Card>
             )}
 
-            {/* Generate Button */}
-            <Button
-              onClick={handleGenerate}
-              disabled={isGenerating || !location.trim() || availableCredits < 2}
-              className="w-full"
-              size="lg"
-            >
-              <Wand2 className="w-4 h-4 mr-2" />
-              {isGenerating
-                ? language === "vi"
-                  ? "Đang tạo bản đồ..."
-                  : "Generating..."
-                : language === "vi"
-                ? "Tạo bản đồ (2 credits)"
-                : "Generate Map (2 credits)"}
-            </Button>
+            {/* Action Buttons */}
+            <div className="flex gap-2">
+              {/* Step 1 Button: Build Prompt */}
+              {!showPromptEditor && (
+                <Button
+                  onClick={handleBuildPrompt}
+                  disabled={isBuildingPrompt || isGenerating || !location.trim()}
+                  className="flex-1"
+                  size="lg"
+                  variant="outline"
+                >
+                  {isBuildingPrompt ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      {language === "vi" ? "Đang phân tích..." : "Analyzing..."}
+                    </>
+                  ) : (
+                    <>
+                      <Wand2 className="w-4 h-4 mr-2" />
+                      {language === "vi" ? "Bước 1: AI Phân tích" : "Step 1: AI Analyze"}
+                    </>
+                  )}
+                </Button>
+              )}
+
+              {/* Step 2 Button: Generate */}
+              {showPromptEditor && (
+                <Button
+                  onClick={handleGenerate}
+                  disabled={isGenerating || !editablePrompt.trim() || availableCredits < 2}
+                  className="flex-1"
+                  size="lg"
+                >
+                  <Sparkles className="w-4 h-4 mr-2" />
+                  {isGenerating
+                    ? language === "vi"
+                      ? "Đang tạo bản đồ..."
+                      : "Generating..."
+                    : language === "vi"
+                    ? "Bước 2: Tạo ảnh (2 credits)"
+                    : "Step 2: Generate (2 credits)"}
+                </Button>
+              )}
+            </div>
           </div>
         </Card>
       </div>
