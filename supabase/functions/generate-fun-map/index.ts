@@ -27,7 +27,8 @@ serve(async (req) => {
       customPrompt,
       referenceImage,
       editMode,
-      editPrompt
+      editPrompt,
+      showLabels = true
     } = await req.json();
 
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
@@ -254,11 +255,15 @@ IMPORTANT:
       let finalPrompt: string;
       
       // Core requirements to always include
+      const labelRequirement = showLabels 
+        ? "- Large, readable text labels for all location names with correct Vietnamese spelling and diacritics"
+        : "- NO text labels, NO location names on the map, pure visual map only";
+      
       const coreRequirements = `
 CRITICAL REQUIREMENTS:
 - Edge-to-edge map filling ENTIRE canvas, NO borders, NO frames, NO margins
 - NO glass effects, NO lens effects, NO vignette
-- Large, readable text labels for all location names with correct Vietnamese spelling and diacritics
+${labelRequirement}
 - Full ${width}x${height} pixels composition`;
 
       if (customPrompt && customPrompt.trim()) {

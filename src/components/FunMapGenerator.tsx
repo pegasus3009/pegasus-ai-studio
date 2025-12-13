@@ -5,7 +5,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { MapPin, Wand2, Sparkles, Download, RotateCcw, Loader2, Upload, X, Edit3 } from "lucide-react";
+import { MapPin, Wand2, Sparkles, Download, RotateCcw, Loader2, Upload, X, Edit3, RefreshCw, Type } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Progress } from "@/components/ui/progress";
@@ -21,40 +22,34 @@ interface FunMapGeneratorProps {
 
 const MAP_STYLES = [
   { 
-    id: "diorama", 
-    labelVi: "Sa bàn tiểu cảnh (Diorama)", 
-    labelEn: "Diorama Miniature",
-    prompt: "diorama miniature model, tilt-shift photography, tiny detailed world"
+    id: "realistic", 
+    labelVi: "Thực tế", 
+    labelEn: "Realistic",
+    prompt: "photorealistic aerial view, satellite imagery style, realistic 3D terrain model, high detail photography"
+  },
+  { 
+    id: "miniature", 
+    labelVi: "Tiểu cảnh", 
+    labelEn: "Miniature",
+    prompt: "tilt-shift diorama miniature model, tiny detailed world, toy-like appearance, soft focus edges"
   },
   { 
     id: "isometric", 
-    labelVi: "3D đẳng cự (Isometric)", 
-    labelEn: "3D Isometric",
-    prompt: "3D isometric map, low poly art style, clean geometric shapes"
-  },
-  { 
-    id: "illustrated", 
-    labelVi: "Bản đồ minh họa", 
-    labelEn: "Illustrated Map",
-    prompt: "illustrated map, hand-drawn style, colorful artistic map"
-  },
-  { 
-    id: "realistic", 
-    labelVi: "Mô hình thực tế", 
-    labelEn: "Realistic Model",
-    prompt: "realistic 3D architectural model, detailed miniature, photorealistic render"
-  },
-  { 
-    id: "fantasy", 
-    labelVi: "Bản đồ Fantasy", 
-    labelEn: "Fantasy Map",
-    prompt: "fantasy map style, magical world, RPG game map aesthetic"
+    labelVi: "Isometric", 
+    labelEn: "Isometric",
+    prompt: "3D isometric map view, clean geometric shapes, low poly art style, flat colors, game asset style"
   },
   { 
     id: "vintage", 
-    labelVi: "Bản đồ cổ điển", 
-    labelEn: "Vintage Map",
-    prompt: "vintage antique map style, sepia tones, old cartography style"
+    labelVi: "Cổ điển", 
+    labelEn: "Classic",
+    prompt: "vintage antique map style, sepia tones, old cartography, hand-drawn illustrations, aged paper texture"
+  },
+  { 
+    id: "fantasy", 
+    labelVi: "Fantasy Game", 
+    labelEn: "Fantasy Game",
+    prompt: "fantasy RPG game map, magical world, vibrant colors, medieval style landmarks, treasure map aesthetic"
   },
 ];
 
@@ -111,6 +106,8 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
   const [referenceImage, setReferenceImage] = useState<string | null>(null);
   const [showEditPrompt, setShowEditPrompt] = useState(false);
   const [editPrompt, setEditPrompt] = useState("");
+  const [showLabels, setShowLabels] = useState(true);
+  const [needsReanalyze, setNeedsReanalyze] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const availableCredits = credits.available_credits;
@@ -154,6 +151,7 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
         setPromptData(data.promptData);
         setEditablePrompt(data.promptData.final_prompt || "");
         setShowPromptEditor(true);
+        setNeedsReanalyze(false);
         toast.success(language === "vi" ? "Đã phân tích xong! Chỉnh sửa prompt bên dưới" : "Analysis complete! Edit prompt below");
       }
     } catch (error: any) {
@@ -218,6 +216,7 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
           language,
           customPrompt: `${editablePrompt}. Image dimensions: ${aspectRatio.width}x${aspectRatio.height} pixels, aspect ratio ${aspectRatio.label}.`,
           referenceImage,
+          showLabels,
         },
       });
 
@@ -308,6 +307,22 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
     setProgress(0);
     setShowEditPrompt(false);
     setEditPrompt("");
+    setNeedsReanalyze(false);
+  };
+
+  // Handler to track when re-analysis is needed
+  const handleLocationChange = (value: string) => {
+    setLocation(value);
+    if (showPromptEditor) {
+      setNeedsReanalyze(true);
+    }
+  };
+
+  const handleStyleChange = (styleId: string) => {
+    setSelectedStyle(styleId);
+    if (showPromptEditor) {
+      setNeedsReanalyze(true);
+    }
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -436,7 +451,7 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
               <Input
                   id="location"
                   value={location}
-                  onChange={(e) => setLocation(e.target.value)}
+                  onChange={(e) => handleLocationChange(e.target.value)}
                   placeholder={language === "vi" 
                     ? "VD: Phường Vĩnh Tân, Bình Dương" 
                     : "E.g: Tokyo, Japan"
@@ -489,20 +504,36 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
               <Label className="text-sm font-medium mb-2 block">
                 {language === "vi" ? "Phong cách bản đồ" : "Map Style"}
               </Label>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-3 gap-2">
                 {MAP_STYLES.map((style) => (
                   <Button
                     key={style.id}
                     variant={selectedStyle === style.id ? "default" : "outline"}
                     size="sm"
-                    onClick={() => setSelectedStyle(style.id)}
+                    onClick={() => handleStyleChange(style.id)}
                     disabled={isGenerating}
-                    className="h-auto py-2 text-xs justify-start"
+                    className="h-auto py-2 text-xs justify-center"
                   >
                     {language === "vi" ? style.labelVi : style.labelEn}
                   </Button>
                 ))}
               </div>
+            </div>
+
+            {/* Show Labels Toggle */}
+            <div className="flex items-center justify-between py-2 px-3 bg-muted/30 rounded-lg">
+              <div className="flex items-center gap-2">
+                <Type className="w-4 h-4 text-muted-foreground" />
+                <Label htmlFor="show-labels" className="text-sm font-medium cursor-pointer">
+                  {language === "vi" ? "Hiển thị tên địa danh" : "Show place names"}
+                </Label>
+              </div>
+              <Switch
+                id="show-labels"
+                checked={showLabels}
+                onCheckedChange={setShowLabels}
+                disabled={isGenerating}
+              />
             </div>
 
             {/* Aspect Ratio */}
@@ -721,6 +752,23 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
                       {language === "vi" ? "Bước 1: AI Phân tích" : "Step 1: AI Analyze"}
                     </>
                   )}
+                </Button>
+              )}
+
+              {/* Re-analyze Button - Shows when location/style changed */}
+              {showPromptEditor && needsReanalyze && (
+                <Button
+                  onClick={handleBuildPrompt}
+                  disabled={isBuildingPrompt || isGenerating || !location.trim()}
+                  size="lg"
+                  variant="secondary"
+                >
+                  {isBuildingPrompt ? (
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  ) : (
+                    <RefreshCw className="w-4 h-4 mr-2" />
+                  )}
+                  {language === "vi" ? "Phân tích lại" : "Re-analyze"}
                 </Button>
               )}
 
