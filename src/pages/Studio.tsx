@@ -61,6 +61,7 @@ import { CouplePhotoEditor } from "@/components/CouplePhotoEditor";
 import { MangaComicCreator } from "@/components/MangaComicCreator";
 import { CollectionGenerator } from "@/components/CollectionGenerator";
 import { FunMapGenerator } from "@/components/FunMapGenerator";
+import { FunMapHistory } from "@/components/FunMapHistory";
 
 export default function Studio() {
   const { user } = useAuth();
@@ -2116,7 +2117,27 @@ export default function Studio() {
                         : "Create beautiful 3D maps for any location. AI automatically analyzes landmarks and creates diorama, isometric, or illustrated style maps."}
                     </p>
                   </div>
-                  <FunMapGenerator credits={credits.credits} />
+                  
+                  <Tabs defaultValue="create" className="w-full">
+                    <TabsList className="grid w-full max-w-md grid-cols-2 mb-6">
+                      <TabsTrigger value="create" className="flex items-center gap-2">
+                        <Wand2 className="w-4 h-4" />
+                        {language === "vi" ? "Tạo mới" : "Create"}
+                      </TabsTrigger>
+                      <TabsTrigger value="history" className="flex items-center gap-2">
+                        <HistoryIcon className="w-4 h-4" />
+                        {language === "vi" ? "Lịch sử" : "History"}
+                      </TabsTrigger>
+                    </TabsList>
+                    
+                    <TabsContent value="create">
+                      <FunMapGenerator credits={credits.credits} />
+                    </TabsContent>
+                    
+                    <TabsContent value="history">
+                      <FunMapHistory />
+                    </TabsContent>
+                  </Tabs>
                 </div>
               </TabsContent>
 
