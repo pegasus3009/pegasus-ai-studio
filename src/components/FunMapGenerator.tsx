@@ -100,6 +100,7 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
   // New state for prompt building flow
   const [promptData, setPromptData] = useState<{
     location_info?: string;
+    neighboring_areas?: string[];
     landmarks?: string[];
     suggested_elements?: string[];
     final_prompt?: string;
@@ -211,11 +212,11 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
           style: styleConfig?.prompt || "diorama miniature model",
           styleName: language === "vi" ? styleConfig?.labelVi : styleConfig?.labelEn,
           quality: quality === "high" ? "8k Ultra HD" : "HD",
-          extraNotes: editablePrompt, // Use the user-edited prompt as main content
+          extraNotes: editablePrompt,
           width: aspectRatio.width,
           height: aspectRatio.height,
           language,
-          customPrompt: editablePrompt, // Pass custom prompt
+          customPrompt: `${editablePrompt}. Image dimensions: ${aspectRatio.width}x${aspectRatio.height} pixels, aspect ratio ${aspectRatio.label}.`,
           referenceImage,
         },
       });
@@ -223,7 +224,24 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
       clearInterval(progressInterval);
       setProgress(100);
 
-      if (error) throw error;
+      if (error) {
+        // Parse error response for detailed message
+        const errorBody = error.message ? JSON.parse(error.message.replace('Edge function returned error: ', '')) : null;
+        throw { ...error, details: errorBody };
+      }
+
+      if (data?.error) {
+        // Handle structured error from edge function
+        const errorMsg = data.message || (language === "vi" ? "Không thể tạo bản đồ" : "Failed to generate map");
+        toast.error(errorMsg, {
+          action: data.canRetry ? {
+            label: language === "vi" ? "Thử lại" : "Retry",
+            onClick: () => handleGenerate()
+          } : undefined,
+          duration: 8000
+        });
+        return;
+      }
 
       if (data?.imageUrl) {
         setGeneratedImage(data.imageUrl);
@@ -235,12 +253,34 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
       console.error("Error generating map:", error);
       clearInterval(progressInterval);
       
-      if (error.message?.includes("429")) {
-        toast.error(language === "vi" ? "Quá tải, vui lòng thử lại sau" : "Rate limit exceeded, please try again later");
+      // Check for structured error with message
+      if (error.details?.message) {
+        toast.error(error.details.message, {
+          action: error.details.canRetry ? {
+            label: language === "vi" ? "Thử lại" : "Retry",
+            onClick: () => handleGenerate()
+          } : undefined,
+          duration: 8000
+        });
+      } else if (error.message?.includes("429")) {
+        toast.error(language === "vi" ? "Quá tải, vui lòng thử lại sau 30 giây" : "Rate limit exceeded, please try again in 30 seconds", { duration: 8000 });
       } else if (error.message?.includes("402")) {
-        toast.error(language === "vi" ? "Cần nạp thêm credits" : "Payment required, please add credits");
+        toast.error(language === "vi" ? "Hết credits! Vui lòng nạp thêm để tiếp tục" : "Out of credits! Please top up to continue", { duration: 8000 });
+      } else if (error.message?.includes("Insufficient credits")) {
+        toast.error(language === "vi" ? "Không đủ credits! Cần ít nhất 2 credits" : "Insufficient credits! Need at least 2 credits", { duration: 8000 });
       } else {
-        toast.error(language === "vi" ? "Không thể tạo bản đồ" : "Failed to generate map");
+        toast.error(
+          language === "vi" 
+            ? "Không thể tạo bản đồ. Nhấn Thử lại hoặc điều chỉnh prompt." 
+            : "Failed to generate map. Click Retry or adjust the prompt.",
+          {
+            action: {
+              label: language === "vi" ? "Thử lại" : "Retry",
+              onClick: () => handleGenerate()
+            },
+            duration: 8000
+          }
+        );
       }
     } finally {
       setIsGenerating(false);
@@ -597,10 +637,18 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
                   </p>
                 )}
 
+                {/* Neighboring Areas */}
+                {promptData.neighboring_areas && promptData.neighboring_areas.length > 0 && (
+                  <div className="text-xs text-muted-foreground">
+                    <strong>{language === "vi" ? "🗺️ Ranh giới với: " : "🗺️ Borders with: "}</strong>
+                    <span>{promptData.neighboring_areas.join(", ")}</span>
+                  </div>
+                )}
+
                 {/* Landmarks */}
                 {promptData.landmarks && promptData.landmarks.length > 0 && (
                   <div className="text-xs text-muted-foreground">
-                    <strong>{language === "vi" ? "Địa danh nổi tiếng: " : "Famous Landmarks: "}</strong>
+                    <strong>{language === "vi" ? "📍 Địa danh nổi tiếng: " : "📍 Famous Landmarks: "}</strong>
                     <ul className="list-disc list-inside mt-1 space-y-0.5">
                       {promptData.landmarks.map((lm, idx) => (
                         <li key={idx}>{lm}</li>
