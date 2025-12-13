@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Sparkles, Menu, User, LogOut, Coins, Zap, Users, Shield, Wand2, History, Image as ImageIcon, Receipt, TrendingUp, Palette, Type, FileText, Copy, Crop, Upload, Heart, BookOpen } from "lucide-react";
+import { Sparkles, Menu, User, LogOut, Coins, Zap, Users, Shield, Wand2, History, Image as ImageIcon, Receipt, TrendingUp, Palette, Type, FileText, Copy, Crop, Upload, Heart, BookOpen, MapPin } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useDailyQuota } from "@/hooks/useDailyQuota";
@@ -207,6 +207,12 @@ export const Header = () => {
                   <Link to="/studio?tab=manga-comic" className="flex items-center">
                     <BookOpen className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:scale-110" />
                     {t('home.features.manga.title', language === 'vi' ? 'Tạo Comic' : 'Comic Creator')}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="cursor-pointer transition-colors group">
+                  <Link to="/studio?tab=fun-map" className="flex items-center">
+                    <MapPin className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:scale-110" />
+                    {t('nav.fun_map', language === 'vi' ? 'Tạo Bản đồ thú vị' : 'Fun Map Creator')}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className="cursor-pointer transition-colors group">

@@ -22,6 +22,7 @@ import {
   Crop,
   BookOpen,
   MapPin,
+  Share2,
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Progress } from "@/components/ui/progress";
@@ -35,7 +36,7 @@ import { Switch } from "@/components/ui/switch";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { cropAndResizeImage, compressImage, autoResizeIfNeeded } from "@/lib/imageUtils";
 import { ImageCompressionProgress } from "@/components/ImageCompressionProgress";
@@ -67,15 +68,20 @@ export default function Studio() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { t, language } = useLanguage();
-
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabFromUrl = searchParams.get("tab");
 
   const handleTabChange = (value: string) => {
     setActiveTab(value as typeof activeTab);
+    // Update URL without full navigation
+    setSearchParams({ tab: value }, { replace: true });
   };
 
-  // Read tab from URL query params
-  const [searchParams] = useState(() => new URLSearchParams(window.location.search));
-  const tabFromUrl = searchParams.get("tab");
+  const handleShareTab = () => {
+    const url = `${window.location.origin}/studio?tab=${activeTab}`;
+    navigator.clipboard.writeText(url);
+    toast.success(language === 'vi' ? 'Đã sao chép link chia sẻ!' : 'Share link copied!');
+  };
 
   const [activeTab, setActiveTab] = useState<
     "studio" | "restoration" | "id-photo" | "trends" | "generate" | "prompt-enhancer" | "bg-removal" | "variations" | "batch" | "smart-crop" | "face-enhance" | "image-to-prompt" | "style-mixer" | "couple-photo" | "manga-comic" | "collection" | "fun-map"
@@ -976,9 +982,20 @@ export default function Studio() {
 
         <main className="pt-24 pb-12 px-4">
           <div className="container mx-auto max-w-7xl">
-            <div className="mb-8 animate-slide-up">
-              <h1 className="text-4xl font-bold mb-2">{t("editor.title")}</h1>
-              <p className="text-muted-foreground">{t("editor.description")}</p>
+            <div className="mb-8 animate-slide-up flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div>
+                <h1 className="text-4xl font-bold mb-2">{t("editor.title")}</h1>
+                <p className="text-muted-foreground">{t("editor.description")}</p>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleShareTab}
+                className="gap-2 self-start sm:self-center"
+              >
+                <Share2 className="w-4 h-4" />
+                {language === 'vi' ? 'Chia sẻ tính năng' : 'Share Feature'}
+              </Button>
             </div>
 
             <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
@@ -1038,7 +1055,7 @@ export default function Studio() {
                       <TooltipTrigger asChild>
                         <TabsTrigger
                           value="generate"
-                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--primary))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--primary))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--primary))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-generate))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-generate))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--feature-generate))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
                         >
                           <Wand2 className="w-4 h-4 shrink-0" />
                           <span className="text-xs sm:text-sm truncate">
@@ -1067,7 +1084,7 @@ export default function Studio() {
                       <TooltipTrigger asChild>
                         <TabsTrigger
                           value="collection"
-                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-violet-500 data-[state=active]:to-purple-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-collection))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-collection))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--feature-collection))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
                         >
                           <BookOpen className="w-4 h-4 shrink-0" />
                           <span className="text-xs sm:text-sm truncate">
@@ -1096,7 +1113,7 @@ export default function Studio() {
                       <TooltipTrigger asChild>
                         <TabsTrigger
                           value="prompt-enhancer"
-                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--accent))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--accent))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--accent))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-prompt))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-prompt))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--feature-prompt))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
                         >
                           <Sparkles className="w-4 h-4 shrink-0" />
                           <span className="text-xs sm:text-sm truncate">
@@ -1117,7 +1134,7 @@ export default function Studio() {
                       <TooltipTrigger asChild>
                         <TabsTrigger
                           value="face-enhance"
-                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-pink-500 data-[state=active]:to-rose-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-face))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-face))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--feature-face))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
                         >
                           <Sparkles className="w-4 h-4 shrink-0" />
                           <span className="text-xs sm:text-sm truncate">
@@ -1138,7 +1155,7 @@ export default function Studio() {
                       <TooltipTrigger asChild>
                         <TabsTrigger
                           value="bg-removal"
-                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-pink-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-bg))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-bg))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--feature-bg))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
                         >
                           <ImageIcon2 className="w-4 h-4 shrink-0" />
                           <span className="text-xs sm:text-sm truncate">
@@ -1159,7 +1176,7 @@ export default function Studio() {
                       <TooltipTrigger asChild>
                         <TabsTrigger
                           value="smart-crop"
-                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-green-500 data-[state=active]:to-emerald-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-crop))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-crop))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--feature-crop))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
                         >
                           <Crop className="w-4 h-4 shrink-0" />
                           <span className="text-xs sm:text-sm truncate">
@@ -1188,7 +1205,7 @@ export default function Studio() {
                       <TooltipTrigger asChild>
                         <TabsTrigger
                           value="variations"
-                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-orange-500 data-[state=active]:to-red-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-variations))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-variations))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--feature-variations))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
                         >
                           <Copy className="w-4 h-4 shrink-0" />
                           <span className="text-xs sm:text-sm truncate">
@@ -1209,7 +1226,7 @@ export default function Studio() {
                       <TooltipTrigger asChild>
                         <TabsTrigger
                           value="style-mixer"
-                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-violet-500 data-[state=active]:to-purple-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-mixer))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-mixer))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--feature-mixer))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
                         >
                           <Palette className="w-4 h-4 shrink-0" />
                           <span className="text-xs sm:text-sm truncate">
@@ -1230,7 +1247,7 @@ export default function Studio() {
                       <TooltipTrigger asChild>
                         <TabsTrigger
                           value="image-to-prompt"
-                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-500 data-[state=active]:to-blue-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-i2p))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-i2p))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--feature-i2p))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
                         >
                           <FileText className="w-4 h-4 shrink-0" />
                           <span className="text-xs sm:text-sm truncate">
@@ -1251,7 +1268,7 @@ export default function Studio() {
                       <TooltipTrigger asChild>
                         <TabsTrigger
                           value="batch"
-                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-500 data-[state=active]:to-blue-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-batch))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-batch))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--feature-batch))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
                         >
                           <Upload className="w-4 h-4 shrink-0" />
                           <span className="text-xs sm:text-sm truncate">
@@ -1272,7 +1289,7 @@ export default function Studio() {
                       <TooltipTrigger asChild>
                         <TabsTrigger
                           value="couple-photo"
-                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-pink-500 data-[state=active]:to-rose-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-couple))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-couple))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--feature-couple))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
                         >
                           <Heart className="w-4 h-4 shrink-0" />
                           <span className="text-xs sm:text-sm truncate">
@@ -1293,7 +1310,7 @@ export default function Studio() {
                       <TooltipTrigger asChild>
                         <TabsTrigger
                           value="manga-comic"
-                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-indigo-500 data-[state=active]:to-purple-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-manga))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-manga))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--feature-manga))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
                         >
                           <BookOpen className="w-4 h-4 shrink-0" />
                           <span className="text-xs sm:text-sm truncate">
@@ -1314,7 +1331,7 @@ export default function Studio() {
                       <TooltipTrigger asChild>
                         <TabsTrigger
                           value="fun-map"
-                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300 hover:scale-[1.02] px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-funmap))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-funmap))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--feature-funmap))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
                         >
                           <MapPin className="w-4 h-4 shrink-0" />
                           <span className="text-xs sm:text-sm truncate">
