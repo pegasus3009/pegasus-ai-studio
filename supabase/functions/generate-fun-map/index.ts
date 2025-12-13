@@ -51,21 +51,36 @@ serve(async (req) => {
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-    
+
     // Create service role client for database operations
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
-    
-    // Create auth client and verify the user using the access token
-    const supabaseAuth = createClient(supabaseUrl, supabaseAnonKey);
-    
-    const { data: { user }, error: authError } = await supabaseAuth.auth.getUser(accessToken);
-    if (authError || !user) {
-      console.error('Auth error:', authError);
+
+    // Decode JWT to get user id (sub)
+    function decodeJwt(token: string): any {
+      const parts = token.split('.');
+      if (parts.length !== 3) throw new Error('Invalid JWT token');
+      const payload = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      const decoded = atob(payload);
+      return JSON.parse(decoded);
+    }
+
+    let userId: string | null = null;
+    try {
+      const payload = decodeJwt(accessToken);
+      userId = payload.sub || payload.user_id || null;
+    } catch (e) {
+      console.error('Error decoding JWT:', e);
       throw new Error('Unauthorized');
     }
 
-    console.log('User authenticated:', user.id);
+    if (!userId) {
+      console.error('No user id in JWT payload');
+      throw new Error('Unauthorized');
+    }
+
+    const user = { id: userId } as { id: string };
+
+    console.log('User authenticated from JWT:', user.id);
 
     if (action === 'analyze') {
       // Step 1: Analyze location using AI
