@@ -71,20 +71,16 @@ const QUALITY_OPTIONS = [
 
 const THEME_PRESETS = {
   vi: [
-    { label: "Công nghiệp hiện đại", value: "Công nghiệp hiện đại với nhà máy và khu công nghiệp" },
-    { label: "Di tích lịch sử", value: "Di tích lịch sử với đền chùa cổ kính và kiến trúc truyền thống" },
-    { label: "Nông thôn Việt Nam", value: "Làng quê Việt Nam với ruộng lúa, đồng hoa và nhà tranh" },
-    { label: "Đô thị sầm uất", value: "Thành phố đô thị sầm uất với cao ốc và đường phố tấp nập" },
-    { label: "Biển đảo nhiệt đới", value: "Biển đảo nhiệt đới với bãi cát trắng và nước biển xanh" },
-    { label: "Vùng núi cao", value: "Vùng núi cao với sương mù, ruộng bậc thang và làng bản" },
+    { label: "Kiến trúc và giao thông", value: "Kiến trúc đặc trưng và hệ thống giao thông" },
+    { label: "Địa điểm nổi tiếng", value: "Các địa điểm du lịch và công trình nổi tiếng" },
+    { label: "Ẩm thực", value: "Văn hóa ẩm thực và các món ăn đặc sản địa phương" },
+    { label: "Địa hình tự nhiên", value: "Địa hình tự nhiên với núi đồi, sông ngòi và cảnh quan" },
   ],
   en: [
-    { label: "Modern Industrial", value: "Modern industrial with factories and industrial zones" },
-    { label: "Historical Sites", value: "Historical sites with ancient temples and traditional architecture" },
-    { label: "Rural Countryside", value: "Rural countryside with rice fields, flower gardens and cottages" },
-    { label: "Urban City", value: "Bustling urban city with skyscrapers and busy streets" },
-    { label: "Tropical Island", value: "Tropical island with white sandy beaches and blue ocean" },
-    { label: "Mountain Region", value: "Highland region with misty mountains, terraced fields and villages" },
+    { label: "Architecture & Transport", value: "Characteristic architecture and transportation systems" },
+    { label: "Famous Places", value: "Tourist attractions and famous landmarks" },
+    { label: "Cuisine", value: "Food culture and local specialty dishes" },
+    { label: "Natural Terrain", value: "Natural terrain with mountains, rivers and landscapes" },
   ],
 };
 
