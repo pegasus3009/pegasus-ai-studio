@@ -162,6 +162,7 @@ Return a JSON object with:
     } else if (action === 'generate') {
       // Step 2: Check credits
       const { data: balance } = await supabase.rpc('get_user_credit_balance', { _user_id: user.id });
+      console.log('User credit balance:', balance);
       if (!balance || balance < 2) {
         return new Response(
           JSON.stringify({ error: 'Insufficient credits' }),
@@ -169,47 +170,47 @@ Return a JSON object with:
         );
       }
 
-      // Step 3: Build the final prompt
+      // Step 3: Deduct credits BEFORE generation
+      console.log('Deducting 2 credits for user:', user.id);
+      const { data: deductResult, error: deductError } = await supabase.rpc('deduct_credit', { 
+        _user_id: user.id, 
+        _amount: 2,
+        _reference_id: null
+      });
+      
+      if (deductError) {
+        console.error('Error deducting credits:', deductError);
+        return new Response(
+          JSON.stringify({ error: 'Failed to deduct credits' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      
+      if (deductResult === false) {
+        return new Response(
+          JSON.stringify({ error: 'Insufficient credits' }),
+          { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      
+      console.log('Credits deducted successfully');
+
+      // Step 4: Build the final prompt - simplified for better image generation
       console.log(`Generating map for: ${location}`);
 
-      let landmarksStr = "";
-      let landscapeStr = "";
-      let vibeStr = "";
-      let charactersStr = "";
-
-      if (analysisData) {
-        if (analysisData.landmarks && Array.isArray(analysisData.landmarks)) {
-          landmarksStr = analysisData.landmarks.map((l: string) => `- ${l}`).join("\n");
-        }
-        landscapeStr = analysisData.landscape || "";
-        vibeStr = analysisData.vibe || "";
-        charactersStr = analysisData.characters || "";
-      }
-
-      const qualityStr = quality || "HD";
-
-      const fullPrompt = language === 'vi' 
-        ? `Tạo bản đồ 3D ${styleName || style} của ${location}.
-**Chủ đề:** ${theme || vibeStr || 'Địa phương đặc trưng'}.
-**Địa hình:** ${landscapeStr || 'Đặc trưng địa phương'}.
-**Các địa danh nổi bật:**
-${landmarksStr || '- Các công trình và địa điểm đặc trưng của vùng'}
-**Chi tiết nhỏ:** ${charactersStr || 'Người dân địa phương sinh hoạt thường ngày'}. ${extraNotes || ''}
-**Kỹ thuật:** ${qualityStr} resolution, cinematic lighting, 3D render style, octane render, ${style}.
-**Bố cục:** Toàn cảnh bản đồ, nền sạch hoặc hòa trộn với các vùng lân cận.`
-        : `Create a ${styleName || style} 3D map of ${location}.
-**Theme:** ${theme || vibeStr || 'Local characteristics'}.
-**Terrain:** ${landscapeStr || 'Local terrain features'}.
-**Highlight Landmarks:**
-${landmarksStr || '- Characteristic buildings and landmarks of the area'}
-**Tiny Details:** ${charactersStr || 'Local people going about daily activities'}. ${extraNotes || ''}
-**Technical:** ${qualityStr} resolution, cinematic lighting, 3D render style, octane render, ${style}.
-**Composition:** Full map view, isolated on a clean background or blending with neighbors.`;
+      const themeStr = theme || 'local landmarks and scenery';
+      
+      // Simplified prompt for better image generation success
+      const fullPrompt = `Create a beautiful ${styleName || 'diorama'} style 3D miniature map illustration of ${location}.
+Theme: ${themeStr}.
+Style: ${style}, detailed miniature model, aerial view, vibrant colors, ${quality || 'HD'} quality.
+${extraNotes ? `Additional details: ${extraNotes}` : ''}
+Make it colorful, detailed, and visually appealing like a toy model or board game map.`;
 
       // Add edit instructions if in edit mode
       let finalPrompt = fullPrompt;
       if (editMode && editPrompt) {
-        finalPrompt = `${fullPrompt}\n\n**Important modifications:** ${editPrompt}`;
+        finalPrompt = `${fullPrompt}\n\nModifications: ${editPrompt}`;
       }
 
       console.log('Final prompt:', finalPrompt);
@@ -297,14 +298,7 @@ ${landmarksStr || '- Characteristic buildings and landmarks of the area'}
         throw new Error('No image generated - AI may have filtered the request or encountered an issue');
       }
 
-      // Step 5: Deduct credits
-      await supabase.rpc('deduct_credit', { 
-        _user_id: user.id, 
-        _amount: 2,
-        _reference_id: `fun-map-${Date.now()}`
-      });
-
-      // Step 6: Save to history
+      // Step 5: Save to history (credits already deducted)
       const { error: saveError } = await supabase
         .from('generated_fun_maps')
         .insert({
