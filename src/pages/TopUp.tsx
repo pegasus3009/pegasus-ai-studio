@@ -15,6 +15,7 @@ import { CryptoPayment } from "@/components/CryptoPayment";
 import { CardPayment } from "@/components/CardPayment";
 import { VietQRPayment } from "@/components/VietQRPayment";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useGeolocation } from "@/hooks/useGeolocation";
 
 interface CreditPackage {
   id: string;
@@ -42,6 +43,7 @@ interface Transaction {
 export default function TopUp() {
   const { user } = useAuth();
   const { t } = useLanguage();
+  const { country } = useGeolocation();
   const navigate = useNavigate();
   const [creditPackages, setCreditPackages] = useState<CreditPackage[]>([]);
   const [selectedPackage, setSelectedPackage] = useState<CreditPackage | null>(null);
@@ -63,6 +65,10 @@ export default function TopUp() {
     payos: false
   });
   const [payosAvailable, setPayosAvailable] = useState<boolean>(true);
+  
+  // Hide crypto for Vietnamese users
+  const isVietnamUser = country === 'VN';
+  const showCrypto = paymentSettings.crypto && !isVietnamUser;
 
   // Auto-select valid package when switching to crypto tab
   useEffect(() => {
@@ -386,7 +392,7 @@ export default function TopUp() {
                     {t('topup.bank_transfer', 'Chuyển khoản')}
                   </TabsTrigger>
                 )}
-                {paymentSettings.crypto && (
+                {showCrypto && (
                   <TabsTrigger value="crypto">
                     <Bitcoin className="w-4 h-4 mr-2" />
                     Crypto (≥$10)
@@ -494,7 +500,7 @@ export default function TopUp() {
               </TabsContent>
               )}
 
-              {paymentSettings.crypto && (
+              {showCrypto && (
               <TabsContent value="crypto" className="space-y-4">
                 <Alert className="bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800">
                   <AlertDescription className="text-blue-800 dark:text-blue-200">
