@@ -87,26 +87,34 @@ serve(async (req) => {
       console.log(`Building prompt for location: ${location}, theme: ${theme}`);
 
       const systemPrompt = language === 'vi' 
-        ? `Bạn là chuyên gia về địa lý, văn hóa và nghệ thuật. Nhiệm vụ:
+        ? `Bạn là chuyên gia về địa lý, văn hóa và nghệ thuật bản đồ. Nhiệm vụ:
 1. Phân tích địa điểm được cung cấp
-2. Liệt kê các địa danh nổi tiếng theo chủ đề
-3. Tạo prompt chi tiết để vẽ bản đồ 3D minh họa
+2. Xác định ranh giới hành chính và các địa phương lân cận
+3. Liệt kê các địa danh nổi tiếng theo chủ đề
+4. Tạo prompt chi tiết để vẽ bản đồ 3D minh họa
+
+QUAN TRỌNG: Prompt phải yêu cầu thể hiện RÕ RÀNG ranh giới địa phương với các vùng lân cận.
 
 Trả về JSON với format:
 {
-  "location_info": "Thông tin tổng quan về địa điểm",
+  "location_info": "Thông tin tổng quan về địa điểm và ranh giới",
+  "neighboring_areas": ["Địa phương lân cận 1", "Địa phương lân cận 2", ...],
   "landmarks": ["Địa danh 1 - mô tả ngắn", "Địa danh 2 - mô tả ngắn", ...],
   "suggested_elements": ["Yếu tố gợi ý 1", "Yếu tố gợi ý 2", ...],
   "final_prompt": "Prompt hoàn chỉnh để tạo ảnh bản đồ 3D"
 }`
-        : `You are an expert in geography, culture and art. Your task:
+        : `You are an expert in geography, culture and cartographic art. Your task:
 1. Analyze the given location
-2. List famous landmarks according to the theme
-3. Create a detailed prompt for drawing a 3D illustrated map
+2. Identify administrative boundaries and neighboring areas
+3. List famous landmarks according to the theme
+4. Create a detailed prompt for drawing a 3D illustrated map
+
+IMPORTANT: The prompt must request CLEAR boundaries of the locality with neighboring areas.
 
 Return JSON with format:
 {
-  "location_info": "Overview information about the location",
+  "location_info": "Overview information about the location and boundaries",
+  "neighboring_areas": ["Neighboring area 1", "Neighboring area 2", ...],
   "landmarks": ["Landmark 1 - brief description", "Landmark 2 - brief description", ...],
   "suggested_elements": ["Suggested element 1", "Suggested element 2", ...],
   "final_prompt": "Complete prompt to create the 3D map image"
@@ -120,22 +128,30 @@ Return JSON with format:
 Chủ đề: ${theme || 'Tổng hợp'}
 Phong cách bản đồ: ${styleLabel}
 Chất lượng: ${quality || 'HD'}
+Tỷ lệ ảnh: ${width || 1024}x${height || 1024}
 
-Hãy phân tích và tạo prompt chi tiết. Prompt cuối cùng phải mô tả:
+Hãy phân tích và tạo prompt chi tiết. Prompt cuối cùng PHẢI bao gồm:
+- Ranh giới rõ ràng của ${location} với các địa phương lân cận (đường viền, màu sắc khác biệt)
+- Tên các địa phương lân cận được ghi chú trên bản đồ
 - Địa điểm và các địa danh nổi tiếng theo chủ đề đã chọn
 - Phong cách nghệ thuật (${styleLabel})
 - Các chi tiết kiến trúc, địa hình đặc trưng
-- Màu sắc và không khí tổng thể`
+- Màu sắc và không khí tổng thể
+- Tỷ lệ khung hình ${width || 1024}x${height || 1024}`
         : `Location: ${location}
 Theme: ${theme || 'General'}
 Map style: ${styleLabel}
 Quality: ${quality || 'HD'}
+Aspect ratio: ${width || 1024}x${height || 1024}
 
-Analyze and create a detailed prompt. The final prompt must describe:
+Analyze and create a detailed prompt. The final prompt MUST include:
+- Clear boundaries of ${location} with neighboring areas (borders, different colors)
+- Names of neighboring localities labeled on the map
 - The location and famous landmarks according to the selected theme
 - Art style (${styleLabel})
 - Characteristic architectural and terrain details
-- Overall colors and atmosphere`;
+- Overall colors and atmosphere
+- Aspect ratio ${width || 1024}x${height || 1024}`;
 
       const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
@@ -324,12 +340,46 @@ Make it colorful, detailed, and visually appealing like a toy model or board gam
 
       if (!imageUrl) {
         console.error('No image in response. Full response:', JSON.stringify(imageData).substring(0, 1000));
-        // Check if there's a text response explaining why no image was generated
         const textContent = imageData.choices?.[0]?.message?.content;
+        
+        // Build more specific error message
+        let errorMessage = 'IMAGE_GENERATION_FAILED';
+        let errorDetails = '';
+        
         if (textContent) {
           console.log('AI text response:', textContent.substring(0, 500));
+          // Check for common issues
+          if (textContent.toLowerCase().includes('sorry') || textContent.toLowerCase().includes('cannot')) {
+            errorMessage = 'CONTENT_POLICY';
+            errorDetails = language === 'vi' 
+              ? 'Nội dung không phù hợp với chính sách. Vui lòng thử với prompt khác.'
+              : 'Content does not comply with policy. Please try a different prompt.';
+          } else if (textContent.toLowerCase().includes('error') || textContent.toLowerCase().includes('failed')) {
+            errorMessage = 'AI_ERROR';
+            errorDetails = language === 'vi'
+              ? 'AI gặp lỗi khi tạo ảnh. Vui lòng thử lại.'
+              : 'AI encountered an error. Please try again.';
+          } else {
+            // AI responded with text but no image - likely needs retry
+            errorMessage = 'NO_IMAGE_RETURNED';
+            errorDetails = language === 'vi'
+              ? 'AI không tạo được ảnh lần này. Nhấn thử lại hoặc điều chỉnh prompt.'
+              : 'AI did not generate an image this time. Click retry or adjust the prompt.';
+          }
+        } else {
+          errorDetails = language === 'vi'
+            ? 'Không nhận được ảnh từ AI. Vui lòng thử lại.'
+            : 'No image received from AI. Please try again.';
         }
-        throw new Error('No image generated - AI may have filtered the request or encountered an issue');
+        
+        return new Response(
+          JSON.stringify({ 
+            error: errorMessage, 
+            message: errorDetails,
+            canRetry: true 
+          }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
       }
 
       // Step 5: Save to history (credits already deducted)
