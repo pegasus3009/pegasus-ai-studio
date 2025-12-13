@@ -130,28 +130,37 @@ Phong cách bản đồ: ${styleLabel}
 Chất lượng: ${quality || 'HD'}
 Tỷ lệ ảnh: ${width || 1024}x${height || 1024}
 
-Hãy phân tích và tạo prompt chi tiết. Prompt cuối cùng PHẢI bao gồm:
-- Ranh giới rõ ràng của ${location} với các địa phương lân cận (đường viền, màu sắc khác biệt)
-- Tên các địa phương lân cận được ghi chú trên bản đồ
-- Địa điểm và các địa danh nổi tiếng theo chủ đề đã chọn
-- Phong cách nghệ thuật (${styleLabel})
-- Các chi tiết kiến trúc, địa hình đặc trưng
-- Màu sắc và không khí tổng thể
-- Tỷ lệ khung hình ${width || 1024}x${height || 1024}`
+Hãy phân tích và tạo prompt chi tiết bằng TIẾNG ANH. Prompt cuối cùng PHẢI:
+1. KHÔNG có viền, khung, border hay hiệu ứng kính/lộng kính
+2. Ảnh FULL kích thước, bản đồ chiếm TOÀN BỘ khung hình
+3. Tên địa danh phải viết CHỮ LỚN, RÕ RÀNG, ĐÚNG CHÍNH TẢ tiếng Việt (có dấu)
+4. Ranh giới rõ ràng của ${location} với các địa phương lân cận
+5. Địa điểm và các địa danh nổi tiếng theo chủ đề
+6. Phong cách nghệ thuật (${styleLabel})
+7. Tỷ lệ khung hình ${width || 1024}x${height || 1024}
+
+QUAN TRỌNG: 
+- Prompt phải viết bằng tiếng Anh
+- Yêu cầu "edge-to-edge map filling entire canvas, NO borders, NO frames, NO glass effects"
+- Yêu cầu "large readable Vietnamese text labels with correct spelling and diacritics"`
         : `Location: ${location}
 Theme: ${theme || 'General'}
 Map style: ${styleLabel}
 Quality: ${quality || 'HD'}
 Aspect ratio: ${width || 1024}x${height || 1024}
 
-Analyze and create a detailed prompt. The final prompt MUST include:
-- Clear boundaries of ${location} with neighboring areas (borders, different colors)
-- Names of neighboring localities labeled on the map
-- The location and famous landmarks according to the selected theme
-- Art style (${styleLabel})
-- Characteristic architectural and terrain details
-- Overall colors and atmosphere
-- Aspect ratio ${width || 1024}x${height || 1024}`;
+Analyze and create a detailed prompt. The final prompt MUST:
+1. Have NO borders, NO frames, NO glass/lens effects
+2. Be FULL SIZE, map fills the ENTIRE canvas edge-to-edge
+3. Location names must be in LARGE, READABLE text with correct spelling
+4. Show clear boundaries of ${location} with neighboring areas
+5. Include famous landmarks according to the theme
+6. Use art style (${styleLabel})
+7. Match aspect ratio ${width || 1024}x${height || 1024}
+
+IMPORTANT:
+- Request "edge-to-edge map filling entire canvas, NO borders, NO frames, NO glass effects"
+- Request "large readable text labels for all location names"`;
 
       const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
@@ -244,10 +253,18 @@ Analyze and create a detailed prompt. The final prompt MUST include:
 
       let finalPrompt: string;
       
+      // Core requirements to always include
+      const coreRequirements = `
+CRITICAL REQUIREMENTS:
+- Edge-to-edge map filling ENTIRE canvas, NO borders, NO frames, NO margins
+- NO glass effects, NO lens effects, NO vignette
+- Large, readable text labels for all location names with correct Vietnamese spelling and diacritics
+- Full ${width}x${height} pixels composition`;
+
       if (customPrompt && customPrompt.trim()) {
-        // Use the user-edited prompt directly
-        finalPrompt = customPrompt;
-        console.log('Using custom prompt from user');
+        // Append core requirements to user's prompt
+        finalPrompt = `${customPrompt}\n${coreRequirements}`;
+        console.log('Using custom prompt from user with core requirements');
       } else {
         // Fallback: Build prompt from parameters
         const themeStr = theme || 'local landmarks and scenery';
@@ -255,7 +272,8 @@ Analyze and create a detailed prompt. The final prompt MUST include:
 Theme: ${themeStr}.
 Style: ${style}, detailed miniature model, aerial view, vibrant colors, ${quality || 'HD'} quality.
 ${extraNotes ? `Additional details: ${extraNotes}` : ''}
-Make it colorful, detailed, and visually appealing like a toy model or board game map.`;
+Make it colorful, detailed, and visually appealing like a toy model or board game map.
+${coreRequirements}`;
       }
 
       // Add edit instructions if in edit mode
@@ -263,7 +281,7 @@ Make it colorful, detailed, and visually appealing like a toy model or board gam
         finalPrompt = `${finalPrompt}\n\nModifications: ${editPrompt}`;
       }
 
-      console.log('Final prompt:', finalPrompt.substring(0, 300));
+      console.log('Final prompt:', finalPrompt.substring(0, 400));
 
       // Prepare messages for image generation
       const messages: any[] = [];
