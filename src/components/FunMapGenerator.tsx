@@ -54,9 +54,9 @@ const MAP_STYLES = [
 ];
 
 const ASPECT_RATIOS = [
-  { id: "square", label: "1:1 (Vuông)", width: 1024, height: 1024 },
-  { id: "landscape", label: "16:9 (Ngang)", width: 1024, height: 576 },
-  { id: "portrait", label: "3:4 (Dọc)", width: 768, height: 1024 },
+  { id: "square", label: "1:1 (Hình vuông)", width: 1024, height: 1024 },
+  { id: "landscape", label: "16:9 (Hình ngang)", width: 1024, height: 576 },
+  { id: "portrait", label: "3:4 (Hình dọc)", width: 768, height: 1024 },
 ];
 
 const QUALITY_OPTIONS = [
@@ -74,7 +74,7 @@ const THEME_PRESETS = {
   vi: [
     { label: "Kiến trúc & Giao thông", value: "Kiến trúc đặc trưng và hệ thống giao thông" },
     { label: "Địa điểm nổi tiếng", value: "Các địa điểm du lịch và công trình nổi tiếng" },
-    { label: "Ẩm thực", value: "Văn hóa ẩm thực và các món ăn đặc sản địa phương" },
+    { label: "Ẩm thực địa phương", value: "Văn hóa ẩm thực và các món ăn đặc sản địa phương" },
     { label: "Địa hình tự nhiên", value: "Địa hình tự nhiên với núi đồi, sông ngòi và cảnh quan" },
     { label: "Lịch sử & Di tích", value: "Di tích lịch sử và các công trình cổ" },
     { label: "Công nghiệp", value: "Khu công nghiệp, nhà máy và hoạt động sản xuất" },
