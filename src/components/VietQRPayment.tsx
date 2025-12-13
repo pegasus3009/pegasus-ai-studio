@@ -131,11 +131,25 @@ export const VietQRPayment = ({
 
   const fetchBankDetails = async () => {
     try {
-      const { data, error } = await supabase
+      // First try to get from vietqr settings, fallback to bank_transfer
+      let { data, error } = await supabase
         .from('payment_settings')
         .select('bank_details, is_enabled')
-        .eq('payment_method', 'bank_transfer')
+        .eq('payment_method', 'vietqr')
         .maybeSingle();
+
+      // Fallback to bank_transfer if vietqr doesn't have bank_details
+      if (!data?.bank_details || Object.keys(data.bank_details as object).length === 0) {
+        const bankResult = await supabase
+          .from('payment_settings')
+          .select('bank_details, is_enabled')
+          .eq('payment_method', 'bank_transfer')
+          .maybeSingle();
+        
+        if (bankResult.data?.bank_details) {
+          data = { ...bankResult.data, is_enabled: data?.is_enabled ?? bankResult.data.is_enabled };
+        }
+      }
 
       if (error) throw error;
 
