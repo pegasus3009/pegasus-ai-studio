@@ -63,6 +63,7 @@ import { MangaComicCreator } from "@/components/MangaComicCreator";
 import { CollectionGenerator } from "@/components/CollectionGenerator";
 import { FunMapGenerator } from "@/components/FunMapGenerator";
 import { FunMapHistory } from "@/components/FunMapHistory";
+import { showCreditErrorToast, isCreditRelatedError } from "@/lib/creditErrorHandler";
 
 export default function Studio() {
   const { user } = useAuth();
@@ -444,8 +445,9 @@ export default function Studio() {
 
           if (error || data?.error) {
             const errorMsg = data?.error || error?.message || t('studio.error.analysis_failed', 'Phân tích thất bại');
-            if (errorMsg.toLowerCase().includes("quota") || errorMsg.toLowerCase().includes("hết quota")) {
-              setQuotaDialogOpen(true);
+            if (isCreditRelatedError(errorMsg) || data?.code === 'AI_QUOTA_EXHAUSTED' || data?.code === 'AI_RATE_LIMIT') {
+              showCreditErrorToast(errorMsg, language);
+              setIsAnalyzingImage(false);
               return;
             }
             throw new Error(errorMsg);
@@ -458,8 +460,8 @@ export default function Studio() {
         } catch (error: any) {
           console.error("Analysis error:", error);
           const msg = error?.message || t('studio.error.cannot_analyze', 'Không thể phân tích ảnh');
-          if (msg.toLowerCase().includes("quota") || msg.toLowerCase().includes("hết quota")) {
-            setQuotaDialogOpen(true);
+          if (isCreditRelatedError(msg)) {
+            showCreditErrorToast(msg, language);
           } else {
             toast.error(t('studio.error.analysis_failed_manual', '{msg}. Bạn vẫn có thể nhập mô tả thủ công.').replace('{msg}', msg));
           }
