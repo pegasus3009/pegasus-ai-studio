@@ -659,6 +659,33 @@ export type Database = {
         }
         Relationships: []
       }
+      daily_login_bonus: {
+        Row: {
+          claim_date: string
+          created_at: string
+          credits_earned: number
+          id: string
+          streak_day: number
+          user_id: string
+        }
+        Insert: {
+          claim_date?: string
+          created_at?: string
+          credits_earned?: number
+          id?: string
+          streak_day?: number
+          user_id: string
+        }
+        Update: {
+          claim_date?: string
+          created_at?: string
+          credits_earned?: number
+          id?: string
+          streak_day?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       daily_quests: {
         Row: {
           created_at: string
@@ -1563,6 +1590,7 @@ export type Database = {
         Row: {
           badge_id: string
           id: string
+          is_featured: boolean | null
           notified: boolean
           unlocked_at: string
           user_id: string
@@ -1570,6 +1598,7 @@ export type Database = {
         Insert: {
           badge_id: string
           id?: string
+          is_featured?: boolean | null
           notified?: boolean
           unlocked_at?: string
           user_id: string
@@ -1577,6 +1606,7 @@ export type Database = {
         Update: {
           badge_id?: string
           id?: string
+          is_featured?: boolean | null
           notified?: boolean
           unlocked_at?: string
           user_id?: string
@@ -1857,6 +1887,7 @@ export type Database = {
       }
       check_and_unlock_badges: { Args: { _user_id: string }; Returns: Json }
       claim_daily_credits: { Args: { _user_id: string }; Returns: Json }
+      claim_daily_login_bonus: { Args: { _user_id: string }; Returns: Json }
       clean_expired_prompt_cache: { Args: never; Returns: undefined }
       cleanup_old_processed_images: { Args: never; Returns: undefined }
       deduct_credit: {
@@ -1906,6 +1937,7 @@ export type Database = {
       generate_share_token: { Args: never; Returns: string }
       get_daily_usage: { Args: { _user_id: string }; Returns: number }
       get_public_payment_methods: { Args: never; Returns: Json }
+      get_streak_bonus: { Args: { streak_days: number }; Returns: number }
       get_user_credit_balance: { Args: { _user_id: string }; Returns: number }
       get_user_emails: {
         Args: never
