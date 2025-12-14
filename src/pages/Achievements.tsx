@@ -7,14 +7,16 @@ import { DailyQuests } from '@/components/DailyQuests';
 import { BadgesGrid } from '@/components/BadgesGrid';
 import { BadgeUnlockDialog } from '@/components/BadgeUnlockDialog';
 import { XPLeaderboard } from '@/components/XPLeaderboard';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { MilestonesProgress } from '@/components/MilestonesProgress';
+import { Card, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Trophy, Flame, Star, Zap, Target, TrendingUp, Crown } from 'lucide-react';
+import { Trophy, Flame, Star, Zap, Target, TrendingUp, Crown, Award } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-
+import { useEffect, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
 export default function Achievements() {
   const { language } = useLanguage();
   const { user } = useAuth();
@@ -30,6 +32,32 @@ export default function Achievements() {
     dismissBadgeNotification,
     getXPProgress
   } = useGamification();
+
+  const [userStats, setUserStats] = useState({
+    images_created: 0,
+    total_xp: 0,
+    current_level: 1,
+    login_streak: 0
+  });
+
+  useEffect(() => {
+    if (user) {
+      const loadStats = async () => {
+        const { count } = await supabase
+          .from('processed_images')
+          .select('*', { count: 'exact', head: true })
+          .eq('user_id', user.id);
+        
+        setUserStats({
+          images_created: count || 0,
+          total_xp: userXP?.total_xp || 0,
+          current_level: userXP?.current_level || 1,
+          login_streak: userXP?.streak_days || 0
+        });
+      };
+      loadStats();
+    }
+  }, [user, userXP]);
 
   const xpProgress = getXPProgress();
 
@@ -183,8 +211,12 @@ export default function Achievements() {
         </div>
 
         {/* Main Content Tabs */}
-        <Tabs defaultValue="quests" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3 max-w-lg">
+        <Tabs defaultValue="milestones" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-4 max-w-2xl">
+            <TabsTrigger value="milestones" className="flex items-center gap-2">
+              <Award className="w-4 h-4" />
+              {language === 'vi' ? 'Mốc' : 'Milestones'}
+            </TabsTrigger>
             <TabsTrigger value="quests" className="flex items-center gap-2">
               <Target className="w-4 h-4" />
               {language === 'vi' ? 'Nhiệm vụ' : 'Quests'}
@@ -195,9 +227,18 @@ export default function Achievements() {
             </TabsTrigger>
             <TabsTrigger value="leaderboard" className="flex items-center gap-2">
               <Crown className="w-4 h-4" />
-              {language === 'vi' ? 'Xếp hạng' : 'Leaderboard'}
+              {language === 'vi' ? 'Xếp hạng' : 'Rank'}
             </TabsTrigger>
           </TabsList>
+
+          <TabsContent value="milestones">
+            <MilestonesProgress
+              badges={badges}
+              userBadges={userBadges}
+              userStats={userStats}
+              loading={loading}
+            />
+          </TabsContent>
 
           <TabsContent value="quests">
             <DailyQuests 
