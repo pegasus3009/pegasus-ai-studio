@@ -1810,6 +1810,7 @@ export type Database = {
         Args: { _source?: string; _user_id: string; _xp_amount: number }
         Returns: Json
       }
+      check_and_unlock_badges: { Args: { _user_id: string }; Returns: Json }
       claim_daily_credits: { Args: { _user_id: string }; Returns: Json }
       clean_expired_prompt_cache: { Args: never; Returns: undefined }
       cleanup_old_processed_images: { Args: never; Returns: undefined }
@@ -1868,6 +1869,18 @@ export type Database = {
           user_id: string
         }[]
       }
+      get_xp_leaderboard: {
+        Args: { _limit?: number }
+        Returns: {
+          avatar_url: string
+          badge_count: number
+          current_level: number
+          display_name: string
+          rank: number
+          total_xp: number
+          user_id: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1913,6 +1926,7 @@ export type Database = {
         Args: { p_style_id: string; p_user_id: string }
         Returns: undefined
       }
+      update_login_streak: { Args: { _user_id: string }; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "user"

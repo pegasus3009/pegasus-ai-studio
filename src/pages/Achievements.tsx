@@ -6,11 +6,12 @@ import { useAuth } from '@/hooks/useAuth';
 import { DailyQuests } from '@/components/DailyQuests';
 import { BadgesGrid } from '@/components/BadgesGrid';
 import { BadgeUnlockDialog } from '@/components/BadgeUnlockDialog';
+import { XPLeaderboard } from '@/components/XPLeaderboard';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Trophy, Flame, Star, Zap, Target, TrendingUp } from 'lucide-react';
+import { Trophy, Flame, Star, Zap, Target, TrendingUp, Crown } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 
@@ -183,7 +184,7 @@ export default function Achievements() {
 
         {/* Main Content Tabs */}
         <Tabs defaultValue="quests" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2 max-w-md">
+          <TabsList className="grid w-full grid-cols-3 max-w-lg">
             <TabsTrigger value="quests" className="flex items-center gap-2">
               <Target className="w-4 h-4" />
               {language === 'vi' ? 'Nhiệm vụ' : 'Quests'}
@@ -191,6 +192,10 @@ export default function Achievements() {
             <TabsTrigger value="badges" className="flex items-center gap-2">
               <Trophy className="w-4 h-4" />
               {language === 'vi' ? 'Huy hiệu' : 'Badges'}
+            </TabsTrigger>
+            <TabsTrigger value="leaderboard" className="flex items-center gap-2">
+              <Crown className="w-4 h-4" />
+              {language === 'vi' ? 'Xếp hạng' : 'Leaderboard'}
             </TabsTrigger>
           </TabsList>
 
@@ -209,6 +214,10 @@ export default function Achievements() {
               userBadges={userBadges}
               loading={loading}
             />
+          </TabsContent>
+
+          <TabsContent value="leaderboard">
+            <XPLeaderboard />
           </TabsContent>
         </Tabs>
 
