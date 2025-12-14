@@ -6,6 +6,34 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Helper function to notify admins about AI quota issues
+async function notifyAdminAboutQuotaIssue(errorType: string, functionName: string) {
+  try {
+    const supabaseAdmin = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
+    
+    const title = errorType === '429' 
+      ? '⚠️ AI Rate Limit Exceeded' 
+      : '🚨 AI Credits Exhausted';
+    
+    const message = errorType === '429'
+      ? `Hệ thống AI đang bị giới hạn tốc độ tại function: ${functionName}. Vui lòng kiểm tra và chờ vài phút.`
+      : `Hết credits AI Lovable tại function: ${functionName}. Vui lòng nạp thêm credits tại Settings → Workspace → Usage.`;
+    
+    await supabaseAdmin.rpc('notify_admins', {
+      _title: title,
+      _message: message,
+      _type: 'warning'
+    });
+    
+    console.log(`Admin notified about ${errorType} error in ${functionName}`);
+  } catch (notifyError) {
+    console.error('Failed to notify admin:', notifyError);
+  }
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -182,15 +210,23 @@ serve(async (req) => {
     console.error('Error in generate-variations:', error);
     
     if (error.message === 'RATE_LIMIT') {
+      await notifyAdminAboutQuotaIssue('429', 'generate-variations');
       return new Response(
-        JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
+        JSON.stringify({ 
+          error: 'Hệ thống AI đang quá tải. Admin đã được thông báo. Vui lòng thử lại sau vài phút.',
+          code: 'AI_RATE_LIMIT'
+        }),
         { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
     
     if (error.message === 'PAYMENT_REQUIRED') {
+      await notifyAdminAboutQuotaIssue('402', 'generate-variations');
       return new Response(
-        JSON.stringify({ error: 'Payment required. Please add credits to your workspace.' }),
+        JSON.stringify({ 
+          error: 'Hệ thống đã hết quota AI. Admin đã được thông báo để xử lý.',
+          code: 'AI_QUOTA_EXHAUSTED'
+        }),
         { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }

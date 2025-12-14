@@ -1,9 +1,38 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
+
+// Helper function to notify admins about AI quota issues
+async function notifyAdminAboutQuotaIssue(errorType: string, functionName: string) {
+  try {
+    const supabaseAdmin = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
+    
+    const title = errorType === '429' 
+      ? '⚠️ AI Rate Limit Exceeded' 
+      : '🚨 AI Credits Exhausted';
+    
+    const message = errorType === '429'
+      ? `Hệ thống AI đang bị giới hạn tốc độ tại function: ${functionName}. Vui lòng kiểm tra và chờ vài phút.`
+      : `Hết credits AI Lovable tại function: ${functionName}. Vui lòng nạp thêm credits tại Settings → Workspace → Usage.`;
+    
+    await supabaseAdmin.rpc('notify_admins', {
+      _title: title,
+      _message: message,
+      _type: 'warning'
+    });
+    
+    console.log(`Admin notified about ${errorType} error in ${functionName}`);
+  } catch (notifyError) {
+    console.error('Failed to notify admin:', notifyError);
+  }
+}
 
 interface StoryPanel {
   prompt: string;
@@ -144,14 +173,26 @@ RETURN JSON with structure:
       console.error('AI API error:', errorText);
       
       if (response.status === 429) {
+        await notifyAdminAboutQuotaIssue('429', 'generate-manga-story');
         return new Response(
-          JSON.stringify({ error: language === 'vi' ? 'Vượt giới hạn. Vui lòng thử lại sau.' : 'Rate limit exceeded. Please try again later.' }),
+          JSON.stringify({ 
+            error: language === 'vi' 
+              ? 'Hệ thống AI đang quá tải. Admin đã được thông báo. Vui lòng thử lại sau vài phút.' 
+              : 'AI system is overloaded. Admin has been notified. Please try again in a few minutes.',
+            code: 'AI_RATE_LIMIT'
+          }),
           { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
       if (response.status === 402) {
+        await notifyAdminAboutQuotaIssue('402', 'generate-manga-story');
         return new Response(
-          JSON.stringify({ error: language === 'vi' ? 'Cần nạp thêm credits.' : 'Payment required. Please add credits.' }),
+          JSON.stringify({ 
+            error: language === 'vi' 
+              ? 'Hệ thống đã hết quota AI. Admin đã được thông báo để xử lý.' 
+              : 'AI quota exhausted. Admin has been notified.',
+            code: 'AI_QUOTA_EXHAUSTED'
+          }),
           { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
