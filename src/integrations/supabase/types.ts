@@ -17,6 +17,7 @@ export type Database = {
       ai_assistant_config: {
         Row: {
           assistant_name: string
+          avatar_url: string | null
           created_at: string
           custom_instructions: string | null
           id: string
@@ -27,6 +28,7 @@ export type Database = {
         }
         Insert: {
           assistant_name?: string
+          avatar_url?: string | null
           created_at?: string
           custom_instructions?: string | null
           id?: string
@@ -37,6 +39,7 @@ export type Database = {
         }
         Update: {
           assistant_name?: string
+          avatar_url?: string | null
           created_at?: string
           custom_instructions?: string | null
           id?: string
