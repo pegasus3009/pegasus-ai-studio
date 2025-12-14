@@ -1,10 +1,17 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { z } from "https://esm.sh/zod@3.22.4";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
+
+// Input validation schema
+const refundRequestSchema = z.object({
+  transactionId: z.string().uuid("Invalid transaction ID format"),
+  refundNote: z.string().trim().min(1, "Refund note is required").max(500, "Refund note cannot exceed 500 characters"),
+});
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -47,11 +54,16 @@ serve(async (req) => {
       throw new Error('Unauthorized: Admin access required');
     }
 
-    const { transactionId, refundNote } = await req.json();
-
-    if (!transactionId || !refundNote) {
-      throw new Error('Transaction ID and refund note are required');
+    // Validate input using zod schema
+    const rawInput = await req.json();
+    const validationResult = refundRequestSchema.safeParse(rawInput);
+    
+    if (!validationResult.success) {
+      console.error('Input validation failed:', validationResult.error.errors);
+      throw new Error(`Invalid input: ${validationResult.error.errors.map(e => e.message).join(', ')}`);
     }
+
+    const { transactionId, refundNote } = validationResult.data;
 
     console.log(`[admin-refund] Admin ${user.id} refunding transaction ${transactionId}`);
 
