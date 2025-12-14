@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { CreditAlertDialog } from "@/components/CreditAlertDialog";
+import { AIAssistantWidget } from "@/components/AIAssistant";
 import Index from "./pages/Index";
 import Studio from "./pages/Studio";
 import Trends from "./pages/Trends";
@@ -72,6 +73,7 @@ const App = () => (
         <AuthProvider>
           <LanguageProvider>
             <CreditAlertDialog />
+            <AIAssistantWidget />
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/studio" element={<Studio />} />
