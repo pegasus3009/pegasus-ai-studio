@@ -1650,6 +1650,7 @@ export type Database = {
       generate_referral_code: { Args: never; Returns: string }
       generate_share_token: { Args: never; Returns: string }
       get_daily_usage: { Args: { _user_id: string }; Returns: number }
+      get_public_payment_methods: { Args: never; Returns: Json }
       get_user_credit_balance: { Args: { _user_id: string }; Returns: number }
       get_user_emails: {
         Args: never

@@ -1,10 +1,19 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { z } from "https://esm.sh/zod@3.22.4";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, origin',
 };
+
+// Input validation schema
+const paymentRequestSchema = z.object({
+  transactionId: z.string().uuid("Invalid transaction ID format"),
+  amount: z.number().int().positive().min(1000, "Amount must be at least 1,000 VND").max(100000000, "Amount cannot exceed 100,000,000 VND"),
+  packageName: z.string().trim().min(1).max(100, "Package name must be 1-100 characters").optional(),
+  frontendUrl: z.string().url().optional().nullable(),
+});
 
 interface PayOSRequest {
   orderCode: number;
@@ -38,14 +47,22 @@ serve(async (req) => {
       });
     }
 
-    const { transactionId, amount, packageName, frontendUrl } = await req.json();
-
-    if (!transactionId || !amount) {
-      return new Response(JSON.stringify({ error: 'Missing required fields' }), {
+    // Validate input using zod schema
+    const rawInput = await req.json();
+    const validationResult = paymentRequestSchema.safeParse(rawInput);
+    
+    if (!validationResult.success) {
+      console.error('Input validation failed:', validationResult.error.errors);
+      return new Response(JSON.stringify({ 
+        error: 'Invalid input',
+        details: validationResult.error.errors.map(e => e.message)
+      }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
+
+    const { transactionId, amount, packageName, frontendUrl } = validationResult.data;
 
     const PAYOS_CLIENT_ID = Deno.env.get('PAYOS_CLIENT_ID');
     const PAYOS_API_KEY = Deno.env.get('PAYOS_API_KEY');

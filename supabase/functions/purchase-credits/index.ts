@@ -1,10 +1,16 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { z } from "https://esm.sh/zod@3.22.4";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
+
+// Input validation schema
+const purchaseRequestSchema = z.object({
+  transactionId: z.string().uuid("Invalid transaction ID format"),
+});
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -16,11 +22,16 @@ serve(async (req) => {
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    const { transactionId } = await req.json();
-
-    if (!transactionId) {
-      throw new Error('Transaction ID is required');
+    // Validate input using zod schema
+    const rawInput = await req.json();
+    const validationResult = purchaseRequestSchema.safeParse(rawInput);
+    
+    if (!validationResult.success) {
+      console.error('Input validation failed:', validationResult.error.errors);
+      throw new Error(`Invalid input: ${validationResult.error.errors.map(e => e.message).join(', ')}`);
     }
+
+    const { transactionId } = validationResult.data;
 
     console.log(`[purchase-credits] Processing transaction: ${transactionId}`);
 

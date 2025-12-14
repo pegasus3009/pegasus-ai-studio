@@ -1,10 +1,23 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { z } from "https://esm.sh/zod@3.22.4";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
+
+// Input validation schema
+const stylePreviewRequestSchema = z.object({
+  baseImage: z.string().url().optional().nullable(),
+  stylePreset: z.string().max(200).optional().nullable(),
+  styleDescription: z.string().max(2000).optional().nullable(),
+  prompt: z.string().max(5000, "Prompt cannot exceed 5000 characters").optional().nullable(),
+  width: z.number().int().min(256, "Width must be at least 256px").max(2048, "Width cannot exceed 2048px").default(1024),
+  height: z.number().int().min(256, "Height must be at least 256px").max(2048, "Height cannot exceed 2048px").default(1024),
+  referenceImageUrl: z.string().url().optional().nullable(),
+  characterLockEnabled: z.boolean().optional().default(false),
+});
 
 // Sanitize prompts to comply with Google content policies while keeping artistic intent
 function sanitizePrompt(prompt: string): string {
@@ -193,7 +206,22 @@ serve(async (req) => {
   }
 
   try {
-    const { baseImage, stylePreset, styleDescription, prompt: textPrompt, width = 1024, height = 1024, referenceImageUrl, characterLockEnabled } = await req.json();
+    // Validate input using zod schema
+    const rawInput = await req.json();
+    const validationResult = stylePreviewRequestSchema.safeParse(rawInput);
+    
+    if (!validationResult.success) {
+      console.error('Input validation failed:', validationResult.error.errors);
+      return new Response(JSON.stringify({ 
+        error: 'Invalid input',
+        details: validationResult.error.errors.map(e => e.message)
+      }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const { baseImage, stylePreset, styleDescription, prompt: textPrompt, width, height, referenceImageUrl, characterLockEnabled } = validationResult.data;
     
     // Check authorization
     const authHeader = req.headers.get('Authorization');
