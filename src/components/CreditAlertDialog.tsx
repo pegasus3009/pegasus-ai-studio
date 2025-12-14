@@ -27,7 +27,7 @@ export const CreditAlertDialog = () => {
 
   const handleNavigateToCredits = () => {
     setOpen(false);
-    navigate('/credits-dashboard');
+    navigate('/top-up');
   };
 
   const handleClose = () => {

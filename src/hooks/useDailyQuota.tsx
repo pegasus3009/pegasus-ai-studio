@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
+import { toast } from "sonner";
 
 export const useDailyQuota = () => {
   const { user } = useAuth();
@@ -53,6 +54,25 @@ export const useDailyQuota = () => {
   const remaining = Math.max(0, dailyLimit - usage) + extraQuota;
   const hasQuota = remaining > 0;
 
+  const checkQuotaAndNotify = (language: string = 'vi'): boolean => {
+    if (!hasQuota) {
+      toast.error(
+        language === 'vi' 
+          ? '📅 Bạn đã hết lượt miễn phí hôm nay (5 ảnh/ngày). Mua credits để tiếp tục hoặc quay lại ngày mai!' 
+          : '📅 You have used all free turns today (5 images/day). Buy credits to continue or come back tomorrow!',
+        {
+          duration: 6000,
+          action: {
+            label: language === 'vi' ? 'Nạp Credits' : 'Buy Credits',
+            onClick: () => window.location.href = '/top-up'
+          }
+        }
+      );
+      return false;
+    }
+    return true;
+  };
+
   return {
     usage,
     remaining,
@@ -60,6 +80,7 @@ export const useDailyQuota = () => {
     extraQuota,
     hasQuota,
     loading,
-    refetch: fetchUsage
+    refetch: fetchUsage,
+    checkQuotaAndNotify
   };
 };

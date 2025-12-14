@@ -7,6 +7,34 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Helper function to notify admins about AI quota issues
+async function notifyAdminAboutQuotaIssue(errorType: string, functionName: string) {
+  try {
+    const supabaseAdmin = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
+    
+    const title = errorType === '429' 
+      ? '⚠️ AI Rate Limit Exceeded' 
+      : '🚨 AI Credits Exhausted';
+    
+    const message = errorType === '429'
+      ? `Hệ thống AI đang bị giới hạn tốc độ tại function: ${functionName}. Vui lòng kiểm tra và chờ vài phút.`
+      : `Hết credits AI Lovable tại function: ${functionName}. Vui lòng nạp thêm credits tại Settings → Workspace → Usage.`;
+    
+    await supabaseAdmin.rpc('notify_admins', {
+      _title: title,
+      _message: message,
+      _type: 'warning'
+    });
+    
+    console.log(`Admin notified about ${errorType} error in ${functionName}`);
+  } catch (notifyError) {
+    console.error('Failed to notify admin:', notifyError);
+  }
+}
+
 // Face preservation constants - CRITICAL for ALL face-related operations
 const PRESERVE_IDENTITY_INSTRUCTION = `
 🔒 CRITICAL IDENTITY PRESERVATION RULES (MANDATORY):
@@ -342,7 +370,8 @@ serve(async (req) => {
     if (!creditBalance || creditBalance < 1) {
       return new Response(
         JSON.stringify({ 
-          error: 'Insufficient credits. Please purchase more credits to continue.',
+          error: 'Bạn đã hết credits. Vui lòng nạp thêm để tiếp tục sử dụng.',
+          code: 'INSUFFICIENT_CREDITS',
           credits_required: 1,
           current_balance: creditBalance || 0
         }),
@@ -1568,9 +1597,11 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 
       }
       
       if (status === 429) {
+        await notifyAdminAboutQuotaIssue('429', 'process-image');
         return new Response(
           JSON.stringify({ 
-            error: 'Đã vượt quá giới hạn AI (hệ thống đã thử lại 3 lần). Vui lòng đợi 2-3 phút và thử lại.' 
+            error: 'Hệ thống AI đang quá tải. Admin đã được thông báo. Vui lòng đợi 2-3 phút và thử lại.',
+            code: 'AI_RATE_LIMIT'
           }), 
           {
             status: 429,
@@ -1580,13 +1611,14 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 
       }
       
       if (status === 402) {
+        await notifyAdminAboutQuotaIssue('402', 'process-image');
         return new Response(
           JSON.stringify({ 
-            error: 'payment_required',
-            message: 'Dự án đã hết Lovable AI credits. Vui lòng vào Settings → Workspace → Usage để nạp thêm credits hoặc nâng cấp plan.' 
+            error: 'Hệ thống đã hết quota AI. Admin đã được thông báo để xử lý.',
+            code: 'AI_QUOTA_EXHAUSTED'
           }), 
           {
-            status: 200,
+            status: 402,
             headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           }
         );
