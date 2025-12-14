@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -151,7 +151,7 @@ export function useGamification() {
     }
   }, []);
 
-  const loadUserBadges = useCallback(async () => {
+  const loadUserBadges = useCallback(async (badgesList?: Badge[]) => {
     if (!user) return;
 
     try {
@@ -163,10 +163,11 @@ export function useGamification() {
       if (error) throw error;
       setUserBadges(data || []);
 
-      // Check for unnotified badges
+      // Check for unnotified badges - use provided badges list or current state
+      const availableBadges = badgesList || badges;
       const unnotified = data?.filter(ub => !ub.notified);
-      if (unnotified && unnotified.length > 0) {
-        const badgeToNotify = badges.find(b => b.id === unnotified[0].badge_id);
+      if (unnotified && unnotified.length > 0 && availableBadges.length > 0) {
+        const badgeToNotify = availableBadges.find(b => b.id === unnotified[0].badge_id);
         if (badgeToNotify) {
           setNewBadgeUnlocked(badgeToNotify);
           triggerConfetti();
@@ -378,17 +379,31 @@ export function useGamification() {
   }, [userXP, getXPForNextLevel]);
 
   useEffect(() => {
+    let isMounted = true;
+    
     const loadAll = async () => {
       setLoading(true);
-      await Promise.all([loadBadges(), loadQuests()]);
-      if (user) {
-        await Promise.all([loadUserXP(), loadUserBadges(), loadQuestProgress()]);
+      
+      // Load badges and quests first
+      const [badgesData] = await Promise.all([loadBadges(), loadQuests()]);
+      
+      if (user && isMounted) {
+        await Promise.all([loadUserXP(), loadQuestProgress()]);
+        // Load user badges after badges are loaded to avoid infinite loop
+        await loadUserBadges();
       }
-      setLoading(false);
+      
+      if (isMounted) {
+        setLoading(false);
+      }
     };
 
     loadAll();
-  }, [user, loadBadges, loadQuests, loadUserXP, loadUserBadges, loadQuestProgress]);
+    
+    return () => {
+      isMounted = false;
+    };
+  }, [user]); // Only depend on user, not on the callback functions
 
   // Auto check badges on load and periodically
   const checkAndUnlockBadges = useCallback(async () => {
@@ -424,9 +439,12 @@ export function useGamification() {
     }
   }, [user, loadUserXP]);
 
-  // Run on initial load
+  // Run on initial load - use a ref to track if already run
+  const hasInitializedRef = useRef(false);
+  
   useEffect(() => {
-    if (user && !loading) {
+    if (user && !loading && !hasInitializedRef.current) {
+      hasInitializedRef.current = true;
       updateLoginStreak();
       checkAndUnlockBadges();
     }
