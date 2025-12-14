@@ -65,6 +65,7 @@ import AdminBanners from "./pages/AdminBanners";
 import AdminPromptRewriter from "./pages/AdminPromptRewriter";
 import AdminTranslationScanner from "./pages/AdminTranslationScanner";
 import AdminTagTranslations from "./pages/AdminTagTranslations";
+import AdminGamification from "./pages/AdminGamification";
 import { AdminLayout } from "./components/AdminLayout";
 
 const queryClient = new QueryClient();
@@ -122,6 +123,7 @@ const App = () => (
               <Route path="/admin/creative-library" element={<AdminLayout><AdminCreativeLibrary /></AdminLayout>} />
               <Route path="/admin/prompt-rewriter" element={<AdminLayout><AdminPromptRewriter /></AdminLayout>} />
               <Route path="/admin/image-history" element={<AdminLayout><AdminImageHistory /></AdminLayout>} />
+              <Route path="/admin/gamification" element={<AdminLayout><AdminGamification /></AdminLayout>} />
               
               <Route path="/auth" element={<Auth />} />
               <Route path="/auth/callback" element={<AuthCallback />} />

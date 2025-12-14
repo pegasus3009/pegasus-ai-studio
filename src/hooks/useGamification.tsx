@@ -390,6 +390,48 @@ export function useGamification() {
     loadAll();
   }, [user, loadBadges, loadQuests, loadUserXP, loadUserBadges, loadQuestProgress]);
 
+  // Auto check badges on load and periodically
+  const checkAndUnlockBadges = useCallback(async () => {
+    if (!user) return;
+    
+    try {
+      const { data, error } = await supabase.rpc('check_and_unlock_badges', {
+        _user_id: user.id
+      });
+      
+      if (error) throw error;
+      
+      const result = data as { badges_unlocked?: number } | null;
+      if (result?.badges_unlocked && result.badges_unlocked > 0) {
+        await loadUserBadges();
+      }
+    } catch (error) {
+      console.error('Error checking badges:', error);
+    }
+  }, [user, loadUserBadges]);
+
+  // Update login streak on load
+  const updateLoginStreak = useCallback(async () => {
+    if (!user) return;
+    
+    try {
+      await supabase.rpc('update_login_streak', {
+        _user_id: user.id
+      });
+      await loadUserXP();
+    } catch (error) {
+      console.error('Error updating login streak:', error);
+    }
+  }, [user, loadUserXP]);
+
+  // Run on initial load
+  useEffect(() => {
+    if (user && !loading) {
+      updateLoginStreak();
+      checkAndUnlockBadges();
+    }
+  }, [user, loading, updateLoginStreak, checkAndUnlockBadges]);
+
   return {
     userXP,
     badges,
@@ -404,8 +446,11 @@ export function useGamification() {
     dismissBadgeNotification,
     getXPProgress,
     triggerConfetti,
+    checkAndUnlockBadges,
+    updateLoginStreak,
     refreshData: async () => {
       await Promise.all([loadUserXP(), loadUserBadges(), loadQuestProgress()]);
+      await checkAndUnlockBadges();
     }
   };
 }

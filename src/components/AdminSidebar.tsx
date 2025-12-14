@@ -22,7 +22,8 @@ import {
   ToggleLeft,
   Tags,
   Bell,
-  Activity
+  Activity,
+  Trophy
 } from "lucide-react";
 import {
   Sidebar,
@@ -67,6 +68,7 @@ export function AdminSidebar() {
     { titleKey: "admin.creative_library", url: "/admin/creative-library", icon: Sparkles },
     { titleKey: "admin.prompt_rewriter", url: "/admin/prompt-rewriter", icon: Sparkles },
     { titleKey: "admin.image_history", url: "/admin/image-history", icon: Images },
+    { titleKey: "admin.gamification", url: "/admin/gamification", icon: Trophy },
     { titleKey: "admin.language", url: "/admin/translations", icon: Globe },
     { titleKey: "admin.translations_dashboard", url: "/admin/translations-dashboard", icon: Globe },
     { titleKey: "admin.tag_translations", url: "/admin/tag-translations", icon: Tags },
