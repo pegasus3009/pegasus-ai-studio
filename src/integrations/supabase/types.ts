@@ -1716,30 +1716,36 @@ export type Database = {
           current_level: number
           id: string
           last_activity_date: string | null
+          last_week_reset: string | null
           streak_days: number
           total_xp: number
           updated_at: string
           user_id: string
+          xp_earned_this_week: number
         }
         Insert: {
           created_at?: string
           current_level?: number
           id?: string
           last_activity_date?: string | null
+          last_week_reset?: string | null
           streak_days?: number
           total_xp?: number
           updated_at?: string
           user_id: string
+          xp_earned_this_week?: number
         }
         Update: {
           created_at?: string
           current_level?: number
           id?: string
           last_activity_date?: string | null
+          last_week_reset?: string | null
           streak_days?: number
           total_xp?: number
           updated_at?: string
           user_id?: string
+          xp_earned_this_week?: number
         }
         Relationships: []
       }
@@ -1786,6 +1792,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      weekly_leaderboard_history: {
+        Row: {
+          created_at: string
+          id: string
+          rank: number
+          reward_credits: number
+          reward_xp: number
+          total_xp: number
+          user_id: string
+          week_end: string
+          week_start: string
+          xp_earned_this_week: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          rank: number
+          reward_credits?: number
+          reward_xp?: number
+          total_xp: number
+          user_id: string
+          week_end: string
+          week_start: string
+          xp_earned_this_week?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          rank?: number
+          reward_credits?: number
+          reward_xp?: number
+          total_xp?: number
+          user_id?: string
+          week_end?: string
+          week_start?: string
+          xp_earned_this_week?: number
+        }
+        Relationships: []
       }
     }
     Views: {
@@ -1869,6 +1914,19 @@ export type Database = {
           user_id: string
         }[]
       }
+      get_weekly_leaderboard: {
+        Args: { _limit?: number }
+        Returns: {
+          avatar_url: string
+          badge_count: number
+          current_level: number
+          display_name: string
+          rank: number
+          total_xp: number
+          user_id: string
+          xp_earned_this_week: number
+        }[]
+      }
       get_xp_leaderboard: {
         Args: { _limit?: number }
         Returns: {
@@ -1909,6 +1967,7 @@ export type Database = {
         Args: { _referral_code: string; _referred_user_id: string }
         Returns: undefined
       }
+      process_weekly_leaderboard_reset: { Args: never; Returns: Json }
       redeem_credit_code: { Args: { p_code: string }; Returns: Json }
       run_fraud_detection: { Args: never; Returns: Json }
       send_notification: {
