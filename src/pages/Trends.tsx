@@ -24,6 +24,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { CreativeStylesLibrary } from "@/components/CreativeStylesLibrary";
 import { ResultImageViewer } from "@/components/ResultImageViewer";
 import { ImageCropDialog } from "@/components/ImageCropDialog";
+import { showCreditErrorToast, isCreditRelatedError } from "@/lib/creditErrorHandler";
 
 interface CustomPromptOption {
   prompt: string;
@@ -364,23 +365,19 @@ export default function Trends() {
       setProgress(0);
       
       const errorMsg = error?.message || String(error);
-      const lower = errorMsg.toLowerCase();
       
-      // Handle specific error cases
-      if (lower.includes('network') || lower.includes('connection')) {
-        toast.error(t('trends.errors.network', 'Mất kết nối mạng. Vui lòng kiểm tra kết nối và thử lại.'));
-      } else if (lower.includes('quota') || lower.includes('hết quota')) {
-        setQuotaDialogOpen(true);
-      } else if (lower.includes('giới hạn') && lower.includes('ảnh/ngày')) {
-        toast.error(errorMsg);
-      } else if (lower.includes('rate limit') || lower.includes('429')) {
-        toast.error(t('trends.errors.rate_limit', 'Đã vượt quá giới hạn AI. Vui lòng thử lại sau.'));
-      } else if (lower.includes('credits') || lower.includes('402')) {
-        toast.error(t('trends.errors.quota_limit', 'Hết credit AI. Vui lòng nâng cấp gói Premium.'));
-      } else if (lower.includes('timeout')) {
-        toast.error(t('trends.errors.timeout', 'Xử lý ảnh quá lâu. Vui lòng thử lại với ảnh nhỏ hơn.'));
+      // Use centralized credit error handler
+      if (isCreditRelatedError(errorMsg)) {
+        showCreditErrorToast(errorMsg, language);
       } else {
-        toast.error(errorMsg || t('trends.errors.apply_failed', 'Không thể áp dụng phong cách. Vui lòng thử lại.'));
+        const lower = errorMsg.toLowerCase();
+        if (lower.includes('network') || lower.includes('connection')) {
+          toast.error(t('trends.errors.network', 'Mất kết nối mạng. Vui lòng kiểm tra kết nối và thử lại.'));
+        } else if (lower.includes('timeout')) {
+          toast.error(t('trends.errors.timeout', 'Xử lý ảnh quá lâu. Vui lòng thử lại với ảnh nhỏ hơn.'));
+        } else {
+          toast.error(errorMsg || t('trends.errors.apply_failed', 'Không thể áp dụng phong cách. Vui lòng thử lại.'));
+        }
       }
     } finally {
       setIsProcessing(false);
@@ -417,15 +414,12 @@ export default function Trends() {
       });
 
       if (error || data?.error) {
-        // Check for payment required error
-        if (data?.error === 'payment_required') {
-          toast.error(
-            data.message || 'Dự án đã hết Lovable AI credits. Vui lòng vào Settings → Workspace → Usage để nạp thêm credits hoặc nâng cấp plan.',
-            { duration: 8000 }
-          );
+        const errMsg = data?.error || error?.message || 'Phân tích thất bại';
+        if (isCreditRelatedError(errMsg) || data?.code === 'AI_QUOTA_EXHAUSTED' || data?.code === 'AI_RATE_LIMIT') {
+          showCreditErrorToast(errMsg, language);
           return;
         }
-        throw new Error(data?.error || error?.message || 'Phân tích thất bại');
+        throw new Error(errMsg);
       }
 
       if (data?.prompt) {
@@ -436,8 +430,8 @@ export default function Trends() {
     } catch (error: any) {
       console.error('Analysis error:', error);
       const msg = error?.message || "Không thể phân tích ảnh";
-      if (msg.toLowerCase().includes('quota') || msg.toLowerCase().includes('hết quota')) {
-        setQuotaDialogOpen(true);
+      if (isCreditRelatedError(msg)) {
+        showCreditErrorToast(msg, language);
       } else {
         toast.error(msg);
       }

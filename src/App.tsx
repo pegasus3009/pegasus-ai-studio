@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { CreditAlertDialog } from "@/components/CreditAlertDialog";
+import { LowCreditBanner } from "@/components/LowCreditBanner";
 import { AIAssistantWidget } from "@/components/AIAssistant";
 import { FeatureTracker } from "@/components/FeatureTracker";
 import Index from "./pages/Index";
@@ -76,6 +77,7 @@ const App = () => (
         <AuthProvider>
           <LanguageProvider>
             <CreditAlertDialog />
+            <LowCreditBanner />
             <FeatureTracker />
             <AIAssistantWidget />
             <Routes>
