@@ -20,7 +20,9 @@ import {
   Navigation,
   AlertTriangle,
   ToggleLeft,
-  Tags
+  Tags,
+  Bell,
+  Activity
 } from "lucide-react";
 import {
   Sidebar,
@@ -53,6 +55,8 @@ export function AdminSidebar() {
     { titleKey: "admin.nowpayments", url: "/admin/nowpayments", icon: Wallet },
     { titleKey: "admin.nowpayments_config", url: "/admin/nowpayments-config", icon: Settings },
     { titleKey: "admin.fraud_alerts", url: "/admin/fraud-alerts", icon: Shield },
+    { titleKey: "admin.notifications", url: "/admin/notifications", icon: Bell },
+    { titleKey: "admin.ai_usage", url: "/admin/ai-usage", icon: Activity },
     { titleKey: "admin.error_logs", url: "/admin/error-logs", icon: AlertTriangle },
     { titleKey: "admin.credits", url: "/admin/credits", icon: CreditCard },
     { titleKey: "admin.credit_codes", url: "/admin/credit-codes", icon: Gift },

@@ -49,6 +49,8 @@ import AdminCreativeLibrary from "./pages/AdminCreativeLibrary";
 import AdminImageHistory from "./pages/AdminImageHistory";
 import AdminFraudAlerts from "./pages/AdminFraudAlerts";
 import AdminErrorLogs from "./pages/AdminErrorLogs";
+import AdminNotifications from "./pages/AdminNotifications";
+import AdminAIUsage from "./pages/AdminAIUsage";
 import PaymentStatus from "./pages/PaymentStatus";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
@@ -104,6 +106,8 @@ const App = () => (
               <Route path="/admin/nowpayments" element={<AdminLayout><AdminNowPayments /></AdminLayout>} />
               <Route path="/admin/nowpayments-config" element={<AdminLayout><AdminNowPaymentsConfig /></AdminLayout>} />
               <Route path="/admin/fraud-alerts" element={<AdminLayout><AdminFraudAlerts /></AdminLayout>} />
+              <Route path="/admin/notifications" element={<AdminLayout><AdminNotifications /></AdminLayout>} />
+              <Route path="/admin/ai-usage" element={<AdminLayout><AdminAIUsage /></AdminLayout>} />
               <Route path="/admin/error-logs" element={<AdminLayout><AdminErrorLogs /></AdminLayout>} />
               <Route path="/admin/payos-transactions" element={<AdminLayout><AdminPayOSTransactions /></AdminLayout>} />
               <Route path="/admin/domain" element={<AdminLayout><AdminDomain /></AdminLayout>} />
