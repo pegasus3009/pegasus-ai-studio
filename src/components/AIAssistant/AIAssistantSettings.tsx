@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -16,16 +16,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Loader2, Trash2 } from 'lucide-react';
+import { Loader2, Trash2, Camera, X } from 'lucide-react';
 
 interface AssistantConfig {
   assistant_name: string;
   personality: string;
   pronouns: string;
   custom_instructions?: string;
+  avatar_url?: string;
 }
 
 interface AIAssistantSettingsProps {
@@ -51,6 +53,15 @@ const pronounOptions = [
   { value: 'tớ/cậu', label: 'Tớ - Cậu' },
 ];
 
+const defaultAvatars = [
+  'https://api.dicebear.com/7.x/bottts/svg?seed=pegasus',
+  'https://api.dicebear.com/7.x/bottts/svg?seed=luna',
+  'https://api.dicebear.com/7.x/bottts/svg?seed=max',
+  'https://api.dicebear.com/7.x/bottts/svg?seed=aria',
+  'https://api.dicebear.com/7.x/bottts/svg?seed=nova',
+  'https://api.dicebear.com/7.x/bottts/svg?seed=spark',
+];
+
 export function AIAssistantSettings({
   open,
   onOpenChange,
@@ -61,10 +72,51 @@ export function AIAssistantSettings({
   const [localConfig, setLocalConfig] = useState(config);
   const [isSaving, setIsSaving] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
     setLocalConfig(config);
   }, [config]);
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast.error('Vui lòng chọn file ảnh');
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('Ảnh phải nhỏ hơn 2MB');
+      return;
+    }
+
+    setIsUploadingAvatar(true);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}/assistant-avatar.${fileExt}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from('style-images')
+        .upload(fileName, file, { upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('style-images')
+        .getPublicUrl(fileName);
+
+      setLocalConfig({ ...localConfig, avatar_url: publicUrl + '?t=' + Date.now() });
+      toast.success('Đã tải lên avatar');
+    } catch (error) {
+      console.error('Avatar upload error:', error);
+      toast.error('Không thể tải lên avatar');
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
 
   const handleSave = async () => {
     if (!user) return;
@@ -79,6 +131,7 @@ export function AIAssistantSettings({
           personality: localConfig.personality,
           pronouns: localConfig.pronouns,
           custom_instructions: localConfig.custom_instructions || null,
+          avatar_url: localConfig.avatar_url || null,
           updated_at: new Date().toISOString()
         }, {
           onConflict: 'user_id'
@@ -111,7 +164,6 @@ export function AIAssistantSettings({
 
       toast.success('Đã xóa lịch sử chat');
       onOpenChange(false);
-      // Trigger reload
       window.location.reload();
     } catch (error) {
       console.error('Clear history error:', error);
@@ -119,6 +171,10 @@ export function AIAssistantSettings({
     } finally {
       setIsClearing(false);
     }
+  };
+
+  const getInitials = (name: string) => {
+    return name.slice(0, 2).toUpperCase();
   };
 
   return (
@@ -129,6 +185,71 @@ export function AIAssistantSettings({
         </DialogHeader>
 
         <div className="space-y-4 py-4">
+          {/* Avatar section */}
+          <div className="space-y-3">
+            <Label>Avatar trợ lý</Label>
+            <div className="flex items-center gap-4">
+              <div className="relative">
+                <Avatar className="h-16 w-16">
+                  <AvatarImage src={localConfig.avatar_url} />
+                  <AvatarFallback className="bg-primary/10 text-primary text-lg">
+                    {getInitials(localConfig.assistant_name)}
+                  </AvatarFallback>
+                </Avatar>
+                {localConfig.avatar_url && (
+                  <button
+                    onClick={() => setLocalConfig({ ...localConfig, avatar_url: undefined })}
+                    className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full p-0.5"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+              <div className="flex-1">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isUploadingAvatar}
+                  className="w-full"
+                >
+                  {isUploadingAvatar ? (
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  ) : (
+                    <Camera className="h-4 w-4 mr-2" />
+                  )}
+                  Tải lên ảnh
+                </Button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleAvatarUpload}
+                  className="hidden"
+                />
+              </div>
+            </div>
+            
+            {/* Default avatars */}
+            <div className="flex gap-2 flex-wrap">
+              {defaultAvatars.map((url, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => setLocalConfig({ ...localConfig, avatar_url: url })}
+                  className={`rounded-full p-0.5 transition-all ${
+                    localConfig.avatar_url === url 
+                      ? 'ring-2 ring-primary ring-offset-2' 
+                      : 'hover:ring-2 hover:ring-muted-foreground hover:ring-offset-1'
+                  }`}
+                >
+                  <Avatar className="h-8 w-8">
+                    <AvatarImage src={url} />
+                  </Avatar>
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="space-y-2">
             <Label htmlFor="name">Tên trợ lý</Label>
             <Input

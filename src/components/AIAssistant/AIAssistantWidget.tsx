@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { MessageCircle, X, Send, Settings, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,6 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { AIAssistantSettings } from './AIAssistantSettings';
 import { cn } from '@/lib/utils';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 interface Message {
   id: string;
@@ -21,11 +22,80 @@ interface AssistantConfig {
   personality: string;
   pronouns: string;
   custom_instructions?: string;
+  avatar_url?: string;
 }
 
 interface FeatureUsage {
   feature_name: string;
   usage_count: number;
+}
+
+// Time-based greeting messages
+function getTimeBasedGreeting(): { greeting: string; suggestion?: string } {
+  const hour = new Date().getHours();
+  
+  if (hour >= 5 && hour < 9) {
+    return { 
+      greeting: 'Chào buổi sáng! ☀️', 
+      suggestion: 'Bắt đầu ngày mới với việc tạo ảnh nào!' 
+    };
+  } else if (hour >= 9 && hour < 12) {
+    return { 
+      greeting: 'Chào buổi sáng!', 
+      suggestion: 'Đang làm việc chăm chỉ nhỉ? Thử tính năng Trends mới nhé!' 
+    };
+  } else if (hour >= 12 && hour < 14) {
+    return { 
+      greeting: 'Chào buổi trưa! 🍜', 
+      suggestion: 'Nhớ nghỉ trưa và ăn cơm đầy đủ nhé!' 
+    };
+  } else if (hour >= 14 && hour < 17) {
+    return { 
+      greeting: 'Chào buổi chiều!', 
+      suggestion: 'Chiều rồi, thử khám phá Creative Styles mới không?' 
+    };
+  } else if (hour >= 17 && hour < 20) {
+    return { 
+      greeting: 'Chào buổi tối! 🌅', 
+      suggestion: 'Cuối ngày rồi, sáng tạo thêm một chút nào!' 
+    };
+  } else if (hour >= 20 && hour < 23) {
+    return { 
+      greeting: 'Chào tối muộn! 🌙', 
+      suggestion: 'Đừng thức khuya quá nhé, nghỉ ngơi cũng quan trọng!' 
+    };
+  } else {
+    return { 
+      greeting: 'Đêm khuya rồi! 😴', 
+      suggestion: 'Còn thức à? Nhớ đi ngủ sớm nhé!' 
+    };
+  }
+}
+
+// Feature suggestions based on usage
+function getFeatureSuggestions(featureUsage: FeatureUsage[]): string[] {
+  const suggestions: string[] = [];
+  const usedFeatures = featureUsage.map(f => f.feature_name);
+  
+  // Suggest features user hasn't tried
+  if (!usedFeatures.includes('Trends')) {
+    suggestions.push('🔥 Thử Trends - Xem các xu hướng tạo ảnh hot nhất!');
+  }
+  if (!usedFeatures.includes('Restoration')) {
+    suggestions.push('🖼️ Thử Restoration - Phục hồi ảnh cũ thành ảnh mới!');
+  }
+  if (!usedFeatures.includes('My Styles')) {
+    suggestions.push('🎨 Thử My Styles - Lưu và quản lý style yêu thích!');
+  }
+  if (!usedFeatures.includes('Referral')) {
+    suggestions.push('🎁 Mời bạn bè để nhận credit miễn phí!');
+  }
+  
+  // New features announcement
+  suggestions.push('✨ Mới: Fun Map - Tạo bản đồ vui nhộn theo style yêu thích!');
+  suggestions.push('🎭 Mới: Creative Styles - Khám phá thư viện style sáng tạo!');
+  
+  return suggestions.slice(0, 3);
 }
 
 export function AIAssistantWidget() {
@@ -41,7 +111,10 @@ export function AIAssistantWidget() {
     pronouns: 'tôi/bạn'
   });
   const [featureUsage, setFeatureUsage] = useState<FeatureUsage[]>([]);
+  const [proactiveMessage, setProactiveMessage] = useState<string | null>(null);
+  const [showProactive, setShowProactive] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const lastProactiveCheck = useRef<number>(0);
 
   // Load config and chat history
   useEffect(() => {
@@ -51,6 +124,42 @@ export function AIAssistantWidget() {
       loadFeatureUsage();
     }
   }, [user]);
+
+  // Check for proactive messages periodically
+  useEffect(() => {
+    if (!user || isOpen) return;
+
+    const checkProactive = () => {
+      const now = Date.now();
+      // Only show proactive message every 30 minutes
+      if (now - lastProactiveCheck.current < 30 * 60 * 1000) return;
+      
+      lastProactiveCheck.current = now;
+      
+      const { greeting, suggestion } = getTimeBasedGreeting();
+      const featureSuggestions = getFeatureSuggestions(featureUsage);
+      
+      // Randomly choose between time-based or feature suggestion
+      const random = Math.random();
+      if (random < 0.4 && suggestion) {
+        setProactiveMessage(`${greeting} ${suggestion}`);
+      } else if (featureSuggestions.length > 0) {
+        const randomSuggestion = featureSuggestions[Math.floor(Math.random() * featureSuggestions.length)];
+        setProactiveMessage(randomSuggestion);
+      }
+      
+      setShowProactive(true);
+      
+      // Hide after 10 seconds
+      setTimeout(() => setShowProactive(false), 10000);
+    };
+
+    // Check on mount and every 5 minutes
+    checkProactive();
+    const interval = setInterval(checkProactive, 5 * 60 * 1000);
+    
+    return () => clearInterval(interval);
+  }, [user, isOpen, featureUsage]);
 
   // Scroll to bottom when messages change
   useEffect(() => {
@@ -73,7 +182,8 @@ export function AIAssistantWidget() {
         assistant_name: data.assistant_name,
         personality: data.personality || 'friendly',
         pronouns: data.pronouns || 'tôi/bạn',
-        custom_instructions: data.custom_instructions || undefined
+        custom_instructions: data.custom_instructions || undefined,
+        avatar_url: data.avatar_url || undefined
       });
     }
   };
@@ -176,22 +286,69 @@ export function AIAssistantWidget() {
     }
   };
 
+  const getInitials = (name: string) => {
+    return name.slice(0, 2).toUpperCase();
+  };
+
   if (!user) return null;
 
   return (
     <>
-      {/* Floating button */}
-      <Button
-        onClick={() => setIsOpen(true)}
-        className={cn(
-          "fixed bottom-6 right-6 z-50 h-14 w-14 rounded-full shadow-lg",
-          "bg-primary hover:bg-primary/90 text-primary-foreground",
-          "transition-all duration-300 hover:scale-110",
-          isOpen && "hidden"
+      {/* Floating button with proactive message */}
+      <div className={cn("fixed bottom-6 right-6 z-50", isOpen && "hidden")}>
+        {/* Proactive message bubble */}
+        {showProactive && proactiveMessage && (
+          <div 
+            className="absolute bottom-16 right-0 w-64 bg-background border border-border rounded-lg shadow-lg p-3 mb-2 animate-in slide-in-from-bottom-2 duration-300 cursor-pointer"
+            onClick={() => {
+              setIsOpen(true);
+              setShowProactive(false);
+            }}
+          >
+            <div className="flex items-start gap-2">
+              <Avatar className="h-6 w-6 shrink-0">
+                <AvatarImage src={config.avatar_url} />
+                <AvatarFallback className="text-xs bg-primary/10 text-primary">
+                  {getInitials(config.assistant_name)}
+                </AvatarFallback>
+              </Avatar>
+              <div>
+                <p className="text-xs font-medium text-foreground">{config.assistant_name}</p>
+                <p className="text-xs text-muted-foreground">{proactiveMessage}</p>
+              </div>
+            </div>
+            <button 
+              className="absolute top-1 right-1 text-muted-foreground hover:text-foreground p-1"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowProactive(false);
+              }}
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </div>
         )}
-      >
-        <MessageCircle className="h-6 w-6" />
-      </Button>
+        
+        <Button
+          onClick={() => setIsOpen(true)}
+          className={cn(
+            "h-14 w-14 rounded-full shadow-lg",
+            "bg-primary hover:bg-primary/90 text-primary-foreground",
+            "transition-all duration-300 hover:scale-110"
+          )}
+        >
+          {config.avatar_url ? (
+            <Avatar className="h-10 w-10">
+              <AvatarImage src={config.avatar_url} />
+              <AvatarFallback>
+                <MessageCircle className="h-6 w-6" />
+              </AvatarFallback>
+            </Avatar>
+          ) : (
+            <MessageCircle className="h-6 w-6" />
+          )}
+        </Button>
+      </div>
 
       {/* Chat window */}
       {isOpen && (
@@ -199,9 +356,12 @@ export function AIAssistantWidget() {
           {/* Header */}
           <div className="flex items-center justify-between p-4 border-b border-border bg-muted/50">
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
-                <MessageCircle className="h-5 w-5 text-primary" />
-              </div>
+              <Avatar className="h-10 w-10">
+                <AvatarImage src={config.avatar_url} />
+                <AvatarFallback className="bg-primary/10 text-primary">
+                  {getInitials(config.assistant_name)}
+                </AvatarFallback>
+              </Avatar>
               <div>
                 <h3 className="font-semibold text-foreground">{config.assistant_name}</h3>
                 <p className="text-xs text-muted-foreground">Trợ lý AI</p>
@@ -232,9 +392,27 @@ export function AIAssistantWidget() {
             <div className="space-y-4">
               {messages.length === 0 && (
                 <div className="text-center py-8">
+                  <Avatar className="h-16 w-16 mx-auto mb-3">
+                    <AvatarImage src={config.avatar_url} />
+                    <AvatarFallback className="bg-primary/10 text-primary text-xl">
+                      {getInitials(config.assistant_name)}
+                    </AvatarFallback>
+                  </Avatar>
                   <p className="text-muted-foreground text-sm">
-                    Xin chào! {config.assistant_name} đây. Bạn cần giúp gì?
+                    {getTimeBasedGreeting().greeting} {config.assistant_name} đây. Bạn cần giúp gì?
                   </p>
+                  {/* Feature suggestions */}
+                  <div className="mt-4 space-y-2">
+                    {getFeatureSuggestions(featureUsage).slice(0, 2).map((suggestion, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => setInputValue(suggestion.replace(/^[^\s]+\s/, ''))}
+                        className="block w-full text-left text-xs bg-muted/50 hover:bg-muted p-2 rounded-lg transition-colors"
+                      >
+                        {suggestion}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
               {messages.map((msg) => (
@@ -245,9 +423,17 @@ export function AIAssistantWidget() {
                     msg.role === 'user' ? 'justify-end' : 'justify-start'
                   )}
                 >
+                  {msg.role === 'assistant' && (
+                    <Avatar className="h-6 w-6 mr-2 shrink-0">
+                      <AvatarImage src={config.avatar_url} />
+                      <AvatarFallback className="text-xs bg-primary/10 text-primary">
+                        {getInitials(config.assistant_name)}
+                      </AvatarFallback>
+                    </Avatar>
+                  )}
                   <div
                     className={cn(
-                      "max-w-[80%] rounded-2xl px-4 py-2 text-sm",
+                      "max-w-[75%] rounded-2xl px-4 py-2 text-sm",
                       msg.role === 'user'
                         ? 'bg-primary text-primary-foreground rounded-br-md'
                         : 'bg-muted text-foreground rounded-bl-md'
@@ -259,6 +445,12 @@ export function AIAssistantWidget() {
               ))}
               {isLoading && (
                 <div className="flex justify-start">
+                  <Avatar className="h-6 w-6 mr-2 shrink-0">
+                    <AvatarImage src={config.avatar_url} />
+                    <AvatarFallback className="text-xs bg-primary/10 text-primary">
+                      {getInitials(config.assistant_name)}
+                    </AvatarFallback>
+                  </Avatar>
                   <div className="bg-muted rounded-2xl rounded-bl-md px-4 py-2">
                     <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                   </div>

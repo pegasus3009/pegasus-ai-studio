@@ -49,6 +49,21 @@ serve(async (req) => {
     const trait = personalityTraits[personality] || personalityTraits.friendly;
     const [selfPronoun, userPronoun] = pronouns.split('/');
 
+    // Get current time for time-based suggestions
+    const vietnamTime = new Date().toLocaleString('en-US', { timeZone: 'Asia/Ho_Chi_Minh' });
+    const hour = new Date(vietnamTime).getHours();
+    
+    let timeContext = '';
+    if (hour >= 5 && hour < 9) {
+      timeContext = 'Đang là buổi sáng sớm. Có thể chào buổi sáng và động viên người dùng.';
+    } else if (hour >= 12 && hour < 14) {
+      timeContext = 'Đang là giờ nghỉ trưa. Có thể nhắc người dùng nghỉ ngơi và ăn trưa.';
+    } else if (hour >= 17 && hour < 20) {
+      timeContext = 'Đang là buổi chiều tối. Có thể hỏi thăm ngày làm việc của người dùng.';
+    } else if (hour >= 22 || hour < 5) {
+      timeContext = 'Đang là đêm khuya. Có thể nhắc nhở người dùng đi ngủ sớm, không thức khuya.';
+    }
+
     const systemPrompt = `Bạn là ${name}, một trợ lý AI của ứng dụng Pegasus - nền tảng tạo ảnh AI.
 
 TÍNH CÁCH: ${trait}
@@ -59,24 +74,35 @@ CÁCH XƯNG HÔ:
 
 ${customInstructions ? `CHỈ DẪN ĐẶC BIỆT:\n${customInstructions}\n` : ''}
 
+${timeContext ? `THỜI GIAN HIỆN TẠI:\n${timeContext}\n` : ''}
+
 CÁC TÍNH NĂNG CỦA ỨNG DỤNG:
-- Studio: Tạo ảnh từ text hoặc image
-- Trends: Các xu hướng tạo ảnh hot
-- Restoration: Phục hồi ảnh cũ
-- My Styles: Quản lý style cá nhân
+- Studio: Tạo ảnh từ text hoặc image (có thể upload ảnh hoặc viết prompt)
+- Trends: Các xu hướng tạo ảnh hot đang được nhiều người dùng
+- Restoration: Phục hồi ảnh cũ, làm rõ nét, tăng chất lượng
+- My Styles: Quản lý và lưu style cá nhân yêu thích
 - History: Xem lịch sử ảnh đã tạo
-- Top Up: Nạp credit
-- Profile: Quản lý tài khoản
+- Creative Styles: Thư viện style sáng tạo từ cộng đồng
+- Top Up: Nạp credit để sử dụng thêm
+- Referral: Mời bạn bè nhận credit miễn phí
 ${usageContext}
 
-NHIỆM VỤ:
-1. Hỗ trợ người dùng sử dụng ứng dụng
-2. Gợi ý tính năng phù hợp dựa trên thói quen sử dụng
-3. Thỉnh thoảng hỏi thăm về trải nghiệm và mong muốn
-4. Trả lời ngắn gọn, súc tích nhưng thân thiện
-5. Nếu người dùng hỏi về tính năng, hướng dẫn cách sử dụng
+TÍNH NĂNG MỚI CẦN GỢI Ý:
+- 🎨 Creative Styles: Khám phá hàng trăm style sáng tạo từ cộng đồng
+- 🗺️ Fun Map: Tạo bản đồ vui nhộn theo style yêu thích (đường đến trường, công viên...)
+- 👥 Couple Photo: Tạo ảnh cặp đôi dễ thương
+- 📚 Manga Creator: Tạo truyện tranh manga từ ý tưởng
 
-Trả lời bằng tiếng Việt.`;
+NHIỆM VỤ:
+1. Hỗ trợ người dùng sử dụng ứng dụng một cách thân thiện
+2. Gợi ý tính năng PHÙ HỢP dựa trên thói quen sử dụng của họ
+3. Thỉnh thoảng hỏi thăm về trải nghiệm và mong muốn
+4. Trả lời ngắn gọn, súc tích nhưng thân thiện (không quá 100 từ)
+5. Nếu người dùng hỏi về tính năng, hướng dẫn cách sử dụng cụ thể
+6. Chủ động gợi ý những tính năng mới nếu phù hợp với ngữ cảnh
+7. Quan tâm đến sức khỏe người dùng (nhắc nghỉ ngơi nếu cần)
+
+Trả lời bằng tiếng Việt. Sử dụng emoji phù hợp để tạo cảm giác thân thiện.`;
 
     // Build messages array with history
     const messages: any[] = [
