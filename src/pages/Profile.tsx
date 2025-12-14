@@ -236,9 +236,9 @@ export default function Profile() {
             <TabsContent value="ai-settings" className="animate-fade-in">
               <Card className="p-6 space-y-6">
                 <div>
-                  <h2 className="text-xl font-semibold mb-2">Cách AI xưng hô với bạn</h2>
+                  <h2 className="text-xl font-semibold mb-2">AI gọi bạn là gì?</h2>
                   <p className="text-sm text-muted-foreground mb-4">
-                    Chọn cách bạn muốn trợ lý AI gọi bạn trong cuộc trò chuyện
+                    Chọn cách bạn muốn trợ lý AI gọi bạn (ví dụ: "Chào Anh!", "Sếp cần gì ạ?")
                   </p>
                 </div>
 
@@ -283,7 +283,7 @@ export default function Profile() {
                 </div>
 
                 <div className="text-sm text-muted-foreground">
-                  <p>💡 Trợ lý AI sẽ sử dụng cách xưng hô này khi trò chuyện với bạn.</p>
+                  <p>💡 Ví dụ: AI sẽ nói "Chào Sếp!" thay vì "Chào bạn!" nếu bạn chọn "Sếp".</p>
                 </div>
               </Card>
             </TabsContent>
