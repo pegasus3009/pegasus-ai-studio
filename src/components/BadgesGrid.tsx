@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge as BadgeUI } from '@/components/ui/badge';
-import { Lock } from 'lucide-react';
+import { Lock, Share2 } from 'lucide-react';
+import ShareAchievementDialog from './ShareAchievementDialog';
 
 interface Badge {
   id: string;
@@ -43,10 +44,17 @@ const CATEGORIES = [
 export function BadgesGrid({ badges, userBadges, loading }: BadgesGridProps) {
   const { language } = useLanguage();
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [shareDialogOpen, setShareDialogOpen] = useState(false);
+  const [selectedBadge, setSelectedBadge] = useState<Badge | null>(null);
 
   const unlockedBadgeIds = new Set(userBadges.map(ub => ub.badge_id));
   const unlockedCount = userBadges.length;
   const totalCount = badges.length;
+
+  const handleShareBadge = (badge: Badge) => {
+    setSelectedBadge(badge);
+    setShareDialogOpen(true);
+  };
 
   const filteredBadges = selectedCategory === 'all' 
     ? badges 
@@ -141,11 +149,23 @@ export function BadgesGrid({ badges, userBadges, loading }: BadgesGridProps) {
                   +{badge.xp_reward} XP
                 </BadgeUI>
 
-                {/* Unlocked date */}
+                {/* Unlocked date and share button */}
                 {isUnlocked && userBadge && (
-                  <p className="text-[10px] text-muted-foreground mt-2">
-                    {new Date(userBadge.unlocked_at).toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US')}
-                  </p>
+                  <div className="flex items-center justify-center gap-2 mt-2">
+                    <p className="text-[10px] text-muted-foreground">
+                      {new Date(userBadge.unlocked_at).toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US')}
+                    </p>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleShareBadge(badge);
+                      }}
+                      className="p-1 rounded-full hover:bg-primary/10 transition-colors"
+                      title={language === 'vi' ? 'Chia sẻ' : 'Share'}
+                    >
+                      <Share2 className="w-3 h-3 text-primary" />
+                    </button>
+                  </div>
                 )}
               </div>
             );
@@ -158,6 +178,12 @@ export function BadgesGrid({ badges, userBadges, loading }: BadgesGridProps) {
           </p>
         )}
       </CardContent>
+
+      <ShareAchievementDialog
+        open={shareDialogOpen}
+        onOpenChange={setShareDialogOpen}
+        badge={selectedBadge}
+      />
     </Card>
   );
 }
