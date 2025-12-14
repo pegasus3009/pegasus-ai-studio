@@ -37,22 +37,31 @@ export default function Achievements() {
     images_created: 0,
     total_xp: 0,
     current_level: 1,
-    login_streak: 0
+    login_streak: 0,
+    referrals: 0
   });
 
   useEffect(() => {
     if (user) {
       const loadStats = async () => {
-        const { count } = await supabase
-          .from('processed_images')
-          .select('*', { count: 'exact', head: true })
-          .eq('user_id', user.id);
+        const [imagesResult, referralsResult] = await Promise.all([
+          supabase
+            .from('processed_images')
+            .select('*', { count: 'exact', head: true })
+            .eq('user_id', user.id),
+          supabase
+            .from('referrals')
+            .select('*', { count: 'exact', head: true })
+            .eq('referrer_id', user.id)
+            .eq('status', 'completed')
+        ]);
         
         setUserStats({
-          images_created: count || 0,
+          images_created: imagesResult.count || 0,
           total_xp: userXP?.total_xp || 0,
           current_level: userXP?.current_level || 1,
-          login_streak: userXP?.streak_days || 0
+          login_streak: userXP?.streak_days || 0,
+          referrals: referralsResult.count || 0
         });
       };
       loadStats();

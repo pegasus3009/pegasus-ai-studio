@@ -4,7 +4,7 @@ import { Progress } from "@/components/ui/progress";
 import { Badge as BadgeUI } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Trophy, Target, Zap, Flame, Star } from "lucide-react";
+import { Trophy, Target, Zap, Flame, Star, Users } from "lucide-react";
 
 interface Badge {
   id: string;
@@ -30,6 +30,7 @@ interface UserStats {
   total_xp: number;
   current_level: number;
   login_streak: number;
+  referrals: number;
 }
 
 interface MilestonesProgressProps {
@@ -44,6 +45,7 @@ const MILESTONE_CATEGORIES = [
   { key: 'xp', label: 'XP', labelVi: 'XP', icon: Zap, color: 'text-yellow-500' },
   { key: 'level', label: 'Level', labelVi: 'Cấp độ', icon: Trophy, color: 'text-purple-500' },
   { key: 'streak', label: 'Streak', labelVi: 'Chuỗi', icon: Flame, color: 'text-orange-500' },
+  { key: 'referral', label: 'Referrals', labelVi: 'Giới thiệu', icon: Users, color: 'text-green-500' },
 ];
 
 export const MilestonesProgress = ({ badges, userBadges, userStats, loading }: MilestonesProgressProps) => {
@@ -59,6 +61,7 @@ export const MilestonesProgress = ({ badges, userBadges, userStats, loading }: M
       case 'total_xp': return userStats.total_xp;
       case 'level_reached': return userStats.current_level;
       case 'login_streak': return userStats.login_streak;
+      case 'referrals': return userStats.referrals;
       default: return 0;
     }
   };
@@ -139,7 +142,7 @@ export const MilestonesProgress = ({ badges, userBadges, userStats, loading }: M
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="milestone">
-            <TabsList className="grid grid-cols-4 mb-4">
+            <TabsList className="grid grid-cols-5 mb-4">
               {MILESTONE_CATEGORIES.map(cat => (
                 <TabsTrigger key={cat.key} value={cat.key} className="text-xs sm:text-sm">
                   {language === 'vi' ? cat.labelVi : cat.label}
