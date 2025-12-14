@@ -74,6 +74,54 @@ export type Database = {
         }
         Relationships: []
       }
+      badges: {
+        Row: {
+          category: string
+          created_at: string
+          description: string
+          description_vi: string
+          display_order: number
+          icon: string
+          id: string
+          is_active: boolean
+          name: string
+          name_vi: string
+          requirement_type: string
+          requirement_value: number
+          xp_reward: number
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          description: string
+          description_vi: string
+          display_order?: number
+          icon: string
+          id?: string
+          is_active?: boolean
+          name: string
+          name_vi: string
+          requirement_type: string
+          requirement_value?: number
+          xp_reward?: number
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string
+          description_vi?: string
+          display_order?: number
+          icon?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          name_vi?: string
+          requirement_type?: string
+          requirement_value?: number
+          xp_reward?: number
+        }
+        Relationships: []
+      }
       banners: {
         Row: {
           content: string
@@ -608,6 +656,54 @@ export type Database = {
           credits_claimed?: number
           id?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      daily_quests: {
+        Row: {
+          created_at: string
+          description: string
+          description_vi: string
+          display_order: number
+          icon: string
+          id: string
+          is_active: boolean
+          is_weekly: boolean
+          quest_type: string
+          target_count: number
+          title: string
+          title_vi: string
+          xp_reward: number
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          description_vi: string
+          display_order?: number
+          icon: string
+          id?: string
+          is_active?: boolean
+          is_weekly?: boolean
+          quest_type: string
+          target_count?: number
+          title: string
+          title_vi: string
+          xp_reward?: number
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          description_vi?: string
+          display_order?: number
+          icon?: string
+          id?: string
+          is_active?: boolean
+          is_weekly?: boolean
+          quest_type?: string
+          target_count?: number
+          title?: string
+          title_vi?: string
+          xp_reward?: number
         }
         Relationships: []
       }
@@ -1463,6 +1559,38 @@ export type Database = {
         }
         Relationships: []
       }
+      user_badges: {
+        Row: {
+          badge_id: string
+          id: string
+          notified: boolean
+          unlocked_at: string
+          user_id: string
+        }
+        Insert: {
+          badge_id: string
+          id?: string
+          notified?: boolean
+          unlocked_at?: string
+          user_id: string
+        }
+        Update: {
+          badge_id?: string
+          id?: string
+          notified?: boolean
+          unlocked_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_badges_badge_id_fkey"
+            columns: ["badge_id"]
+            isOneToOne: false
+            referencedRelation: "badges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_credits: {
         Row: {
           created_at: string
@@ -1517,6 +1645,50 @@ export type Database = {
         }
         Relationships: []
       }
+      user_quest_progress: {
+        Row: {
+          created_at: string
+          current_progress: number
+          id: string
+          is_claimed: boolean
+          is_completed: boolean
+          quest_date: string
+          quest_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          current_progress?: number
+          id?: string
+          is_claimed?: boolean
+          is_completed?: boolean
+          quest_date?: string
+          quest_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          current_progress?: number
+          id?: string
+          is_claimed?: boolean
+          is_completed?: boolean
+          quest_date?: string
+          quest_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_quest_progress_quest_id_fkey"
+            columns: ["quest_id"]
+            isOneToOne: false
+            referencedRelation: "daily_quests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -1534,6 +1706,39 @@ export type Database = {
           created_at?: string
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_xp: {
+        Row: {
+          created_at: string
+          current_level: number
+          id: string
+          last_activity_date: string | null
+          streak_days: number
+          total_xp: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          current_level?: number
+          id?: string
+          last_activity_date?: string | null
+          streak_days?: number
+          total_xp?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          current_level?: number
+          id?: string
+          last_activity_date?: string | null
+          streak_days?: number
+          total_xp?: number
+          updated_at?: string
           user_id?: string
         }
         Relationships: []
@@ -1600,6 +1805,10 @@ export type Database = {
       add_extra_quota: {
         Args: { _amount: number; _user_id: string }
         Returns: undefined
+      }
+      add_user_xp: {
+        Args: { _source?: string; _user_id: string; _xp_amount: number }
+        Returns: Json
       }
       claim_daily_credits: { Args: { _user_id: string }; Returns: Json }
       clean_expired_prompt_cache: { Args: never; Returns: undefined }

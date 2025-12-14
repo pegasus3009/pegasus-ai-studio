@@ -42,6 +42,7 @@ import PaymentHistory from "./pages/PaymentHistory";
 import NotFound from "./pages/NotFound";
 import MyStyles from "./pages/MyStyles";
 import TopUp from "./pages/TopUp";
+import Achievements from "./pages/Achievements";
 
 import AdminPayOSTransactions from "./pages/AdminPayOSTransactions";
 import AdminCreativeStyles from "./pages/AdminCreativeStyles";
@@ -132,6 +133,7 @@ const App = () => (
               <Route path="/payment-history" element={<PaymentHistory />} />
               <Route path="/payment-status" element={<PaymentStatus />} />
               <Route path="/my-styles" element={<MyStyles />} />
+              <Route path="/achievements" element={<Achievements />} />
               <Route path="/privacy-policy" element={<PrivacyPolicy />} />
               <Route path="/terms-of-service" element={<TermsOfService />} />
               <Route path="/contact" element={<Contact />} />

@@ -31,6 +31,7 @@ const routeTranslations: Record<string, { vi: string; en: string }> = {
   "/payment-history": { vi: "Lịch sử thanh toán", en: "Payment History" },
   "/transaction-history": { vi: "Lịch sử giao dịch", en: "Transaction History" },
   "/payment-status": { vi: "Trạng thái thanh toán", en: "Payment Status" },
+  "/achievements": { vi: "Thành tựu", en: "Achievements" },
   // Admin routes
   "/admin": { vi: "Quản trị", en: "Admin" },
   "/admin/dashboard": { vi: "Bảng điều khiển", en: "Dashboard" },

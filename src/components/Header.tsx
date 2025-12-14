@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Sparkles, Menu, User, LogOut, Coins, Zap, Users, Shield, Wand2, History, Image as ImageIcon, Receipt, TrendingUp, Palette, Type, FileText, Copy, Crop, Upload, Heart, BookOpen, MapPin } from "lucide-react";
+import { Sparkles, Menu, User, LogOut, Coins, Zap, Users, Shield, Wand2, History, Image as ImageIcon, Receipt, TrendingUp, Palette, Type, FileText, Copy, Crop, Upload, Heart, BookOpen, MapPin, Trophy } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useDailyQuota } from "@/hooks/useDailyQuota";
@@ -284,6 +284,12 @@ export const Header = () => {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56 animate-in slide-in-from-top-2 duration-200">
+                  <DropdownMenuItem asChild className="cursor-pointer transition-colors">
+                    <Link to="/achievements" className="flex items-center">
+                      <Trophy className="w-4 h-4 mr-2" />
+                      {language === 'vi' ? 'Thành tựu' : 'Achievements'}
+                    </Link>
+                  </DropdownMenuItem>
                   <DropdownMenuItem asChild className="cursor-pointer transition-colors">
                     <Link to="/my-styles" className="flex items-center">
                       <Palette className="w-4 h-4 mr-2" />
