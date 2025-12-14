@@ -14,6 +14,63 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_assistant_config: {
+        Row: {
+          assistant_name: string
+          created_at: string
+          custom_instructions: string | null
+          id: string
+          personality: string | null
+          pronouns: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          assistant_name?: string
+          created_at?: string
+          custom_instructions?: string | null
+          id?: string
+          personality?: string | null
+          pronouns?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          assistant_name?: string
+          created_at?: string
+          custom_instructions?: string | null
+          id?: string
+          personality?: string | null
+          pronouns?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ai_chat_history: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       banners: {
         Row: {
           content: string
@@ -1426,6 +1483,33 @@ export type Database = {
           total_credits?: number
           updated_at?: string
           used_credits?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_feature_usage: {
+        Row: {
+          created_at: string
+          feature_name: string
+          id: string
+          last_used_at: string
+          usage_count: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          feature_name: string
+          id?: string
+          last_used_at?: string
+          usage_count?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          feature_name?: string
+          id?: string
+          last_used_at?: string
+          usage_count?: number
           user_id?: string
         }
         Relationships: []
