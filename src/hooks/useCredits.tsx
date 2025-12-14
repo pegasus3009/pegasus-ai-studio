@@ -91,9 +91,17 @@ export const useCredits = () => {
 
   const hasCredits = credits.available_credits > 0;
 
-  const checkCreditsAndRedirect = () => {
+  const checkCreditsAndRedirect = (showToast: boolean = true) => {
     if (credits.available_credits <= 0) {
-      toast.error('Bạn đã hết credits. Vui lòng nạp thêm để tiếp tục!');
+      if (showToast) {
+        toast.error('💳 Bạn đã hết credits. Vui lòng nạp thêm để tiếp tục!', {
+          duration: 6000,
+          action: {
+            label: 'Nạp Credits',
+            onClick: () => navigate('/top-up')
+          }
+        });
+      }
       return false;
     }
     return true;
