@@ -5,13 +5,47 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/hooks/useAuth";
 import { useCredits } from "@/hooks/useCredits";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { User, Gift } from "lucide-react";
+import { User, Gift, BarChart3, Bot } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
+
+interface FeatureUsage {
+  feature_name: string;
+  usage_count: number;
+  last_used_at: string;
+}
+
+interface AIConfig {
+  pronouns: string | null;
+  custom_pronouns: string;
+}
+
+const PRONOUN_OPTIONS = [
+  { value: 'bạn', label: 'Bạn' },
+  { value: 'ông', label: 'Ông' },
+  { value: 'bà', label: 'Bà' },
+  { value: 'anh', label: 'Anh' },
+  { value: 'chị', label: 'Chị' },
+  { value: 'sếp', label: 'Sếp' },
+  { value: 'custom', label: 'Tự định nghĩa' },
+];
+
+const FEATURE_LABELS: Record<string, string> = {
+  'studio': '🎨 Studio',
+  'trends': '🔥 Trends',
+  'restoration': '🖼️ Restoration',
+  'creative-styles': '✨ Creative Styles',
+  'fun-map': '🗺️ Fun Map',
+  'couple-photo': '💑 Couple Photo',
+  'manga-creator': '📚 Manga Creator',
+  'background-removal': '🔲 Background Removal',
+  'image-to-prompt': '📝 Image to Prompt',
+};
 
 export default function Profile() {
   const { user } = useAuth();
@@ -19,6 +53,80 @@ export default function Profile() {
   const { tDynamic } = useLanguage();
   const [creditCode, setCreditCode] = useState('');
   const [redeemingCode, setRedeemingCode] = useState(false);
+  const [featureUsage, setFeatureUsage] = useState<FeatureUsage[]>([]);
+  const [loadingUsage, setLoadingUsage] = useState(true);
+  const [aiConfig, setAiConfig] = useState<AIConfig>({ pronouns: 'bạn', custom_pronouns: '' });
+  const [savingPronouns, setSavingPronouns] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      loadFeatureUsage();
+      loadAIConfig();
+    }
+  }, [user]);
+
+  const loadFeatureUsage = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('user_feature_usage')
+        .select('feature_name, usage_count, last_used_at')
+        .eq('user_id', user?.id)
+        .order('usage_count', { ascending: false });
+
+      if (error) throw error;
+      setFeatureUsage(data || []);
+    } catch (error) {
+      console.error('Error loading feature usage:', error);
+    } finally {
+      setLoadingUsage(false);
+    }
+  };
+
+  const loadAIConfig = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('ai_assistant_config')
+        .select('pronouns')
+        .eq('user_id', user?.id)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (data?.pronouns) {
+        const isPreset = PRONOUN_OPTIONS.some(opt => opt.value === data.pronouns && opt.value !== 'custom');
+        if (isPreset) {
+          setAiConfig({ pronouns: data.pronouns, custom_pronouns: '' });
+        } else {
+          setAiConfig({ pronouns: 'custom', custom_pronouns: data.pronouns });
+        }
+      }
+    } catch (error) {
+      console.error('Error loading AI config:', error);
+    }
+  };
+
+  const handleSavePronouns = async () => {
+    if (!user) return;
+    setSavingPronouns(true);
+    try {
+      const pronounValue = aiConfig.pronouns === 'custom' ? aiConfig.custom_pronouns : aiConfig.pronouns;
+      
+      const { error } = await supabase
+        .from('ai_assistant_config')
+        .upsert({
+          user_id: user.id,
+          pronouns: pronounValue,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'user_id' });
+
+      if (error) throw error;
+      toast.success('Đã lưu cách xưng hô!');
+    } catch (error) {
+      console.error('Error saving pronouns:', error);
+      toast.error('Không thể lưu cách xưng hô');
+    } finally {
+      setSavingPronouns(false);
+    }
+  };
 
   const handleRedeemCode = async () => {
     if (!creditCode.trim()) {
@@ -39,7 +147,6 @@ export default function Profile() {
       if (result.success) {
         toast.success(result.message);
         setCreditCode('');
-        // Refresh credit balance
         refetchCredits();
       } else {
         toast.error(result.message);
@@ -51,6 +158,18 @@ export default function Profile() {
       setRedeemingCode(false);
     }
   };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('vi-VN', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  const totalUsage = featureUsage.reduce((sum, f) => sum + f.usage_count, 0);
 
   return (
     <div className="min-h-screen bg-background">
@@ -65,10 +184,18 @@ export default function Profile() {
           </div>
 
           <Tabs defaultValue="account" className="space-y-6">
-            <TabsList className="grid w-full max-w-2xl grid-cols-2">
+            <TabsList className="grid w-full max-w-3xl grid-cols-4">
               <TabsTrigger value="account">
                 <User className="w-4 h-4 mr-2" />
                 {tDynamic('profile', 'tab_account', 'text', 'Account')}
+              </TabsTrigger>
+              <TabsTrigger value="ai-settings">
+                <Bot className="w-4 h-4 mr-2" />
+                AI
+              </TabsTrigger>
+              <TabsTrigger value="usage">
+                <BarChart3 className="w-4 h-4 mr-2" />
+                Thống kê
               </TabsTrigger>
               <TabsTrigger value="credits">
                 <Gift className="w-4 h-4 mr-2" />
@@ -103,6 +230,119 @@ export default function Profile() {
                     </p>
                   </div>
                 </div>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="ai-settings" className="animate-fade-in">
+              <Card className="p-6 space-y-6">
+                <div>
+                  <h2 className="text-xl font-semibold mb-2">Cách AI xưng hô với bạn</h2>
+                  <p className="text-sm text-muted-foreground mb-4">
+                    Chọn cách bạn muốn trợ lý AI gọi bạn trong cuộc trò chuyện
+                  </p>
+                </div>
+
+                <div className="space-y-4 p-4 border border-border rounded-lg bg-muted/30">
+                  <div className="space-y-2">
+                    <Label>Xưng hô</Label>
+                    <Select
+                      value={aiConfig.pronouns || 'bạn'}
+                      onValueChange={(value) => setAiConfig(prev => ({ ...prev, pronouns: value }))}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Chọn cách xưng hô" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {PRONOUN_OPTIONS.map(option => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {aiConfig.pronouns === 'custom' && (
+                    <div className="space-y-2">
+                      <Label>Nhập cách xưng hô của bạn</Label>
+                      <Input
+                        placeholder="Ví dụ: Boss, Cậu, Em..."
+                        value={aiConfig.custom_pronouns}
+                        onChange={(e) => setAiConfig(prev => ({ ...prev, custom_pronouns: e.target.value }))}
+                      />
+                    </div>
+                  )}
+
+                  <Button 
+                    onClick={handleSavePronouns}
+                    disabled={savingPronouns || (aiConfig.pronouns === 'custom' && !aiConfig.custom_pronouns.trim())}
+                    className="w-full"
+                  >
+                    {savingPronouns ? 'Đang lưu...' : 'Lưu cách xưng hô'}
+                  </Button>
+                </div>
+
+                <div className="text-sm text-muted-foreground">
+                  <p>💡 Trợ lý AI sẽ sử dụng cách xưng hô này khi trò chuyện với bạn.</p>
+                </div>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="usage" className="animate-fade-in">
+              <Card className="p-6 space-y-6">
+                <div>
+                  <h2 className="text-xl font-semibold mb-2">Thống kê sử dụng tính năng</h2>
+                  <p className="text-sm text-muted-foreground">
+                    Xem các tính năng bạn đã sử dụng trên nền tảng
+                  </p>
+                </div>
+
+                {loadingUsage ? (
+                  <div className="flex items-center justify-center py-8">
+                    <div className="animate-spin w-6 h-6 border-2 border-primary border-t-transparent rounded-full" />
+                  </div>
+                ) : featureUsage.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <BarChart3 className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                    <p>Chưa có dữ liệu sử dụng</p>
+                    <p className="text-sm">Hãy khám phá các tính năng của chúng tôi!</p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-2 gap-4">
+                      <Card className="p-4 bg-primary/10 border-primary/20">
+                        <p className="text-sm text-muted-foreground">Tổng lượt sử dụng</p>
+                        <p className="text-3xl font-bold text-primary">{totalUsage}</p>
+                      </Card>
+                      <Card className="p-4 bg-secondary/50">
+                        <p className="text-sm text-muted-foreground">Số tính năng đã dùng</p>
+                        <p className="text-3xl font-bold">{featureUsage.length}</p>
+                      </Card>
+                    </div>
+
+                    <div className="space-y-3">
+                      <h3 className="font-medium">Chi tiết sử dụng</h3>
+                      {featureUsage.map((feature) => (
+                        <div 
+                          key={feature.feature_name}
+                          className="flex items-center justify-between p-3 rounded-lg border border-border bg-card hover:bg-muted/50 transition-colors"
+                        >
+                          <div className="flex items-center gap-3">
+                            <span className="text-lg">
+                              {FEATURE_LABELS[feature.feature_name] || feature.feature_name}
+                            </span>
+                          </div>
+                          <div className="text-right">
+                            <p className="font-semibold">{feature.usage_count} lần</p>
+                            <p className="text-xs text-muted-foreground">
+                              Lần cuối: {formatDate(feature.last_used_at)}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
               </Card>
             </TabsContent>
 
