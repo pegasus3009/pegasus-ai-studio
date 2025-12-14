@@ -11,8 +11,10 @@ import { useCredits } from "@/hooks/useCredits";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { User, Gift, BarChart3, Bot } from "lucide-react";
+import { User, Gift, BarChart3, Bot, Trophy } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { DailyLoginBonus } from "@/components/DailyLoginBonus";
+import { AchievementShowcase } from "@/components/AchievementShowcase";
 
 interface FeatureUsage {
   feature_name: string;
@@ -50,7 +52,7 @@ const FEATURE_LABELS: Record<string, string> = {
 export default function Profile() {
   const { user } = useAuth();
   const { refetch: refetchCredits } = useCredits();
-  const { tDynamic } = useLanguage();
+  const { tDynamic, language } = useLanguage();
   const [creditCode, setCreditCode] = useState('');
   const [redeemingCode, setRedeemingCode] = useState(false);
   const [featureUsage, setFeatureUsage] = useState<FeatureUsage[]>([]);
@@ -184,10 +186,14 @@ export default function Profile() {
           </div>
 
           <Tabs defaultValue="account" className="space-y-6">
-            <TabsList className="grid w-full max-w-3xl grid-cols-4">
+            <TabsList className="grid w-full max-w-3xl grid-cols-5">
               <TabsTrigger value="account">
                 <User className="w-4 h-4 mr-2" />
                 {tDynamic('profile', 'tab_account', 'text', 'Account')}
+              </TabsTrigger>
+              <TabsTrigger value="achievements">
+                <Trophy className="w-4 h-4 mr-2" />
+                {language === 'vi' ? 'Thành tích' : 'Achievements'}
               </TabsTrigger>
               <TabsTrigger value="ai-settings">
                 <Bot className="w-4 h-4 mr-2" />
@@ -195,11 +201,11 @@ export default function Profile() {
               </TabsTrigger>
               <TabsTrigger value="usage">
                 <BarChart3 className="w-4 h-4 mr-2" />
-                Thống kê
+                {language === 'vi' ? 'Thống kê' : 'Stats'}
               </TabsTrigger>
               <TabsTrigger value="credits">
                 <Gift className="w-4 h-4 mr-2" />
-                {tDynamic('profile', 'tab_credits', 'text', 'Credit Code')}
+                {tDynamic('profile', 'tab_credits', 'text', 'Credits')}
               </TabsTrigger>
             </TabsList>
 
@@ -231,6 +237,11 @@ export default function Profile() {
                   </div>
                 </div>
               </Card>
+            </TabsContent>
+
+            <TabsContent value="achievements" className="animate-fade-in space-y-6">
+              <DailyLoginBonus onClaim={refetchCredits} />
+              <AchievementShowcase editable={true} />
             </TabsContent>
 
             <TabsContent value="ai-settings" className="animate-fade-in">
