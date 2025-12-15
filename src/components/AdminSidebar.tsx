@@ -60,6 +60,7 @@ export function AdminSidebar() {
     { titleKey: "admin.notifications", url: "/admin/notifications", icon: Bell },
     { titleKey: "admin.ai_usage", url: "/admin/ai-usage", icon: Activity },
     { titleKey: "admin.error_logs", url: "/admin/error-logs", icon: AlertTriangle },
+    { titleKey: "admin.feature_activity", url: "/admin/feature-activity", icon: Activity },
     { titleKey: "admin.credits", url: "/admin/credits", icon: CreditCard },
     { titleKey: "admin.credit_audit", url: "/admin/credit-audit", icon: Search },
     { titleKey: "admin.credit_codes", url: "/admin/credit-codes", icon: Gift },
