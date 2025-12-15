@@ -25,6 +25,11 @@ interface PromptItem {
   imageUrl: string | null;
   isGenerating: boolean;
   progress: number;
+  error?: {
+    type: 'content_policy' | 'rate_limit' | 'credits' | 'timeout' | 'region' | 'unknown';
+    message: string;
+    suggestion: string;
+  } | null;
 }
 
 interface CollectionGeneratorProps {
@@ -192,6 +197,97 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
     setPrompts(prompts.filter(p => p.id !== id));
   };
 
+  // Parse error response to get detailed error info
+  const parseImageError = (error: any, responseData?: any): PromptItem['error'] => {
+    const errorMsg = typeof error === 'string' 
+      ? error.toLowerCase()
+      : (error?.message || error?.error || responseData?.error || JSON.stringify(error) || '').toLowerCase();
+    
+    const details = responseData?.details || '';
+    
+    // Content policy / copyright violation
+    if (
+      errorMsg.includes('content') && (errorMsg.includes('policy') || errorMsg.includes('safety') || errorMsg.includes('blocked')) ||
+      errorMsg.includes('mô tả khác') ||
+      errorMsg.includes('copyright') ||
+      errorMsg.includes('inappropriate') ||
+      details.includes('Both AI models failed')
+    ) {
+      return {
+        type: 'content_policy',
+        message: language === 'vi' 
+          ? '⚠️ Prompt vi phạm chính sách nội dung hoặc bản quyền' 
+          : '⚠️ Prompt violates content policy or copyright',
+        suggestion: language === 'vi'
+          ? 'Thử: Bỏ tên người nổi tiếng, thương hiệu. Dùng mô tả chung như "người phụ nữ trẻ" thay vì tên cụ thể. Tránh nội dung nhạy cảm.'
+          : 'Try: Remove celebrity names, brands. Use generic descriptions like "young woman" instead of specific names. Avoid sensitive content.'
+      };
+    }
+    
+    // Rate limit
+    if (errorMsg.includes('429') || errorMsg.includes('rate limit') || errorMsg.includes('quá tải')) {
+      return {
+        type: 'rate_limit',
+        message: language === 'vi' 
+          ? '⏳ Hệ thống đang quá tải' 
+          : '⏳ System is overloaded',
+        suggestion: language === 'vi'
+          ? 'Đợi 1-2 phút rồi thử lại. Hoặc tạo từng ảnh một thay vì tạo hàng loạt.'
+          : 'Wait 1-2 minutes then retry. Or generate images one by one instead of batch.'
+      };
+    }
+    
+    // Payment / Credits
+    if (errorMsg.includes('402') || errorMsg.includes('payment') || errorMsg.includes('credits') || errorMsg.includes('insufficient')) {
+      return {
+        type: 'credits',
+        message: language === 'vi' 
+          ? '💳 Không đủ credits' 
+          : '💳 Insufficient credits',
+        suggestion: language === 'vi'
+          ? 'Vui lòng nạp thêm credits tại trang Nạp credits để tiếp tục sử dụng.'
+          : 'Please top up credits at the Top-up page to continue.'
+      };
+    }
+    
+    // Timeout
+    if (errorMsg.includes('timeout') || errorMsg === 'timeout') {
+      return {
+        type: 'timeout',
+        message: language === 'vi' 
+          ? '⏱️ Quá thời gian xử lý' 
+          : '⏱️ Request timed out',
+        suggestion: language === 'vi'
+          ? 'Prompt quá dài hoặc phức tạp. Thử rút gọn prompt hoặc tạo lại.'
+          : 'Prompt may be too long or complex. Try shortening the prompt or retry.'
+      };
+    }
+    
+    // Region restriction
+    if (errorMsg.includes('451') || errorMsg.includes('region') || errorMsg.includes('country') || errorMsg.includes('vpn')) {
+      return {
+        type: 'region',
+        message: language === 'vi' 
+          ? '🌍 Dịch vụ không khả dụng tại vùng của bạn' 
+          : '🌍 Service not available in your region',
+        suggestion: language === 'vi'
+          ? 'Thử sử dụng VPN hoặc liên hệ hỗ trợ.'
+          : 'Try using a VPN or contact support.'
+      };
+    }
+    
+    // Unknown error
+    return {
+      type: 'unknown',
+      message: language === 'vi' 
+        ? '❌ Không thể tạo ảnh' 
+        : '❌ Failed to generate image',
+      suggestion: language === 'vi'
+        ? 'Thử: Đơn giản hóa prompt, bỏ các ký tự đặc biệt, hoặc tạo lại sau ít phút.'
+        : 'Try: Simplify the prompt, remove special characters, or retry after a few minutes.'
+    };
+  };
+
   const generateSingleImage = async (promptItem: PromptItem) => {
     if (!promptItem.prompt.trim()) {
       toast.error(language === "vi" ? "Prompt không được rỗng" : "Prompt cannot be empty");
@@ -212,10 +308,10 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
       return;
     }
 
-    // Update state to show generating
+    // Update state to show generating, clear previous error
     setPrompts(prev => prev.map(p => 
       p.id === promptItem.id 
-        ? { ...p, isGenerating: true, progress: 0 } 
+        ? { ...p, isGenerating: true, progress: 0, error: null } 
         : p
     ));
 
@@ -267,7 +363,7 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
 
       if (response.error) {
         console.error("API error:", response.error);
-        throw response.error;
+        throw { error: response.error, data: response.data };
       }
 
       // Handle successful response
@@ -278,7 +374,7 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
         setPrompts(prev => {
           const updated = prev.map(p =>
             p.id === promptItem.id
-              ? { ...p, imageUrl, isGenerating: false, progress: 100 }
+              ? { ...p, imageUrl, isGenerating: false, progress: 100, error: null }
               : p
           );
           console.log("Updated prompts state:", updated);
@@ -294,27 +390,31 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
             : (characterLockEnabled ? "Image generated with your face preserved!" : "Image generated!")
         );
       } else {
-        throw new Error("No image URL returned from API");
+        // No image URL returned - parse the response for error details
+        const errorInfo = parseImageError(response.error || 'No image returned', response.data);
+        throw { errorInfo, data: response.data };
       }
     } catch (error: any) {
       console.error("Error generating image:", error);
       clearInterval(progressInterval);
       
+      // Parse the error to get detailed info
+      const errorInfo = error.errorInfo || parseImageError(error.error || error, error.data);
+      
       setPrompts(prev => prev.map(p =>
         p.id === promptItem.id
-          ? { ...p, isGenerating: false, progress: 0 }
+          ? { ...p, isGenerating: false, progress: 0, error: errorInfo }
           : p
       ));
 
-      if (error.message === 'timeout') {
-        toast.error(language === "vi" ? "Quá thời gian chờ, vui lòng thử lại" : "Request timeout, please retry");
-      } else if (error.message?.includes("429")) {
-        toast.error(language === "vi" ? "Quá tải, vui lòng thử lại" : "Rate limit exceeded");
-      } else if (error.message?.includes("402")) {
-        toast.error(language === "vi" ? "Cần nạp credits" : "Payment required");
-      } else {
-        toast.error(language === "vi" ? "Không thể tạo ảnh" : "Failed to generate");
-      }
+      // Show toast with detailed error
+      toast.error(
+        <div className="space-y-1">
+          <div className="font-medium">{errorInfo.message}</div>
+          <div className="text-xs opacity-80">{errorInfo.suggestion}</div>
+        </div>,
+        { duration: 6000 }
+      );
     }
   };
 
@@ -1268,11 +1368,11 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
               <ScrollArea className="h-[600px] pr-4">
                 <div className="space-y-4">
                 {prompts.map((promptItem, index) => (
-                  <Card key={promptItem.id} className="overflow-hidden">
+                  <Card key={promptItem.id} className={`overflow-hidden ${promptItem.error && !promptItem.imageUrl ? 'border-destructive/30' : ''}`}>
                     <CardContent className="p-4">
                       <div className="flex gap-4">
                         {/* Image Preview */}
-                        <div className="w-32 h-32 flex-shrink-0 rounded-lg overflow-hidden bg-muted border">
+                        <div className={`w-32 h-32 flex-shrink-0 rounded-lg overflow-hidden bg-muted border ${promptItem.error && !promptItem.imageUrl ? 'border-destructive/30 bg-destructive/5' : ''}`}>
                           {promptItem.isGenerating ? (
                             <div className="w-full h-full flex flex-col items-center justify-center">
                               <Loader2 className="w-6 h-6 animate-spin text-primary mb-2" />
@@ -1285,6 +1385,20 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
                               className="w-full h-full object-cover cursor-pointer hover:scale-105 transition-transform"
                               onClick={() => window.open(promptItem.imageUrl!, '_blank')}
                             />
+                          ) : promptItem.error ? (
+                            <div className="w-full h-full flex flex-col items-center justify-center text-destructive p-2 text-center">
+                              <span className="text-2xl mb-1">
+                                {promptItem.error.type === 'content_policy' && '⚠️'}
+                                {promptItem.error.type === 'rate_limit' && '⏳'}
+                                {promptItem.error.type === 'credits' && '💳'}
+                                {promptItem.error.type === 'timeout' && '⏱️'}
+                                {promptItem.error.type === 'region' && '🌍'}
+                                {promptItem.error.type === 'unknown' && '❌'}
+                              </span>
+                              <span className="text-[10px] leading-tight font-medium">
+                                {language === 'vi' ? 'Lỗi' : 'Error'}
+                              </span>
+                            </div>
                           ) : (
                             <div className="w-full h-full flex items-center justify-center text-muted-foreground">
                               <Sparkles className="w-8 h-8 opacity-30" />
@@ -1371,6 +1485,26 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
                           </Button>
                         </div>
                       </div>
+                      
+                      {/* Error Message Display */}
+                      {promptItem.error && !promptItem.isGenerating && (
+                        <div className="mt-3 p-3 rounded-lg bg-destructive/10 border border-destructive/30">
+                          <div className="flex items-start gap-2">
+                            <span className="text-lg flex-shrink-0">
+                              {promptItem.error.type === 'content_policy' && '⚠️'}
+                              {promptItem.error.type === 'rate_limit' && '⏳'}
+                              {promptItem.error.type === 'credits' && '💳'}
+                              {promptItem.error.type === 'timeout' && '⏱️'}
+                              {promptItem.error.type === 'region' && '🌍'}
+                              {promptItem.error.type === 'unknown' && '❌'}
+                            </span>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium text-destructive">{promptItem.error.message}</p>
+                              <p className="text-xs text-muted-foreground mt-1">{promptItem.error.suggestion}</p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </CardContent>
                   </Card>
                 ))}
