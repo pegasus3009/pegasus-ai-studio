@@ -23,7 +23,8 @@ import {
   Tags,
   Bell,
   Activity,
-  Trophy
+  Trophy,
+  Search
 } from "lucide-react";
 import {
   Sidebar,
@@ -60,6 +61,7 @@ export function AdminSidebar() {
     { titleKey: "admin.ai_usage", url: "/admin/ai-usage", icon: Activity },
     { titleKey: "admin.error_logs", url: "/admin/error-logs", icon: AlertTriangle },
     { titleKey: "admin.credits", url: "/admin/credits", icon: CreditCard },
+    { titleKey: "admin.credit_audit", url: "/admin/credit-audit", icon: Search },
     { titleKey: "admin.credit_codes", url: "/admin/credit-codes", icon: Gift },
     { titleKey: "admin.revenue", url: "/admin/revenue", icon: TrendingUp },
     { titleKey: "admin.trends", url: "/admin/trends", icon: TrendingUp },
