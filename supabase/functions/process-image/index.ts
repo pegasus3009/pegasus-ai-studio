@@ -1977,10 +1977,14 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 
           JSON.stringify({ 
             error: language === 'vi'
               ? 'AI không thể xử lý yêu cầu. Hãy thử với mô tả phong cách đơn giản hơn.'
-              : 'AI could not process the request. Try with a simpler style description.'
+              : 'AI could not process the request. Try with a simpler style description.',
+            code: 'AI_GENERATION_FAILED',
+            suggestion: language === 'vi'
+              ? 'Thử: Đơn giản hóa prompt, tránh các yêu cầu phức tạp, hoặc thử lại sau ít phút.'
+              : 'Try: Simplify the prompt, avoid complex requests, or retry after a few minutes.'
           }),
           {
-            status: 400,
+            status: 422,
             headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           }
         );

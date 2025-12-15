@@ -26,7 +26,7 @@ interface PromptItem {
   isGenerating: boolean;
   progress: number;
   error?: {
-    type: 'content_policy' | 'rate_limit' | 'credits' | 'timeout' | 'region' | 'unknown';
+    type: 'content_policy' | 'rate_limit' | 'credits' | 'timeout' | 'region' | 'ai_failed' | 'unknown';
     message: string;
     suggestion: string;
   } | null;
@@ -316,6 +316,19 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
         suggestion: language === 'vi'
           ? 'Thử sử dụng VPN hoặc liên hệ hỗ trợ.'
           : 'Try using a VPN or contact support.'
+      };
+    }
+    
+    // AI Generation Failed (422 - AI returned text instead of image)
+    if (errorMsg.includes('422') || errorMsg.includes('ai_generation_failed') || errorMsg.includes('không thể xử lý') || errorMsg.includes('could not process')) {
+      return {
+        type: 'ai_failed',
+        message: language === 'vi' 
+          ? '🤖 AI không thể tạo ảnh từ prompt này' 
+          : '🤖 AI could not generate image from this prompt',
+        suggestion: responseData?.suggestion || (language === 'vi'
+          ? 'Thử: Đơn giản hóa prompt, bỏ tên nhân vật nổi tiếng, hoặc thử lại sau ít phút.'
+          : 'Try: Simplify the prompt, remove celebrity names, or retry after a few minutes.')
       };
     }
     
