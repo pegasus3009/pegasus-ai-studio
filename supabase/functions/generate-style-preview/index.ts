@@ -568,8 +568,10 @@ CRITICAL REMINDER: The character in the reference image is the SAME EXACT PERSON
           console.log('Grok AI generation also failed');
           return new Response(
             JSON.stringify({ 
-              error: 'Không thể tạo ảnh. Vui lòng thử lại với mô tả khác.',
-              details: 'Both AI models failed to generate image'
+              error: 'Prompt vi phạm chính sách nội dung hoặc bản quyền. Thử bỏ tên người nổi tiếng, thương hiệu và nội dung nhạy cảm.',
+              error_type: 'content_policy',
+              details: 'Both AI models failed to generate image due to content policy violation',
+              suggestion: 'Sử dụng mô tả chung như "người phụ nữ trẻ" thay vì tên cụ thể. Tránh nội dung nhạy cảm, bạo lực.'
             }),
             { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
@@ -578,13 +580,21 @@ CRITICAL REMINDER: The character in the reference image is the SAME EXACT PERSON
         // Handle rate limits and payment errors
         if (response.status === 429) {
           return new Response(
-            JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
+            JSON.stringify({ 
+              error: 'Hệ thống đang quá tải. Vui lòng thử lại sau 1-2 phút.',
+              error_type: 'rate_limit',
+              suggestion: 'Đợi 1-2 phút rồi thử lại, hoặc tạo từng ảnh một thay vì hàng loạt.'
+            }),
             { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
         }
         if (response.status === 402) {
           return new Response(
-            JSON.stringify({ error: 'Payment required. Please add credits to your workspace.' }),
+            JSON.stringify({ 
+              error: 'Không đủ credits. Vui lòng nạp thêm credits để tiếp tục.',
+              error_type: 'credits',
+              suggestion: 'Truy cập trang Nạp credits để mua thêm credits.'
+            }),
             { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
         }
