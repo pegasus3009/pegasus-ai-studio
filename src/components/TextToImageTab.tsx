@@ -4,13 +4,13 @@ import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Wand2, Sparkles, Download, Upload, X } from "lucide-react";
+import { Wand2, Sparkles, Download, Upload, X, Lock, RefreshCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { ResultImageViewer } from "@/components/ResultImageViewer";
 import { Progress } from "@/components/ui/progress";
 import { useLanguage } from "@/contexts/LanguageContext";
-
+import { Alert, AlertDescription } from "@/components/ui/alert";
 interface TextToImageTabProps {
   credits: {
     total_credits: number;
@@ -293,23 +293,34 @@ export function TextToImageTab({ credits, initialPrompt }: TextToImageTabProps) 
             {/* Reference Image Upload */}
             <div>
               <Label className="text-sm font-medium mb-2 block">
-                {language === "vi" ? "Ảnh tham chiếu (Tùy chọn)" : "Reference Image (Optional)"}
+                {language === "vi" ? "Ảnh tham chiếu khuôn mặt" : "Face Reference Image"}
               </Label>
               {referenceImage ? (
-                <div className="relative w-full h-32 rounded-lg overflow-hidden border border-border">
-                  <img
-                    src={referenceImage}
-                    alt="Reference"
-                    className="w-full h-full object-cover"
-                  />
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    className="absolute top-2 right-2 h-7 w-7 p-0"
-                    onClick={removeReferenceImage}
-                  >
-                    <X className="w-4 h-4" />
-                  </Button>
+                <div className="space-y-2">
+                  <div className="relative w-full h-32 rounded-lg overflow-hidden border border-border">
+                    <img
+                      src={referenceImage}
+                      alt="Reference"
+                      className="w-full h-full object-cover"
+                    />
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      className="absolute top-2 right-2 h-7 w-7 p-0"
+                      onClick={removeReferenceImage}
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  {/* Face Lock Indicator */}
+                  <Alert className="bg-primary/10 border-primary/30">
+                    <Lock className="h-4 w-4 text-primary" />
+                    <AlertDescription className="text-sm text-primary font-medium">
+                      {language === "vi" 
+                        ? "🔒 Chế độ giữ khuôn mặt đang BẬT - Ảnh sẽ giữ nguyên khuôn mặt từ ảnh tham chiếu" 
+                        : "🔒 Face Lock Mode ON - Generated image will preserve face from reference"}
+                    </AlertDescription>
+                  </Alert>
                 </div>
               ) : (
                 <div>
@@ -328,8 +339,13 @@ export function TextToImageTab({ credits, initialPrompt }: TextToImageTabProps) 
                     disabled={isGenerating}
                   >
                     <Upload className="w-4 h-4 mr-2" />
-                    {language === "vi" ? "Tải ảnh người để tham chiếu" : "Upload person reference image"}
+                    {language === "vi" ? "Tải ảnh khuôn mặt để giữ nguyên trong ảnh tạo" : "Upload face to preserve in generated image"}
                   </Button>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {language === "vi" 
+                      ? "Tải lên ảnh chân dung rõ mặt để AI giữ nguyên khuôn mặt trong ảnh tạo"
+                      : "Upload a clear portrait so AI preserves the face in generated images"}
+                  </p>
                 </div>
               )}
             </div>
@@ -363,6 +379,10 @@ export function TextToImageTab({ credits, initialPrompt }: TextToImageTabProps) 
             </Label>
             {generatedImage && (
               <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={handleGenerate} disabled={isGenerating}>
+                  <RefreshCw className="w-4 h-4 mr-1" />
+                  {language === "vi" ? "Tạo lại" : "Regenerate"}
+                </Button>
                 <Button variant="outline" size="sm" onClick={handleReset}>
                   {language === "vi" ? "Tạo mới" : "New"}
                 </Button>

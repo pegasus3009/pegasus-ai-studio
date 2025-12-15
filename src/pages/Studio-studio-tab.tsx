@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Upload, Wand2, Sparkles, Download, X, Globe, MapPin, Camera, Shirt, Smile, Paintbrush, AlertCircle, Heart, Users, RefreshCw, PlusCircle, Maximize2, SlidersHorizontal, LayoutGrid } from "lucide-react";
+import { Upload, Wand2, Sparkles, Download, X, Globe, MapPin, Camera, Shirt, Smile, Paintbrush, AlertCircle, Heart, Users, RefreshCw, PlusCircle, Maximize2, SlidersHorizontal, LayoutGrid, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { compressImage } from "@/lib/imageUtils";
 import { supabase } from "@/integrations/supabase/client";
@@ -120,10 +120,11 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
     setShowModeSelection(false);
     
     // Auto-configure preserveFace based on mode
-    if (mode === 'remix') {
-      setPreserveFace(false);
+    // For remix and enhance, we ALWAYS want to preserve the face
+    if (mode === 'remix' || mode === 'enhance') {
+      setPreserveFace(true); // Always preserve face for remix/enhance
     } else {
-      setPreserveFace(true);
+      setPreserveFace(true); // Default to true for all modes
     }
   };
 
@@ -571,6 +572,18 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
       {/* Section 2 & 3: Only show after mode selection */}
       {studioFaceImage && editMode && (
         <>
+          {/* Face Lock Indicator */}
+          {preserveFace && (
+            <Alert className="bg-primary/10 border-primary/30">
+              <Lock className="h-4 w-4 text-primary" />
+              <AlertDescription className="text-sm text-primary font-medium">
+                {language === 'vi' 
+                  ? "🔒 Chế độ giữ khuôn mặt đang BẬT - Ảnh sẽ giữ nguyên khuôn mặt từ ảnh bạn tải lên" 
+                  : "🔒 Face Lock Mode ON - Generated image will preserve your face"}
+              </AlertDescription>
+            </Alert>
+          )}
+          
           {/* Section 2: Detailed Description - Dynamic based on mode */}
           <Card className="p-6 bg-gradient-to-br from-accent/5 to-primary/5">
             <h3 className="text-lg font-semibold mb-2 flex items-center gap-2">
