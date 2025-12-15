@@ -18,6 +18,7 @@ import { ImageEditor } from "./ImageEditor";
 import { CollectionTemplates } from "./CollectionTemplates";
 import { BatchExportDialog } from "./BatchExportDialog";
 import { ScenePresetLibrary } from "./ScenePresetLibrary";
+import { uploadBase64ToStorage } from "@/lib/uploadBase64Image";
 
 interface PromptItem {
   id: string;
@@ -461,11 +462,22 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
         response.data?.processedUrl;
       
       if (imageUrl) {
+        // Upload base64 to storage if needed (avoid storing large base64 in state)
+        let finalImageUrl = imageUrl;
+        if (imageUrl.startsWith('data:image')) {
+          console.log('Uploading base64 image to storage...');
+          const uploadedUrl = await uploadBase64ToStorage(imageUrl, 'generated-images', 'collections');
+          if (uploadedUrl && !uploadedUrl.startsWith('data:image')) {
+            finalImageUrl = uploadedUrl;
+            console.log('Successfully converted base64 to URL:', finalImageUrl);
+          }
+        }
+        
         // Force state update to ensure UI reflects the change
         setPrompts(prev => {
           const updated = prev.map(p =>
             p.id === promptItem.id
-              ? { ...p, imageUrl, isGenerating: false, progress: 100, error: null }
+              ? { ...p, imageUrl: finalImageUrl, isGenerating: false, progress: 100, error: null }
               : p
           );
           console.log("Updated prompts state:", updated);
