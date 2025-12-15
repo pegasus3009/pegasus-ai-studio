@@ -453,7 +453,12 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
       }
 
       // Handle successful response
-      const imageUrl = response.data?.imageUrl || response.data?.processedUrl;
+      const imageUrl =
+        response.data?.processedImageUrl ||
+        response.data?.resultImage ||
+        response.data?.previewImage ||
+        response.data?.imageUrl ||
+        response.data?.processedUrl;
       
       if (imageUrl) {
         // Force state update to ensure UI reflects the change

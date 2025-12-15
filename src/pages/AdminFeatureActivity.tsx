@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, Search, Filter, Eye, CheckCircle, AlertTriangle, XCircle, Clock, RefreshCw, Activity, Image, Zap, Sparkles } from "lucide-react";
+import { Loader2, Search, Eye, CheckCircle, AlertTriangle, XCircle, Clock, RefreshCw, Activity, Image, Zap, Sparkles, Wand2, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 
@@ -48,12 +48,43 @@ export default function AdminFeatureActivity() {
   const [loading, setLoading] = useState(true);
   const [selectedLog, setSelectedLog] = useState<FeatureLog | null>(null);
   const [adminNotes, setAdminNotes] = useState("");
+  const [analysisLoading, setAnalysisLoading] = useState(false);
+  const [analysisResult, setAnalysisResult] = useState<string | null>(null);
   const [filter, setFilter] = useState({
     status: "all",
     feature: "all",
     errorType: "all",
   });
   const [searchTerm, setSearchTerm] = useState("");
+
+  const analyzeSelectedLog = async () => {
+    if (!selectedLog) return;
+    setAnalysisLoading(true);
+    setAnalysisResult(null);
+    try {
+      const { data, error } = await supabase.functions.invoke("analyze-feature-error", {
+        body: { logId: selectedLog.id, language },
+      });
+      if (error) throw error;
+      setAnalysisResult(data?.analysis_text || data?.analysis || null);
+      toast.success(language === "vi" ? "Đã phân tích xong" : "Analysis complete");
+    } catch (err: any) {
+      console.error("Analyze error:", err);
+      toast.error(language === "vi" ? "Không thể phân tích lỗi" : "Failed to analyze");
+    } finally {
+      setAnalysisLoading(false);
+    }
+  };
+
+  const copyAnalysis = async () => {
+    if (!analysisResult) return;
+    try {
+      await navigator.clipboard.writeText(analysisResult);
+      toast.success(language === "vi" ? "Đã copy nội dung" : "Copied");
+    } catch {
+      toast.error(language === "vi" ? "Không thể copy" : "Copy failed");
+    }
+  };
 
   useEffect(() => {
     if (!adminLoading && isAdmin) {
@@ -384,10 +415,11 @@ export default function AdminFeatureActivity() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => {
-                                setSelectedLog(log);
-                                setAdminNotes(log.admin_notes || "");
-                              }}
+                               onClick={() => {
+                                 setSelectedLog(log);
+                                 setAdminNotes(log.admin_notes || "");
+                                 setAnalysisResult(null);
+                               }}
                             >
                               <Eye className="w-4 h-4" />
                             </Button>
@@ -450,18 +482,56 @@ export default function AdminFeatureActivity() {
                                 )}
 
                                 {!selectedLog.resolved_at && (selectedLog.status === "error" || selectedLog.status === "reported") && (
-                                  <div className="space-y-2 pt-4 border-t">
-                                    <label className="text-sm font-medium">Ghi chú admin</label>
-                                    <Textarea
-                                      value={adminNotes}
-                                      onChange={(e) => setAdminNotes(e.target.value)}
-                                      placeholder="Ghi chú về cách xử lý..."
-                                      rows={3}
-                                    />
-                                    <Button onClick={() => markAsResolved(selectedLog.id)} className="w-full">
-                                      <CheckCircle className="w-4 h-4 mr-2" />
-                                      Đánh dấu đã xử lý
-                                    </Button>
+                                  <div className="space-y-3 pt-4 border-t">
+                                    <div className="flex items-center justify-between gap-2">
+                                      <label className="text-sm font-medium">Phân tích lỗi</label>
+                                      <div className="flex gap-2">
+                                        <Button
+                                          type="button"
+                                          variant="outline"
+                                          size="sm"
+                                          onClick={analyzeSelectedLog}
+                                          disabled={analysisLoading}
+                                        >
+                                          {analysisLoading ? (
+                                            <Loader2 className="w-4 h-4 animate-spin" />
+                                          ) : (
+                                            <Wand2 className="w-4 h-4" />
+                                          )}
+                                          <span className="ml-2">Phân tích</span>
+                                        </Button>
+                                        <Button
+                                          type="button"
+                                          variant="outline"
+                                          size="sm"
+                                          onClick={copyAnalysis}
+                                          disabled={!analysisResult}
+                                        >
+                                          <Copy className="w-4 h-4" />
+                                          <span className="ml-2">Copy</span>
+                                        </Button>
+                                      </div>
+                                    </div>
+
+                                    {analysisResult && (
+                                      <div className="text-sm whitespace-pre-wrap bg-muted rounded p-3 max-h-64 overflow-y-auto">
+                                        {analysisResult}
+                                      </div>
+                                    )}
+
+                                    <div className="space-y-2">
+                                      <label className="text-sm font-medium">Ghi chú admin</label>
+                                      <Textarea
+                                        value={adminNotes}
+                                        onChange={(e) => setAdminNotes(e.target.value)}
+                                        placeholder="Ghi chú về cách xử lý..."
+                                        rows={3}
+                                      />
+                                      <Button onClick={() => markAsResolved(selectedLog.id)} className="w-full">
+                                        <CheckCircle className="w-4 h-4 mr-2" />
+                                        Đánh dấu đã xử lý
+                                      </Button>
+                                    </div>
                                   </div>
                                 )}
 
