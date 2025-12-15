@@ -56,6 +56,7 @@ const AdminCreditAudit = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedTab, setSelectedTab] = useState("suspicious");
+  const [deductAmounts, setDeductAmounts] = useState<Record<string, number>>({});
 
   useEffect(() => {
     if (!adminLoading && !isAdmin) {
@@ -316,7 +317,7 @@ const AdminCreditAudit = () => {
                         </TableCell>
                         <TableCell>{user.account_age_days}d</TableCell>
                         <TableCell>
-                          <div className="flex gap-2">
+                          <div className="flex items-center gap-2">
                             <Button
                               size="sm"
                               variant="outline"
@@ -324,18 +325,35 @@ const AdminCreditAudit = () => {
                             >
                               <Eye className="w-3 h-3" />
                             </Button>
-                            {user.available_credits > 50 && !user.has_payment && (
-                              <Button
-                                size="sm"
-                                variant="destructive"
-                                onClick={() => {
-                                  if (confirm(`Deduct 50 credits from ${user.email}?`)) {
-                                    deductCredits(user.user_id, 50);
-                                  }
-                                }}
-                              >
-                                <Ban className="w-3 h-3" />
-                              </Button>
+                            {!user.has_payment && (
+                              <>
+                                <Input
+                                  type="number"
+                                  min={1}
+                                  max={user.available_credits}
+                                  placeholder="Credits"
+                                  className="w-20 h-8 text-sm"
+                                  value={deductAmounts[user.user_id] || ''}
+                                  onChange={(e) => setDeductAmounts(prev => ({
+                                    ...prev,
+                                    [user.user_id]: Math.min(parseInt(e.target.value) || 0, user.available_credits)
+                                  }))}
+                                />
+                                <Button
+                                  size="sm"
+                                  variant="destructive"
+                                  disabled={!deductAmounts[user.user_id] || deductAmounts[user.user_id] < 1}
+                                  onClick={() => {
+                                    const amount = deductAmounts[user.user_id];
+                                    if (confirm(`Deduct ${amount} credits from ${user.email}?`)) {
+                                      deductCredits(user.user_id, amount);
+                                      setDeductAmounts(prev => ({ ...prev, [user.user_id]: 0 }));
+                                    }
+                                  }}
+                                >
+                                  <Ban className="w-3 h-3" />
+                                </Button>
+                              </>
                             )}
                           </div>
                         </TableCell>
