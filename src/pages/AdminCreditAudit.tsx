@@ -122,17 +122,27 @@ const AdminCreditAudit = () => {
 
   const deductCredits = async (userId: string, amount: number) => {
     try {
-      const { error } = await supabase.rpc('deduct_credit', {
+      const { data, error } = await supabase.rpc('deduct_credit', {
         _user_id: userId,
-        _amount: amount
+        _amount: amount,
+        _reference_id: `admin_audit_${Date.now()}`
       });
       
-      if (error) throw error;
+      if (error) {
+        console.error('RPC error:', error);
+        throw error;
+      }
+      
+      if (data === false) {
+        toast.error('Không thể trừ credits - số dư không đủ');
+        return;
+      }
+      
       toast.success(`Đã trừ ${amount} credits`);
       fetchData();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error deducting credits:', error);
-      toast.error('Failed to deduct credits');
+      toast.error(error?.message || 'Failed to deduct credits');
     }
   };
 
