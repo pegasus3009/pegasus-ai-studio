@@ -391,7 +391,12 @@ If this is part of a collection, remember to keep the character CONSISTENT acros
 
 CRITICAL REMINDER: The character in the reference image is the SAME EXACT PERSON in all generated images. Every facial feature, hair detail, skin tone, and core appearance element must remain IDENTICAL and consistent across all variations. The face, proportions, skin quality, and character identity are absolute constants that must never change.`;
         
-        const modelUsed = 'google/gemini-2.5-flash';
+        // Use image generation model that supports reference images
+        const modelUsed = 'google/gemini-3-pro-image-preview';
+        console.log('Using model:', modelUsed, 'with reference image for character consistency');
+        console.log('Reference image URL:', referenceImageUrl?.substring(0, 100) + '...');
+        console.log('Character lock enabled:', characterLockEnabled);
+        
         const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
           method: 'POST',
           headers: {
