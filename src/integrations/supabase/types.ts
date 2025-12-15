@@ -875,6 +875,57 @@ export type Database = {
         }
         Relationships: []
       }
+      feature_activity_logs: {
+        Row: {
+          action: string
+          admin_notes: string | null
+          created_at: string
+          error_message: string | null
+          error_suggestion: string | null
+          error_type: string | null
+          feature_name: string
+          id: string
+          metadata: Json | null
+          prompt: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          admin_notes?: string | null
+          created_at?: string
+          error_message?: string | null
+          error_suggestion?: string | null
+          error_type?: string | null
+          feature_name: string
+          id?: string
+          metadata?: Json | null
+          prompt?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          admin_notes?: string | null
+          created_at?: string
+          error_message?: string | null
+          error_suggestion?: string | null
+          error_type?: string | null
+          feature_name?: string
+          id?: string
+          metadata?: Json | null
+          prompt?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       fraud_alerts: {
         Row: {
           alert_type: string
@@ -1998,6 +2049,20 @@ export type Database = {
       increment_daily_usage: { Args: { _user_id: string }; Returns: number }
       increment_trend_usage: { Args: { trend_id: string }; Returns: undefined }
       is_vietnamese_text: { Args: { text_input: string }; Returns: boolean }
+      log_feature_activity: {
+        Args: {
+          _action: string
+          _error_message?: string
+          _error_suggestion?: string
+          _error_type?: string
+          _feature_name: string
+          _metadata?: Json
+          _prompt?: string
+          _status?: string
+          _user_id: string
+        }
+        Returns: string
+      }
       notify_admins: {
         Args: {
           _message: string

@@ -67,6 +67,7 @@ import AdminTranslationScanner from "./pages/AdminTranslationScanner";
 import AdminTagTranslations from "./pages/AdminTagTranslations";
 import AdminGamification from "./pages/AdminGamification";
 import AdminCreditAudit from "./pages/AdminCreditAudit";
+import AdminFeatureActivity from "./pages/AdminFeatureActivity";
 import { AdminLayout } from "./components/AdminLayout";
 
 const queryClient = new QueryClient();
@@ -126,6 +127,7 @@ const App = () => (
               <Route path="/admin/image-history" element={<AdminLayout><AdminImageHistory /></AdminLayout>} />
               <Route path="/admin/gamification" element={<AdminLayout><AdminGamification /></AdminLayout>} />
               <Route path="/admin/credit-audit" element={<AdminLayout><AdminCreditAudit /></AdminLayout>} />
+              <Route path="/admin/feature-activity" element={<AdminFeatureActivity />} />
               
               <Route path="/auth" element={<Auth />} />
               <Route path="/auth/callback" element={<AuthCallback />} />

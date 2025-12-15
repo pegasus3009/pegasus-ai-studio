@@ -88,6 +88,49 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
     }
   };
 
+  // Report error to admin
+  const reportErrorToAdmin = async (promptItem: PromptItem) => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      await supabase.rpc('log_feature_activity', {
+        _user_id: user?.id || null,
+        _feature_name: 'collection_generator',
+        _action: 'report',
+        _status: 'reported',
+        _error_type: promptItem.error?.type || 'unknown',
+        _error_message: promptItem.error?.message || 'Unknown error',
+        _error_suggestion: promptItem.error?.suggestion || null,
+        _prompt: promptItem.prompt,
+        _metadata: {
+          characterLockEnabled,
+          hasReferenceImage: !!referenceImage,
+          timestamp: new Date().toISOString()
+        }
+      });
+      
+      toast.success(
+        language === 'vi' 
+          ? '✅ Đã gửi báo cáo đến Admin. Chúng tôi sẽ kiểm tra và xử lý sớm nhất!' 
+          : '✅ Report sent to Admin. We will investigate and resolve this soon!'
+      );
+      
+      // Clear the error after reporting
+      setPrompts(prev => prev.map(p =>
+        p.id === promptItem.id
+          ? { ...p, error: null }
+          : p
+      ));
+    } catch (error: any) {
+      console.error('Error reporting to admin:', error);
+      toast.error(
+        language === 'vi' 
+          ? 'Không thể gửi báo cáo. Vui lòng thử lại.' 
+          : 'Failed to send report. Please try again.'
+      );
+    }
+  };
+
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -1501,6 +1544,14 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-medium text-destructive">{promptItem.error.message}</p>
                               <p className="text-xs text-muted-foreground mt-1">{promptItem.error.suggestion}</p>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="mt-2 text-xs h-7"
+                                onClick={() => reportErrorToAdmin(promptItem)}
+                              >
+                                📢 {language === 'vi' ? 'Báo cáo Admin' : 'Report to Admin'}
+                              </Button>
                             </div>
                           </div>
                         </div>
