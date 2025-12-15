@@ -755,10 +755,11 @@ CRITICAL REMINDER: The character in the reference image is the SAME EXACT PERSON
         return new Response(
           JSON.stringify({
             error: 'Không thể tạo ảnh. Vui lòng thử lại với mô tả khác.',
-            details:
-              'AI models did not return a valid image URL even after multiple automatic prompt adjustments, including a safe fallback.',
+            code: 'AI_GENERATION_FAILED',
+            details: 'AI models did not return a valid image URL even after multiple automatic prompt adjustments, including a safe fallback.',
+            suggestion: 'Thử: Đơn giản hóa prompt, tránh tên người nổi tiếng hoặc nội dung nhạy cảm, hoặc thử lại sau ít phút.'
           }),
-          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+          { status: 422, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
         );
       }
 
@@ -903,7 +904,15 @@ CRITICAL REMINDER: The character in the reference image is the SAME EXACT PERSON
     const previewImage = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
 
     if (!previewImage) {
-      throw new Error('No preview image generated');
+      console.error('No preview image in AI response:', JSON.stringify(data));
+      return new Response(
+        JSON.stringify({
+          error: 'AI không thể tạo preview. Thử với mô tả đơn giản hơn.',
+          code: 'AI_GENERATION_FAILED',
+          suggestion: 'Thử: Đơn giản hóa prompt hoặc thử lại sau ít phút.'
+        }),
+        { status: 422, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
     console.log('Preview generated successfully');
