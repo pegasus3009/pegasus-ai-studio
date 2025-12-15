@@ -126,7 +126,6 @@ const AdminCreditAudit = () => {
       const { data, error } = await supabase.rpc('deduct_credit', {
         _user_id: userId,
         _amount: amount,
-        _reference_id: `admin_audit_${Date.now()}`
       });
       
       if (error) {
