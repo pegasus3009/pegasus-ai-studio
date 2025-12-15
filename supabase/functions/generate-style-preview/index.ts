@@ -900,6 +900,40 @@ CRITICAL REMINDER: The character in the reference image is the SAME EXACT PERSON
 
   } catch (error) {
     console.error('Error in generate-style-preview:', error);
+    
+    // Get user ID for logging
+    const authHeader = req.headers.get('Authorization');
+    let userId = null;
+    if (authHeader) {
+      try {
+        const token = authHeader.replace('Bearer ', '');
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        userId = payload.sub;
+      } catch {}
+    }
+    
+    // Log error to database
+    try {
+      const supabaseAdmin = createClient(
+        Deno.env.get('SUPABASE_URL') ?? '',
+        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+      );
+      
+      await supabaseAdmin.rpc('log_feature_activity', {
+        _user_id: userId,
+        _feature_name: 'generate-style-preview',
+        _action: 'generate',
+        _status: 'error',
+        _error_type: 'unknown',
+        _error_message: error instanceof Error ? error.message : 'Unknown error',
+        _error_suggestion: 'Đã xảy ra lỗi. Vui lòng thử lại hoặc liên hệ hỗ trợ.',
+        _prompt: null,
+        _metadata: {}
+      });
+    } catch (logError) {
+      console.error('Failed to log feature error:', logError);
+    }
+    
     return new Response(
       JSON.stringify({ error: error instanceof Error ? error.message : 'Internal server error' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
