@@ -347,7 +347,20 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
     }
 
     if (availableCredits < 1) {
-      toast.error(language === "vi" ? "Không đủ credits" : "Not enough credits");
+      // Set error state directly for credits issue
+      const creditsError: PromptItem['error'] = {
+        type: 'credits',
+        message: language === 'vi' ? '💳 Không đủ credits' : '💳 Insufficient credits',
+        suggestion: language === 'vi'
+          ? 'Vui lòng nạp thêm credits tại trang Nạp credits để tiếp tục sử dụng.'
+          : 'Please top up credits at the Top-up page to continue.'
+      };
+      setPrompts(prev => prev.map(p =>
+        p.id === promptItem.id
+          ? { ...p, error: creditsError }
+          : p
+      ));
+      toast.error(language === "vi" ? "Không đủ credits. Vui lòng nạp thêm!" : "Not enough credits. Please top up!");
       return;
     }
 
@@ -406,7 +419,24 @@ export function CollectionGenerator({ credits }: CollectionGeneratorProps) {
 
       if (response.error) {
         console.error("API error:", response.error);
-        throw { error: response.error, data: response.data };
+        console.error("API error data:", response.data);
+        
+        // Check if response.data contains error details from edge function
+        const errorData = response.data;
+        if (errorData?.code === 'INSUFFICIENT_CREDITS' || errorData?.error?.includes('credits') || errorData?.error?.includes('hết credits')) {
+          throw { 
+            errorInfo: {
+              type: 'credits' as const,
+              message: language === 'vi' ? '💳 Không đủ credits' : '💳 Insufficient credits',
+              suggestion: language === 'vi'
+                ? `Bạn có ${errorData?.current_balance || 0} credits. Vui lòng nạp thêm tại trang Nạp credits.`
+                : `You have ${errorData?.current_balance || 0} credits. Please top up at the Top-up page.`
+            },
+            data: errorData 
+          };
+        }
+        
+        throw { error: response.error, data: errorData };
       }
 
       // Handle successful response
