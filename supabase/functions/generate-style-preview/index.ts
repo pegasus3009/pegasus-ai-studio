@@ -468,7 +468,16 @@ CRITICAL REMINDER: The character in the reference image is the SAME EXACT PERSON
 
       // Try Grok AI first (better for manga/comic content that might trigger policies)
       console.log('Attempting image generation with Grok AI (grok-2-image)...');
-      const grokResult = await generateImageWithGrok(sanitizedPrompt);
+      console.log('GROK_API_KEY configured:', !!Deno.env.get('GROK_API_KEY'));
+      
+      let grokResult = null;
+      let grokError = null;
+      try {
+        grokResult = await generateImageWithGrok(sanitizedPrompt);
+      } catch (err) {
+        grokError = err;
+        console.error('Grok AI generation exception:', err);
+      }
       
       if (grokResult?.imageUrl) {
         console.log('Successfully generated image with Grok AI');
@@ -497,6 +506,8 @@ CRITICAL REMINDER: The character in the reference image is the SAME EXACT PERSON
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
+      
+      console.log('Grok AI result:', grokResult ? 'returned but no imageUrl' : 'null', grokError ? `error: ${grokError}` : '');
 
       // If Grok fails, try Gemini as fallback
       console.log('Grok AI failed, falling back to Google Gemini...');
@@ -647,7 +658,17 @@ CRITICAL REMINDER: The character in the reference image is the SAME EXACT PERSON
             );
           }
         } else {
-          throw new Error(`AI gateway error: ${response.status} ${errorText}`);
+          // Return structured error for other errors
+          console.error('Both Grok and Gemini failed, returning structured error');
+          return new Response(
+            JSON.stringify({ 
+              error: 'Không thể tạo ảnh. Hệ thống AI đang gặp sự cố.',
+              error_type: 'unknown',
+              details: `AI gateway error: ${response.status}`,
+              suggestion: 'Vui lòng thử lại sau ít phút hoặc đơn giản hóa prompt.'
+            }),
+            { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
         }
       }
 
@@ -934,8 +955,20 @@ CRITICAL REMINDER: The character in the reference image is the SAME EXACT PERSON
       console.error('Failed to log feature error:', logError);
     }
     
+    const errorMessage = error instanceof Error ? error.message : 'Internal server error';
+    const isTimeout = errorMessage.toLowerCase().includes('timeout');
+    const isRateLimit = errorMessage.includes('429') || errorMessage.toLowerCase().includes('rate limit');
+    
     return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : 'Internal server error' }),
+      JSON.stringify({ 
+        error: errorMessage,
+        error_type: isTimeout ? 'timeout' : isRateLimit ? 'rate_limit' : 'unknown',
+        suggestion: isTimeout 
+          ? 'Prompt quá dài hoặc phức tạp. Thử rút gọn prompt hoặc tạo lại.'
+          : isRateLimit
+            ? 'Hệ thống đang quá tải. Vui lòng thử lại sau 1-2 phút.'
+            : 'Đã xảy ra lỗi. Vui lòng thử lại hoặc liên hệ hỗ trợ.'
+      }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }
