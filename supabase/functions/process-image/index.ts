@@ -403,18 +403,30 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
-    // Check credit balance
-    const { data: creditBalance } = await supabaseClient.rpc('get_user_credit_balance', {
-      _user_id: user.id
-    });
+    // Check credit balance - direct query instead of RPC (RPC relies on auth.uid() context)
+    const { data: creditData, error: creditError } = await supabaseClient
+      .from('user_credits')
+      .select('total_credits, used_credits')
+      .eq('user_id', user.id)
+      .single();
 
-    if (!creditBalance || creditBalance < 1) {
+    const creditBalance = creditData
+      ? (creditData.total_credits - creditData.used_credits)
+      : 0;
+
+    console.log('Credit check for user', user.id, ':', creditBalance, 'credits available');
+
+    if (creditError) {
+      console.error('Credit check failed:', creditError);
+    }
+
+    if (creditBalance < 1) {
       return new Response(
-        JSON.stringify({ 
+        JSON.stringify({
           error: 'Bạn đã hết credits. Vui lòng nạp thêm để tiếp tục sử dụng.',
           code: 'INSUFFICIENT_CREDITS',
           credits_required: 1,
-          current_balance: creditBalance || 0
+          current_balance: creditBalance,
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 402 }
       );
