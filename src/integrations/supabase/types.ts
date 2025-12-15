@@ -1938,6 +1938,23 @@ export type Database = {
       get_daily_usage: { Args: { _user_id: string }; Returns: number }
       get_public_payment_methods: { Args: never; Returns: Json }
       get_streak_bonus: { Args: { streak_days: number }; Returns: number }
+      get_suspicious_credit_users: {
+        Args: never
+        Returns: {
+          account_age_days: number
+          available_credits: number
+          code_credits: number
+          email: string
+          free_credits_received: number
+          full_name: string
+          has_payment: boolean
+          paid_credits: number
+          referral_credits: number
+          total_credits: number
+          used_credits: number
+          user_id: string
+        }[]
+      }
       get_user_credit_balance: { Args: { _user_id: string }; Returns: number }
       get_user_emails: {
         Args: never
