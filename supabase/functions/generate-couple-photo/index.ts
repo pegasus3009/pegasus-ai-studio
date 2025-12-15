@@ -127,17 +127,23 @@ serve(async (req) => {
       );
     }
 
-    // Check credit balance
-    const { data: creditBalance } = await supabase.rpc('get_user_credit_balance', {
-      _user_id: user.id
-    });
+    // Check credit balance - query directly instead of RPC to work with service_role
+    const { data: creditData } = await supabase
+      .from('user_credits')
+      .select('total_credits, used_credits')
+      .eq('user_id', user.id)
+      .single();
 
-    if (!creditBalance || creditBalance < 1) {
+    const creditBalance = creditData ? (creditData.total_credits - creditData.used_credits) : 0;
+    console.log(`User ${user.id} credit balance: ${creditBalance}`);
+
+    if (creditBalance < 1) {
       return new Response(
         JSON.stringify({ 
-          error: 'Insufficient credits',
+          error: 'Bạn đã hết credits. Vui lòng nạp thêm để tiếp tục sử dụng.',
+          code: 'INSUFFICIENT_CREDITS',
           credits_required: 1,
-          current_balance: creditBalance || 0
+          current_balance: creditBalance
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 402 }
       );
@@ -261,7 +267,20 @@ Requested style: ${stylePrompt}`;
     const resultImage = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
 
     if (!resultImage) {
-      throw new Error('No result image in response');
+      console.error('No result image in AI response:', JSON.stringify(data));
+      const { language } = await req.json().catch(() => ({}));
+      return new Response(
+        JSON.stringify({ 
+          error: language === 'vi' 
+            ? 'AI không thể tạo ảnh từ hình ảnh này.' 
+            : 'AI could not generate image from this photo.',
+          code: 'AI_GENERATION_FAILED',
+          suggestion: language === 'vi'
+            ? 'Thử: Sử dụng ảnh rõ ràng hơn với khuôn mặt nhìn thẳng, tránh ảnh có nội dung nhạy cảm.'
+            : 'Try: Use clearer photos with front-facing faces, avoid sensitive content.'
+        }),
+        { status: 422, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
     // Deduct credit after successful generation

@@ -125,17 +125,23 @@ serve(async (req) => {
 
     const creditsRequired = calculateBatchCredits(count);
 
-    // Check credit balance
-    const { data: creditBalance } = await supabase.rpc('get_user_credit_balance', {
-      _user_id: user.id
-    });
+    // Check credit balance - query directly instead of RPC to work with service_role
+    const { data: creditData } = await supabase
+      .from('user_credits')
+      .select('total_credits, used_credits')
+      .eq('user_id', user.id)
+      .single();
 
-    if (!creditBalance || creditBalance < creditsRequired) {
+    const creditBalance = creditData ? (creditData.total_credits - creditData.used_credits) : 0;
+    console.log(`User ${user.id} credit balance: ${creditBalance}, required: ${creditsRequired}`);
+
+    if (creditBalance < creditsRequired) {
       return new Response(
         JSON.stringify({ 
-          error: 'Insufficient credits',
+          error: 'Bạn đã hết credits. Vui lòng nạp thêm để tiếp tục sử dụng.',
+          code: 'INSUFFICIENT_CREDITS',
           credits_required: creditsRequired,
-          current_balance: creditBalance || 0,
+          current_balance: creditBalance,
           discount_applied: count - creditsRequired
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 402 }
@@ -211,7 +217,8 @@ serve(async (req) => {
       const variationImageUrl = aiData.choices?.[0]?.message?.images?.[0]?.image_url?.url;
 
       if (!variationImageUrl) {
-        throw new Error(`No image URL for variation ${index + 1}`);
+        console.error(`No image URL for variation ${index + 1}, AI response:`, JSON.stringify(aiData));
+        throw new Error('AI_GENERATION_FAILED');
       }
 
       return variationImageUrl;
@@ -282,12 +289,26 @@ serve(async (req) => {
       );
     }
     
+    // Handle AI generation failed
+    if (error.message === 'AI_GENERATION_FAILED') {
+      await logFeatureError(userId, 'generate-variations', 'ai_failed', 'AI không thể tạo ảnh biến thể');
+      return new Response(
+        JSON.stringify({
+          error: 'AI không thể tạo ảnh biến thể từ ảnh này.',
+          code: 'AI_GENERATION_FAILED',
+          suggestion: 'Thử: Sử dụng ảnh rõ ràng hơn, tránh ảnh có nội dung nhạy cảm, hoặc thử lại sau.'
+        }),
+        { status: 422, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+    
     // Log unknown errors
     await logFeatureError(userId, 'generate-variations', 'unknown', error.message);
     
     return new Response(
       JSON.stringify({
         error: error.message,
+        code: 'UNKNOWN_ERROR',
         success: false
       }),
       {
