@@ -115,6 +115,9 @@ export function TextToImageTab({ credits, initialPrompt }: TextToImageTabProps) 
           prompt: enhancedPrompt,
           width: selectedRatio.width,
           height: selectedRatio.height,
+          // Pass reference image for face preservation if uploaded
+          referenceImageUrl: referenceImage || undefined,
+          characterLockEnabled: !!referenceImage,
         },
       });
 
