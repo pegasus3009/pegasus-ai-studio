@@ -34,6 +34,46 @@ async function notifyAdminAboutQuotaIssue(errorType: string, functionName: strin
   }
 }
 
+// Helper function to log feature errors
+async function logFeatureError(
+  userId: string | null,
+  featureName: string,
+  errorType: string,
+  errorMessage: string,
+  prompt?: string,
+  metadata?: Record<string, any>
+) {
+  try {
+    const supabaseAdmin = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
+    
+    const suggestions: Record<string, string> = {
+      'rate_limit': 'Hệ thống đang quá tải. Vui lòng thử lại sau 1-2 phút.',
+      'credits': 'Bạn cần nạp thêm credits để tiếp tục sử dụng.',
+      'content_policy': 'Prompt có thể chứa nội dung không phù hợp. Hãy thử mô tả khác.',
+      'unknown': 'Đã xảy ra lỗi. Vui lòng thử lại hoặc liên hệ hỗ trợ.'
+    };
+    
+    await supabaseAdmin.rpc('log_feature_activity', {
+      _user_id: userId,
+      _feature_name: featureName,
+      _action: 'generate',
+      _status: 'error',
+      _error_type: errorType,
+      _error_message: errorMessage,
+      _error_suggestion: suggestions[errorType] || suggestions['unknown'],
+      _prompt: prompt?.substring(0, 500),
+      _metadata: metadata || {}
+    });
+    
+    console.log(`Error logged for feature ${featureName}: ${errorType}`);
+  } catch (logError) {
+    console.error('Failed to log feature error:', logError);
+  }
+}
+
 interface StoryPanel {
   prompt: string;
   dialogue: string[];
@@ -247,6 +287,17 @@ RETURN JSON with structure:
 
   } catch (error: any) {
     console.error('Error in generate-manga-story:', error);
+    
+    // Auto-log error
+    await logFeatureError(
+      null,
+      'generate-manga-story',
+      'unknown',
+      error.message,
+      undefined,
+      { function: 'generate-manga-story' }
+    );
+    
     return new Response(
       JSON.stringify({
         error: error.message,

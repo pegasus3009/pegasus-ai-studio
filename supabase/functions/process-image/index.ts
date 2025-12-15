@@ -35,6 +35,47 @@ async function notifyAdminAboutQuotaIssue(errorType: string, functionName: strin
   }
 }
 
+// Helper function to log feature errors
+async function logFeatureError(
+  userId: string | null,
+  featureName: string,
+  errorType: string,
+  errorMessage: string,
+  prompt?: string,
+  metadata?: Record<string, any>
+) {
+  try {
+    const supabaseAdmin = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
+    
+    const suggestions: Record<string, string> = {
+      'rate_limit': 'Hệ thống đang quá tải. Vui lòng thử lại sau 1-2 phút.',
+      'credits': 'Bạn cần nạp thêm credits để tiếp tục sử dụng.',
+      'content_policy': 'Prompt có thể chứa nội dung không phù hợp. Hãy thử mô tả khác.',
+      'timeout': 'Yêu cầu quá lâu. Hãy thử với prompt ngắn hơn.',
+      'unknown': 'Đã xảy ra lỗi. Vui lòng thử lại hoặc liên hệ hỗ trợ.'
+    };
+    
+    await supabaseAdmin.rpc('log_feature_activity', {
+      _user_id: userId,
+      _feature_name: featureName,
+      _action: 'generate',
+      _status: 'error',
+      _error_type: errorType,
+      _error_message: errorMessage,
+      _error_suggestion: suggestions[errorType] || suggestions['unknown'],
+      _prompt: prompt?.substring(0, 500),
+      _metadata: metadata || {}
+    });
+    
+    console.log(`Error logged for feature ${featureName}: ${errorType}`);
+  } catch (logError) {
+    console.error('Failed to log feature error:', logError);
+  }
+}
+
 // Face preservation constants - CRITICAL for ALL face-related operations
 const PRESERVE_IDENTITY_INSTRUCTION = `
 🔒 CRITICAL IDENTITY PRESERVATION RULES (MANDATORY):
@@ -2249,6 +2290,30 @@ Intensity: ${boosted}% (full style adoption to ensure transformation).`;
     console.error('Error stack:', error instanceof Error ? error.stack : 'No stack trace');
     
     const errorMessage = error instanceof Error ? error.message : 'Đã xảy ra lỗi không xác định';
+    
+    // Get user ID for logging
+    const authHeader = req.headers.get('Authorization');
+    let userId = null;
+    if (authHeader) {
+      try {
+        const token = authHeader.replace('Bearer ', '');
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        userId = payload.sub;
+      } catch {}
+    }
+    
+    // Determine error type for logging
+    let errorType = 'unknown';
+    if (errorMessage.includes('quota') || errorMessage.includes('limit')) {
+      errorType = 'rate_limit';
+    } else if (errorMessage.includes('timeout') || errorMessage.includes('time out')) {
+      errorType = 'timeout';
+    } else if (errorMessage.includes('content') || errorMessage.includes('policy')) {
+      errorType = 'content_policy';
+    }
+    
+    // Auto-log error
+    await logFeatureError(userId, 'process-image', errorType, errorMessage);
     
     // Check for specific error types
     if (errorMessage.includes('quota') || errorMessage.includes('limit')) {
