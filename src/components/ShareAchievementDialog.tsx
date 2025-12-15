@@ -2,8 +2,9 @@ import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { Facebook, Twitter, Link2, Check, Share2 } from "lucide-react";
+import { Facebook, Twitter, Link2, Check, Share2, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface Badge {
   id: string;
@@ -30,10 +31,25 @@ const ShareAchievementDialog = ({ open, onOpenChange, badge }: ShareAchievementD
   const badgeName = language === 'vi' ? badge.name_vi : badge.name;
   const badgeDescription = language === 'vi' ? badge.description_vi : badge.description;
   
-  const shareText = language === 'vi' 
-    ? `🏆 Tôi vừa đạt được huy hiệu "${badgeName}" trên Pegasus AI! ${badgeDescription}`
-    : `🏆 I just earned the "${badgeName}" badge on Pegasus AI! ${badgeDescription}`;
+  // Share templates
+  const templates = {
+    casual: {
+      vi: `🏆 Tôi vừa đạt được huy hiệu "${badgeName}" trên Pegasus AI! ${badgeDescription}`,
+      en: `🏆 I just earned the "${badgeName}" badge on Pegasus AI! ${badgeDescription}`
+    },
+    proud: {
+      vi: `🎉 Thành tích mới! Tôi đã mở khóa huy hiệu "${badgeName}" (+${badge.xp_reward} XP) trên Pegasus AI! Hãy thử và cùng thi đua nhé! 🚀`,
+      en: `🎉 New achievement unlocked! I earned the "${badgeName}" badge (+${badge.xp_reward} XP) on Pegasus AI! Try it out and compete with me! 🚀`
+    },
+    minimal: {
+      vi: `Đạt huy hiệu "${badgeName}" trên Pegasus AI ✨`,
+      en: `Earned "${badgeName}" badge on Pegasus AI ✨`
+    }
+  };
+
+  const [selectedTemplate, setSelectedTemplate] = useState<'casual' | 'proud' | 'minimal'>('casual');
   
+  const shareText = templates[selectedTemplate][language === 'vi' ? 'vi' : 'en'];
   const shareUrl = window.location.origin;
   const encodedText = encodeURIComponent(shareText);
   const encodedUrl = encodeURIComponent(shareUrl);
@@ -48,6 +64,13 @@ const ShareAchievementDialog = ({ open, onOpenChange, badge }: ShareAchievementD
     const twitterUrl = `https://twitter.com/intent/tweet?text=${encodedText}&url=${encodedUrl}`;
     window.open(twitterUrl, '_blank', 'width=600,height=400');
     toast.success(language === 'vi' ? 'Đang mở Twitter...' : 'Opening Twitter...');
+  };
+
+  const shareToZalo = () => {
+    // Zalo share URL format
+    const zaloUrl = `https://zalo.me/share?url=${encodedUrl}&title=${encodedText}`;
+    window.open(zaloUrl, '_blank', 'width=600,height=400');
+    toast.success(language === 'vi' ? 'Đang mở Zalo...' : 'Opening Zalo...');
   };
 
   const copyToClipboard = async () => {
@@ -89,7 +112,7 @@ const ShareAchievementDialog = ({ open, onOpenChange, badge }: ShareAchievementD
           </DialogTitle>
         </DialogHeader>
 
-        <div className="flex flex-col items-center gap-4 py-4">
+        <div className="flex flex-col gap-4 py-4">
           {/* Badge Preview */}
           <div className="flex flex-col items-center gap-2 p-4 bg-gradient-to-br from-primary/10 to-primary/5 rounded-xl border border-primary/20">
             <span className="text-4xl">{badge.icon}</span>
@@ -102,14 +125,45 @@ const ShareAchievementDialog = ({ open, onOpenChange, badge }: ShareAchievementD
             </span>
           </div>
 
+          {/* Template Selection */}
+          <div className="space-y-2">
+            <p className="text-sm font-medium">
+              {language === 'vi' ? 'Chọn mẫu chia sẻ:' : 'Choose template:'}
+            </p>
+            <Tabs value={selectedTemplate} onValueChange={(v) => setSelectedTemplate(v as typeof selectedTemplate)}>
+              <TabsList className="grid grid-cols-3 w-full">
+                <TabsTrigger value="casual">
+                  {language === 'vi' ? 'Thông thường' : 'Casual'}
+                </TabsTrigger>
+                <TabsTrigger value="proud">
+                  {language === 'vi' ? 'Tự hào' : 'Proud'}
+                </TabsTrigger>
+                <TabsTrigger value="minimal">
+                  {language === 'vi' ? 'Tối giản' : 'Minimal'}
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <div className="p-3 bg-muted rounded-lg text-sm text-muted-foreground">
+              {shareText}
+            </div>
+          </div>
+
           {/* Share Buttons */}
-          <div className="flex flex-col gap-3 w-full">
+          <div className="flex flex-col gap-2">
             <Button
               onClick={shareToFacebook}
               className="w-full bg-[#1877F2] hover:bg-[#1877F2]/90 text-white"
             >
               <Facebook className="h-5 w-5 mr-2" />
               Facebook
+            </Button>
+
+            <Button
+              onClick={shareToZalo}
+              className="w-full bg-[#0068FF] hover:bg-[#0068FF]/90 text-white"
+            >
+              <MessageCircle className="h-5 w-5 mr-2" />
+              Zalo
             </Button>
 
             <Button
@@ -145,7 +199,7 @@ const ShareAchievementDialog = ({ open, onOpenChange, badge }: ShareAchievementD
                 className="w-full"
               >
                 <Share2 className="h-5 w-5 mr-2" />
-                {language === 'vi' ? 'Chia sẻ khác...' : 'More options...'}
+                {language === 'vi' ? 'Ứng dụng khác...' : 'More apps...'}
               </Button>
             )}
           </div>
