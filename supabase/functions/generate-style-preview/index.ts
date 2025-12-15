@@ -253,17 +253,24 @@ serve(async (req) => {
       );
     }
 
-    // Check credit balance
-    const { data: creditBalance } = await supabase.rpc('get_user_credit_balance', {
-      _user_id: user.id
-    });
+    // Check credit balance - direct query instead of RPC to avoid auth context issues
+    const { data: creditData, error: creditError } = await supabase
+      .from('user_credits')
+      .select('total_credits, used_credits')
+      .eq('user_id', user.id)
+      .single();
 
-    if (!creditBalance || creditBalance < 1) {
+    const creditBalance = creditData ? (creditData.total_credits - creditData.used_credits) : 0;
+    console.log('Credit check for user', user.id, ':', creditBalance, 'credits available');
+
+    if (creditError || creditBalance < 1) {
+      console.log('Insufficient credits:', creditError?.message || `Balance: ${creditBalance}`);
       return new Response(
         JSON.stringify({ 
-          error: 'Insufficient credits',
+          error: 'Bạn đã hết credits. Vui lòng nạp thêm để tiếp tục sử dụng.',
+          code: 'INSUFFICIENT_CREDITS',
           credits_required: 1,
-          current_balance: creditBalance || 0
+          current_balance: creditBalance
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 402 }
       );
