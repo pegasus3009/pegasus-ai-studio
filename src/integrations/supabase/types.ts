@@ -1255,6 +1255,7 @@ export type Database = {
           id: string
           referral_code: string | null
           updated_at: string
+          zalo_number: string | null
         }
         Insert: {
           avatar_url?: string | null
@@ -1263,6 +1264,7 @@ export type Database = {
           id: string
           referral_code?: string | null
           updated_at?: string
+          zalo_number?: string | null
         }
         Update: {
           avatar_url?: string | null
@@ -1271,6 +1273,7 @@ export type Database = {
           id?: string
           referral_code?: string | null
           updated_at?: string
+          zalo_number?: string | null
         }
         Relationships: []
       }
