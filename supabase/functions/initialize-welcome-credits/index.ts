@@ -32,24 +32,59 @@ serve(async (req) => {
 
     console.log(`Initializing welcome credits for user: ${user.id}`);
 
-    // Check if user already has credits
-    const { data: existingCredits, error: checkError } = await supabaseClient
-      .from('user_credits')
+    // IDEMPOTENCY CHECK: Check if welcome credits already granted via credit_transactions
+    // This is more reliable than checking user_credits because add_credits uses upsert
+    const { data: existingWelcome, error: welcomeCheckError } = await supabaseClient
+      .from('credit_transactions')
       .select('id')
       .eq('user_id', user.id)
-      .single();
+      .eq('transaction_type', 'welcome')
+      .limit(1);
 
-    if (checkError && checkError.code !== 'PGRST116') {
+    if (welcomeCheckError) {
+      console.error('Error checking welcome transactions:', welcomeCheckError);
+      throw welcomeCheckError;
+    }
+
+    // If welcome transaction already exists, don't add again
+    if (existingWelcome && existingWelcome.length > 0) {
+      console.log('Welcome credits already granted - skipping (idempotency check passed)');
+      return new Response(
+        JSON.stringify({ message: 'Credits already initialized', alreadyGranted: true }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Double-check with user_credits table as backup
+    const { data: existingCredits, error: checkError } = await supabaseClient
+      .from('user_credits')
+      .select('id, total_credits')
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    if (checkError) {
+      console.error('Error checking user credits:', checkError);
       throw checkError;
     }
 
-    // If user already has credits, don't initialize again
-    if (existingCredits) {
-      console.log('User already has credits initialized');
-      return new Response(
-        JSON.stringify({ message: 'Credits already initialized' }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+    // If user already has credits record, check if it was from welcome
+    if (existingCredits && existingCredits.total_credits > 0) {
+      console.log('User already has credits - checking if welcome was granted');
+      // Re-verify no welcome transaction exists (race condition protection)
+      const { data: doubleCheck } = await supabaseClient
+        .from('credit_transactions')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('transaction_type', 'welcome')
+        .limit(1);
+      
+      if (doubleCheck && doubleCheck.length > 0) {
+        console.log('Welcome credits confirmed already granted');
+        return new Response(
+          JSON.stringify({ message: 'Credits already initialized' }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
     }
 
     // Add welcome credits using the protected RPC function
@@ -61,6 +96,14 @@ serve(async (req) => {
     });
 
     if (addError) {
+      // Check if it's a duplicate error (another request beat us)
+      if (addError.message?.includes('duplicate') || addError.code === '23505') {
+        console.log('Welcome credits already added by another request');
+        return new Response(
+          JSON.stringify({ message: 'Credits already initialized' }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
       throw addError;
     }
 
