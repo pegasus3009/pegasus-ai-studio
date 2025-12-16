@@ -14,7 +14,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { toast } from "sonner";
-import { Plus, Edit, Trash2, TrendingUp, Languages, Loader2, Download, Check, X, ExternalLink, Clock, RefreshCw } from "lucide-react";
+import { Plus, Edit, Trash2, TrendingUp, Languages, Loader2, Download, Check, X, ExternalLink, Clock, RefreshCw, CheckCheck, XCircle } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -70,6 +71,8 @@ export default function AdminTrends() {
   const [activeTab, setActiveTab] = useState("active");
   const [fetchingTrends, setFetchingTrends] = useState(false);
   const [selectedSource, setSelectedSource] = useState<string>("civitai");
+  const [selectedPendingIds, setSelectedPendingIds] = useState<Set<string>>(new Set());
+  const [bulkProcessing, setBulkProcessing] = useState(false);
   const [formData, setFormData] = useState<{
     title: string;
     description: string;
@@ -218,6 +221,78 @@ export default function AdminTrends() {
 
     toast.success("❌ Đã từ chối trend");
     await fetchTrends();
+  };
+
+  const handleSelectPending = (id: string, checked: boolean) => {
+    const newSelected = new Set(selectedPendingIds);
+    if (checked) {
+      newSelected.add(id);
+    } else {
+      newSelected.delete(id);
+    }
+    setSelectedPendingIds(newSelected);
+  };
+
+  const handleSelectAllPending = (checked: boolean) => {
+    if (checked) {
+      setSelectedPendingIds(new Set(pendingTrends.map(t => t.id)));
+    } else {
+      setSelectedPendingIds(new Set());
+    }
+  };
+
+  const handleBulkApprove = async () => {
+    if (selectedPendingIds.size === 0) {
+      toast.error("Vui lòng chọn ít nhất một trend");
+      return;
+    }
+
+    setBulkProcessing(true);
+    try {
+      const { error } = await supabase
+        .from("trend_templates")
+        .update({ status: "active", is_active: true })
+        .in("id", Array.from(selectedPendingIds));
+
+      if (error) throw error;
+
+      toast.success(`✅ Đã phê duyệt ${selectedPendingIds.size} trends`);
+      setSelectedPendingIds(new Set());
+      await fetchTrends();
+    } catch (error) {
+      console.error("Bulk approve error:", error);
+      toast.error("Không thể phê duyệt trends");
+    } finally {
+      setBulkProcessing(false);
+    }
+  };
+
+  const handleBulkReject = async () => {
+    if (selectedPendingIds.size === 0) {
+      toast.error("Vui lòng chọn ít nhất một trend");
+      return;
+    }
+
+    if (!confirm(`Bạn có chắc muốn từ chối ${selectedPendingIds.size} trends?`)) return;
+
+    setBulkProcessing(true);
+    try {
+      const { error } = await supabase
+        .from("trend_templates")
+        .update({ status: "rejected", is_active: false })
+        .in("id", Array.from(selectedPendingIds));
+
+      if (error) throw error;
+
+      toast.success(`❌ Đã từ chối ${selectedPendingIds.size} trends`);
+      setSelectedPendingIds(new Set());
+      await fetchTrends();
+    } catch (error) {
+      console.error("Bulk reject error:", error);
+      toast.error("Không thể từ chối trends");
+    } finally {
+      setBulkProcessing(false);
+    }
   };
 
   const handlePreviewImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -455,6 +530,14 @@ export default function AdminTrends() {
   const renderTrendCard = (trend: TrendTemplate, showActions = true, isPending = false) => (
     <Card key={trend.id} className="p-6">
       <div className="flex items-start justify-between">
+        {isPending && (
+          <div className="mr-4 pt-1">
+            <Checkbox
+              checked={selectedPendingIds.has(trend.id)}
+              onCheckedChange={(checked) => handleSelectPending(trend.id, checked as boolean)}
+            />
+          </div>
+        )}
         <div className="flex-1">
           <div className="flex items-center gap-3 mb-2 flex-wrap">
             <h3 className="text-xl font-bold">{tDynamic('trend_template', trend.id, 'title', trend.title)}</h3>
@@ -828,6 +911,51 @@ export default function AdminTrends() {
             </TabsContent>
 
             <TabsContent value="pending">
+              {pendingTrends.length > 0 && (
+                <div className="flex items-center gap-4 mb-4 p-4 bg-muted/50 rounded-lg">
+                  <Checkbox
+                    checked={selectedPendingIds.size === pendingTrends.length && pendingTrends.length > 0}
+                    onCheckedChange={handleSelectAllPending}
+                  />
+                  <span className="text-sm text-muted-foreground">
+                    {selectedPendingIds.size > 0 
+                      ? `Đã chọn ${selectedPendingIds.size}/${pendingTrends.length}` 
+                      : "Chọn tất cả"}
+                  </span>
+                  {selectedPendingIds.size > 0 && (
+                    <div className="flex gap-2 ml-auto">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="text-green-600 hover:bg-green-500/10"
+                        onClick={handleBulkApprove}
+                        disabled={bulkProcessing}
+                      >
+                        {bulkProcessing ? (
+                          <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                        ) : (
+                          <CheckCheck className="w-4 h-4 mr-2" />
+                        )}
+                        Duyệt ({selectedPendingIds.size})
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="text-red-600 hover:bg-red-500/10"
+                        onClick={handleBulkReject}
+                        disabled={bulkProcessing}
+                      >
+                        {bulkProcessing ? (
+                          <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                        ) : (
+                          <XCircle className="w-4 h-4 mr-2" />
+                        )}
+                        Từ chối ({selectedPendingIds.size})
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
               <div className="grid gap-4">
                 {pendingTrends.length === 0 ? (
                   <Card className="p-8 text-center">
