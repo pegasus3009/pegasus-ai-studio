@@ -14,7 +14,14 @@ import { useAuth } from "@/hooks/useAuth";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { toast } from "sonner";
-import { Plus, Edit, Trash2, TrendingUp, Languages, Loader2, Download, Check, X, ExternalLink, Clock } from "lucide-react";
+import { Plus, Edit, Trash2, TrendingUp, Languages, Loader2, Download, Check, X, ExternalLink, Clock, RefreshCw } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { saveBilingualTranslations } from "@/lib/translationUtils";
 import {
   Dialog,
@@ -62,6 +69,7 @@ export default function AdminTrends() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("active");
   const [fetchingTrends, setFetchingTrends] = useState(false);
+  const [selectedSource, setSelectedSource] = useState<string>("civitai");
   const [formData, setFormData] = useState<{
     title: string;
     description: string;
@@ -131,7 +139,7 @@ export default function AdminTrends() {
     setPendingTrends(pending);
   };
 
-  const handleFetchFromCivitai = async () => {
+  const handleFetchTrending = async () => {
     setFetchingTrends(true);
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -140,7 +148,12 @@ export default function AdminTrends() {
         return;
       }
 
-      toast.info("Đang fetch trending prompts từ Civitai...", { duration: 5000 });
+      const sources = selectedSource === "all" 
+        ? ["civitai", "prompthero"] 
+        : [selectedSource];
+
+      const sourceNames = sources.join(" & ");
+      toast.info(`Đang fetch trending prompts từ ${sourceNames}...`, { duration: 5000 });
 
       const response = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/fetch-trending-prompts`,
@@ -150,7 +163,7 @@ export default function AdminTrends() {
             Authorization: `Bearer ${session.access_token}`,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ action: "fetch", limit: 5 }),
+          body: JSON.stringify({ action: "fetch", limit: 5, sources }),
         }
       );
 
@@ -164,6 +177,7 @@ export default function AdminTrends() {
       
       if (result.errors && result.errors.length > 0) {
         console.warn("Some errors occurred:", result.errors);
+        toast.warning(`${result.errors.length} lỗi xảy ra trong quá trình fetch`);
       }
 
       await fetchTrends();
@@ -553,23 +567,35 @@ export default function AdminTrends() {
               <p className="text-muted-foreground">Cấu hình các phong cách AI cho người dùng</p>
             </div>
             <div className="flex gap-2 flex-wrap">
-              <Button
-                variant="outline"
-                onClick={handleFetchFromCivitai}
-                disabled={fetchingTrends}
-              >
-                {fetchingTrends ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                    Đang fetch...
-                  </>
-                ) : (
-                  <>
-                    <Download className="w-4 h-4 mr-2" />
-                    Fetch từ Civitai
-                  </>
-                )}
-              </Button>
+              <div className="flex items-center gap-2">
+                <Select value={selectedSource} onValueChange={setSelectedSource}>
+                  <SelectTrigger className="w-[140px]">
+                    <SelectValue placeholder="Nguồn" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="civitai">Civitai</SelectItem>
+                    <SelectItem value="prompthero">PromptHero</SelectItem>
+                    <SelectItem value="all">Cả hai</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button
+                  variant="outline"
+                  onClick={handleFetchTrending}
+                  disabled={fetchingTrends}
+                >
+                  {fetchingTrends ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                      Đang fetch...
+                    </>
+                  ) : (
+                    <>
+                      <RefreshCw className="w-4 h-4 mr-2" />
+                      Fetch Trends
+                    </>
+                  )}
+                </Button>
+              </div>
               <Button
                 variant="outline"
                 onClick={handleBatchTranslate}
@@ -809,11 +835,11 @@ export default function AdminTrends() {
                     <Button 
                       variant="outline" 
                       className="mt-4"
-                      onClick={handleFetchFromCivitai}
+                      onClick={handleFetchTrending}
                       disabled={fetchingTrends}
                     >
-                      <Download className="w-4 h-4 mr-2" />
-                      Fetch từ Civitai
+                      <RefreshCw className="w-4 h-4 mr-2" />
+                      Fetch Trends
                     </Button>
                   </Card>
                 ) : (
