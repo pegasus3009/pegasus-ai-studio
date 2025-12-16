@@ -57,26 +57,91 @@ interface LexicaImage {
   srcSmall: string;
 }
 
+// Keywords indicating portrait/character images suitable for face swap
+const PORTRAIT_KEYWORDS = [
+  'portrait', 'person', 'woman', 'man', 'girl', 'boy', 'face', 'human',
+  'character', 'model', 'beauty', 'headshot', 'selfie', 'photo', 'realistic',
+  'photorealistic', 'cinematic portrait', 'studio portrait', 'fashion',
+  'celebrity', 'actor', 'actress', 'professional', 'beautiful woman',
+  'handsome man', 'young woman', 'young man', 'asian', 'european',
+  'full body', 'half body', 'upper body', 'close up', 'closeup'
+];
+
+// Keywords to exclude (abstract, landscapes, objects without people)
+const EXCLUDE_KEYWORDS = [
+  'landscape', 'scenery', 'abstract', 'pattern', 'texture', 'animal only',
+  'building', 'architecture', 'food', 'car', 'vehicle', 'robot only',
+  'monster', 'creature', 'no humans', 'nobody', 'empty', 'still life'
+];
+
+function isPortraitPrompt(prompt: string): boolean {
+  const lowerPrompt = prompt.toLowerCase();
+  
+  // Check if contains any exclude keywords
+  const hasExcludeKeyword = EXCLUDE_KEYWORDS.some(keyword => 
+    lowerPrompt.includes(keyword.toLowerCase())
+  );
+  if (hasExcludeKeyword) return false;
+  
+  // Check if contains portrait keywords
+  const hasPortraitKeyword = PORTRAIT_KEYWORDS.some(keyword => 
+    lowerPrompt.includes(keyword.toLowerCase())
+  );
+  
+  return hasPortraitKeyword;
+}
+
 async function fetchCivitaiTrending(): Promise<CivitaiImage[]> {
   try {
-    console.log("Fetching from Civitai API...");
-    const response = await fetch(
-      "https://civitai.com/api/v1/images?limit=20&sort=Most%20Reactions&period=Week",
-      {
-        headers: {
-          "Content-Type": "application/json",
-        },
+    console.log("Fetching from Civitai API - prioritizing portraits & trending...");
+    
+    // Fetch trending/featured images with portrait focus
+    const queries = [
+      // Featured/trending portraits
+      "https://civitai.com/api/v1/images?limit=30&sort=Most%20Reactions&period=Week&nsfw=None",
+      // Specifically search for portraits
+      "https://civitai.com/api/v1/images?limit=30&sort=Most%20Reactions&period=Month&nsfw=None",
+    ];
+    
+    const allImages: CivitaiImage[] = [];
+    
+    for (const url of queries) {
+      try {
+        const response = await fetch(url, {
+          headers: { "Content-Type": "application/json" },
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          const items = data.items || [];
+          
+          // Filter for portrait/character images only
+          const portraitImages = items.filter((img: CivitaiImage) => {
+            if (!img.meta?.prompt) return false;
+            return isPortraitPrompt(img.meta.prompt);
+          });
+          
+          allImages.push(...portraitImages);
+        }
+      } catch (err) {
+        console.error("Error fetching Civitai query:", err);
       }
-    );
-
-    if (!response.ok) {
-      console.error("Civitai API error:", response.status);
-      return [];
     }
-
-    const data = await response.json();
-    console.log(`Civitai returned ${data.items?.length || 0} items`);
-    return data.items || [];
+    
+    // Sort by reactions (most popular first)
+    const sortedImages = allImages.sort((a, b) => {
+      const aScore = (a.stats?.likeCount || 0) + (a.stats?.heartCount || 0) * 2;
+      const bScore = (b.stats?.likeCount || 0) + (b.stats?.heartCount || 0) * 2;
+      return bScore - aScore;
+    });
+    
+    // Remove duplicates based on ID
+    const uniqueImages = sortedImages.filter((img, index, self) =>
+      index === self.findIndex(i => i.id === img.id)
+    );
+    
+    console.log(`Civitai: Found ${uniqueImages.length} portrait images from ${allImages.length} total`);
+    return uniqueImages.slice(0, 20);
   } catch (error) {
     console.error("Error fetching from Civitai:", error);
     return [];
@@ -85,11 +150,11 @@ async function fetchCivitaiTrending(): Promise<CivitaiImage[]> {
 
 async function fetchPromptHeroTrending(): Promise<PromptHeroItem[]> {
   try {
-    console.log("Fetching from PromptHero...");
+    console.log("Fetching from PromptHero - portraits only...");
     
     // PromptHero doesn't have a public API, so we'll use a curated approach
     // Fetch from their explore/trending page structure
-    const response = await fetch("https://prompthero.com/api/prompts?sort=popular&limit=20", {
+    const response = await fetch("https://prompthero.com/api/prompts?sort=popular&limit=30", {
       headers: {
         "Accept": "application/json",
         "User-Agent": "Mozilla/5.0 (compatible; TrendBot/1.0)",
@@ -124,19 +189,21 @@ async function fetchPromptHeroTrending(): Promise<PromptHeroItem[]> {
       const promptArr = [...promptMatches].map(m => m[1]);
       const imageArr = [...imageMatches].map(m => m[1]);
       
-      for (let i = 0; i < Math.min(promptArr.length, imageArr.length, 10); i++) {
-        if (promptArr[i] && promptArr[i].length > 20) {
+      for (let i = 0; i < Math.min(promptArr.length, imageArr.length, 20); i++) {
+        const decodedPrompt = decodeURIComponent(promptArr[i]);
+        // Only include if it's a portrait/character prompt
+        if (promptArr[i] && promptArr[i].length > 20 && isPortraitPrompt(decodedPrompt)) {
           prompts.push({
-            prompt: decodeURIComponent(promptArr[i]),
+            prompt: decodedPrompt,
             imageUrl: imageArr[i],
             sourceUrl: `https://prompthero.com/prompt/${i}`,
           });
         }
       }
 
-      // If HTML parsing didn't work, return sample trending prompts
+      // If HTML parsing didn't work, return empty
       if (prompts.length === 0) {
-        console.log("HTML parsing returned 0 results, skipping PromptHero");
+        console.log("HTML parsing returned 0 portrait results, skipping PromptHero");
         return [];
       }
 
@@ -144,11 +211,16 @@ async function fetchPromptHeroTrending(): Promise<PromptHeroItem[]> {
     }
 
     const data = await response.json();
-    return (data.prompts || []).map((p: any) => ({
-      prompt: p.prompt || p.text,
-      imageUrl: p.image_url || p.imageUrl,
-      sourceUrl: p.url || `https://prompthero.com/prompt/${p.id}`,
-    }));
+    return (data.prompts || [])
+      .filter((p: any) => {
+        const prompt = p.prompt || p.text;
+        return prompt && prompt.length > 20 && isPortraitPrompt(prompt);
+      })
+      .map((p: any) => ({
+        prompt: p.prompt || p.text,
+        imageUrl: p.image_url || p.imageUrl,
+        sourceUrl: p.url || `https://prompthero.com/prompt/${p.id}`,
+      }));
   } catch (error) {
     console.error("Error fetching from PromptHero:", error);
     return [];
@@ -157,34 +229,57 @@ async function fetchPromptHeroTrending(): Promise<PromptHeroItem[]> {
 
 async function fetchLexicaTrending(): Promise<LexicaImage[]> {
   try {
-    console.log("Fetching from Lexica.art...");
+    console.log("Fetching from Lexica.art - portrait focus...");
     
-    // Lexica has a search API that returns trending/popular images
-    const queries = ["trending art", "popular artwork", "best ai art", "beautiful portrait"];
-    const randomQuery = queries[Math.floor(Math.random() * queries.length)];
+    // Search specifically for portrait/character content
+    const portraitQueries = [
+      "beautiful portrait photography",
+      "cinematic portrait woman",
+      "professional headshot",
+      "fashion model portrait",
+      "realistic human portrait",
+      "studio portrait lighting",
+    ];
     
-    const response = await fetch(
-      `https://lexica.art/api/v1/search?q=${encodeURIComponent(randomQuery)}`,
-      {
-        headers: {
-          "Accept": "application/json",
-          "User-Agent": "Mozilla/5.0 (compatible; TrendBot/1.0)",
-        },
+    const allImages: LexicaImage[] = [];
+    
+    // Fetch from multiple portrait-focused queries
+    for (const query of portraitQueries.slice(0, 3)) { // Limit to 3 queries to avoid rate limiting
+      try {
+        const response = await fetch(
+          `https://lexica.art/api/v1/search?q=${encodeURIComponent(query)}`,
+          {
+            headers: {
+              "Accept": "application/json",
+              "User-Agent": "Mozilla/5.0 (compatible; TrendBot/1.0)",
+            },
+          }
+        );
+
+        if (response.ok) {
+          const data = await response.json();
+          const images = (data.images || [])
+            .filter((img: LexicaImage) => {
+              if (!img.prompt || img.prompt.length < 30) return false;
+              return isPortraitPrompt(img.prompt);
+            });
+          allImages.push(...images);
+        }
+        
+        // Small delay between requests
+        await new Promise(resolve => setTimeout(resolve, 500));
+      } catch (err) {
+        console.error("Error fetching Lexica query:", err);
       }
-    );
-
-    if (!response.ok) {
-      console.error("Lexica API error:", response.status);
-      return [];
     }
-
-    const data = await response.json();
-    console.log(`Lexica returned ${data.images?.length || 0} items`);
     
-    // Filter for images with good prompts
-    return (data.images || [])
-      .filter((img: LexicaImage) => img.prompt && img.prompt.length > 30)
-      .slice(0, 20);
+    // Remove duplicates based on ID
+    const uniqueImages = allImages.filter((img, index, self) =>
+      index === self.findIndex(i => i.id === img.id)
+    );
+    
+    console.log(`Lexica: Found ${uniqueImages.length} portrait images from ${allImages.length} total`);
+    return uniqueImages.slice(0, 20);
   } catch (error) {
     console.error("Error fetching from Lexica:", error);
     return [];
@@ -198,27 +293,35 @@ async function generateTrendContent(
   LOVABLE_API_KEY: string
 ): Promise<TrendingPrompt | null> {
   try {
-    const systemPrompt = `You are an AI assistant that analyzes image generation prompts and creates trend templates.
-Given an original prompt, create a trend template with:
-1. A catchy title in English and Vietnamese
-2. A short description in English and Vietnamese  
-3. An optimized base_prompt for the trend
-4. 3 custom prompt variations with different styles
-5. A relevant tag (one word, lowercase)
+    const systemPrompt = `You are an AI assistant that analyzes image generation prompts for a face-swap/character replacement app.
+
+IMPORTANT: Only process prompts that feature a clear human subject (person, character, portrait) where users can replace their face/body into the image.
+
+Given an original prompt, analyze and determine:
+1. Is this suitable for face/character replacement? (must have clear human subject)
+2. If YES, create a trend template
 
 Respond in JSON format only:
 {
-  "title": "English title (max 50 chars)",
+  "suitable_for_face_swap": true/false,
+  "rejection_reason": "reason if not suitable (optional)",
+  "title": "English title (max 50 chars) - catchy and descriptive",
   "title_vi": "Vietnamese title (max 50 chars)",
-  "description": "English description (max 100 chars)",
+  "description": "English description (max 100 chars) - emphasize the style/look users can achieve",
   "description_vi": "Vietnamese description (max 100 chars)",
-  "base_prompt": "Optimized prompt for image generation",
+  "base_prompt": "Optimized prompt that keeps the style but allows face replacement. Include: [subject] placeholder where the person should be",
   "custom_prompts": [
-    {"prompt": "Variation 1", "transform_mode": "enhance", "intensity": 0.8, "operation": "replace"},
-    {"prompt": "Variation 2", "transform_mode": "style", "intensity": 0.7, "operation": "replace"},
-    {"prompt": "Variation 3", "transform_mode": "creative", "intensity": 0.9, "operation": "replace"}
+    {"prompt": "Variation with different lighting/mood", "transform_mode": "enhance", "intensity": 0.8, "operation": "replace"},
+    {"prompt": "Variation with different style", "transform_mode": "style", "intensity": 0.7, "operation": "replace"},
+    {"prompt": "Variation with creative twist", "transform_mode": "creative", "intensity": 0.9, "operation": "replace"}
   ],
   "tag": "single_word_tag"
+}
+
+If NOT suitable for face swap (no human, abstract, landscape only), return:
+{
+  "suitable_for_face_swap": false,
+  "rejection_reason": "Brief explanation why"
 }`;
 
     const messages: any[] = [
@@ -230,14 +333,14 @@ Respond in JSON format only:
       messages.push({
         role: "user",
         content: [
-          { type: "text", text: `Analyze this trending prompt and create a trend template:\n\nOriginal Prompt: ${prompt}` },
+          { type: "text", text: `Analyze this trending image prompt for face-swap suitability:\n\nOriginal Prompt: ${prompt}` },
           { type: "image_url", image_url: { url: imageUrl } },
         ],
       });
     } else {
       messages.push({
         role: "user",
-        content: `Analyze this trending prompt and create a trend template:\n\nOriginal Prompt: ${prompt}`,
+        content: `Analyze this trending prompt for face-swap suitability:\n\nOriginal Prompt: ${prompt}`,
       });
     }
 
@@ -268,6 +371,13 @@ Respond in JSON format only:
     if (!jsonMatch) return null;
 
     const parsed = JSON.parse(jsonMatch[0]);
+    
+    // Check if suitable for face swap
+    if (!parsed.suitable_for_face_swap) {
+      console.log(`Rejected prompt (not suitable for face swap): ${parsed.rejection_reason || 'No human subject'}`);
+      return null;
+    }
+
     return {
       ...parsed,
       source,
