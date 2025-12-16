@@ -8,12 +8,13 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { toast } from "sonner";
-import { Plus, Edit, Trash2, TrendingUp, Languages, Loader2 } from "lucide-react";
+import { Plus, Edit, Trash2, TrendingUp, Languages, Loader2, Download, Check, X, ExternalLink, Clock } from "lucide-react";
 import { saveBilingualTranslations } from "@/lib/translationUtils";
 import {
   Dialog,
@@ -42,6 +43,11 @@ interface TrendTemplate {
   custom_prompts: CustomPromptOption[];
   is_active: boolean;
   display_order: number;
+  source?: string;
+  source_url?: string;
+  status?: string;
+  original_prompt?: string;
+  fetched_at?: string;
 }
 
 export default function AdminTrends() {
@@ -51,8 +57,11 @@ export default function AdminTrends() {
   const { tDynamic, language, t } = useLanguage();
   const [loading, setLoading] = useState(true);
   const [trends, setTrends] = useState<TrendTemplate[]>([]);
+  const [pendingTrends, setPendingTrends] = useState<TrendTemplate[]>([]);
   const [editingTrend, setEditingTrend] = useState<TrendTemplate | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("active");
+  const [fetchingTrends, setFetchingTrends] = useState(false);
   const [formData, setFormData] = useState<{
     title: string;
     description: string;
@@ -114,7 +123,87 @@ export default function AdminTrends() {
       };
     });
 
-    setTrends(formattedData);
+    // Split into active and pending
+    const active = formattedData.filter(t => t.status !== 'pending' && t.status !== 'rejected');
+    const pending = formattedData.filter(t => t.status === 'pending');
+    
+    setTrends(active);
+    setPendingTrends(pending);
+  };
+
+  const handleFetchFromCivitai = async () => {
+    setFetchingTrends(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.error("Vui lòng đăng nhập lại");
+        return;
+      }
+
+      toast.info("Đang fetch trending prompts từ Civitai...", { duration: 5000 });
+
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/fetch-trending-prompts`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ action: "fetch", limit: 5 }),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to fetch trends");
+      }
+
+      toast.success(`✅ Đã fetch ${result.fetched} trending prompts mới!`);
+      
+      if (result.errors && result.errors.length > 0) {
+        console.warn("Some errors occurred:", result.errors);
+      }
+
+      await fetchTrends();
+      setActiveTab("pending");
+    } catch (error) {
+      console.error("Error fetching trends:", error);
+      toast.error("Không thể fetch trending prompts");
+    } finally {
+      setFetchingTrends(false);
+    }
+  };
+
+  const handleApproveTrend = async (trendId: string) => {
+    const { error } = await supabase
+      .from("trend_templates")
+      .update({ status: "active", is_active: true })
+      .eq("id", trendId);
+
+    if (error) {
+      toast.error("Không thể phê duyệt trend");
+      return;
+    }
+
+    toast.success("✅ Đã phê duyệt trend");
+    await fetchTrends();
+  };
+
+  const handleRejectTrend = async (trendId: string) => {
+    const { error } = await supabase
+      .from("trend_templates")
+      .update({ status: "rejected", is_active: false })
+      .eq("id", trendId);
+
+    if (error) {
+      toast.error("Không thể từ chối trend");
+      return;
+    }
+
+    toast.success("❌ Đã từ chối trend");
+    await fetchTrends();
   };
 
   const handlePreviewImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -160,9 +249,11 @@ export default function AdminTrends() {
       tag: formData.tag,
       base_prompt: formData.base_prompt,
       preview_image_url: formData.preview_image_url || null,
-      custom_prompts: filteredPrompts as any, // Cast to Json for Supabase
+      custom_prompts: filteredPrompts as any,
       is_active: formData.is_active,
-      display_order: formData.display_order
+      display_order: formData.display_order,
+      source: 'manual',
+      status: 'active'
     };
 
     let trendId: string;
@@ -203,7 +294,6 @@ export default function AdminTrends() {
         base_prompt: formData.base_prompt
       };
       
-      // Translate each custom prompt individually
       filteredPrompts.forEach((customPrompt, index) => {
         translationFields[`custom_prompt_${index}`] = customPrompt.prompt;
       });
@@ -269,7 +359,6 @@ export default function AdminTrends() {
 
       for (const trend of trends) {
         try {
-          // Check if translations already exist
           const { data: existingTranslations } = await supabase
             .from('dynamic_content_translations')
             .select('field_name')
@@ -278,7 +367,6 @@ export default function AdminTrends() {
 
           const existingFields = new Set(existingTranslations?.map(t => t.field_name) || []);
           
-          // Prepare fields to translate
           const fieldsToTranslate: Record<string, string> = {};
           
           if (!existingFields.has('title') && trend.title) {
@@ -294,7 +382,6 @@ export default function AdminTrends() {
             fieldsToTranslate.base_prompt = trend.base_prompt;
           }
 
-          // Translate custom prompts
           trend.custom_prompts.forEach((customPrompt, index) => {
             const fieldName = `custom_prompt_${index}`;
             if (!existingFields.has(fieldName) && customPrompt.prompt && customPrompt.prompt.trim()) {
@@ -302,7 +389,6 @@ export default function AdminTrends() {
             }
           });
 
-          // Only translate if there are missing fields
           if (Object.keys(fieldsToTranslate).length > 0) {
             await saveBilingualTranslations('trend_template', trend.id, fieldsToTranslate);
             successCount++;
@@ -341,6 +427,104 @@ export default function AdminTrends() {
     });
   };
 
+  const getSourceBadge = (source?: string) => {
+    switch (source) {
+      case 'civitai':
+        return <Badge variant="outline" className="bg-purple-500/10 text-purple-500 border-purple-500/30">Civitai</Badge>;
+      case 'prompthero':
+        return <Badge variant="outline" className="bg-blue-500/10 text-blue-500 border-blue-500/30">PromptHero</Badge>;
+      default:
+        return <Badge variant="outline" className="bg-green-500/10 text-green-500 border-green-500/30">Manual</Badge>;
+    }
+  };
+
+  const renderTrendCard = (trend: TrendTemplate, showActions = true, isPending = false) => (
+    <Card key={trend.id} className="p-6">
+      <div className="flex items-start justify-between">
+        <div className="flex-1">
+          <div className="flex items-center gap-3 mb-2 flex-wrap">
+            <h3 className="text-xl font-bold">{tDynamic('trend_template', trend.id, 'title', trend.title)}</h3>
+            <Badge className="bg-primary/90">{trend.tag}</Badge>
+            {getSourceBadge(trend.source)}
+            {!trend.is_active && <Badge variant="secondary">Ẩn</Badge>}
+            {isPending && (
+              <Badge variant="outline" className="bg-yellow-500/10 text-yellow-600 border-yellow-500/30">
+                <Clock className="w-3 h-3 mr-1" />
+                Chờ duyệt
+              </Badge>
+            )}
+          </div>
+          <p className="text-muted-foreground mb-3">{tDynamic('trend_template', trend.id, 'description', trend.description)}</p>
+          {trend.preview_image_url && (
+            <img 
+              src={trend.preview_image_url} 
+              alt={tDynamic('trend_template', trend.id, 'title', trend.title)}
+              className="w-full h-32 object-cover rounded border mb-3"
+            />
+          )}
+          <p className="text-sm text-muted-foreground mb-2">
+            <strong>Base Prompt:</strong> {trend.base_prompt.substring(0, 100)}...
+          </p>
+          {trend.source_url && (
+            <a 
+              href={trend.source_url} 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="text-xs text-primary hover:underline flex items-center gap-1 mb-2"
+            >
+              <ExternalLink className="w-3 h-3" />
+              Xem nguồn gốc
+            </a>
+          )}
+          {trend.custom_prompts.length > 0 && (
+            <div className="space-y-2">
+              <span className="text-sm font-medium">Biến thể:</span>
+              {trend.custom_prompts.map((option, i) => (
+                <div key={i} className="flex gap-2 items-center">
+                  <Badge variant="outline">Option {i + 1} (Mode {option.transformMode})</Badge>
+                  <span className="text-xs text-muted-foreground truncate max-w-md">
+                    {option.prompt || "(chưa có prompt)"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="flex gap-2 ml-4">
+          {isPending ? (
+            <>
+              <Button 
+                size="sm" 
+                variant="outline" 
+                className="text-green-600 hover:bg-green-500/10"
+                onClick={() => handleApproveTrend(trend.id)}
+              >
+                <Check className="w-4 h-4" />
+              </Button>
+              <Button 
+                size="sm" 
+                variant="outline"
+                className="text-red-600 hover:bg-red-500/10"
+                onClick={() => handleRejectTrend(trend.id)}
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            </>
+          ) : showActions ? (
+            <>
+              <Button size="sm" variant="outline" onClick={() => handleEdit(trend)}>
+                <Edit className="w-4 h-4" />
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => handleDelete(trend.id)}>
+                <Trash2 className="w-4 h-4" />
+              </Button>
+            </>
+          ) : null}
+        </div>
+      </div>
+    </Card>
+  );
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background">
@@ -368,7 +552,24 @@ export default function AdminTrends() {
               </h1>
               <p className="text-muted-foreground">Cấu hình các phong cách AI cho người dùng</p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-2 flex-wrap">
+              <Button
+                variant="outline"
+                onClick={handleFetchFromCivitai}
+                disabled={fetchingTrends}
+              >
+                {fetchingTrends ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                    Đang fetch...
+                  </>
+                ) : (
+                  <>
+                    <Download className="w-4 h-4 mr-2" />
+                    Fetch từ Civitai
+                  </>
+                )}
+              </Button>
               <Button
                 variant="outline"
                 onClick={handleBatchTranslate}
@@ -576,53 +777,51 @@ export default function AdminTrends() {
             </div>
           </div>
 
-          <div className="grid gap-4">
-            {trends.map((trend) => (
-              <Card key={trend.id} className="p-6">
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-2">
-                      <h3 className="text-xl font-bold">{tDynamic('trend_template', trend.id, 'title', trend.title)}</h3>
-                      <Badge className="bg-primary/90">{trend.tag}</Badge>
-                      {!trend.is_active && <Badge variant="secondary">Ẩn</Badge>}
-                    </div>
-                    <p className="text-muted-foreground mb-3">{tDynamic('trend_template', trend.id, 'description', trend.description)}</p>
-                    {trend.preview_image_url && (
-                      <img 
-                        src={trend.preview_image_url} 
-                        alt={tDynamic('trend_template', trend.id, 'title', trend.title)}
-                        className="w-full h-32 object-cover rounded border mb-3"
-                      />
-                    )}
-                    <p className="text-sm text-muted-foreground mb-2">
-                      <strong>Base Prompt:</strong> {trend.base_prompt.substring(0, 100)}...
-                    </p>
-                    {trend.custom_prompts.length > 0 && (
-                      <div className="space-y-2">
-                        <span className="text-sm font-medium">Biến thể:</span>
-                        {trend.custom_prompts.map((option, i) => (
-                          <div key={i} className="flex gap-2 items-center">
-                            <Badge variant="outline">Option {i + 1} (Mode {option.transformMode})</Badge>
-                            <span className="text-xs text-muted-foreground truncate max-w-md">
-                              {option.prompt || "(chưa có prompt)"}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex gap-2 ml-4">
-                    <Button size="sm" variant="outline" onClick={() => handleEdit(trend)}>
-                      <Edit className="w-4 h-4" />
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <TabsList className="mb-4">
+              <TabsTrigger value="active" className="flex items-center gap-2">
+                <TrendingUp className="w-4 h-4" />
+                Active ({trends.length})
+              </TabsTrigger>
+              <TabsTrigger value="pending" className="flex items-center gap-2">
+                <Clock className="w-4 h-4" />
+                Pending ({pendingTrends.length})
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="active">
+              <div className="grid gap-4">
+                {trends.length === 0 ? (
+                  <Card className="p-8 text-center">
+                    <p className="text-muted-foreground">Chưa có trend nào. Thêm trend mới hoặc fetch từ Civitai!</p>
+                  </Card>
+                ) : (
+                  trends.map((trend) => renderTrendCard(trend, true, false))
+                )}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="pending">
+              <div className="grid gap-4">
+                {pendingTrends.length === 0 ? (
+                  <Card className="p-8 text-center">
+                    <p className="text-muted-foreground">Không có trend nào đang chờ duyệt.</p>
+                    <Button 
+                      variant="outline" 
+                      className="mt-4"
+                      onClick={handleFetchFromCivitai}
+                      disabled={fetchingTrends}
+                    >
+                      <Download className="w-4 h-4 mr-2" />
+                      Fetch từ Civitai
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => handleDelete(trend.id)}>
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-              </Card>
-            ))}
-          </div>
+                  </Card>
+                ) : (
+                  pendingTrends.map((trend) => renderTrendCard(trend, true, true))
+                )}
+              </div>
+            </TabsContent>
+          </Tabs>
         </div>
       </main>
     </div>

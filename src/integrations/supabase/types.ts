@@ -1564,9 +1564,14 @@ export type Database = {
           custom_prompts: Json | null
           description: string
           display_order: number | null
+          fetched_at: string | null
           id: string
           is_active: boolean | null
+          original_prompt: string | null
           preview_image_url: string | null
+          source: string | null
+          source_url: string | null
+          status: string | null
           tag: string
           title: string
           updated_at: string
@@ -1579,9 +1584,14 @@ export type Database = {
           custom_prompts?: Json | null
           description: string
           display_order?: number | null
+          fetched_at?: string | null
           id?: string
           is_active?: boolean | null
+          original_prompt?: string | null
           preview_image_url?: string | null
+          source?: string | null
+          source_url?: string | null
+          status?: string | null
           tag?: string
           title: string
           updated_at?: string
@@ -1594,9 +1604,14 @@ export type Database = {
           custom_prompts?: Json | null
           description?: string
           display_order?: number | null
+          fetched_at?: string | null
           id?: string
           is_active?: boolean | null
+          original_prompt?: string | null
           preview_image_url?: string | null
+          source?: string | null
+          source_url?: string | null
+          status?: string | null
           tag?: string
           title?: string
           updated_at?: string
