@@ -14,7 +14,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { toast } from "sonner";
-import { Plus, Edit, Trash2, TrendingUp, Languages, Loader2, Download, Check, X, ExternalLink, Clock, RefreshCw, CheckCheck, XCircle } from "lucide-react";
+import { Plus, Edit, Trash2, TrendingUp, Languages, Loader2, Download, Check, X, ExternalLink, Clock, RefreshCw, CheckCheck, XCircle, Eye, ImageIcon } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
@@ -73,6 +73,9 @@ export default function AdminTrends() {
   const [selectedSource, setSelectedSource] = useState<string>("civitai");
   const [selectedPendingIds, setSelectedPendingIds] = useState<Set<string>>(new Set());
   const [bulkProcessing, setBulkProcessing] = useState(false);
+  const [previewTrend, setPreviewTrend] = useState<TrendTemplate | null>(null);
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [generatingPreview, setGeneratingPreview] = useState(false);
   const [formData, setFormData] = useState<{
     title: string;
     description: string;
@@ -152,7 +155,7 @@ export default function AdminTrends() {
       }
 
       const sources = selectedSource === "all" 
-        ? ["civitai", "prompthero"] 
+        ? ["civitai", "prompthero", "lexica"] 
         : [selectedSource];
 
       const sourceNames = sources.join(" & ");
@@ -292,6 +295,58 @@ export default function AdminTrends() {
       toast.error("Không thể từ chối trends");
     } finally {
       setBulkProcessing(false);
+    }
+  };
+
+  const handlePreviewTrend = async (trend: TrendTemplate) => {
+    setPreviewTrend(trend);
+    setPreviewImage(trend.preview_image_url);
+    setGeneratingPreview(false);
+  };
+
+  const handleGenerateTestImage = async () => {
+    if (!previewTrend) return;
+    
+    setGeneratingPreview(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.error("Vui lòng đăng nhập lại");
+        return;
+      }
+
+      // Use the base_prompt to generate a test image
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/process-image`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            operation: "text-to-image",
+            prompt: previewTrend.base_prompt,
+            skipCreditCheck: true, // Admin bypass for testing
+          }),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to generate test image");
+      }
+
+      if (result.imageUrl) {
+        setPreviewImage(result.imageUrl);
+        toast.success("✅ Đã tạo ảnh test!");
+      }
+    } catch (error) {
+      console.error("Error generating test image:", error);
+      toast.error("Không thể tạo ảnh test. Thử lại sau.");
+    } finally {
+      setGeneratingPreview(false);
     }
   };
 
@@ -522,6 +577,8 @@ export default function AdminTrends() {
         return <Badge variant="outline" className="bg-purple-500/10 text-purple-500 border-purple-500/30">Civitai</Badge>;
       case 'prompthero':
         return <Badge variant="outline" className="bg-blue-500/10 text-blue-500 border-blue-500/30">PromptHero</Badge>;
+      case 'lexica':
+        return <Badge variant="outline" className="bg-orange-500/10 text-orange-500 border-orange-500/30">Lexica</Badge>;
       default:
         return <Badge variant="outline" className="bg-green-500/10 text-green-500 border-green-500/30">Manual</Badge>;
     }
@@ -592,6 +649,13 @@ export default function AdminTrends() {
             <>
               <Button 
                 size="sm" 
+                variant="outline"
+                onClick={() => handlePreviewTrend(trend)}
+              >
+                <Eye className="w-4 h-4" />
+              </Button>
+              <Button 
+                size="sm" 
                 variant="outline" 
                 className="text-green-600 hover:bg-green-500/10"
                 onClick={() => handleApproveTrend(trend.id)}
@@ -658,7 +722,8 @@ export default function AdminTrends() {
                   <SelectContent>
                     <SelectItem value="civitai">Civitai</SelectItem>
                     <SelectItem value="prompthero">PromptHero</SelectItem>
-                    <SelectItem value="all">Cả hai</SelectItem>
+                    <SelectItem value="lexica">Lexica</SelectItem>
+                    <SelectItem value="all">Tất cả</SelectItem>
                   </SelectContent>
                 </Select>
                 <Button
@@ -976,6 +1041,113 @@ export default function AdminTrends() {
               </div>
             </TabsContent>
           </Tabs>
+
+          {/* Preview Dialog */}
+          <Dialog open={!!previewTrend} onOpenChange={(open) => !open && setPreviewTrend(null)}>
+            <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <Eye className="w-5 h-5" />
+                  Preview: {previewTrend?.title}
+                </DialogTitle>
+                <DialogDescription>
+                  Xem trước trend và tạo ảnh test trước khi phê duyệt
+                </DialogDescription>
+              </DialogHeader>
+              
+              {previewTrend && (
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Badge className="bg-primary/90">{previewTrend.tag}</Badge>
+                    {getSourceBadge(previewTrend.source)}
+                  </div>
+                  
+                  <p className="text-muted-foreground">{previewTrend.description}</p>
+                  
+                  <div className="border rounded-lg p-4 bg-muted/30">
+                    <Label className="text-sm font-medium">Base Prompt:</Label>
+                    <p className="text-sm mt-1 font-mono whitespace-pre-wrap">{previewTrend.base_prompt}</p>
+                  </div>
+                  
+                  {previewTrend.original_prompt && (
+                    <div className="border rounded-lg p-4 bg-muted/30">
+                      <Label className="text-sm font-medium">Original Prompt:</Label>
+                      <p className="text-sm mt-1 font-mono whitespace-pre-wrap text-muted-foreground">{previewTrend.original_prompt}</p>
+                    </div>
+                  )}
+                  
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium">Custom Prompts:</Label>
+                    {previewTrend.custom_prompts.map((option, i) => (
+                      <div key={i} className="flex gap-2 items-center border rounded p-2 bg-background">
+                        <Badge variant="outline">Option {i + 1}</Badge>
+                        <span className="text-sm text-muted-foreground truncate">{option.prompt || "(chưa có prompt)"}</span>
+                      </div>
+                    ))}
+                  </div>
+                  
+                  <div className="border rounded-lg p-4">
+                    <div className="flex items-center justify-between mb-3">
+                      <Label className="text-sm font-medium">Preview Image:</Label>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={handleGenerateTestImage}
+                        disabled={generatingPreview}
+                      >
+                        {generatingPreview ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                            Đang tạo...
+                          </>
+                        ) : (
+                          <>
+                            <ImageIcon className="w-4 h-4 mr-2" />
+                            Tạo ảnh test
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                    {previewImage ? (
+                      <img 
+                        src={previewImage} 
+                        alt="Preview" 
+                        className="w-full max-h-96 object-contain rounded border"
+                      />
+                    ) : (
+                      <div className="h-48 flex items-center justify-center bg-muted rounded border">
+                        <p className="text-muted-foreground">Chưa có ảnh preview</p>
+                      </div>
+                    )}
+                  </div>
+                  
+                  <div className="flex gap-2 justify-end pt-4 border-t">
+                    <Button
+                      variant="outline"
+                      className="text-red-600 hover:bg-red-500/10"
+                      onClick={() => {
+                        handleRejectTrend(previewTrend.id);
+                        setPreviewTrend(null);
+                      }}
+                    >
+                      <X className="w-4 h-4 mr-2" />
+                      Từ chối
+                    </Button>
+                    <Button
+                      className="bg-green-600 hover:bg-green-700 text-white"
+                      onClick={() => {
+                        handleApproveTrend(previewTrend.id);
+                        setPreviewTrend(null);
+                      }}
+                    >
+                      <Check className="w-4 h-4 mr-2" />
+                      Phê duyệt
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </DialogContent>
+          </Dialog>
         </div>
       </main>
     </div>
