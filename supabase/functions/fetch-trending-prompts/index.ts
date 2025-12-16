@@ -50,6 +50,13 @@ interface PromptHeroItem {
   sourceUrl: string;
 }
 
+interface LexicaImage {
+  id: string;
+  prompt: string;
+  src: string;
+  srcSmall: string;
+}
+
 async function fetchCivitaiTrending(): Promise<CivitaiImage[]> {
   try {
     console.log("Fetching from Civitai API...");
@@ -144,6 +151,42 @@ async function fetchPromptHeroTrending(): Promise<PromptHeroItem[]> {
     }));
   } catch (error) {
     console.error("Error fetching from PromptHero:", error);
+    return [];
+  }
+}
+
+async function fetchLexicaTrending(): Promise<LexicaImage[]> {
+  try {
+    console.log("Fetching from Lexica.art...");
+    
+    // Lexica has a search API that returns trending/popular images
+    const queries = ["trending art", "popular artwork", "best ai art", "beautiful portrait"];
+    const randomQuery = queries[Math.floor(Math.random() * queries.length)];
+    
+    const response = await fetch(
+      `https://lexica.art/api/v1/search?q=${encodeURIComponent(randomQuery)}`,
+      {
+        headers: {
+          "Accept": "application/json",
+          "User-Agent": "Mozilla/5.0 (compatible; TrendBot/1.0)",
+        },
+      }
+    );
+
+    if (!response.ok) {
+      console.error("Lexica API error:", response.status);
+      return [];
+    }
+
+    const data = await response.json();
+    console.log(`Lexica returned ${data.images?.length || 0} items`);
+    
+    // Filter for images with good prompts
+    return (data.images || [])
+      .filter((img: LexicaImage) => img.prompt && img.prompt.length > 30)
+      .slice(0, 20);
+  } catch (error) {
+    console.error("Error fetching from Lexica:", error);
     return [];
   }
 }
@@ -512,6 +555,19 @@ serve(async (req) => {
           }));
         allItems.push(...validPromptHero);
         console.log(`Found ${validPromptHero.length} valid items from PromptHero`);
+      }
+
+      // Fetch from Lexica if requested
+      if (sources.includes("lexica")) {
+        const lexicaImages = await fetchLexicaTrending();
+        const validLexica = lexicaImages.map((img) => ({
+          prompt: img.prompt,
+          imageUrl: img.src || img.srcSmall,
+          sourceUrl: `https://lexica.art/prompt/${img.id}`,
+          source: "lexica",
+        }));
+        allItems.push(...validLexica);
+        console.log(`Found ${validLexica.length} valid items from Lexica`);
       }
 
       // Process all items
