@@ -4,13 +4,15 @@ import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Wand2, Sparkles, Download, Upload, X, Lock, RefreshCw } from "lucide-react";
+import { Wand2, Sparkles, Download, Upload, X, Lock, RefreshCw, Cpu } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { ResultImageViewer } from "@/components/ResultImageViewer";
 import { Progress } from "@/components/ui/progress";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useAdminCheck } from "@/hooks/useAdminCheck";
+
 interface TextToImageTabProps {
   credits: {
     total_credits: number;
@@ -57,6 +59,7 @@ const ASPECT_RATIOS = [
 
 export function TextToImageTab({ credits, initialPrompt }: TextToImageTabProps) {
   const { t, language } = useLanguage();
+  const { isAdmin } = useAdminCheck();
   const [prompt, setPrompt] = useState(initialPrompt || "");
   const [selectedStyle, setSelectedStyle] = useState<string | null>(null);
   const [selectedRatio, setSelectedRatio] = useState(ASPECT_RATIOS[0]);
@@ -64,6 +67,7 @@ export function TextToImageTab({ credits, initialPrompt }: TextToImageTabProps) 
   const [progress, setProgress] = useState(0);
   const [generatedImage, setGeneratedImage] = useState<string | null>(null);
   const [referenceImage, setReferenceImage] = useState<string | null>(null);
+  const [modelUsed, setModelUsed] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const availableCredits = credits.available_credits;
@@ -128,6 +132,7 @@ export function TextToImageTab({ credits, initialPrompt }: TextToImageTabProps) 
 
       if (data?.imageUrl) {
         setGeneratedImage(data.imageUrl);
+        setModelUsed(data.modelUsed || null);
         toast.success(language === "vi" ? "Tạo ảnh thành công!" : "Image generated successfully!");
       } else {
         throw new Error("No image URL received");
@@ -171,6 +176,7 @@ export function TextToImageTab({ credits, initialPrompt }: TextToImageTabProps) 
     setSelectedStyle(null);
     setSelectedRatio(ASPECT_RATIOS[0]);
     setReferenceImage(null);
+    setModelUsed(null);
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -406,8 +412,20 @@ export function TextToImageTab({ credits, initialPrompt }: TextToImageTabProps) 
               </div>
             </div>
           ) : generatedImage ? (
-            <div className="aspect-square rounded-lg overflow-hidden border border-border">
-              <img src={generatedImage} alt="Generated" className="w-full h-full object-contain" />
+            <div className="space-y-2">
+              <div className="aspect-square rounded-lg overflow-hidden border border-border">
+                <img src={generatedImage} alt="Generated" className="w-full h-full object-contain" />
+              </div>
+              {/* Admin-only: Model info display */}
+              {isAdmin && modelUsed && (
+                <div className="flex items-center gap-2 p-2 bg-muted/50 rounded-lg text-xs text-muted-foreground">
+                  <Cpu className="w-3 h-3" />
+                  <span className="font-medium">Model:</span>
+                  <Badge variant="secondary" className="text-xs font-mono">
+                    {modelUsed}
+                  </Badge>
+                </div>
+              )}
             </div>
           ) : (
             <div className="aspect-square bg-gradient-card rounded-lg flex items-center justify-center border border-border">
