@@ -1556,6 +1556,39 @@ export type Database = {
         }
         Relationships: []
       }
+      trend_fetch_logs: {
+        Row: {
+          completed_at: string | null
+          error_count: number | null
+          errors: Json | null
+          fetched_count: number | null
+          id: string
+          source: string
+          started_at: string | null
+          status: string | null
+        }
+        Insert: {
+          completed_at?: string | null
+          error_count?: number | null
+          errors?: Json | null
+          fetched_count?: number | null
+          id?: string
+          source: string
+          started_at?: string | null
+          status?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          error_count?: number | null
+          errors?: Json | null
+          fetched_count?: number | null
+          id?: string
+          source?: string
+          started_at?: string | null
+          status?: string | null
+        }
+        Relationships: []
+      }
       trend_templates: {
         Row: {
           base_prompt: string
