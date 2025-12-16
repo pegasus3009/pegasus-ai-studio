@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Upload, Wand2, Sparkles, Download, X, Globe, MapPin, Camera, Shirt, Smile, Paintbrush, AlertCircle, Heart, Users, RefreshCw, PlusCircle, Maximize2, SlidersHorizontal, LayoutGrid, Lock } from "lucide-react";
+import { Upload, Wand2, Sparkles, Download, X, Globe, MapPin, Camera, Shirt, Smile, Paintbrush, AlertCircle, Heart, Users, RefreshCw, PlusCircle, Maximize2, SlidersHorizontal, LayoutGrid, Lock, Cpu } from "lucide-react";
 import { toast } from "sonner";
 import { compressImage } from "@/lib/imageUtils";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,6 +15,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { FaceDetectionPreview } from "@/components/FaceDetectionPreview";
 import { ImageComparisonSlider } from "@/components/ImageComparisonSlider";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
+import { useAdminCheck } from "@/hooks/useAdminCheck";
 
 interface StudioTabProps {
   t: (key: string) => string;
@@ -32,6 +34,7 @@ interface DetectedFace {
 type EditMode = 'remix' | 'remove' | 'add' | 'replace' | 'enhance';
 
 export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
+  const { isAdmin } = useAdminCheck();
   const [studioFaceImage, setStudioFaceImage] = useState<string | null>(null);
   const [quickPrompt, setQuickPrompt] = useState<string>('');
   const [viewMode, setViewMode] = useState<'result' | 'slider' | 'side-by-side'>('result');
@@ -93,6 +96,9 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
   
   // Fullscreen state
   const [fullscreenImage, setFullscreenImage] = useState<string | null>(null);
+  
+  // Model tracking for admin
+  const [modelUsed, setModelUsed] = useState<string | null>(null);
   
   const faceInputRef = useRef<HTMLInputElement>(null);
 
@@ -285,6 +291,7 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
       }
 
       setResults(data.images);
+      setModelUsed(data.modelUsed || null);
       toast.success(t('studio.imagesCreated').replace('{count}', count.toString()));
       await credits.refetch();
     } catch (error: any) {
@@ -997,6 +1004,17 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
               </div>
             ))}
           </div>
+          
+          {/* Admin-only: Model info display */}
+          {isAdmin && modelUsed && (
+            <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg text-xs text-muted-foreground border border-border/50">
+              <Cpu className="w-4 h-4" />
+              <span className="font-medium">Model đang sử dụng:</span>
+              <Badge variant="secondary" className="text-xs font-mono">
+                {modelUsed}
+              </Badge>
+            </div>
+          )}
         </Card>
       )}
 

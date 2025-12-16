@@ -980,7 +980,7 @@ CRITICAL: Keep the person's facial identity from the reference image. Transform 
       const { data: newBalance } = await supabaseClient.rpc('get_user_credit_balance', { _user_id: user.id });
 
       return new Response(
-        JSON.stringify({ images, creditsRemaining: newBalance || 0 }),
+        JSON.stringify({ images, creditsRemaining: newBalance || 0, modelUsed: 'google/gemini-2.5-flash-image' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -2286,7 +2286,8 @@ Intensity: ${boosted}% (full style adoption to ensure transformation).`;
     
     const responseData: any = { 
       processedImageUrl,
-      creditsRemaining: newBalance || 0
+      creditsRemaining: newBalance || 0,
+      modelUsed: aiModel
     };
     
     if (processedImageUrl2) {
