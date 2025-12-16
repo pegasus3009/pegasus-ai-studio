@@ -391,91 +391,137 @@ If this is part of a collection, remember to keep the character CONSISTENT acros
 
 CRITICAL REMINDER: The character in the reference image is the SAME EXACT PERSON in all generated images. Every facial feature, hair detail, skin tone, and core appearance element must remain IDENTICAL and consistent across all variations. The face, proportions, skin quality, and character identity are absolute constants that must never change.`;
         
-        // Use image generation model that supports reference images
-        const modelUsed = 'google/gemini-3-pro-image-preview';
-        console.log('Using model:', modelUsed, 'with reference image for character consistency');
+        // Use image generation model that supports reference images - with fallback chain
+        const fallbackModels = [
+          'google/gemini-3-pro-image-preview',
+          'google/gemini-2.5-flash-image-preview',
+          'google/gemini-2.5-flash'
+        ];
+        
+        let generatedImageUrl: string | null = null;
+        let usedModel: string | null = null;
+        let lastError: string | null = null;
+        
         console.log('Reference image URL:', referenceImageUrl?.substring(0, 100) + '...');
         console.log('Character lock enabled:', characterLockEnabled);
         
-        const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${LOVABLE_API_KEY}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            model: modelUsed,
-            messages: [
-              {
-                role: 'user',
-                content: [
+        // Try each model in the fallback chain
+        for (const modelToTry of fallbackModels) {
+          console.log(`Attempting image generation with model: ${modelToTry}`);
+          
+          try {
+            const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                model: modelToTry,
+                messages: [
                   {
-                    type: 'text',
-                    text: characterConsistencyPrompt
-                  },
-                  {
-                    type: 'image_url',
-                    image_url: {
-                      url: referenceImageUrl
-                    }
+                    role: 'user',
+                    content: [
+                      {
+                        type: 'text',
+                        text: characterConsistencyPrompt
+                      },
+                      {
+                        type: 'image_url',
+                        image_url: {
+                          url: referenceImageUrl
+                        }
+                      }
+                    ]
                   }
-                ]
-              }
-            ],
-            modalities: ['image', 'text']
-          })
-        });
+                ],
+                modalities: ['image', 'text']
+              })
+            });
 
-        if (!response.ok) {
-          const errorText = await response.text();
-          console.error('Gemini multimodal error:', response.status, errorText);
-          
-          if (response.status === 429) {
-            return new Response(
-              JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
-              { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-            );
-          }
-          if (response.status === 402) {
-            return new Response(
-              JSON.stringify({ error: 'Payment required. Please add credits to your workspace.' }),
-              { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-            );
-          }
-          
-          // Fall through to text-only generation if multimodal fails
-          console.log('Multimodal generation failed, falling back to text-only...');
-        } else {
-          const data = await response.json();
-          const imageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
-
-          if (imageUrl) {
-            console.log('Image generated successfully with reference image');
-            
-            // Deduct credit after successful generation
-            try {
-              await supabase.rpc('deduct_credit', {
-                _user_id: user.id,
-                _amount: 1,
-                _reference_id: null
-              });
-              console.log('Credit deducted successfully');
-            } catch (creditError) {
-              console.error('Failed to deduct credit:', creditError);
-              // Continue anyway since image was generated
+            if (response.status === 429) {
+              console.log(`Model ${modelToTry} rate limited, trying next...`);
+              lastError = 'Rate limit exceeded';
+              continue;
             }
             
-            return new Response(
-              JSON.stringify({
-                imageUrl,
-                modelUsed,
-                message: 'Image generated with character reference',
-                usedReference: true
-              }),
-              { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-            );
+            if (response.status === 402) {
+              // Payment required - don't retry, return error
+              return new Response(
+                JSON.stringify({ error: 'Payment required. Please add credits to your workspace.' }),
+                { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+              );
+            }
+
+            if (!response.ok) {
+              const errorText = await response.text();
+              console.error(`Model ${modelToTry} error:`, response.status, errorText);
+              lastError = errorText;
+              continue; // Try next model
+            }
+
+            const data = await response.json();
+            const imageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+
+            if (imageUrl) {
+              generatedImageUrl = imageUrl;
+              usedModel = modelToTry;
+              console.log(`Successfully generated image with model: ${modelToTry}`);
+              break; // Success, exit loop
+            } else {
+              console.log(`Model ${modelToTry} returned no image, trying next...`);
+              lastError = 'No image in response';
+            }
+          } catch (err) {
+            console.error(`Model ${modelToTry} exception:`, err);
+            lastError = err instanceof Error ? err.message : String(err);
+            continue; // Try next model
           }
         }
+
+        // If all Lovable AI models failed, try Grok as final fallback
+        if (!generatedImageUrl) {
+          console.log('All Lovable AI models failed, trying Grok AI as final fallback...');
+          
+          // For Grok, we include the reference image instruction in the prompt
+          const grokPromptWithReference = `${characterConsistencyPrompt}\n\nIMPORTANT: Create an image that matches the character described above with high fidelity.`;
+          const grokResult = await generateImageWithGrok(grokPromptWithReference);
+          
+          if (grokResult?.imageUrl) {
+            generatedImageUrl = grokResult.imageUrl;
+            usedModel = 'grok-2-image';
+            console.log('Successfully generated image with Grok AI fallback');
+          }
+        }
+
+        if (generatedImageUrl && usedModel) {
+          // Deduct credit after successful generation
+          try {
+            await supabase.rpc('deduct_credit', {
+              _user_id: user.id,
+              _amount: 1,
+              _reference_id: null
+            });
+            console.log('Credit deducted successfully');
+          } catch (creditError) {
+            console.error('Failed to deduct credit:', creditError);
+          }
+          
+          return new Response(
+            JSON.stringify({
+              imageUrl: generatedImageUrl,
+              modelUsed: usedModel,
+              message: 'Image generated with character reference',
+              usedReference: true,
+              fallbackUsed: usedModel !== 'google/gemini-3-pro-image-preview'
+            }),
+            { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+        
+        // All models failed, fall through to text-only generation
+        console.log('All models with reference image failed, falling back to text-only generation...');
+        console.log('Last error:', lastError);
       }
 
       // Try Grok AI first (better for manga/comic content that might trigger policies)
