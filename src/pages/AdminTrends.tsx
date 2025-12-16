@@ -14,7 +14,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { toast } from "sonner";
-import { Plus, Edit, Trash2, TrendingUp, Languages, Loader2, Download, Check, X, ExternalLink, Clock, RefreshCw, CheckCheck, XCircle, Eye, ImageIcon } from "lucide-react";
+import { Plus, Edit, Trash2, TrendingUp, Languages, Loader2, Download, Check, X, ExternalLink, Clock, RefreshCw, CheckCheck, XCircle, Eye, ImageIcon, Upload, User } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
@@ -76,6 +76,9 @@ export default function AdminTrends() {
   const [previewTrend, setPreviewTrend] = useState<TrendTemplate | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [generatingPreview, setGeneratingPreview] = useState(false);
+  const [testFaceImage, setTestFaceImage] = useState<string | null>(null);
+  const [faceSwapResult, setFaceSwapResult] = useState<string | null>(null);
+  const [processingFaceSwap, setProcessingFaceSwap] = useState(false);
   const [formData, setFormData] = useState<{
     title: string;
     description: string;
@@ -302,6 +305,79 @@ export default function AdminTrends() {
     setPreviewTrend(trend);
     setPreviewImage(trend.preview_image_url);
     setGeneratingPreview(false);
+    setTestFaceImage(null);
+    setFaceSwapResult(null);
+    setProcessingFaceSwap(false);
+  };
+
+  const handleTestFaceUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Convert to base64 for preview and processing
+    const reader = new FileReader();
+    reader.onload = () => {
+      const base64 = reader.result as string;
+      setTestFaceImage(base64);
+      setFaceSwapResult(null);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleTestFaceSwap = async () => {
+    if (!previewTrend || !testFaceImage) {
+      toast.error("Vui lòng upload ảnh khuôn mặt test");
+      return;
+    }
+
+    setProcessingFaceSwap(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.error("Vui lòng đăng nhập lại");
+        return;
+      }
+
+      // Use the first custom prompt or base_prompt for face swap test
+      const testPrompt = previewTrend.custom_prompts[0]?.prompt || previewTrend.base_prompt;
+      const transformMode = previewTrend.custom_prompts[0]?.transformMode || 1;
+      const intensity = previewTrend.custom_prompts[0]?.intensity || 70;
+
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/process-image`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            operation: "apply-style",
+            imageUrl: testFaceImage,
+            prompt: testPrompt,
+            transformMode: transformMode,
+            intensity: intensity,
+            skipCreditCheck: true, // Admin bypass for testing
+          }),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to process face swap");
+      }
+
+      if (result.imageUrl) {
+        setFaceSwapResult(result.imageUrl);
+        toast.success("✅ Face swap test thành công!");
+      }
+    } catch (error) {
+      console.error("Error testing face swap:", error);
+      toast.error("Lỗi khi test face swap. Thử lại sau.");
+    } finally {
+      setProcessingFaceSwap(false);
+    }
   };
 
   const handleGenerateTestImage = async () => {
@@ -1117,6 +1193,97 @@ export default function AdminTrends() {
                     ) : (
                       <div className="h-48 flex items-center justify-center bg-muted rounded border">
                         <p className="text-muted-foreground">Chưa có ảnh preview</p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Face Swap Test Section */}
+                  <div className="border-2 border-dashed border-primary/50 rounded-lg p-4 bg-primary/5">
+                    <div className="flex items-center justify-between mb-3">
+                      <Label className="text-sm font-medium flex items-center gap-2">
+                        <User className="w-4 h-4" />
+                        Test Face Swap
+                      </Label>
+                    </div>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      {/* Upload Test Face */}
+                      <div className="space-y-2">
+                        <Label className="text-xs text-muted-foreground">Ảnh khuôn mặt test:</Label>
+                        <div className="relative">
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleTestFaceUpload}
+                            className="hidden"
+                            id="test-face-upload"
+                          />
+                          <label
+                            htmlFor="test-face-upload"
+                            className="flex flex-col items-center justify-center h-32 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors"
+                          >
+                            {testFaceImage ? (
+                              <img 
+                                src={testFaceImage} 
+                                alt="Test face" 
+                                className="w-full h-full object-cover rounded-lg"
+                              />
+                            ) : (
+                              <>
+                                <Upload className="w-6 h-6 text-muted-foreground mb-1" />
+                                <span className="text-xs text-muted-foreground">Upload ảnh</span>
+                              </>
+                            )}
+                          </label>
+                        </div>
+                      </div>
+
+                      {/* Process Button */}
+                      <div className="flex flex-col items-center justify-center">
+                        <Button
+                          onClick={handleTestFaceSwap}
+                          disabled={!testFaceImage || processingFaceSwap}
+                          className="bg-gradient-primary"
+                        >
+                          {processingFaceSwap ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                              Đang xử lý...
+                            </>
+                          ) : (
+                            <>
+                              <ImageIcon className="w-4 h-4 mr-2" />
+                              Test Face Swap
+                            </>
+                          )}
+                        </Button>
+                        <p className="text-xs text-muted-foreground mt-2 text-center">
+                          Sử dụng prompt đầu tiên
+                        </p>
+                      </div>
+
+                      {/* Result */}
+                      <div className="space-y-2">
+                        <Label className="text-xs text-muted-foreground">Kết quả:</Label>
+                        <div className="h-32 border-2 border-dashed rounded-lg flex items-center justify-center overflow-hidden">
+                          {faceSwapResult ? (
+                            <img 
+                              src={faceSwapResult} 
+                              alt="Face swap result" 
+                              className="w-full h-full object-cover rounded-lg"
+                            />
+                          ) : (
+                            <span className="text-xs text-muted-foreground">
+                              {processingFaceSwap ? "Đang xử lý..." : "Chưa có kết quả"}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {faceSwapResult && (
+                      <div className="mt-3 p-2 bg-green-500/10 border border-green-500/30 rounded text-sm text-green-700 dark:text-green-400">
+                        ✅ Face swap hoạt động tốt với trend này!
                       </div>
                     )}
                   </div>
