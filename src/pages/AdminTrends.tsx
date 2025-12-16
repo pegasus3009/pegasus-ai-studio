@@ -15,6 +15,7 @@ import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { toast } from "sonner";
 import { Plus, Edit, Trash2, TrendingUp, Languages, Loader2, Download, Check, X, ExternalLink, Clock, RefreshCw, CheckCheck, XCircle, Eye, ImageIcon, Upload, User } from "lucide-react";
+import { uploadBase64ToStorage } from "@/lib/uploadBase64Image";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
@@ -314,12 +315,24 @@ export default function AdminTrends() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Convert to base64 for preview and processing
+    // Convert to base64 first for preview
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       const base64 = reader.result as string;
-      setTestFaceImage(base64);
       setFaceSwapResult(null);
+      
+      // Upload to storage to get URL (avoid base64 size limit)
+      toast.info("Đang upload ảnh...");
+      const uploadedUrl = await uploadBase64ToStorage(base64, 'generated-images', 'test-faces');
+      
+      if (uploadedUrl && !uploadedUrl.startsWith('data:')) {
+        setTestFaceImage(uploadedUrl);
+        toast.success("Upload ảnh thành công!");
+      } else {
+        // Fallback to base64 if upload fails, but warn user
+        setTestFaceImage(base64);
+        toast.warning("Không thể upload lên storage, sử dụng base64 (có thể bị lỗi với ảnh lớn)");
+      }
     };
     reader.readAsDataURL(file);
   };
