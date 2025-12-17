@@ -134,6 +134,8 @@ const App = () => (
               <Route path="/profile" element={<Profile />} />
               <Route path="/credits-dashboard" element={<CreditsDashboard />} />
               <Route path="/premium" element={<TopUp />} />
+              <Route path="/top-up" element={<TopUp />} />
+              <Route path="/topup" element={<TopUp />} />
               <Route path="/referral" element={<Referral />} />
               <Route path="/transaction-history" element={<TransactionHistory />} />
               <Route path="/payment-history" element={<PaymentHistory />} />
