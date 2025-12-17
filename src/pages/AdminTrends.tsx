@@ -16,6 +16,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { toast } from "sonner";
 import { Plus, Edit, Trash2, TrendingUp, Languages, Loader2, Download, Check, X, ExternalLink, Clock, RefreshCw, CheckCheck, XCircle, Eye, ImageIcon, Upload, User } from "lucide-react";
 import { uploadBase64ToStorage } from "@/lib/uploadBase64Image";
+import { optimizeImage, formatBytes } from "@/lib/imageOptimization";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
@@ -315,26 +316,37 @@ export default function AdminTrends() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Convert to base64 first for preview
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const base64 = reader.result as string;
-      setFaceSwapResult(null);
+    setFaceSwapResult(null);
+    
+    try {
+      // Compress image first
+      toast.info("Đang nén ảnh...");
+      const optimized = await optimizeImage(file, {
+        maxWidth: 1024,
+        maxHeight: 1024,
+        quality: 0.85,
+        maxSizeMB: 2
+      });
       
-      // Upload to storage to get URL (avoid base64 size limit)
-      toast.info("Đang upload ảnh...");
-      const uploadedUrl = await uploadBase64ToStorage(base64, 'generated-images', 'test-faces');
+      if (optimized.wasOptimized) {
+        toast.success(`Đã nén: ${formatBytes(optimized.originalSize)} → ${formatBytes(optimized.optimizedSize)}`);
+      }
+      
+      // Upload compressed image to storage
+      toast.info("Đang upload...");
+      const uploadedUrl = await uploadBase64ToStorage(optimized.dataUrl, 'generated-images', 'test-faces');
       
       if (uploadedUrl && !uploadedUrl.startsWith('data:')) {
         setTestFaceImage(uploadedUrl);
-        toast.success("Upload ảnh thành công!");
+        toast.success("Upload thành công!");
       } else {
-        // Fallback to base64 if upload fails, but warn user
-        setTestFaceImage(base64);
-        toast.warning("Không thể upload lên storage, sử dụng base64 (có thể bị lỗi với ảnh lớn)");
+        setTestFaceImage(optimized.dataUrl);
+        toast.warning("Dùng base64 (có thể lỗi với ảnh lớn)");
       }
-    };
-    reader.readAsDataURL(file);
+    } catch (error) {
+      console.error('Error processing image:', error);
+      toast.error("Lỗi xử lý ảnh");
+    }
   };
 
   const handleTestFaceSwap = async () => {
