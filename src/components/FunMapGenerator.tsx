@@ -271,11 +271,21 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
 
         if (error) {
           console.error(`Error generating ${styleConfig.labelVi}:`, error);
-          toast.error(`${language === "vi" ? "Lỗi tạo" : "Error generating"} ${language === "vi" ? styleConfig.labelVi : styleConfig.labelEn}`);
+          // Check if the error contains credit-related info
+          if (error.message?.includes('402') || error.message?.includes('Insufficient')) {
+            toast.error(language === "vi" ? "Không đủ credits! Vui lòng nạp thêm." : "Insufficient credits! Please top up.");
+            break;
+          }
+          toast.error(`${language === "vi" ? "Lỗi tạo" : "Error generating"} ${language === "vi" ? styleConfig.labelVi : styleConfig.labelEn}: ${error.message || ''}`);
           continue;
         }
 
         if (data?.error) {
+          console.error(`Data error for ${styleConfig.labelVi}:`, data);
+          if (data.code === 'INSUFFICIENT_CREDITS') {
+            toast.error(data.message || (language === "vi" ? "Không đủ credits!" : "Insufficient credits!"));
+            break;
+          }
           toast.error(data.message || `${language === "vi" ? "Lỗi tạo" : "Error"} ${language === "vi" ? styleConfig.labelVi : styleConfig.labelEn}`);
           continue;
         }
