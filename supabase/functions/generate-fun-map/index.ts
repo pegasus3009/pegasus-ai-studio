@@ -282,12 +282,23 @@ IMPORTANT:
       );
 
     } else if (action === 'generate') {
-      // Step 2: Check credits
-      const { data: balance } = await supabase.rpc('get_user_credit_balance', { _user_id: user.id });
-      console.log('User credit balance:', balance);
-      if (!balance || balance < 2) {
+      // Step 2: Check credits - handle case where user doesn't have credits record
+      const { data: balance, error: balanceError } = await supabase.rpc('get_user_credit_balance', { _user_id: user.id });
+      console.log('User credit balance:', balance, 'Error:', balanceError);
+      
+      // If balance is null/0 or less than required
+      const currentBalance = balance ?? 0;
+      if (currentBalance < 2) {
+        const errorMessage = language === 'vi' 
+          ? `Không đủ credits. Bạn cần 2 credits, hiện có ${currentBalance} credits.`
+          : `Insufficient credits. You need 2 credits, currently have ${currentBalance}.`;
         return new Response(
-          JSON.stringify({ error: 'Insufficient credits' }),
+          JSON.stringify({ 
+            error: 'Insufficient credits',
+            message: errorMessage,
+            code: 'INSUFFICIENT_CREDITS',
+            currentBalance
+          }),
           { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
