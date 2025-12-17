@@ -72,26 +72,49 @@ export default function AdminCreditsManagement() {
   const handleAdjustCredit = async (userId: string, amount: number) => {
     try {
       if (amount > 0) {
-        await supabase.rpc('add_credits', {
+        const { error } = await supabase.rpc('add_credits', {
           _user_id: userId,
           _amount: amount,
-          _transaction_type: 'bonus',
+          _transaction_type: 'admin_adjustment',
           _description: `Admin adjustment: +${amount} credits`
         });
+        
+        if (error) {
+          console.error('Error adding credits:', error);
+          toast.error(`Lỗi thêm credits: ${error.message}`);
+          return;
+        }
       } else if (amount < 0) {
-        const { data: currentBalance } = await supabase.rpc('get_user_credit_balance', {
+        const { data: currentBalance, error: balanceError } = await supabase.rpc('get_user_credit_balance', {
           _user_id: userId
         });
+        
+        if (balanceError) {
+          console.error('Error getting balance:', balanceError);
+          toast.error(`Lỗi lấy số dư: ${balanceError.message}`);
+          return;
+        }
         
         if (!currentBalance || currentBalance < Math.abs(amount)) {
           toast.error(t('admin.error_occurred', 'User does not have enough credits to deduct'));
           return;
         }
 
-        await supabase.rpc('deduct_credit', {
+        const { data: success, error: deductError } = await supabase.rpc('deduct_credit', {
           _user_id: userId,
           _amount: Math.abs(amount)
         });
+        
+        if (deductError) {
+          console.error('Error deducting credits:', deductError);
+          toast.error(`Lỗi trừ credits: ${deductError.message}`);
+          return;
+        }
+        
+        if (!success) {
+          toast.error('Không thể trừ credits. Có thể do số dư không đủ.');
+          return;
+        }
       }
 
       const action = amount > 0 ? t('admin.credits_added', 'added') : t('admin.credits_deducted', 'deducted');
@@ -101,9 +124,9 @@ export default function AdminCreditsManagement() {
       setSelectedUser(null);
       setCreditAmount(0);
       fetchUsers();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error adjusting credits:', error);
-      toast.error(t('admin.error_occurred', 'An error occurred'));
+      toast.error(`Lỗi: ${error?.message || 'An error occurred'}`);
     }
   };
 
