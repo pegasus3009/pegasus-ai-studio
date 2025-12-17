@@ -6,13 +6,44 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Detect if message is an image generation request
+function isImageGenerationRequest(message: string): boolean {
+  const imageKeywords = [
+    'tạo ảnh', 'vẽ', 'generate image', 'create image', 'make image',
+    'tạo hình', 'vẽ hình', 'tạo bức ảnh', 'vẽ cho tôi', 'tạo cho tôi',
+    'hãy vẽ', 'hãy tạo ảnh', 'draw', 'illustrate', 'design',
+    'tạo một', 'vẽ một', 'generate a', 'create a picture',
+    'làm ảnh', 'thiết kế', 'minh họa', 'tạo poster', 'tạo banner',
+    'tạo avatar', 'tạo logo', 'tạo icon', 'tạo sticker',
+    'chuyển ảnh', 'biến ảnh', 'style', 'theo phong cách'
+  ];
+  
+  const lowerMessage = message.toLowerCase();
+  return imageKeywords.some(keyword => lowerMessage.includes(keyword));
+}
+
+// Extract the image prompt from user message
+function extractImagePrompt(message: string): string {
+  // Remove common Vietnamese prefixes
+  let prompt = message
+    .replace(/^(hãy |bạn |giúp tôi |tôi muốn |có thể |xin |làm ơn )/i, '')
+    .replace(/^(tạo ảnh|vẽ|tạo hình|vẽ hình|tạo bức ảnh|vẽ cho tôi|tạo cho tôi|làm ảnh)/i, '')
+    .replace(/^(generate image|create image|make image|draw|illustrate|design)/i, '')
+    .trim();
+  
+  // Remove leading punctuation
+  prompt = prompt.replace(/^[:\s,]+/, '').trim();
+  
+  return prompt || message;
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { message, assistantConfig, featureUsage, chatHistory } = await req.json();
+    const { message, assistantConfig, featureUsage, chatHistory, userId } = await req.json();
 
     if (!message) {
       throw new Error('Message is required');
@@ -23,6 +54,110 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY not configured');
     }
 
+    // Check if this is an image generation request
+    const isImageRequest = isImageGenerationRequest(message);
+    
+    if (isImageRequest && userId) {
+      // Check user credits before generating image
+      const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+      const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+      const supabase = createClient(supabaseUrl, supabaseKey);
+      
+      const { data: creditData } = await supabase.rpc('get_user_credit_balance', { _user_id: userId });
+      const currentCredits = creditData ?? 0;
+      
+      if (currentCredits < 1) {
+        return new Response(
+          JSON.stringify({ 
+            reply: '😅 Bạn đã hết credits rồi! Hãy nạp thêm credits để tạo ảnh nhé. Vào mục Top Up để nạp credits.',
+            type: 'text'
+          }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      
+      // Generate image
+      const imagePrompt = extractImagePrompt(message);
+      console.log('Generating image with prompt:', imagePrompt);
+      
+      const imageResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'google/gemini-2.5-flash-image-preview',
+          messages: [
+            {
+              role: 'user',
+              content: `Generate a high quality image: ${imagePrompt}. Make it visually appealing and detailed.`
+            }
+          ],
+          modalities: ['image', 'text']
+        }),
+      });
+      
+      if (!imageResponse.ok) {
+        if (imageResponse.status === 429) {
+          return new Response(JSON.stringify({ 
+            reply: '⏳ Hệ thống đang bận, vui lòng thử lại sau vài giây nhé!',
+            type: 'text'
+          }), {
+            status: 200,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
+        if (imageResponse.status === 402) {
+          return new Response(JSON.stringify({ 
+            reply: '💳 Hệ thống cần nạp thêm credits. Vui lòng thử lại sau.',
+            type: 'text'
+          }), {
+            status: 200,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
+        const errorText = await imageResponse.text();
+        console.error('Image generation error:', errorText);
+        throw new Error(`Image generation failed: ${imageResponse.status}`);
+      }
+      
+      const imageData = await imageResponse.json();
+      const imageUrl = imageData.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+      const textContent = imageData.choices?.[0]?.message?.content || '';
+      
+      if (imageUrl) {
+        // Deduct 1 credit for image generation
+        await supabase.rpc('deduct_credit', { 
+          _user_id: userId, 
+          _amount: 1,
+          _reference_id: 'ai-assistant-image'
+        });
+        
+        // Log feature usage
+        await supabase.from('user_feature_usage').upsert({
+          user_id: userId,
+          feature_name: 'AI Assistant Image',
+          usage_count: 1,
+          last_used_at: new Date().toISOString()
+        }, {
+          onConflict: 'user_id,feature_name'
+        });
+        
+        return new Response(
+          JSON.stringify({ 
+            reply: `✨ Đây là ảnh bạn yêu cầu!\n\n${textContent || 'Hy vọng bạn thích nhé! 🎨'}`,
+            type: 'image',
+            imageUrl: imageUrl
+          }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      } else {
+        throw new Error('No image generated');
+      }
+    }
+
+    // Regular chat flow (not image generation)
     // Build context about user's feature usage
     let usageContext = '';
     if (featureUsage && featureUsage.length > 0) {
@@ -87,11 +222,17 @@ CÁC TÍNH NĂNG CỦA ỨNG DỤNG:
 - Referral: Mời bạn bè nhận credit miễn phí
 ${usageContext}
 
+TÍNH NĂNG ĐẶC BIỆT - CHAT TO IMAGE:
+- Người dùng có thể yêu cầu tạo ảnh trực tiếp trong chat bằng cách nói: "tạo ảnh...", "vẽ...", "tạo hình..."
+- Khi người dùng hỏi về tính năng này, giải thích rằng họ chỉ cần nói yêu cầu và bạn sẽ tạo ảnh cho họ
+- Ví dụ: "tạo ảnh một chú mèo đang ngồi trên mặt trăng", "vẽ phong cảnh hoàng hôn trên biển"
+
 TÍNH NĂNG MỚI CẦN GỢI Ý:
 - 🎨 Creative Styles: Khám phá hàng trăm style sáng tạo từ cộng đồng
 - 🗺️ Fun Map: Tạo bản đồ vui nhộn theo style yêu thích (đường đến trường, công viên...)
 - 👥 Couple Photo: Tạo ảnh cặp đôi dễ thương
 - 📚 Manga Creator: Tạo truyện tranh manga từ ý tưởng
+- 🖼️ Chat to Image: Tạo ảnh trực tiếp trong chat này!
 
 NHIỆM VỤ:
 1. Hỗ trợ người dùng sử dụng ứng dụng một cách thân thiện
@@ -101,6 +242,7 @@ NHIỆM VỤ:
 5. Nếu người dùng hỏi về tính năng, hướng dẫn cách sử dụng cụ thể
 6. Chủ động gợi ý những tính năng mới nếu phù hợp với ngữ cảnh
 7. Quan tâm đến sức khỏe người dùng (nhắc nghỉ ngơi nếu cần)
+8. Khi người dùng muốn tạo ảnh, khuyến khích họ mô tả chi tiết để có kết quả tốt nhất
 
 Trả lời bằng tiếng Việt. Sử dụng emoji phù hợp để tạo cảm giác thân thiện.`;
 
@@ -136,14 +278,20 @@ Trả lời bằng tiếng Việt. Sử dụng emoji phù hợp để tạo cả
 
     if (!response.ok) {
       if (response.status === 429) {
-        return new Response(JSON.stringify({ error: 'Quá nhiều yêu cầu, vui lòng thử lại sau.' }), {
-          status: 429,
+        return new Response(JSON.stringify({ 
+          reply: '⏳ Quá nhiều yêu cầu, vui lòng thử lại sau.',
+          type: 'text'
+        }), {
+          status: 200,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
       if (response.status === 402) {
-        return new Response(JSON.stringify({ error: 'Vui lòng nạp thêm credit để sử dụng.' }), {
-          status: 402,
+        return new Response(JSON.stringify({ 
+          reply: '💳 Vui lòng nạp thêm credit để sử dụng.',
+          type: 'text'
+        }), {
+          status: 200,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
@@ -160,16 +308,20 @@ Trả lời bằng tiếng Việt. Sử dụng emoji phù hợp để tạo cả
     }
 
     return new Response(
-      JSON.stringify({ reply }),
+      JSON.stringify({ reply, type: 'text' }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
 
   } catch (error: any) {
     console.error('Error in ai-assistant-chat:', error);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ 
+        reply: '😅 Có lỗi xảy ra, vui lòng thử lại sau nhé!',
+        type: 'text',
+        error: error.message 
+      }),
       { 
-        status: 500,
+        status: 200,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
       }
     );

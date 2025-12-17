@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { MessageCircle, X, Send, Settings, Loader2 } from 'lucide-react';
+import { MessageCircle, X, Send, Settings, Loader2, Image, Download, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -15,6 +15,8 @@ interface Message {
   role: 'user' | 'assistant';
   content: string;
   created_at: string;
+  type?: 'text' | 'image';
+  imageUrl?: string;
 }
 
 interface AssistantConfig {
@@ -91,9 +93,9 @@ function getFeatureSuggestions(featureUsage: FeatureUsage[]): string[] {
     suggestions.push('🎁 Mời bạn bè để nhận credit miễn phí!');
   }
   
-  // New features announcement
-  suggestions.push('✨ Mới: Fun Map - Tạo bản đồ vui nhộn theo style yêu thích!');
-  suggestions.push('🎭 Mới: Creative Styles - Khám phá thư viện style sáng tạo!');
+  // New features announcement - Chat to Image
+  suggestions.push('✨ Mới: Tạo ảnh ngay trong chat - Hãy nói "tạo ảnh..." để thử!');
+  suggestions.push('🗺️ Mới: Fun Map - Tạo bản đồ vui nhộn theo style yêu thích!');
   
   return suggestions.slice(0, 3);
 }
@@ -199,7 +201,10 @@ export function AIAssistantWidget() {
       .limit(50);
 
     if (data) {
-      setMessages(data as Message[]);
+      setMessages(data.map(msg => ({
+        ...msg,
+        type: 'text' as const
+      })) as Message[]);
     }
   };
 
@@ -217,6 +222,16 @@ export function AIAssistantWidget() {
     }
   };
 
+  const downloadImage = (imageUrl: string) => {
+    const link = document.createElement('a');
+    link.href = imageUrl;
+    link.download = `pegasus-ai-${Date.now()}.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast.success('Đang tải ảnh...');
+  };
+
   const sendMessage = async () => {
     if (!inputValue.trim() || isLoading || !user) return;
 
@@ -229,7 +244,8 @@ export function AIAssistantWidget() {
       id: crypto.randomUUID(),
       role: 'user',
       content: userMessage,
-      created_at: new Date().toISOString()
+      created_at: new Date().toISOString(),
+      type: 'text'
     };
     setMessages(prev => [...prev, tempUserMsg]);
 
@@ -247,28 +263,33 @@ export function AIAssistantWidget() {
           message: userMessage,
           assistantConfig: config,
           featureUsage,
-          chatHistory: messages.slice(-10)
+          chatHistory: messages.slice(-10),
+          userId: user.id
         }
       });
 
       if (error) throw error;
 
       const reply = data.reply;
+      const messageType = data.type || 'text';
+      const imageUrl = data.imageUrl;
 
       // Add assistant message
       const assistantMsg: Message = {
         id: crypto.randomUUID(),
         role: 'assistant',
         content: reply,
-        created_at: new Date().toISOString()
+        created_at: new Date().toISOString(),
+        type: messageType,
+        imageUrl: imageUrl
       };
       setMessages(prev => [...prev, assistantMsg]);
 
-      // Save assistant message to DB
+      // Save assistant message to DB (text only, images are ephemeral)
       await supabase.from('ai_chat_history').insert({
         user_id: user.id,
         role: 'assistant',
-        content: reply
+        content: imageUrl ? `[Đã tạo ảnh] ${reply}` : reply
       });
 
     } catch (error: any) {
@@ -289,6 +310,13 @@ export function AIAssistantWidget() {
   const getInitials = (name: string) => {
     return name.slice(0, 2).toUpperCase();
   };
+
+  // Quick action buttons for image generation
+  const quickActions = [
+    { label: '🎨 Tạo ảnh', prompt: 'Tạo ảnh ' },
+    { label: '🖼️ Studio', prompt: 'Hướng dẫn tôi sử dụng Studio' },
+    { label: '🔥 Trends', prompt: 'Xu hướng hot nhất hiện tại là gì?' },
+  ];
 
   if (!user) return null;
 
@@ -352,7 +380,7 @@ export function AIAssistantWidget() {
 
       {/* Chat window */}
       {isOpen && (
-        <div className="fixed bottom-6 right-6 z-50 w-[360px] h-[500px] bg-background border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 duration-300">
+        <div className="fixed bottom-6 right-6 z-50 w-[380px] h-[550px] bg-background border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 duration-300">
           {/* Header */}
           <div className="flex items-center justify-between p-4 border-b border-border bg-muted/50">
             <div className="flex items-center gap-3">
@@ -364,7 +392,10 @@ export function AIAssistantWidget() {
               </Avatar>
               <div>
                 <h3 className="font-semibold text-foreground">{config.assistant_name}</h3>
-                <p className="text-xs text-muted-foreground">Trợ lý AI</p>
+                <p className="text-xs text-muted-foreground flex items-center gap-1">
+                  <Sparkles className="h-3 w-3" />
+                  Trợ lý AI + Tạo ảnh
+                </p>
               </div>
             </div>
             <div className="flex items-center gap-1">
@@ -391,18 +422,35 @@ export function AIAssistantWidget() {
           <ScrollArea className="flex-1 p-4" ref={scrollRef}>
             <div className="space-y-4">
               {messages.length === 0 && (
-                <div className="text-center py-8">
+                <div className="text-center py-6">
                   <Avatar className="h-16 w-16 mx-auto mb-3">
                     <AvatarImage src={config.avatar_url} />
                     <AvatarFallback className="bg-primary/10 text-primary text-xl">
                       {getInitials(config.assistant_name)}
                     </AvatarFallback>
                   </Avatar>
-                  <p className="text-muted-foreground text-sm">
-                    {getTimeBasedGreeting().greeting} {config.assistant_name} đây. Bạn cần giúp gì?
+                  <p className="text-muted-foreground text-sm mb-2">
+                    {getTimeBasedGreeting().greeting} {config.assistant_name} đây!
                   </p>
+                  <p className="text-xs text-muted-foreground mb-4">
+                    Chat hoặc yêu cầu tạo ảnh trực tiếp 🎨
+                  </p>
+                  
+                  {/* Quick action buttons */}
+                  <div className="flex flex-wrap gap-2 justify-center mb-4">
+                    {quickActions.map((action, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => setInputValue(action.prompt)}
+                        className="text-xs bg-primary/10 hover:bg-primary/20 text-primary px-3 py-1.5 rounded-full transition-colors"
+                      >
+                        {action.label}
+                      </button>
+                    ))}
+                  </div>
+                  
                   {/* Feature suggestions */}
-                  <div className="mt-4 space-y-2">
+                  <div className="space-y-2">
                     {getFeatureSuggestions(featureUsage).slice(0, 2).map((suggestion, idx) => (
                       <button
                         key={idx}
@@ -431,15 +479,41 @@ export function AIAssistantWidget() {
                       </AvatarFallback>
                     </Avatar>
                   )}
-                  <div
-                    className={cn(
-                      "max-w-[75%] rounded-2xl px-4 py-2 text-sm whitespace-pre-wrap break-words",
-                      msg.role === 'user'
-                        ? 'bg-primary text-primary-foreground rounded-br-md'
-                        : 'bg-muted text-foreground rounded-bl-md'
+                  <div className={cn(
+                    "max-w-[75%]",
+                    msg.role === 'user' ? 'text-right' : 'text-left'
+                  )}>
+                    <div
+                      className={cn(
+                        "rounded-2xl px-4 py-2 text-sm whitespace-pre-wrap break-words",
+                        msg.role === 'user'
+                          ? 'bg-primary text-primary-foreground rounded-br-md'
+                          : 'bg-muted text-foreground rounded-bl-md'
+                      )}
+                    >
+                      {msg.content}
+                    </div>
+                    
+                    {/* Display generated image */}
+                    {msg.type === 'image' && msg.imageUrl && (
+                      <div className="mt-2 relative group">
+                        <img 
+                          src={msg.imageUrl} 
+                          alt="Generated" 
+                          className="rounded-lg max-w-full h-auto border border-border shadow-sm"
+                        />
+                        <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <Button
+                            size="icon"
+                            variant="secondary"
+                            className="h-8 w-8 shadow-md"
+                            onClick={() => downloadImage(msg.imageUrl!)}
+                          >
+                            <Download className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
                     )}
-                  >
-                    {msg.content}
                   </div>
                 </div>
               ))}
@@ -451,8 +525,9 @@ export function AIAssistantWidget() {
                       {getInitials(config.assistant_name)}
                     </AvatarFallback>
                   </Avatar>
-                  <div className="bg-muted rounded-2xl rounded-bl-md px-4 py-2">
+                  <div className="bg-muted rounded-2xl rounded-bl-md px-4 py-2 flex items-center gap-2">
                     <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                    <span className="text-xs text-muted-foreground">Đang xử lý...</span>
                   </div>
                 </div>
               )}
@@ -466,7 +541,7 @@ export function AIAssistantWidget() {
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 onKeyPress={handleKeyPress}
-                placeholder="Nhập tin nhắn..."
+                placeholder='Nhắn hoặc "tạo ảnh..."'
                 className="flex-1"
                 disabled={isLoading}
               />
@@ -478,6 +553,9 @@ export function AIAssistantWidget() {
                 <Send className="h-4 w-4" />
               </Button>
             </div>
+            <p className="text-[10px] text-muted-foreground mt-1.5 text-center">
+              💡 Gõ "tạo ảnh" + mô tả để tạo ảnh AI
+            </p>
           </div>
         </div>
       )}
