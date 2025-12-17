@@ -73,6 +73,7 @@ export function TrendsFeature() {
   const [editedPrompt, setEditedPrompt] = useState<string>("");
   const [extraPrompt, setExtraPrompt] = useState<string>("");
   const [selectedTrendForPreview, setSelectedTrendForPreview] = useState<{title: string, prompt: string, imageUrl: string | null} | null>(null);
+  const [trendPreviewDialog, setTrendPreviewDialog] = useState<{open: boolean, trend: TrendTemplate | null}>({open: false, trend: null});
 
   useEffect(() => {
     localStorage.setItem('trends_auto_analyze', String(autoAnalyze));
@@ -569,27 +570,7 @@ STEP-BY-STEP INSTRUCTIONS:
                       ? 'ring-2 ring-primary shadow-lg' 
                       : ''
                   }`}
-                  onClick={() => {
-                    const trendInfo = {
-                      title: trend.title,
-                      prompt: trend.base_prompt,
-                      imageUrl: trend.preview_image_url
-                    };
-                    setSelectedTrendForPreview(trendInfo);
-                    const builtPrompt = buildPromptPreview(trend.base_prompt, transformMode);
-                    setEditedPrompt(builtPrompt);
-                    
-                    // Scroll to Section 2 after a short delay
-                    setTimeout(() => {
-                      const promptSection = document.getElementById('section-2-prompt');
-                      if (promptSection) {
-                        promptSection.scrollIntoView({ 
-                          behavior: 'smooth', 
-                          block: 'start' 
-                        });
-                      }
-                    }, 100);
-                  }}
+                  onClick={() => setTrendPreviewDialog({open: true, trend})}
                 >
                   {trend.preview_image_url && (
                     <div className="aspect-video overflow-hidden">
@@ -675,6 +656,77 @@ STEP-BY-STEP INSTRUCTIONS:
             progress={compressionProgress} 
             fileName={compressingFileName}
           />
+        </DialogContent>
+      </Dialog>
+
+      {/* Trend Preview Dialog */}
+      <Dialog open={trendPreviewDialog.open} onOpenChange={(open) => setTrendPreviewDialog({open, trend: open ? trendPreviewDialog.trend : null})}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <TrendingUp className="w-5 h-5 text-primary" />
+              {trendPreviewDialog.trend && tDynamic('trend_template', trendPreviewDialog.trend.id, 'title', trendPreviewDialog.trend.title)}
+            </DialogTitle>
+            <DialogDescription>
+              {trendPreviewDialog.trend && tDynamic('trend_template', trendPreviewDialog.trend.id, 'description', trendPreviewDialog.trend.description)}
+            </DialogDescription>
+          </DialogHeader>
+          
+          {trendPreviewDialog.trend?.preview_image_url && (
+            <div className="mt-4">
+              <img 
+                src={trendPreviewDialog.trend.preview_image_url} 
+                alt={trendPreviewDialog.trend.title}
+                className="w-full h-auto rounded-lg border border-border"
+              />
+            </div>
+          )}
+          
+          {trendPreviewDialog.trend?.tag && (
+            <div className="mt-4">
+              <Badge variant="secondary">{trendPreviewDialog.trend.tag}</Badge>
+            </div>
+          )}
+          
+          <div className="flex gap-3 mt-6 justify-end">
+            <Button 
+              variant="outline" 
+              onClick={() => setTrendPreviewDialog({open: false, trend: null})}
+            >
+              Đóng
+            </Button>
+            <Button 
+              className="bg-gradient-primary"
+              onClick={() => {
+                if (trendPreviewDialog.trend) {
+                  const trend = trendPreviewDialog.trend;
+                  const trendInfo = {
+                    title: trend.title,
+                    prompt: trend.base_prompt,
+                    imageUrl: trend.preview_image_url
+                  };
+                  setSelectedTrendForPreview(trendInfo);
+                  const builtPrompt = buildPromptPreview(trend.base_prompt, transformMode);
+                  setEditedPrompt(builtPrompt);
+                  setTrendPreviewDialog({open: false, trend: null});
+                  
+                  // Scroll to Section 2 after a short delay
+                  setTimeout(() => {
+                    const promptSection = document.getElementById('section-2-prompt');
+                    if (promptSection) {
+                      promptSection.scrollIntoView({ 
+                        behavior: 'smooth', 
+                        block: 'start' 
+                      });
+                    }
+                  }, 100);
+                }
+              }}
+            >
+              <Sparkles className="w-4 h-4 mr-2" />
+              Chọn mẫu này
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </>
