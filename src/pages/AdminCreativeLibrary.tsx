@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Upload, Sparkles, Loader2, Image as ImageIcon, AlertTriangle, X, RefreshCw, ExternalLink, Check, XCircle } from "lucide-react";
+import { Upload, Sparkles, Loader2, Image as ImageIcon, AlertTriangle, X, RefreshCw, ExternalLink, Check, XCircle, Play, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { saveBilingualTranslations } from "@/lib/translationUtils";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -16,6 +16,8 @@ import { validateImageForAI, formatFileSize, truncatePrompt } from "@/lib/imageV
 import { optimizeImage, isFormatUnsupported, formatBytes } from "@/lib/imageOptimization";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { uploadBase64ToStorage } from "@/lib/uploadBase64Image";
 
 const CATEGORIES = [
   "Portrait",
@@ -71,6 +73,14 @@ const AdminCreativeLibrary = () => {
   const [fetchedPrompts, setFetchedPrompts] = useState<FetchedPrompt[]>([]);
   const [selectedPrompts, setSelectedPrompts] = useState<Set<string>>(new Set());
   const [importingPrompts, setImportingPrompts] = useState(false);
+  
+  // Test faceswap state
+  const [testDialogOpen, setTestDialogOpen] = useState(false);
+  const [testingPrompt, setTestingPrompt] = useState<FetchedPrompt | null>(null);
+  const [testFaceImage, setTestFaceImage] = useState<string>("");
+  const [testResult, setTestResult] = useState<string>("");
+  const [isTestingFaceswap, setIsTestingFaceswap] = useState(false);
+  const [uploadingTestFace, setUploadingTestFace] = useState(false);
 
   const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -540,6 +550,178 @@ const AdminCreativeLibrary = () => {
     }
   };
 
+  // Test faceswap handlers
+  const handleOpenTestDialog = (prompt: FetchedPrompt) => {
+    setTestingPrompt(prompt);
+    setTestFaceImage("");
+    setTestResult("");
+    setTestDialogOpen(true);
+  };
+
+  const handleTestFaceUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingTestFace(true);
+    try {
+      const optimized = await optimizeImage(file, {
+        maxWidth: 1024,
+        maxHeight: 1024,
+        quality: 0.85,
+        maxSizeMB: 2
+      });
+
+      // Upload to storage
+      const uploadedUrl = await uploadBase64ToStorage(optimized.dataUrl, 'generated-images', 'test-faces');
+      
+      if (uploadedUrl && !uploadedUrl.startsWith('data:')) {
+        setTestFaceImage(uploadedUrl);
+      } else {
+        setTestFaceImage(optimized.dataUrl);
+      }
+      
+      toast({
+        title: "Thành công",
+        description: "Đã upload ảnh khuôn mặt test",
+      });
+    } catch (error) {
+      console.error('Error uploading test face:', error);
+      toast({
+        variant: "destructive",
+        title: "Lỗi",
+        description: "Không thể upload ảnh",
+      });
+    } finally {
+      setUploadingTestFace(false);
+    }
+  };
+
+  const handleRunFaceswapTest = async () => {
+    if (!testingPrompt || !testFaceImage) {
+      toast({
+        variant: "destructive",
+        title: "Lỗi",
+        description: "Vui lòng upload ảnh khuôn mặt test",
+      });
+      return;
+    }
+
+    setIsTestingFaceswap(true);
+    setTestResult("");
+    
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast({
+          variant: "destructive",
+          title: "Lỗi",
+          description: "Vui lòng đăng nhập lại",
+        });
+        return;
+      }
+
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/process-image`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            operation: "apply-style",
+            imageUrl: testFaceImage,
+            prompt: testingPrompt.prompt,
+            transformMode: 1,
+            intensity: 70,
+            skipCreditCheck: true, // Admin bypass
+          }),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to process faceswap");
+      }
+
+      if (result.imageUrl) {
+        setTestResult(result.imageUrl);
+        toast({
+          title: "Thành công",
+          description: "Faceswap test hoàn tất!",
+        });
+      }
+    } catch (error: any) {
+      console.error("Faceswap test error:", error);
+      toast({
+        variant: "destructive",
+        title: "Lỗi",
+        description: error.message || "Không thể thực hiện faceswap test",
+      });
+    } finally {
+      setIsTestingFaceswap(false);
+    }
+  };
+
+  const handleImportAfterTest = async () => {
+    if (!testingPrompt) return;
+    
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("User not authenticated");
+
+      // Check if already exists
+      const { data: existing } = await supabase
+        .from("creative_styles")
+        .select("id")
+        .eq("prompt", testingPrompt.prompt)
+        .single();
+
+      if (existing) {
+        toast({
+          variant: "destructive",
+          title: "Đã tồn tại",
+          description: "Prompt này đã có trong thư viện",
+        });
+        return;
+      }
+
+      // Insert into creative_styles
+      const { error: insertError } = await supabase
+        .from("creative_styles")
+        .insert({
+          name: testingPrompt.name || `Style from ${testingPrompt.source}`,
+          description: testingPrompt.description || `Imported from ${testingPrompt.source}`,
+          prompt: testingPrompt.prompt,
+          tags: testingPrompt.tags || [testingPrompt.source, "imported"],
+          category: testingPrompt.category || "Portrait",
+          image_url: testResult || testingPrompt.imageUrl || "",
+          user_id: user.id,
+          is_approved: true,
+          is_featured: false,
+        });
+
+      if (insertError) throw insertError;
+
+      toast({
+        title: "Thành công",
+        description: "Đã import vào thư viện sáng tạo",
+      });
+
+      // Remove from fetched list and close dialog
+      setFetchedPrompts(prev => prev.filter(p => p.id !== testingPrompt.id));
+      setTestDialogOpen(false);
+    } catch (error: any) {
+      console.error("Error importing after test:", error);
+      toast({
+        variant: "destructive",
+        title: "Lỗi",
+        description: error.message || "Không thể import",
+      });
+    }
+  };
+
   const getSourceBadge = (source: string) => {
     switch (source) {
       case 'civitai':
@@ -943,18 +1125,28 @@ const AdminCreativeLibrary = () => {
                               </div>
                             )}
                             <div className="flex-1 min-w-0 space-y-2">
-                              <div className="flex items-center gap-2">
-                                {getSourceBadge(item.source)}
-                                {item.sourceUrl && item.sourceUrl !== 'curated' && (
-                                  <a 
-                                    href={item.sourceUrl} 
-                                    target="_blank" 
-                                    rel="noopener noreferrer"
-                                    className="text-muted-foreground hover:text-foreground"
-                                  >
-                                    <ExternalLink className="w-4 h-4" />
-                                  </a>
-                                )}
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2">
+                                  {getSourceBadge(item.source)}
+                                  {item.sourceUrl && item.sourceUrl !== 'curated' && (
+                                    <a 
+                                      href={item.sourceUrl} 
+                                      target="_blank" 
+                                      rel="noopener noreferrer"
+                                      className="text-muted-foreground hover:text-foreground"
+                                    >
+                                      <ExternalLink className="w-4 h-4" />
+                                    </a>
+                                  )}
+                                </div>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleOpenTestDialog(item)}
+                                >
+                                  <Play className="w-3 h-3 mr-1" />
+                                  Test
+                                </Button>
                               </div>
                               <p className="text-sm line-clamp-3 text-muted-foreground">
                                 {item.prompt}
@@ -991,6 +1183,130 @@ const AdminCreativeLibrary = () => {
           </TabsContent>
         </Tabs>
       </div>
+
+      {/* Test Faceswap Dialog */}
+      <Dialog open={testDialogOpen} onOpenChange={setTestDialogOpen}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Play className="w-5 h-5" />
+              Test Faceswap trước khi Import
+            </DialogTitle>
+            <DialogDescription>
+              Upload ảnh khuôn mặt để test prompt này hoạt động như thế nào
+            </DialogDescription>
+          </DialogHeader>
+
+          {testingPrompt && (
+            <div className="space-y-6">
+              {/* Prompt Info */}
+              <div className="p-4 bg-muted/50 rounded-lg space-y-2">
+                <div className="flex items-center gap-2">
+                  {getSourceBadge(testingPrompt.source)}
+                  {testingPrompt.name && (
+                    <span className="font-medium">{testingPrompt.name}</span>
+                  )}
+                </div>
+                <p className="text-sm text-muted-foreground line-clamp-4">
+                  {testingPrompt.prompt}
+                </p>
+              </div>
+
+              {/* Upload Face Image */}
+              <div className="space-y-3">
+                <Label className="flex items-center gap-2">
+                  <User className="w-4 h-4" />
+                  Upload ảnh khuôn mặt test
+                </Label>
+                <Input
+                  type="file"
+                  accept="image/jpeg,image/jpg,image/png,image/webp"
+                  onChange={handleTestFaceUpload}
+                  disabled={uploadingTestFace || isTestingFaceswap}
+                />
+                {uploadingTestFace && (
+                  <p className="text-xs text-muted-foreground">Đang upload...</p>
+                )}
+              </div>
+
+              {/* Images Grid */}
+              <div className="grid grid-cols-2 gap-4">
+                {/* Test Face */}
+                <div className="space-y-2">
+                  <Label>Ảnh khuôn mặt</Label>
+                  <div className="aspect-square rounded-lg border bg-muted overflow-hidden">
+                    {testFaceImage ? (
+                      <img 
+                        src={testFaceImage} 
+                        alt="Test face" 
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+                        <User className="w-12 h-12 opacity-50" />
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Result */}
+                <div className="space-y-2">
+                  <Label>Kết quả Faceswap</Label>
+                  <div className="aspect-square rounded-lg border bg-muted overflow-hidden">
+                    {isTestingFaceswap ? (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                      </div>
+                    ) : testResult ? (
+                      <img 
+                        src={testResult} 
+                        alt="Result" 
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+                        <ImageIcon className="w-12 h-12 opacity-50" />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Actions */}
+              <div className="flex gap-3 pt-4 border-t">
+                <Button
+                  onClick={handleRunFaceswapTest}
+                  disabled={!testFaceImage || isTestingFaceswap}
+                  className="flex-1"
+                >
+                  {isTestingFaceswap ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Đang xử lý...
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-4 h-4 mr-2" />
+                      Chạy Test
+                    </>
+                  )}
+                </Button>
+                
+                {testResult && (
+                  <Button
+                    onClick={handleImportAfterTest}
+                    variant="default"
+                    className="flex-1 bg-green-600 hover:bg-green-700"
+                  >
+                    <Check className="w-4 h-4 mr-2" />
+                    Import vào Thư viện
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
