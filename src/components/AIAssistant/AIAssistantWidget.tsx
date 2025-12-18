@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { MessageCircle, X, Send, Settings, Loader2, Image, Download, Sparkles, ImagePlus, Star, BookMarked, Trash2, Images } from 'lucide-react';
+import { MessageCircle, X, Send, Settings, Loader2, Image, Download, Sparkles, ImagePlus, Star, BookMarked, Trash2, Images, Share2, Copy, Link, Facebook, Twitter } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -10,6 +10,7 @@ import { AIAssistantSettings } from './AIAssistantSettings';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 interface Message {
   id: string;
@@ -50,6 +51,8 @@ interface GeneratedImage {
   image_url: string;
   reference_image_url: string | null;
   created_at: string;
+  share_token?: string | null;
+  is_public?: boolean;
 }
 
 // Time-based greeting messages
@@ -358,6 +361,75 @@ export function AIAssistantWidget() {
     if (!error) {
       setGeneratedImages(prev => prev.filter(img => img.id !== id));
       toast.success('Đã xóa ảnh');
+    }
+  };
+
+  const generateShareToken = () => {
+    return Math.random().toString(36).substring(2, 14);
+  };
+
+  const shareImage = async (img: GeneratedImage) => {
+    if (!user) return;
+
+    let shareToken = img.share_token;
+    
+    if (!shareToken || !img.is_public) {
+      shareToken = generateShareToken();
+      
+      const { error } = await supabase
+        .from('ai_generated_images')
+        .update({ share_token: shareToken, is_public: true })
+        .eq('id', img.id);
+
+      if (error) {
+        toast.error('Không thể tạo link chia sẻ');
+        return null;
+      }
+
+      setGeneratedImages(prev => prev.map(i => 
+        i.id === img.id ? { ...i, share_token: shareToken, is_public: true } : i
+      ));
+    }
+
+    return `${window.location.origin}/shared/${shareToken}`;
+  };
+
+  const copyShareLink = async (img: GeneratedImage) => {
+    const link = await shareImage(img);
+    if (link) {
+      navigator.clipboard.writeText(link);
+      toast.success('Đã sao chép link chia sẻ!');
+    }
+  };
+
+  const shareToFacebook = async (img: GeneratedImage) => {
+    const link = await shareImage(img);
+    if (link) {
+      window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`, '_blank');
+    }
+  };
+
+  const shareToTwitter = async (img: GeneratedImage) => {
+    const link = await shareImage(img);
+    if (link) {
+      const text = `Xem ảnh AI tuyệt đẹp: ${img.prompt.slice(0, 100)}`;
+      window.open(`https://twitter.com/intent/tweet?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`, '_blank');
+    }
+  };
+
+  const unshareImage = async (img: GeneratedImage) => {
+    if (!user) return;
+
+    const { error } = await supabase
+      .from('ai_generated_images')
+      .update({ is_public: false })
+      .eq('id', img.id);
+
+    if (!error) {
+      setGeneratedImages(prev => prev.map(i => 
+        i.id === img.id ? { ...i, is_public: false } : i
+      ));
+      toast.success('Đã tắt chia sẻ công khai');
     }
   };
 
@@ -895,6 +967,12 @@ export function AIAssistantWidget() {
                   <div className="grid grid-cols-2 gap-2">
                     {generatedImages.map((img) => (
                       <div key={img.id} className="relative group">
+                        {img.is_public && (
+                          <div className="absolute top-1 left-1 z-10 bg-primary/90 text-primary-foreground text-[9px] px-1.5 py-0.5 rounded-full flex items-center gap-0.5">
+                            <Link className="h-2.5 w-2.5" />
+                            Public
+                          </div>
+                        )}
                         <img 
                           src={img.image_url} 
                           alt={img.prompt}
@@ -902,7 +980,7 @@ export function AIAssistantWidget() {
                         />
                         <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex flex-col items-center justify-center gap-2 p-2">
                           <p className="text-[10px] text-white text-center line-clamp-2">{img.prompt}</p>
-                          <div className="flex gap-1">
+                          <div className="flex gap-1 flex-wrap justify-center">
                             <Button
                               size="icon"
                               variant="secondary"
@@ -912,6 +990,62 @@ export function AIAssistantWidget() {
                             >
                               <Download className="h-3 w-3" />
                             </Button>
+                            
+                            <Popover>
+                              <PopoverTrigger asChild>
+                                <Button
+                                  size="icon"
+                                  variant="secondary"
+                                  className="h-7 w-7"
+                                  title="Chia sẻ"
+                                >
+                                  <Share2 className="h-3 w-3" />
+                                </Button>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-48 p-2" side="top">
+                                <div className="space-y-1">
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="w-full justify-start gap-2 h-8"
+                                    onClick={() => copyShareLink(img)}
+                                  >
+                                    <Copy className="h-3 w-3" />
+                                    Sao chép link
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="w-full justify-start gap-2 h-8"
+                                    onClick={() => shareToFacebook(img)}
+                                  >
+                                    <Facebook className="h-3 w-3" />
+                                    Facebook
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="w-full justify-start gap-2 h-8"
+                                    onClick={() => shareToTwitter(img)}
+                                  >
+                                    <Twitter className="h-3 w-3" />
+                                    Twitter
+                                  </Button>
+                                  {img.is_public && (
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      className="w-full justify-start gap-2 h-8 text-destructive hover:text-destructive"
+                                      onClick={() => unshareImage(img)}
+                                    >
+                                      <X className="h-3 w-3" />
+                                      Tắt chia sẻ
+                                    </Button>
+                                  )}
+                                </div>
+                              </PopoverContent>
+                            </Popover>
+                            
                             <Button
                               size="icon"
                               variant="secondary"

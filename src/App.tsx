@@ -69,6 +69,7 @@ import AdminGamification from "./pages/AdminGamification";
 import AdminCreditAudit from "./pages/AdminCreditAudit";
 import AdminFeatureActivity from "./pages/AdminFeatureActivity";
 import { AdminLayout } from "./components/AdminLayout";
+import SharedImage from "./pages/SharedImage";
 
 const queryClient = new QueryClient();
 
@@ -146,6 +147,7 @@ const App = () => (
               <Route path="/terms-of-service" element={<TermsOfService />} />
               <Route path="/contact" element={<Contact />} />
               <Route path="/faq" element={<FAQ />} />
+              <Route path="/shared/:token" element={<SharedImage />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>
