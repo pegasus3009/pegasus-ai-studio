@@ -68,6 +68,7 @@ import AdminTagTranslations from "./pages/AdminTagTranslations";
 import AdminGamification from "./pages/AdminGamification";
 import AdminCreditAudit from "./pages/AdminCreditAudit";
 import AdminFeatureActivity from "./pages/AdminFeatureActivity";
+import AdminAds from "./pages/AdminAds";
 import { AdminLayout } from "./components/AdminLayout";
 import SharedImage from "./pages/SharedImage";
 
@@ -129,6 +130,7 @@ const App = () => (
               <Route path="/admin/gamification" element={<AdminLayout><AdminGamification /></AdminLayout>} />
               <Route path="/admin/credit-audit" element={<AdminLayout><AdminCreditAudit /></AdminLayout>} />
               <Route path="/admin/feature-activity" element={<AdminFeatureActivity />} />
+              <Route path="/admin/ads" element={<AdminAds />} />
               
               <Route path="/auth" element={<Auth />} />
               <Route path="/auth/callback" element={<AuthCallback />} />

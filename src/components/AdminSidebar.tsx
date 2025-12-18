@@ -24,7 +24,8 @@ import {
   Bell,
   Activity,
   Trophy,
-  Search
+  Search,
+  Megaphone
 } from "lucide-react";
 import {
   Sidebar,
@@ -77,6 +78,7 @@ export function AdminSidebar() {
     { titleKey: "admin.tag_translations", url: "/admin/tag-translations", icon: Tags },
     { titleKey: "admin.navigation", url: "/admin/navigation-settings", icon: Navigation },
     { titleKey: "admin.banners", url: "/admin/banners", icon: LayoutDashboard },
+    { titleKey: "admin.ads", url: "/admin/ads", icon: Megaphone },
     { titleKey: "admin.domain", url: "/admin/domain", icon: Globe },
     { titleKey: "admin.settings", url: "/admin", icon: Settings },
   ];
