@@ -156,7 +156,11 @@ export function AIAssistantWidget() {
   const [featureUsage, setFeatureUsage] = useState<FeatureUsage[]>([]);
   const [proactiveMessage, setProactiveMessage] = useState<string | null>(null);
   const [showProactive, setShowProactive] = useState(false);
-  const [attachedImage, setAttachedImage] = useState<string | null>(null);
+  const [attachedImages, setAttachedImages] = useState<string[]>([]);
+  const [showSamplePrompts, setShowSamplePrompts] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
+  const MAX_RETRY_COUNT = 2;
+  const MAX_REFERENCE_IMAGES = 3;
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [activeTab, setActiveTab] = useState<'chat' | 'prompts' | 'gallery'>('chat');
   const [favoritePrompts, setFavoritePrompts] = useState<FavoritePrompt[]>([]);
@@ -533,8 +537,8 @@ export function AIAssistantWidget() {
         .from('style-images')
         .getPublicUrl(fileName);
 
-      setAttachedImage(publicUrl);
-      toast.success('Đã đính kèm ảnh tham chiếu');
+      addReferenceImage(publicUrl);
+      toast.success(`Đã đính kèm ảnh tham chiếu (${attachedImages.length + 1}/${MAX_REFERENCE_IMAGES})`);
     } catch (error) {
       console.error('Image upload error:', error);
       toast.error('Không thể tải lên ảnh');
@@ -544,36 +548,58 @@ export function AIAssistantWidget() {
     }
   };
 
-  const sendMessage = async () => {
-    if (!inputValue.trim() || isLoading || !user) return;
+  // Auto-retry with adjusted prompt
+  const adjustPromptForRetry = (originalPrompt: string, retryAttempt: number): string => {
+    const adjustments = [
+      // First retry: simplify and add quality keywords
+      (p: string) => `${p}, high quality, detailed, beautiful, professional`,
+      // Second retry: add more context
+      (p: string) => `Create a beautiful, safe, family-friendly illustration of: ${p}. Style: artistic, high quality`,
+    ];
+    return adjustments[retryAttempt - 1]?.(originalPrompt) || originalPrompt;
+  };
 
-    const userMessage = inputValue.trim();
-    const currentAttachedImage = attachedImage;
-    setInputValue('');
-    setAttachedImage(null);
+  const sendMessage = async (retryPrompt?: string, isRetry: boolean = false) => {
+    const messageToSend = retryPrompt || inputValue.trim();
+    if (!messageToSend || isLoading || !user) return;
+
+    const userMessage = messageToSend;
+    const currentAttachedImages = isRetry ? attachedImages : [...attachedImages];
+    
+    if (!isRetry) {
+      setInputValue('');
+      setAttachedImages([]);
+      setRetryCount(0);
+    }
     setIsLoading(true);
 
-    // Add user message to UI immediately
-    const tempUserMsg: Message = {
-      id: crypto.randomUUID(),
-      role: 'user',
-      content: userMessage,
-      created_at: new Date().toISOString(),
-      type: 'text',
-      referenceImageUrl: currentAttachedImage || undefined
-    };
-    setMessages(prev => [...prev, tempUserMsg]);
+    // Add user message to UI immediately (only if not retry)
+    if (!isRetry) {
+      const tempUserMsg: Message = {
+        id: crypto.randomUUID(),
+        role: 'user',
+        content: userMessage,
+        created_at: new Date().toISOString(),
+        type: 'text',
+        referenceImageUrl: currentAttachedImages[0] || undefined
+      };
+      setMessages(prev => [...prev, tempUserMsg]);
+    }
 
     try {
-      // Save user message to DB
-      await supabase.from('ai_chat_history').insert({
-        user_id: user.id,
-        role: 'user',
-        content: currentAttachedImage ? `[Ảnh tham chiếu] ${userMessage}` : userMessage
-      });
+      // Save user message to DB (only if not retry)
+      if (!isRetry) {
+        await supabase.from('ai_chat_history').insert({
+          user_id: user.id,
+          role: 'user',
+          content: currentAttachedImages.length > 0 ? `[${currentAttachedImages.length} ảnh tham chiếu] ${userMessage}` : userMessage
+        });
+      }
 
-      // Determine reference image: attached > default from config
-      const referenceImage = currentAttachedImage || config.reference_image_url;
+      // Determine reference images: attached > default from config
+      const referenceImages = currentAttachedImages.length > 0 
+        ? currentAttachedImages 
+        : (config.reference_image_url ? [config.reference_image_url] : []);
 
       // Call AI
       const { data, error } = await supabase.functions.invoke('ai-assistant-chat', {
@@ -583,7 +609,8 @@ export function AIAssistantWidget() {
           featureUsage,
           chatHistory: messages.slice(-10),
           userId: user.id,
-          referenceImageUrl: referenceImage
+          referenceImageUrls: referenceImages, // Send array
+          referenceImageUrl: referenceImages[0] // For backward compatibility
         }
       });
 
@@ -593,6 +620,32 @@ export function AIAssistantWidget() {
       const messageType = data.type || 'text';
       const imageUrl = data.imageUrl;
       const featureLinks = data.featureLinks || [];
+      const shouldRetry = data.shouldRetry; // Backend signals if retry might help
+
+      // Check if we should auto-retry
+      if (shouldRetry && retryCount < MAX_RETRY_COUNT && !imageUrl) {
+        const newRetryCount = retryCount + 1;
+        setRetryCount(newRetryCount);
+        const adjustedPrompt = adjustPromptForRetry(userMessage, newRetryCount);
+        console.log(`Auto-retry ${newRetryCount}/${MAX_RETRY_COUNT} with adjusted prompt:`, adjustedPrompt);
+        
+        // Show retry message
+        const retryMsg: Message = {
+          id: crypto.randomUUID(),
+          role: 'assistant',
+          content: `🔄 Đang thử lại với prompt được điều chỉnh... (${newRetryCount}/${MAX_RETRY_COUNT})`,
+          created_at: new Date().toISOString(),
+          type: 'text'
+        };
+        setMessages(prev => [...prev, retryMsg]);
+        
+        // Delay and retry
+        setIsLoading(false);
+        setTimeout(() => {
+          sendMessage(adjustedPrompt, true);
+        }, 1000);
+        return;
+      }
 
       // Add assistant message
       const assistantMsg: Message = {
@@ -608,7 +661,7 @@ export function AIAssistantWidget() {
 
       // Save generated image to gallery
       if (messageType === 'image' && imageUrl) {
-        await saveGeneratedImage(userMessage, imageUrl, referenceImage);
+        await saveGeneratedImage(userMessage, imageUrl, referenceImages[0]);
       }
 
       // Save assistant message to DB (text only, images are ephemeral)
@@ -643,6 +696,44 @@ export function AIAssistantWidget() {
     { label: '🖼️ Studio', prompt: 'Hướng dẫn tôi sử dụng Studio' },
     { label: '🔥 Trends', prompt: 'Xu hướng hot nhất hiện tại là gì?' },
   ];
+
+  // Sample prompts for image generation
+  const samplePrompts = [
+    { category: '👧 Chân dung', prompts: [
+      'Tạo ảnh cô gái anime tóc hồng, mắt xanh, nụ cười dịu dàng',
+      'Tạo ảnh chân dung realistic chàng trai Hàn Quốc, tóc đen, ánh mắt sâu lắng',
+      'Tạo ảnh cặp đôi anime đang ngắm hoàng hôn bên bờ biển',
+    ]},
+    { category: '🏞️ Phong cảnh', prompts: [
+      'Tạo ảnh phong cảnh núi Phú Sĩ lúc bình minh, phong cách tranh Nhật Bản',
+      'Tạo ảnh thành phố cyberpunk về đêm, ánh đèn neon rực rỡ',
+      'Tạo ảnh khu rừng mùa thu lá vàng, ánh nắng xuyên qua tán cây',
+    ]},
+    { category: '🎨 Nghệ thuật', prompts: [
+      'Tạo ảnh theo phong cách Ghibli cô bé đang chạy trên đồng hoa',
+      'Tạo ảnh watercolor con mèo đang ngủ trên cửa sổ',
+      'Tạo ảnh digital art rồng Việt Nam bay trên mây',
+    ]},
+    { category: '🦸 Fantasy', prompts: [
+      'Tạo ảnh chiến binh nữ fantasy đang cầm kiếm lửa',
+      'Tạo ảnh pháp sư già râu trắng đọc sách trong thư viện cổ',
+      'Tạo ảnh thiên thần có đôi cánh vàng đang bay trên bầu trời',
+    ]},
+  ];
+
+  // Helper to add reference image
+  const addReferenceImage = (imageUrl: string) => {
+    if (attachedImages.length < MAX_REFERENCE_IMAGES) {
+      setAttachedImages(prev => [...prev, imageUrl]);
+    } else {
+      toast.error(`Tối đa ${MAX_REFERENCE_IMAGES} ảnh tham chiếu`);
+    }
+  };
+
+  // Helper to remove reference image
+  const removeReferenceImage = (index: number) => {
+    setAttachedImages(prev => prev.filter((_, i) => i !== index));
+  };
 
   if (!user) return null;
 
@@ -993,20 +1084,65 @@ export function AIAssistantWidget() {
 
               {/* Input */}
               <div className="p-4 border-t border-border shrink-0 bg-background">
-                {/* Attached image preview */}
-                {attachedImage && (
-                  <div className="mb-2 relative inline-block">
-                    <img 
-                      src={attachedImage} 
-                      alt="Attached" 
-                      className="h-16 w-16 object-cover rounded-lg border border-border"
-                    />
-                    <button
-                      onClick={() => setAttachedImage(null)}
-                      className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full p-0.5"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
+                {/* Attached images gallery preview */}
+                {attachedImages.length > 0 && (
+                  <div className="mb-2 flex gap-2 flex-wrap">
+                    {attachedImages.map((img, index) => (
+                      <div key={index} className="relative">
+                        <img 
+                          src={img} 
+                          alt={`Reference ${index + 1}`} 
+                          className="h-14 w-14 object-cover rounded-lg border border-border"
+                        />
+                        <button
+                          onClick={() => removeReferenceImage(index)}
+                          className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full p-0.5"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                        <span className="absolute bottom-0 left-0 bg-black/50 text-white text-[8px] px-1 rounded-br-lg rounded-tl-lg">
+                          {index + 1}
+                        </span>
+                      </div>
+                    ))}
+                    {attachedImages.length < MAX_REFERENCE_IMAGES && (
+                      <button
+                        onClick={() => imageInputRef.current?.click()}
+                        disabled={isUploadingImage}
+                        className="h-14 w-14 border-2 border-dashed border-muted-foreground/30 rounded-lg flex items-center justify-center hover:border-primary/50 transition-colors"
+                      >
+                        <ImagePlus className="h-5 w-5 text-muted-foreground" />
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {/* Sample prompts dropdown */}
+                {showSamplePrompts && (
+                  <div className="mb-3 bg-muted/50 rounded-lg p-2 max-h-48 overflow-y-auto">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-medium text-foreground">📝 Prompt mẫu</span>
+                      <button onClick={() => setShowSamplePrompts(false)} className="text-muted-foreground hover:text-foreground">
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                    {samplePrompts.map((cat, catIdx) => (
+                      <div key={catIdx} className="mb-2">
+                        <p className="text-[10px] font-medium text-muted-foreground mb-1">{cat.category}</p>
+                        {cat.prompts.map((prompt, pIdx) => (
+                          <button
+                            key={pIdx}
+                            onClick={() => {
+                              setInputValue(prompt);
+                              setShowSamplePrompts(false);
+                            }}
+                            className="block w-full text-left text-xs bg-background hover:bg-primary/10 px-2 py-1.5 rounded mb-1 transition-colors"
+                          >
+                            {prompt}
+                          </button>
+                        ))}
+                      </div>
+                    ))}
                   </div>
                 )}
                 
@@ -1014,10 +1150,10 @@ export function AIAssistantWidget() {
                   <Button
                     variant="outline"
                     size="icon"
-                    onClick={() => imageInputRef.current?.click()}
-                    disabled={isLoading || isUploadingImage}
+                    onClick={() => attachedImages.length < MAX_REFERENCE_IMAGES ? imageInputRef.current?.click() : null}
+                    disabled={isLoading || isUploadingImage || attachedImages.length >= MAX_REFERENCE_IMAGES}
                     className="shrink-0"
-                    title="Đính kèm ảnh tham chiếu"
+                    title={`Đính kèm ảnh tham chiếu (${attachedImages.length}/${MAX_REFERENCE_IMAGES})`}
                   >
                     {isUploadingImage ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -1032,16 +1168,25 @@ export function AIAssistantWidget() {
                     onChange={handleImageUpload}
                     className="hidden"
                   />
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() => setShowSamplePrompts(!showSamplePrompts)}
+                    className="shrink-0"
+                    title="Xem prompt mẫu"
+                  >
+                    <Sparkles className="h-4 w-4" />
+                  </Button>
                   <Input
                     value={inputValue}
                     onChange={(e) => setInputValue(e.target.value)}
                     onKeyPress={handleKeyPress}
-                    placeholder={attachedImage ? 'Mô tả yêu cầu với ảnh...' : 'Nhắn hoặc "tạo ảnh..."'}
+                    placeholder={attachedImages.length > 0 ? `Mô tả với ${attachedImages.length} ảnh...` : 'Nhắn hoặc "tạo ảnh..."'}
                     className="flex-1"
                     disabled={isLoading}
                   />
                   <Button
-                    onClick={sendMessage}
+                    onClick={() => sendMessage()}
                     disabled={!inputValue.trim() || isLoading}
                     size="icon"
                   >
@@ -1049,7 +1194,7 @@ export function AIAssistantWidget() {
                   </Button>
                 </div>
                 <p className="text-[10px] text-muted-foreground mt-1.5 text-center">
-                  📎 Đính kèm ảnh tham chiếu • 💡 Gõ "tạo ảnh" + mô tả
+                  📎 Tối đa {MAX_REFERENCE_IMAGES} ảnh tham chiếu • ✨ Xem prompt mẫu • 💡 Gõ "tạo ảnh" + mô tả
                 </p>
               </div>
             </TabsContent>

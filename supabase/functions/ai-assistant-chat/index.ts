@@ -151,8 +151,10 @@ serve(async (req) => {
   }
 
   try {
-    const { message, assistantConfig, featureUsage, chatHistory, userId, referenceImageUrl } = await req.json();
+    const { message, assistantConfig, featureUsage, chatHistory, userId, referenceImageUrl, referenceImageUrls } = await req.json();
 
+    // Support both single and multiple reference images
+    const allReferenceImages: string[] = referenceImageUrls || (referenceImageUrl ? [referenceImageUrl] : []);
     if (!message) {
       throw new Error('Message is required');
     }
@@ -191,22 +193,28 @@ serve(async (req) => {
       // Build messages for image generation
       const imageMessages: any[] = [];
       
-      if (referenceImageUrl) {
-        // Include reference image in the request
+      if (allReferenceImages.length > 0) {
+        // Include reference images in the request
+        const imageContent: any[] = [
+          {
+            type: 'text',
+            text: allReferenceImages.length > 1 
+              ? `Generate a high quality image based on these ${allReferenceImages.length} reference images. Instructions: ${imagePrompt}. Blend the styles and key elements from all references while applying the requested changes. Make it visually appealing and detailed.`
+              : `Generate a high quality image based on this reference image. Instructions: ${imagePrompt}. Keep the style, mood and key elements from the reference while applying the requested changes. Make it visually appealing and detailed.`
+          }
+        ];
+        
+        // Add all reference images
+        for (const refImg of allReferenceImages) {
+          imageContent.push({
+            type: 'image_url',
+            image_url: { url: refImg }
+          });
+        }
+        
         imageMessages.push({
           role: 'user',
-          content: [
-            {
-              type: 'text',
-              text: `Generate a high quality image based on this reference image. Instructions: ${imagePrompt}. Keep the style, mood and key elements from the reference while applying the requested changes. Make it visually appealing and detailed.`
-            },
-            {
-              type: 'image_url',
-              image_url: {
-                url: referenceImageUrl
-              }
-            }
-          ]
+          content: imageContent
         });
       } else {
         imageMessages.push({
@@ -279,20 +287,24 @@ serve(async (req) => {
           textContent.toLowerCase().includes(pattern)
         );
         
-        if (isRefusal || textContent) {
+        // If it's a refusal due to content, don't retry
+        if (isRefusal) {
           return new Response(
             JSON.stringify({ 
               reply: `😅 AI không thể tạo ảnh với yêu cầu này. ${textContent ? `Lý do: ${textContent.substring(0, 200)}` : 'Hãy thử mô tả khác nhé!'}`,
-              type: 'text'
+              type: 'text',
+              shouldRetry: false
             }),
             { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
         }
         
+        // For other failures, suggest retry
         return new Response(
           JSON.stringify({ 
-            reply: '😅 Không thể tạo ảnh lúc này. Hãy thử với mô tả chi tiết hơn hoặc khác đi nhé!',
-            type: 'text'
+            reply: '😅 Không thể tạo ảnh lúc này. Đang thử lại...',
+            type: 'text',
+            shouldRetry: true
           }),
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
@@ -315,15 +327,16 @@ serve(async (req) => {
         onConflict: 'user_id,feature_name'
       });
       
-      const replyText = referenceImageUrl 
-        ? `✨ Đây là ảnh được tạo từ ảnh tham chiếu của bạn!\n\n${textContent || 'Hy vọng bạn thích nhé! 🎨'}`
+      const replyText = allReferenceImages.length > 0
+        ? `✨ Đây là ảnh được tạo từ ${allReferenceImages.length} ảnh tham chiếu của bạn!\n\n${textContent || 'Hy vọng bạn thích nhé! 🎨'}`
         : `✨ Đây là ảnh bạn yêu cầu!\n\n${textContent || 'Hy vọng bạn thích nhé! 🎨'}`;
       
       return new Response(
         JSON.stringify({ 
           reply: replyText,
           type: 'image',
-          imageUrl: imageUrl
+          imageUrl: imageUrl,
+          shouldRetry: false
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
