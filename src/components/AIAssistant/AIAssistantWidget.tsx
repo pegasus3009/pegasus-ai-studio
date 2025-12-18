@@ -660,8 +660,8 @@ export function AIAssistantWidget() {
           windowSize === 'fullscreen' 
             ? "inset-0 rounded-none" 
             : windowSize === 'expanded'
-            ? "bottom-4 right-4 sm:bottom-6 sm:right-6 w-[calc(100vw-2rem)] sm:w-[600px] h-[calc(100vh-2rem)] sm:h-[80vh] max-h-[800px] rounded-2xl"
-            : "bottom-4 right-4 sm:bottom-6 sm:right-6 w-[calc(100vw-2rem)] sm:w-[380px] h-[calc(100vh-6rem)] sm:h-[600px] max-h-[600px] rounded-2xl"
+            ? "top-4 bottom-4 right-4 sm:top-auto sm:bottom-6 sm:right-6 w-[calc(100vw-2rem)] sm:w-[600px] sm:h-[80vh] sm:max-h-[800px] rounded-2xl"
+            : "top-4 bottom-4 right-4 sm:top-auto sm:bottom-6 sm:right-6 w-[calc(100vw-2rem)] sm:w-[380px] sm:h-[600px] sm:max-h-[600px] rounded-2xl"
         )}>
           {/* Header */}
           <div className="flex items-center justify-between p-4 border-b border-border bg-muted/50">
