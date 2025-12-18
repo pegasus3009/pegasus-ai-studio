@@ -131,10 +131,19 @@ function getFeatureSuggestions(featureUsage: FeatureUsage[]): string[] {
   return suggestions.slice(0, 3);
 }
 
+const CHAT_STATE_KEY = 'pegasus_ai_chat_state';
+
 export function AIAssistantWidget() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(() => {
+    try {
+      const saved = localStorage.getItem(CHAT_STATE_KEY);
+      return saved ? JSON.parse(saved).isOpen : false;
+    } catch {
+      return false;
+    }
+  });
   const [showSettings, setShowSettings] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState('');
@@ -156,6 +165,48 @@ export function AIAssistantWidget() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const lastProactiveCheck = useRef<number>(0);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const chatWindowRef = useRef<HTMLDivElement>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  // Save isOpen state to localStorage
+  useEffect(() => {
+    localStorage.setItem(CHAT_STATE_KEY, JSON.stringify({ isOpen }));
+  }, [isOpen]);
+
+  // Swipe gesture handler for mobile
+  useEffect(() => {
+    const chatWindow = chatWindowRef.current;
+    if (!chatWindow || !isOpen) return;
+
+    const handleTouchStart = (e: TouchEvent) => {
+      touchStartRef.current = {
+        x: e.touches[0].clientX,
+        y: e.touches[0].clientY
+      };
+    };
+
+    const handleTouchEnd = (e: TouchEvent) => {
+      if (!touchStartRef.current) return;
+      
+      const deltaX = e.changedTouches[0].clientX - touchStartRef.current.x;
+      const deltaY = e.changedTouches[0].clientY - touchStartRef.current.y;
+      
+      // Swipe right to close (minimum 80px, more horizontal than vertical)
+      if (deltaX > 80 && Math.abs(deltaY) < Math.abs(deltaX) * 0.5) {
+        setIsOpen(false);
+      }
+      
+      touchStartRef.current = null;
+    };
+
+    chatWindow.addEventListener('touchstart', handleTouchStart, { passive: true });
+    chatWindow.addEventListener('touchend', handleTouchEnd, { passive: true });
+
+    return () => {
+      chatWindow.removeEventListener('touchstart', handleTouchStart);
+      chatWindow.removeEventListener('touchend', handleTouchEnd);
+    };
+  }, [isOpen]);
 
   // Load config and chat history
   useEffect(() => {
@@ -655,7 +706,9 @@ export function AIAssistantWidget() {
 
       {/* Chat window */}
       {isOpen && (
-        <div className={cn(
+        <div 
+          ref={chatWindowRef}
+          className={cn(
           "fixed z-50 bg-background border border-border shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 duration-300",
           windowSize === 'fullscreen' 
             ? "inset-0 rounded-none" 
