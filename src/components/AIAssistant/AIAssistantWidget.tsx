@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { MessageCircle, X, Send, Settings, Loader2, Image, Download, Sparkles, ImagePlus, Star, BookMarked, Trash2, Images, Share2, Copy, Link, Facebook, Twitter, Maximize2, Minimize2, Square } from 'lucide-react';
+import { MessageCircle, X, Send, Settings, Loader2, Image, Download, Sparkles, ImagePlus, Star, BookMarked, Trash2, Images, Share2, Copy, Link, Facebook, Twitter, Maximize2, Minimize2, Square, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -11,6 +11,13 @@ import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { useNavigate } from 'react-router-dom';
+
+interface FeatureLink {
+  name: string;
+  route: string;
+  description: string;
+}
 
 interface Message {
   id: string;
@@ -20,6 +27,7 @@ interface Message {
   type?: 'text' | 'image';
   imageUrl?: string;
   referenceImageUrl?: string;
+  featureLinks?: FeatureLink[];
 }
 
 interface AssistantConfig {
@@ -125,6 +133,7 @@ function getFeatureSuggestions(featureUsage: FeatureUsage[]): string[] {
 
 export function AIAssistantWidget() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -532,6 +541,7 @@ export function AIAssistantWidget() {
       const reply = data.reply;
       const messageType = data.type || 'text';
       const imageUrl = data.imageUrl;
+      const featureLinks = data.featureLinks || [];
 
       // Add assistant message
       const assistantMsg: Message = {
@@ -540,7 +550,8 @@ export function AIAssistantWidget() {
         content: reply,
         created_at: new Date().toISOString(),
         type: messageType,
-        imageUrl: imageUrl
+        imageUrl: imageUrl,
+        featureLinks: featureLinks.length > 0 ? featureLinks : undefined
       };
       setMessages(prev => [...prev, assistantMsg]);
 
@@ -886,6 +897,25 @@ export function AIAssistantWidget() {
                                 <Download className="h-4 w-4" />
                               </Button>
                             </div>
+                          </div>
+                        )}
+                        
+                        {/* Feature links */}
+                        {msg.role === 'assistant' && msg.featureLinks && msg.featureLinks.length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            {msg.featureLinks.map((link, idx) => (
+                              <button
+                                key={idx}
+                                onClick={() => {
+                                  navigate(link.route);
+                                  setIsOpen(false);
+                                }}
+                                className="inline-flex items-center gap-1 text-xs bg-primary/10 hover:bg-primary/20 text-primary px-3 py-1.5 rounded-full transition-colors"
+                              >
+                                <ExternalLink className="h-3 w-3" />
+                                {link.name}
+                              </button>
+                            ))}
                           </div>
                         )}
                       </div>

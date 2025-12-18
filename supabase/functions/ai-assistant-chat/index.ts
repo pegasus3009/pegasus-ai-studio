@@ -37,6 +37,114 @@ function extractImagePrompt(message: string): string {
   return prompt || message;
 }
 
+// Define available features with their routes and keywords
+const FEATURES = [
+  { 
+    name: 'Studio', 
+    route: '/studio', 
+    keywords: ['studio', 'text to image', 'tạo ảnh từ text', 'chuyển văn bản', 'tạo ảnh ai'],
+    description: 'Tạo ảnh từ mô tả văn bản'
+  },
+  { 
+    name: 'Trends', 
+    route: '/trends', 
+    keywords: ['trend', 'xu hướng', 'hot', 'phổ biến', 'trending'],
+    description: 'Xu hướng tạo ảnh đang hot'
+  },
+  { 
+    name: 'Restoration', 
+    route: '/restoration', 
+    keywords: ['restoration', 'phục hồi', 'làm rõ', 'nét', 'cũ', 'enhance', 'upscale', 'tăng chất lượng', 'làm đẹp ảnh'],
+    description: 'Phục hồi và làm rõ ảnh'
+  },
+  { 
+    name: 'My Styles', 
+    route: '/my-styles', 
+    keywords: ['style của tôi', 'my style', 'phong cách', 'lưu style'],
+    description: 'Quản lý style cá nhân'
+  },
+  { 
+    name: 'Creative Styles', 
+    route: '/studio?tab=styles', 
+    keywords: ['creative style', 'style sáng tạo', 'thư viện style', 'style cộng đồng'],
+    description: 'Thư viện style từ cộng đồng'
+  },
+  { 
+    name: 'History', 
+    route: '/history', 
+    keywords: ['history', 'lịch sử', 'ảnh đã tạo', 'ảnh cũ'],
+    description: 'Xem lịch sử ảnh đã tạo'
+  },
+  { 
+    name: 'Top Up', 
+    route: '/top-up', 
+    keywords: ['top up', 'nạp', 'credit', 'mua', 'thanh toán', 'tiền'],
+    description: 'Nạp credits sử dụng'
+  },
+  { 
+    name: 'Referral', 
+    route: '/referral', 
+    keywords: ['referral', 'giới thiệu', 'mời bạn', 'invite', 'bạn bè'],
+    description: 'Mời bạn bè nhận credits'
+  },
+  { 
+    name: 'Background Removal', 
+    route: '/studio?tab=remove-bg', 
+    keywords: ['xóa nền', 'remove background', 'tách nền', 'xóa phông', 'transparent'],
+    description: 'Xóa nền ảnh tự động'
+  },
+  { 
+    name: 'Face Enhancement', 
+    route: '/studio?tab=face', 
+    keywords: ['face', 'mặt', 'gương mặt', 'làm đẹp mặt', 'chỉnh mặt'],
+    description: 'Làm đẹp và chỉnh sửa khuôn mặt'
+  },
+  { 
+    name: 'Fun Map', 
+    route: '/studio?tab=fun-map', 
+    keywords: ['fun map', 'bản đồ', 'map', 'vẽ bản đồ'],
+    description: 'Tạo bản đồ vui nhộn'
+  },
+  { 
+    name: 'Couple Photo', 
+    route: '/studio?tab=couple', 
+    keywords: ['couple', 'cặp đôi', 'đôi', 'yêu', 'tình nhân'],
+    description: 'Tạo ảnh cặp đôi dễ thương'
+  },
+  { 
+    name: 'Manga Creator', 
+    route: '/studio?tab=manga', 
+    keywords: ['manga', 'truyện tranh', 'comic', 'webtoon'],
+    description: 'Tạo truyện tranh manga'
+  },
+  { 
+    name: 'Image Variations', 
+    route: '/studio?tab=variations', 
+    keywords: ['variation', 'biến thể', 'nhiều phiên bản', 'tạo nhiều'],
+    description: 'Tạo nhiều biến thể từ 1 ảnh'
+  },
+  { 
+    name: 'Smart Crop', 
+    route: '/studio?tab=crop', 
+    keywords: ['crop', 'cắt', 'resize', 'thay đổi kích thước'],
+    description: 'Cắt và resize ảnh thông minh'
+  },
+];
+
+// Detect if user is asking about a feature
+function detectFeatureQuestion(message: string): { isQuestion: boolean; features: typeof FEATURES } {
+  const lowerMessage = message.toLowerCase();
+  const questionKeywords = ['là gì', 'như thế nào', 'cách', 'hướng dẫn', 'làm sao', 'ở đâu', 'tìm', 'dùng', 'sử dụng', 'how', 'what', 'where', 'muốn', 'thử', 'xem'];
+  
+  const isQuestion = questionKeywords.some(kw => lowerMessage.includes(kw));
+  
+  const matchedFeatures = FEATURES.filter(feature => 
+    feature.keywords.some(kw => lowerMessage.includes(kw.toLowerCase()))
+  );
+  
+  return { isQuestion: isQuestion || matchedFeatures.length > 0, features: matchedFeatures };
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -359,8 +467,18 @@ Trả lời bằng tiếng Việt. Sử dụng emoji phù hợp.`;
       throw new Error('No reply generated');
     }
 
+    // Detect if user asked about features and include links
+    const { features: detectedFeatures } = detectFeatureQuestion(message);
+    const featureLinks = detectedFeatures.length > 0 
+      ? detectedFeatures.map(f => ({ name: f.name, route: f.route, description: f.description }))
+      : [];
+
     return new Response(
-      JSON.stringify({ reply, type: 'text' }),
+      JSON.stringify({ 
+        reply, 
+        type: 'text',
+        featureLinks 
+      }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
 
