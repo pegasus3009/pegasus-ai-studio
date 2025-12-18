@@ -249,46 +249,84 @@ serve(async (req) => {
         }
         const errorText = await imageResponse.text();
         console.error('Image generation error:', errorText);
-        throw new Error(`Image generation failed: ${imageResponse.status}`);
+        return new Response(JSON.stringify({ 
+          reply: '😅 Không thể tạo ảnh lúc này. Hãy thử mô tả khác hoặc thử lại sau nhé!',
+          type: 'text'
+        }), {
+          status: 200,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
       }
       
       const imageData = await imageResponse.json();
+      console.log('Image API response:', JSON.stringify(imageData, null, 2));
+      
       const imageUrl = imageData.choices?.[0]?.message?.images?.[0]?.image_url?.url;
       const textContent = imageData.choices?.[0]?.message?.content || '';
       
-      if (imageUrl) {
-        // Deduct 1 credit for image generation
-        await supabase.rpc('deduct_credit', { 
-          _user_id: userId, 
-          _amount: 1,
-          _reference_id: 'ai-assistant-image'
-        });
+      // Check if model refused to generate (content moderation)
+      if (!imageUrl) {
+        console.log('No image in response, text content:', textContent);
         
-        // Log feature usage
-        await supabase.from('user_feature_usage').upsert({
-          user_id: userId,
-          feature_name: 'AI Assistant Image',
-          usage_count: 1,
-          last_used_at: new Date().toISOString()
-        }, {
-          onConflict: 'user_id,feature_name'
-        });
+        // Check for common refusal patterns
+        const refusalPatterns = [
+          'cannot', 'can\'t', 'unable', 'sorry', 'apologize',
+          'inappropriate', 'không thể', 'xin lỗi', 'không phù hợp',
+          'policy', 'guidelines', 'safety'
+        ];
         
-        const replyText = referenceImageUrl 
-          ? `✨ Đây là ảnh được tạo từ ảnh tham chiếu của bạn!\n\n${textContent || 'Hy vọng bạn thích nhé! 🎨'}`
-          : `✨ Đây là ảnh bạn yêu cầu!\n\n${textContent || 'Hy vọng bạn thích nhé! 🎨'}`;
+        const isRefusal = refusalPatterns.some(pattern => 
+          textContent.toLowerCase().includes(pattern)
+        );
+        
+        if (isRefusal || textContent) {
+          return new Response(
+            JSON.stringify({ 
+              reply: `😅 AI không thể tạo ảnh với yêu cầu này. ${textContent ? `Lý do: ${textContent.substring(0, 200)}` : 'Hãy thử mô tả khác nhé!'}`,
+              type: 'text'
+            }),
+            { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
         
         return new Response(
           JSON.stringify({ 
-            reply: replyText,
-            type: 'image',
-            imageUrl: imageUrl
+            reply: '😅 Không thể tạo ảnh lúc này. Hãy thử với mô tả chi tiết hơn hoặc khác đi nhé!',
+            type: 'text'
           }),
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
-      } else {
-        throw new Error('No image generated');
       }
+      
+      // Deduct 1 credit for image generation
+      await supabase.rpc('deduct_credit', { 
+        _user_id: userId, 
+        _amount: 1,
+        _reference_id: 'ai-assistant-image'
+      });
+      
+      // Log feature usage
+      await supabase.from('user_feature_usage').upsert({
+        user_id: userId,
+        feature_name: 'AI Assistant Image',
+        usage_count: 1,
+        last_used_at: new Date().toISOString()
+      }, {
+        onConflict: 'user_id,feature_name'
+      });
+      
+      const replyText = referenceImageUrl 
+        ? `✨ Đây là ảnh được tạo từ ảnh tham chiếu của bạn!\n\n${textContent || 'Hy vọng bạn thích nhé! 🎨'}`
+        : `✨ Đây là ảnh bạn yêu cầu!\n\n${textContent || 'Hy vọng bạn thích nhé! 🎨'}`;
+      
+      return new Response(
+        JSON.stringify({ 
+          reply: replyText,
+          type: 'image',
+          imageUrl: imageUrl
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
     // Regular chat flow (not image generation)
