@@ -680,15 +680,26 @@ export function AIAssistantWidget() {
                 <Settings className="h-4 w-4" />
               </Button>
               {windowSize === 'fullscreen' ? (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setWindowSize('normal')}
-                  className="h-8 w-8"
-                  title="Thu nhỏ"
-                >
-                  <Minimize2 className="h-4 w-4" />
-                </Button>
+                <>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setWindowSize('expanded')}
+                    className="h-8 w-8"
+                    title="Phóng to"
+                  >
+                    <Square className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setWindowSize('normal')}
+                    className="h-8 w-8"
+                    title="Thu nhỏ"
+                  >
+                    <Minimize2 className="h-4 w-4" />
+                  </Button>
+                </>
               ) : windowSize === 'expanded' ? (
                 <>
                   <Button
@@ -745,8 +756,8 @@ export function AIAssistantWidget() {
           </div>
 
           {/* Tabs */}
-          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="flex-1 flex flex-col">
-            <TabsList className="w-full rounded-none border-b border-border bg-transparent h-10 p-0">
+          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="flex-1 flex flex-col min-h-0 overflow-hidden">
+            <TabsList className="w-full rounded-none border-b border-border bg-transparent h-10 p-0 shrink-0">
               <TabsTrigger value="chat" className="flex-1 rounded-none data-[state=active]:bg-transparent data-[state=active]:border-b-2 data-[state=active]:border-primary">
                 <MessageCircle className="h-4 w-4 mr-1" /> Chat
               </TabsTrigger>
@@ -759,9 +770,9 @@ export function AIAssistantWidget() {
             </TabsList>
 
             {/* Chat Tab */}
-            <TabsContent value="chat" className="flex-1 flex flex-col m-0 overflow-hidden">
+            <TabsContent value="chat" className="flex-1 flex flex-col m-0 min-h-0 overflow-hidden">
               {/* Messages */}
-              <ScrollArea className="flex-1 p-4" ref={scrollRef}>
+              <ScrollArea className="flex-1 min-h-0 p-4" ref={scrollRef}>
                 <div className="space-y-4">
                   {messages.length === 0 && (
                     <div className="text-center py-6">
@@ -898,7 +909,7 @@ export function AIAssistantWidget() {
               </ScrollArea>
 
               {/* Input */}
-              <div className="p-4 border-t border-border">
+              <div className="p-4 border-t border-border shrink-0 bg-background">
                 {/* Attached image preview */}
                 {attachedImage && (
                   <div className="mb-2 relative inline-block">
