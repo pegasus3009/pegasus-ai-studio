@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { MessageCircle, X, Send, Settings, Loader2, Image, Download, Sparkles, ImagePlus } from 'lucide-react';
+import { MessageCircle, X, Send, Settings, Loader2, Image, Download, Sparkles, ImagePlus, Star, BookMarked, Trash2, Images } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { AIAssistantSettings } from './AIAssistantSettings';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 interface Message {
   id: string;
@@ -32,6 +33,23 @@ interface AssistantConfig {
 interface FeatureUsage {
   feature_name: string;
   usage_count: number;
+}
+
+interface FavoritePrompt {
+  id: string;
+  prompt_text: string;
+  title: string | null;
+  category: string;
+  usage_count: number;
+  created_at: string;
+}
+
+interface GeneratedImage {
+  id: string;
+  prompt: string;
+  image_url: string;
+  reference_image_url: string | null;
+  created_at: string;
 }
 
 // Time-based greeting messages
@@ -119,6 +137,9 @@ export function AIAssistantWidget() {
   const [showProactive, setShowProactive] = useState(false);
   const [attachedImage, setAttachedImage] = useState<string | null>(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [activeTab, setActiveTab] = useState<'chat' | 'prompts' | 'gallery'>('chat');
+  const [favoritePrompts, setFavoritePrompts] = useState<FavoritePrompt[]>([]);
+  const [generatedImages, setGeneratedImages] = useState<GeneratedImage[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const lastProactiveCheck = useRef<number>(0);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -129,6 +150,8 @@ export function AIAssistantWidget() {
       loadConfig();
       loadChatHistory();
       loadFeatureUsage();
+      loadFavoritePrompts();
+      loadGeneratedImages();
     }
   }, [user]);
 
@@ -225,6 +248,116 @@ export function AIAssistantWidget() {
 
     if (data) {
       setFeatureUsage(data);
+    }
+  };
+
+  const loadFavoritePrompts = async () => {
+    if (!user) return;
+
+    const { data } = await supabase
+      .from('ai_favorite_prompts')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('usage_count', { ascending: false })
+      .limit(20);
+
+    if (data) {
+      setFavoritePrompts(data as FavoritePrompt[]);
+    }
+  };
+
+  const loadGeneratedImages = async () => {
+    if (!user) return;
+
+    const { data } = await supabase
+      .from('ai_generated_images')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(20);
+
+    if (data) {
+      setGeneratedImages(data as GeneratedImage[]);
+    }
+  };
+
+  const saveGeneratedImage = async (prompt: string, imageUrl: string, referenceImageUrl?: string) => {
+    if (!user) return;
+
+    await supabase
+      .from('ai_generated_images')
+      .insert({
+        user_id: user.id,
+        prompt,
+        image_url: imageUrl,
+        reference_image_url: referenceImageUrl || null
+      });
+    
+    loadGeneratedImages();
+  };
+
+  const saveFavoritePrompt = async (promptText: string) => {
+    if (!user || !promptText.trim()) return;
+
+    // Check if already exists
+    const existing = favoritePrompts.find(p => p.prompt_text === promptText);
+    if (existing) {
+      toast.info('Prompt này đã được lưu!');
+      return;
+    }
+
+    const { error } = await supabase
+      .from('ai_favorite_prompts')
+      .insert({
+        user_id: user.id,
+        prompt_text: promptText,
+        title: promptText.length > 30 ? promptText.substring(0, 30) + '...' : promptText
+      });
+
+    if (error) {
+      toast.error('Không thể lưu prompt');
+    } else {
+      toast.success('Đã lưu prompt yêu thích!');
+      loadFavoritePrompts();
+    }
+  };
+
+  const deleteFavoritePrompt = async (id: string) => {
+    if (!user) return;
+
+    const { error } = await supabase
+      .from('ai_favorite_prompts')
+      .delete()
+      .eq('id', id);
+
+    if (!error) {
+      setFavoritePrompts(prev => prev.filter(p => p.id !== id));
+      toast.success('Đã xóa prompt');
+    }
+  };
+
+  const useFavoritePrompt = async (prompt: FavoritePrompt) => {
+    setInputValue(prompt.prompt_text);
+    setActiveTab('chat');
+
+    // Update usage count
+    await supabase
+      .from('ai_favorite_prompts')
+      .update({ usage_count: prompt.usage_count + 1 })
+      .eq('id', prompt.id);
+  };
+
+  const deleteGeneratedImage = async (id: string) => {
+    if (!user) return;
+
+    const { error } = await supabase
+      .from('ai_generated_images')
+      .delete()
+      .eq('id', id);
+
+    if (!error) {
+      setGeneratedImages(prev => prev.filter(img => img.id !== id));
+      toast.success('Đã xóa ảnh');
     }
   };
 
@@ -338,6 +471,11 @@ export function AIAssistantWidget() {
       };
       setMessages(prev => [...prev, assistantMsg]);
 
+      // Save generated image to gallery
+      if (messageType === 'image' && imageUrl) {
+        await saveGeneratedImage(userMessage, imageUrl, referenceImage);
+      }
+
       // Save assistant message to DB (text only, images are ephemeral)
       await supabase.from('ai_chat_history').insert({
         user_id: user.id,
@@ -433,7 +571,7 @@ export function AIAssistantWidget() {
 
       {/* Chat window */}
       {isOpen && (
-        <div className="fixed bottom-6 right-6 z-50 w-[380px] h-[550px] bg-background border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 duration-300">
+        <div className="fixed bottom-6 right-6 z-50 w-[380px] h-[600px] bg-background border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 duration-300">
           {/* Header */}
           <div className="flex items-center justify-between p-4 border-b border-border bg-muted/50">
             <div className="flex items-center gap-3">
@@ -471,193 +609,339 @@ export function AIAssistantWidget() {
             </div>
           </div>
 
-          {/* Messages */}
-          <ScrollArea className="flex-1 p-4" ref={scrollRef}>
-            <div className="space-y-4">
-              {messages.length === 0 && (
-                <div className="text-center py-6">
-                  <Avatar className="h-16 w-16 mx-auto mb-3">
-                    <AvatarImage src={config.avatar_url} />
-                    <AvatarFallback className="bg-primary/10 text-primary text-xl">
-                      {getInitials(config.assistant_name)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <p className="text-muted-foreground text-sm mb-2">
-                    {getTimeBasedGreeting().greeting} {config.assistant_name} đây!
-                  </p>
-                  <p className="text-xs text-muted-foreground mb-4">
-                    Chat hoặc yêu cầu tạo ảnh trực tiếp 🎨
-                  </p>
-                  
-                  {/* Quick action buttons */}
-                  <div className="flex flex-wrap gap-2 justify-center mb-4">
-                    {quickActions.map((action, idx) => (
-                      <button
-                        key={idx}
-                        onClick={() => setInputValue(action.prompt)}
-                        className="text-xs bg-primary/10 hover:bg-primary/20 text-primary px-3 py-1.5 rounded-full transition-colors"
-                      >
-                        {action.label}
-                      </button>
-                    ))}
-                  </div>
-                  
-                  {/* Feature suggestions */}
-                  <div className="space-y-2">
-                    {getFeatureSuggestions(featureUsage).slice(0, 2).map((suggestion, idx) => (
-                      <button
-                        key={idx}
-                        onClick={() => setInputValue(suggestion.replace(/^[^\s]+\s/, ''))}
-                        className="block w-full text-left text-xs bg-muted/50 hover:bg-muted p-2 rounded-lg transition-colors"
-                      >
-                        {suggestion}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {messages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={cn(
-                    "flex",
-                    msg.role === 'user' ? 'justify-end' : 'justify-start'
-                  )}
-                >
-                  {msg.role === 'assistant' && (
-                    <Avatar className="h-6 w-6 mr-2 shrink-0">
-                      <AvatarImage src={config.avatar_url} />
-                      <AvatarFallback className="text-xs bg-primary/10 text-primary">
-                        {getInitials(config.assistant_name)}
-                      </AvatarFallback>
-                    </Avatar>
-                  )}
-                  <div className={cn(
-                    "max-w-[75%]",
-                    msg.role === 'user' ? 'text-right' : 'text-left'
-                  )}>
-                    {/* Show reference image for user message */}
-                    {msg.role === 'user' && msg.referenceImageUrl && (
-                      <div className="mb-1">
-                        <img 
-                          src={msg.referenceImageUrl} 
-                          alt="Reference" 
-                          className="h-16 w-16 object-cover rounded-lg border border-border inline-block"
-                        />
+          {/* Tabs */}
+          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="flex-1 flex flex-col">
+            <TabsList className="w-full rounded-none border-b border-border bg-transparent h-10 p-0">
+              <TabsTrigger value="chat" className="flex-1 rounded-none data-[state=active]:bg-transparent data-[state=active]:border-b-2 data-[state=active]:border-primary">
+                <MessageCircle className="h-4 w-4 mr-1" /> Chat
+              </TabsTrigger>
+              <TabsTrigger value="prompts" className="flex-1 rounded-none data-[state=active]:bg-transparent data-[state=active]:border-b-2 data-[state=active]:border-primary">
+                <BookMarked className="h-4 w-4 mr-1" /> Prompts
+              </TabsTrigger>
+              <TabsTrigger value="gallery" className="flex-1 rounded-none data-[state=active]:bg-transparent data-[state=active]:border-b-2 data-[state=active]:border-primary">
+                <Images className="h-4 w-4 mr-1" /> Gallery
+              </TabsTrigger>
+            </TabsList>
+
+            {/* Chat Tab */}
+            <TabsContent value="chat" className="flex-1 flex flex-col m-0 overflow-hidden">
+              {/* Messages */}
+              <ScrollArea className="flex-1 p-4" ref={scrollRef}>
+                <div className="space-y-4">
+                  {messages.length === 0 && (
+                    <div className="text-center py-6">
+                      <Avatar className="h-16 w-16 mx-auto mb-3">
+                        <AvatarImage src={config.avatar_url} />
+                        <AvatarFallback className="bg-primary/10 text-primary text-xl">
+                          {getInitials(config.assistant_name)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <p className="text-muted-foreground text-sm mb-2">
+                        {getTimeBasedGreeting().greeting} {config.assistant_name} đây!
+                      </p>
+                      <p className="text-xs text-muted-foreground mb-4">
+                        Chat hoặc yêu cầu tạo ảnh trực tiếp 🎨
+                      </p>
+                      
+                      {/* Quick action buttons */}
+                      <div className="flex flex-wrap gap-2 justify-center mb-4">
+                        {quickActions.map((action, idx) => (
+                          <button
+                            key={idx}
+                            onClick={() => setInputValue(action.prompt)}
+                            className="text-xs bg-primary/10 hover:bg-primary/20 text-primary px-3 py-1.5 rounded-full transition-colors"
+                          >
+                            {action.label}
+                          </button>
+                        ))}
                       </div>
-                    )}
+                      
+                      {/* Feature suggestions */}
+                      <div className="space-y-2">
+                        {getFeatureSuggestions(featureUsage).slice(0, 2).map((suggestion, idx) => (
+                          <button
+                            key={idx}
+                            onClick={() => setInputValue(suggestion.replace(/^[^\s]+\s/, ''))}
+                            className="block w-full text-left text-xs bg-muted/50 hover:bg-muted p-2 rounded-lg transition-colors"
+                          >
+                            {suggestion}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {messages.map((msg) => (
                     <div
+                      key={msg.id}
                       className={cn(
-                        "rounded-2xl px-4 py-2 text-sm whitespace-pre-wrap break-words",
-                        msg.role === 'user'
-                          ? 'bg-primary text-primary-foreground rounded-br-md'
-                          : 'bg-muted text-foreground rounded-bl-md'
+                        "flex",
+                        msg.role === 'user' ? 'justify-end' : 'justify-start'
                       )}
                     >
-                      {msg.content}
-                    </div>
-                    
-                    {/* Display generated image */}
-                    {msg.type === 'image' && msg.imageUrl && (
-                      <div className="mt-2 relative group">
-                        <img 
-                          src={msg.imageUrl} 
-                          alt="Generated" 
-                          className="rounded-lg max-w-full h-auto border border-border shadow-sm"
-                        />
-                        <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Button
-                            size="icon"
-                            variant="secondary"
-                            className="h-8 w-8 shadow-md"
-                            onClick={() => downloadImage(msg.imageUrl!)}
+                      {msg.role === 'assistant' && (
+                        <Avatar className="h-6 w-6 mr-2 shrink-0">
+                          <AvatarImage src={config.avatar_url} />
+                          <AvatarFallback className="text-xs bg-primary/10 text-primary">
+                            {getInitials(config.assistant_name)}
+                          </AvatarFallback>
+                        </Avatar>
+                      )}
+                      <div className={cn(
+                        "max-w-[75%]",
+                        msg.role === 'user' ? 'text-right' : 'text-left'
+                      )}>
+                        {/* Show reference image for user message */}
+                        {msg.role === 'user' && msg.referenceImageUrl && (
+                          <div className="mb-1">
+                            <img 
+                              src={msg.referenceImageUrl} 
+                              alt="Reference" 
+                              className="h-16 w-16 object-cover rounded-lg border border-border inline-block"
+                            />
+                          </div>
+                        )}
+                        <div
+                          className={cn(
+                            "rounded-2xl px-4 py-2 text-sm whitespace-pre-wrap break-words",
+                            msg.role === 'user'
+                              ? 'bg-primary text-primary-foreground rounded-br-md'
+                              : 'bg-muted text-foreground rounded-bl-md'
+                          )}
+                        >
+                          {msg.content}
+                        </div>
+                        
+                        {/* Save prompt button for user messages */}
+                        {msg.role === 'user' && msg.content && !msg.content.startsWith('[') && (
+                          <button
+                            onClick={() => saveFavoritePrompt(msg.content)}
+                            className="text-xs text-muted-foreground hover:text-primary mt-1 flex items-center gap-1 ml-auto"
+                            title="Lưu prompt này"
                           >
-                            <Download className="h-4 w-4" />
-                          </Button>
+                            <Star className="h-3 w-3" />
+                          </button>
+                        )}
+                        
+                        {/* Display generated image */}
+                        {msg.type === 'image' && msg.imageUrl && (
+                          <div className="mt-2 relative group">
+                            <img 
+                              src={msg.imageUrl} 
+                              alt="Generated" 
+                              className="rounded-lg max-w-full h-auto border border-border shadow-sm"
+                            />
+                            <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <Button
+                                size="icon"
+                                variant="secondary"
+                                className="h-8 w-8 shadow-md"
+                                onClick={() => downloadImage(msg.imageUrl!)}
+                              >
+                                <Download className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                  {isLoading && (
+                    <div className="flex justify-start">
+                      <Avatar className="h-6 w-6 mr-2 shrink-0">
+                        <AvatarImage src={config.avatar_url} />
+                        <AvatarFallback className="text-xs bg-primary/10 text-primary">
+                          {getInitials(config.assistant_name)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="bg-muted rounded-2xl rounded-bl-md px-4 py-2 flex items-center gap-2">
+                        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                        <span className="text-xs text-muted-foreground">Đang xử lý...</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </ScrollArea>
+
+              {/* Input */}
+              <div className="p-4 border-t border-border">
+                {/* Attached image preview */}
+                {attachedImage && (
+                  <div className="mb-2 relative inline-block">
+                    <img 
+                      src={attachedImage} 
+                      alt="Attached" 
+                      className="h-16 w-16 object-cover rounded-lg border border-border"
+                    />
+                    <button
+                      onClick={() => setAttachedImage(null)}
+                      className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full p-0.5"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
+                )}
+                
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() => imageInputRef.current?.click()}
+                    disabled={isLoading || isUploadingImage}
+                    className="shrink-0"
+                    title="Đính kèm ảnh tham chiếu"
+                  >
+                    {isUploadingImage ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <ImagePlus className="h-4 w-4" />
+                    )}
+                  </Button>
+                  <input
+                    ref={imageInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                    className="hidden"
+                  />
+                  <Input
+                    value={inputValue}
+                    onChange={(e) => setInputValue(e.target.value)}
+                    onKeyPress={handleKeyPress}
+                    placeholder={attachedImage ? 'Mô tả yêu cầu với ảnh...' : 'Nhắn hoặc "tạo ảnh..."'}
+                    className="flex-1"
+                    disabled={isLoading}
+                  />
+                  <Button
+                    onClick={sendMessage}
+                    disabled={!inputValue.trim() || isLoading}
+                    size="icon"
+                  >
+                    <Send className="h-4 w-4" />
+                  </Button>
+                </div>
+                <p className="text-[10px] text-muted-foreground mt-1.5 text-center">
+                  📎 Đính kèm ảnh tham chiếu • 💡 Gõ "tạo ảnh" + mô tả
+                </p>
+              </div>
+            </TabsContent>
+
+            {/* Prompts Tab */}
+            <TabsContent value="prompts" className="flex-1 m-0 overflow-hidden">
+              <ScrollArea className="h-full p-4">
+                <div className="space-y-3">
+                  <p className="text-xs text-muted-foreground mb-3">
+                    ⭐ Prompts yêu thích - Click để sử dụng
+                  </p>
+                  
+                  {favoritePrompts.length === 0 ? (
+                    <div className="text-center py-8">
+                      <BookMarked className="h-12 w-12 mx-auto text-muted-foreground/30 mb-3" />
+                      <p className="text-sm text-muted-foreground">
+                        Chưa có prompt nào
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Click ⭐ sau tin nhắn để lưu
+                      </p>
+                    </div>
+                  ) : (
+                    favoritePrompts.map((prompt) => (
+                      <div 
+                        key={prompt.id}
+                        className="bg-muted/50 rounded-lg p-3 group hover:bg-muted transition-colors"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <button
+                            onClick={() => useFavoritePrompt(prompt)}
+                            className="text-left flex-1"
+                          >
+                            <p className="text-sm text-foreground line-clamp-2">{prompt.prompt_text}</p>
+                            <p className="text-[10px] text-muted-foreground mt-1">
+                              Đã dùng {prompt.usage_count} lần
+                            </p>
+                          </button>
+                          <button
+                            onClick={() => deleteFavoritePrompt(prompt.id)}
+                            className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:text-destructive"
+                            title="Xóa"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
                         </div>
                       </div>
-                    )}
-                  </div>
+                    ))
+                  )}
                 </div>
-              ))}
-              {isLoading && (
-                <div className="flex justify-start">
-                  <Avatar className="h-6 w-6 mr-2 shrink-0">
-                    <AvatarImage src={config.avatar_url} />
-                    <AvatarFallback className="text-xs bg-primary/10 text-primary">
-                      {getInitials(config.assistant_name)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="bg-muted rounded-2xl rounded-bl-md px-4 py-2 flex items-center gap-2">
-                    <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                    <span className="text-xs text-muted-foreground">Đang xử lý...</span>
-                  </div>
-                </div>
-              )}
-            </div>
-          </ScrollArea>
+              </ScrollArea>
+            </TabsContent>
 
-          {/* Input */}
-          <div className="p-4 border-t border-border">
-            {/* Attached image preview */}
-            {attachedImage && (
-              <div className="mb-2 relative inline-block">
-                <img 
-                  src={attachedImage} 
-                  alt="Attached" 
-                  className="h-16 w-16 object-cover rounded-lg border border-border"
-                />
-                <button
-                  onClick={() => setAttachedImage(null)}
-                  className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full p-0.5"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              </div>
-            )}
-            
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={() => imageInputRef.current?.click()}
-                disabled={isLoading || isUploadingImage}
-                className="shrink-0"
-                title="Đính kèm ảnh tham chiếu"
-              >
-                {isUploadingImage ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+            {/* Gallery Tab */}
+            <TabsContent value="gallery" className="flex-1 m-0 overflow-hidden">
+              <ScrollArea className="h-full p-4">
+                <p className="text-xs text-muted-foreground mb-3">
+                  🖼️ Ảnh đã tạo gần đây
+                </p>
+                
+                {generatedImages.length === 0 ? (
+                  <div className="text-center py-8">
+                    <Images className="h-12 w-12 mx-auto text-muted-foreground/30 mb-3" />
+                    <p className="text-sm text-muted-foreground">
+                      Chưa có ảnh nào
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Tạo ảnh qua chat để lưu vào đây
+                    </p>
+                  </div>
                 ) : (
-                  <ImagePlus className="h-4 w-4" />
+                  <div className="grid grid-cols-2 gap-2">
+                    {generatedImages.map((img) => (
+                      <div key={img.id} className="relative group">
+                        <img 
+                          src={img.image_url} 
+                          alt={img.prompt}
+                          className="w-full aspect-square object-cover rounded-lg border border-border"
+                        />
+                        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex flex-col items-center justify-center gap-2 p-2">
+                          <p className="text-[10px] text-white text-center line-clamp-2">{img.prompt}</p>
+                          <div className="flex gap-1">
+                            <Button
+                              size="icon"
+                              variant="secondary"
+                              className="h-7 w-7"
+                              onClick={() => downloadImage(img.image_url)}
+                              title="Tải xuống"
+                            >
+                              <Download className="h-3 w-3" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="secondary"
+                              className="h-7 w-7"
+                              onClick={() => {
+                                setInputValue(img.prompt);
+                                setActiveTab('chat');
+                              }}
+                              title="Dùng lại prompt"
+                            >
+                              <Star className="h-3 w-3" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="destructive"
+                              className="h-7 w-7"
+                              onClick={() => deleteGeneratedImage(img.id)}
+                              title="Xóa"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 )}
-              </Button>
-              <input
-                ref={imageInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleImageUpload}
-                className="hidden"
-              />
-              <Input
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                onKeyPress={handleKeyPress}
-                placeholder={attachedImage ? 'Mô tả yêu cầu với ảnh...' : 'Nhắn hoặc "tạo ảnh..."'}
-                className="flex-1"
-                disabled={isLoading}
-              />
-              <Button
-                onClick={sendMessage}
-                disabled={!inputValue.trim() || isLoading}
-                size="icon"
-              >
-                <Send className="h-4 w-4" />
-              </Button>
-            </div>
-            <p className="text-[10px] text-muted-foreground mt-1.5 text-center">
-              📎 Đính kèm ảnh tham chiếu • 💡 Gõ "tạo ảnh" + mô tả
-            </p>
-          </div>
+              </ScrollArea>
+            </TabsContent>
+          </Tabs>
         </div>
       )}
 
