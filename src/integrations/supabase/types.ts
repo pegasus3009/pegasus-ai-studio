@@ -14,6 +14,146 @@ export type Database = {
   }
   public: {
     Tables: {
+      ad_impressions: {
+        Row: {
+          ad_unit_id: string | null
+          country: string | null
+          created_at: string
+          device_type: string | null
+          id: string
+          page_url: string | null
+          user_id: string | null
+        }
+        Insert: {
+          ad_unit_id?: string | null
+          country?: string | null
+          created_at?: string
+          device_type?: string | null
+          id?: string
+          page_url?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          ad_unit_id?: string | null
+          country?: string | null
+          created_at?: string
+          device_type?: string | null
+          id?: string
+          page_url?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ad_impressions_ad_unit_id_fkey"
+            columns: ["ad_unit_id"]
+            isOneToOne: false
+            referencedRelation: "ad_units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ad_network_configs: {
+        Row: {
+          account_email: string | null
+          created_at: string
+          id: string
+          is_approved: boolean | null
+          is_enabled: boolean | null
+          network: Database["public"]["Enums"]["ad_network"]
+          publisher_id: string | null
+          settings: Json | null
+          updated_at: string
+          verification_code: string | null
+        }
+        Insert: {
+          account_email?: string | null
+          created_at?: string
+          id?: string
+          is_approved?: boolean | null
+          is_enabled?: boolean | null
+          network: Database["public"]["Enums"]["ad_network"]
+          publisher_id?: string | null
+          settings?: Json | null
+          updated_at?: string
+          verification_code?: string | null
+        }
+        Update: {
+          account_email?: string | null
+          created_at?: string
+          id?: string
+          is_approved?: boolean | null
+          is_enabled?: boolean | null
+          network?: Database["public"]["Enums"]["ad_network"]
+          publisher_id?: string | null
+          settings?: Json | null
+          updated_at?: string
+          verification_code?: string | null
+        }
+        Relationships: []
+      }
+      ad_units: {
+        Row: {
+          ad_code: string | null
+          ad_slot_id: string | null
+          clicks: number | null
+          created_at: string
+          display_order: number | null
+          height: number | null
+          id: string
+          impressions: number | null
+          is_enabled: boolean | null
+          is_responsive: boolean | null
+          name: string
+          network: Database["public"]["Enums"]["ad_network"]
+          position: Database["public"]["Enums"]["ad_position"]
+          revenue: number | null
+          target_countries: string[] | null
+          target_pages: string[] | null
+          updated_at: string
+          width: number | null
+        }
+        Insert: {
+          ad_code?: string | null
+          ad_slot_id?: string | null
+          clicks?: number | null
+          created_at?: string
+          display_order?: number | null
+          height?: number | null
+          id?: string
+          impressions?: number | null
+          is_enabled?: boolean | null
+          is_responsive?: boolean | null
+          name: string
+          network: Database["public"]["Enums"]["ad_network"]
+          position: Database["public"]["Enums"]["ad_position"]
+          revenue?: number | null
+          target_countries?: string[] | null
+          target_pages?: string[] | null
+          updated_at?: string
+          width?: number | null
+        }
+        Update: {
+          ad_code?: string | null
+          ad_slot_id?: string | null
+          clicks?: number | null
+          created_at?: string
+          display_order?: number | null
+          height?: number | null
+          id?: string
+          impressions?: number | null
+          is_enabled?: boolean | null
+          is_responsive?: boolean | null
+          name?: string
+          network?: Database["public"]["Enums"]["ad_network"]
+          position?: Database["public"]["Enums"]["ad_position"]
+          revenue?: number | null
+          target_countries?: string[] | null
+          target_pages?: string[] | null
+          updated_at?: string
+          width?: number | null
+        }
+        Relationships: []
+      }
       ai_assistant_config: {
         Row: {
           assistant_name: string
@@ -2166,6 +2306,16 @@ export type Database = {
         }
         Returns: boolean
       }
+      increment_ad_impression: {
+        Args: {
+          _ad_unit_id: string
+          _country?: string
+          _device_type?: string
+          _page_url?: string
+          _user_id?: string
+        }
+        Returns: undefined
+      }
       increment_daily_usage: { Args: { _user_id: string }; Returns: number }
       increment_trend_usage: { Args: { trend_id: string }; Returns: undefined }
       is_vietnamese_text: { Args: { text_input: string }; Returns: boolean }
@@ -2222,6 +2372,22 @@ export type Database = {
       update_login_streak: { Args: { _user_id: string }; Returns: Json }
     }
     Enums: {
+      ad_network:
+        | "google_adsense"
+        | "propeller_ads"
+        | "adsterra"
+        | "ezoic"
+        | "mediavine"
+        | "custom"
+      ad_position:
+        | "header"
+        | "footer"
+        | "sidebar_left"
+        | "sidebar_right"
+        | "in_content"
+        | "between_results"
+        | "popup"
+        | "sticky_bottom"
       app_role: "admin" | "user"
     }
     CompositeTypes: {
@@ -2350,6 +2516,24 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      ad_network: [
+        "google_adsense",
+        "propeller_ads",
+        "adsterra",
+        "ezoic",
+        "mediavine",
+        "custom",
+      ],
+      ad_position: [
+        "header",
+        "footer",
+        "sidebar_left",
+        "sidebar_right",
+        "in_content",
+        "between_results",
+        "popup",
+        "sticky_bottom",
+      ],
       app_role: ["admin", "user"],
     },
   },
