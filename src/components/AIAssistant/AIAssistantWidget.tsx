@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { MessageCircle, X, Send, Settings, Loader2, Image, Download, Sparkles, ImagePlus, Star, BookMarked, Trash2, Images, Share2, Copy, Link, Facebook, Twitter } from 'lucide-react';
+import { MessageCircle, X, Send, Settings, Loader2, Image, Download, Sparkles, ImagePlus, Star, BookMarked, Trash2, Images, Share2, Copy, Link, Facebook, Twitter, Maximize2, Minimize2, Square } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -143,6 +143,7 @@ export function AIAssistantWidget() {
   const [activeTab, setActiveTab] = useState<'chat' | 'prompts' | 'gallery'>('chat');
   const [favoritePrompts, setFavoritePrompts] = useState<FavoritePrompt[]>([]);
   const [generatedImages, setGeneratedImages] = useState<GeneratedImage[]>([]);
+  const [windowSize, setWindowSize] = useState<'normal' | 'expanded' | 'fullscreen'>('normal');
   const scrollRef = useRef<HTMLDivElement>(null);
   const lastProactiveCheck = useRef<number>(0);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -643,7 +644,14 @@ export function AIAssistantWidget() {
 
       {/* Chat window */}
       {isOpen && (
-        <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 w-[calc(100vw-2rem)] sm:w-[380px] h-[calc(100vh-6rem)] sm:h-[600px] max-h-[600px] bg-background border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 duration-300">
+        <div className={cn(
+          "fixed z-50 bg-background border border-border shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 duration-300",
+          windowSize === 'fullscreen' 
+            ? "inset-0 rounded-none" 
+            : windowSize === 'expanded'
+            ? "bottom-4 right-4 sm:bottom-6 sm:right-6 w-[calc(100vw-2rem)] sm:w-[600px] h-[calc(100vh-2rem)] sm:h-[80vh] max-h-[800px] rounded-2xl"
+            : "bottom-4 right-4 sm:bottom-6 sm:right-6 w-[calc(100vw-2rem)] sm:w-[380px] h-[calc(100vh-6rem)] sm:h-[600px] max-h-[600px] rounded-2xl"
+        )}>
           {/* Header */}
           <div className="flex items-center justify-between p-4 border-b border-border bg-muted/50">
             <div className="flex items-center gap-3">
@@ -667,14 +675,69 @@ export function AIAssistantWidget() {
                 size="icon"
                 onClick={() => setShowSettings(true)}
                 className="h-8 w-8"
+                title="Cài đặt"
               >
                 <Settings className="h-4 w-4" />
               </Button>
+              {windowSize === 'fullscreen' ? (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setWindowSize('normal')}
+                  className="h-8 w-8"
+                  title="Thu nhỏ"
+                >
+                  <Minimize2 className="h-4 w-4" />
+                </Button>
+              ) : windowSize === 'expanded' ? (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setWindowSize('normal')}
+                    className="h-8 w-8"
+                    title="Thu nhỏ"
+                  >
+                    <Minimize2 className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setWindowSize('fullscreen')}
+                    className="h-8 w-8"
+                    title="Toàn màn hình"
+                  >
+                    <Maximize2 className="h-4 w-4" />
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setWindowSize('expanded')}
+                    className="h-8 w-8"
+                    title="Phóng to"
+                  >
+                    <Square className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setWindowSize('fullscreen')}
+                    className="h-8 w-8"
+                    title="Toàn màn hình"
+                  >
+                    <Maximize2 className="h-4 w-4" />
+                  </Button>
+                </>
+              )}
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => setIsOpen(false)}
                 className="h-8 w-8"
+                title="Đóng"
               >
                 <X className="h-4 w-4" />
               </Button>
