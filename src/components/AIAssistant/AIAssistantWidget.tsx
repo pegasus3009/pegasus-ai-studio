@@ -235,18 +235,24 @@ export function AIAssistantWidget() {
     };
   }, [isOpen]);
 
-  // ESC key to exit fullscreen
+  // Keyboard shortcuts: ESC to exit fullscreen, Ctrl+Shift+A to toggle chat
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && windowSize === 'fullscreen') {
+      // Ctrl+Shift+A to toggle chat
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        setIsOpen(prev => !prev);
+        return;
+      }
+      
+      // ESC to exit fullscreen
+      if (e.key === 'Escape' && isOpen && windowSize === 'fullscreen') {
         setWindowSize('normal');
       }
     };
 
-    if (isOpen && windowSize === 'fullscreen') {
-      document.addEventListener('keydown', handleKeyDown);
-      return () => document.removeEventListener('keydown', handleKeyDown);
-    }
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, windowSize]);
 
   // Load config and chat history
