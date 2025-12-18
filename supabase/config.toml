@@ -148,3 +148,6 @@ verify_jwt = false
 
 [functions.fetch-trending-prompts]
 verify_jwt = true
+
+[functions.fetch-creative-prompts]
+verify_jwt = true

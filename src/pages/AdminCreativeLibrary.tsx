@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Upload, Sparkles, Loader2, Image as ImageIcon, AlertTriangle, X } from "lucide-react";
+import { Upload, Sparkles, Loader2, Image as ImageIcon, AlertTriangle, X, RefreshCw, ExternalLink, Check, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { saveBilingualTranslations } from "@/lib/translationUtils";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -33,6 +33,18 @@ const CATEGORIES = [
   "Other"
 ];
 
+interface FetchedPrompt {
+  id: string;
+  prompt: string;
+  imageUrl: string;
+  sourceUrl: string;
+  source: string;
+  name?: string;
+  description?: string;
+  tags?: string[];
+  category?: string;
+}
+
 const AdminCreativeLibrary = () => {
   const { language, t } = useLanguage();
   const { toast } = useToast();
@@ -52,6 +64,13 @@ const AdminCreativeLibrary = () => {
   const [isSynthesizing, setIsSynthesizing] = useState(false);
   const [imageValidation, setImageValidation] = useState<{ warning?: string; size?: number; format?: string } | null>(null);
   const [isOptimizing, setIsOptimizing] = useState(false);
+  
+  // Fetch prompts state
+  const [fetchingPrompts, setFetchingPrompts] = useState(false);
+  const [selectedSource, setSelectedSource] = useState<string>("civitai");
+  const [fetchedPrompts, setFetchedPrompts] = useState<FetchedPrompt[]>([]);
+  const [selectedPrompts, setSelectedPrompts] = useState<Set<string>>(new Set());
+  const [importingPrompts, setImportingPrompts] = useState(false);
 
   const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -368,6 +387,176 @@ const AdminCreativeLibrary = () => {
     }
   };
 
+  // Fetch prompts from external sources
+  const handleFetchPrompts = async () => {
+    setFetchingPrompts(true);
+    setFetchedPrompts([]);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast({
+          variant: "destructive",
+          title: "Lỗi",
+          description: "Vui lòng đăng nhập lại",
+        });
+        return;
+      }
+
+      const sources = selectedSource === "all" 
+        ? ["civitai", "openart", "tensorart", "lexica", "curated"] 
+        : [selectedSource];
+
+      toast({
+        title: "Đang fetch...",
+        description: `Đang lấy prompts từ ${sources.join(", ")}`,
+      });
+
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/fetch-creative-prompts`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ sources, limit: 20 }),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to fetch prompts");
+      }
+
+      setFetchedPrompts(result.prompts || []);
+      toast({
+        title: "Thành công",
+        description: `Đã tìm thấy ${result.prompts?.length || 0} prompts`,
+      });
+    } catch (error: any) {
+      console.error("Error fetching prompts:", error);
+      toast({
+        variant: "destructive",
+        title: "Lỗi",
+        description: error.message || "Không thể fetch prompts",
+      });
+    } finally {
+      setFetchingPrompts(false);
+    }
+  };
+
+  const handleSelectPrompt = (id: string, checked: boolean) => {
+    const newSelected = new Set(selectedPrompts);
+    if (checked) {
+      newSelected.add(id);
+    } else {
+      newSelected.delete(id);
+    }
+    setSelectedPrompts(newSelected);
+  };
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedPrompts(new Set(fetchedPrompts.map(p => p.id)));
+    } else {
+      setSelectedPrompts(new Set());
+    }
+  };
+
+  const handleImportSelected = async () => {
+    if (selectedPrompts.size === 0) {
+      toast({
+        variant: "destructive",
+        title: "Lỗi",
+        description: "Vui lòng chọn ít nhất một prompt",
+      });
+      return;
+    }
+
+    setImportingPrompts(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("User not authenticated");
+
+      const selectedItems = fetchedPrompts.filter(p => selectedPrompts.has(p.id));
+      let imported = 0;
+      let errors = 0;
+
+      for (const item of selectedItems) {
+        try {
+          // Check if already exists
+          const { data: existing } = await supabase
+            .from("creative_styles")
+            .select("id")
+            .eq("prompt", item.prompt)
+            .single();
+
+          if (existing) {
+            console.log("Prompt already exists, skipping");
+            continue;
+          }
+
+          // Insert into creative_styles
+          const { error: insertError } = await supabase
+            .from("creative_styles")
+            .insert({
+              name: item.name || `Style from ${item.source}`,
+              description: item.description || `Imported from ${item.source}`,
+              prompt: item.prompt,
+              tags: item.tags || [item.source, "imported"],
+              category: item.category || "Portrait",
+              image_url: item.imageUrl || "",
+              user_id: user.id,
+              is_approved: true,
+              is_featured: false,
+            });
+
+          if (insertError) throw insertError;
+          imported++;
+        } catch (err) {
+          console.error("Error importing prompt:", err);
+          errors++;
+        }
+      }
+
+      toast({
+        title: "Hoàn tất",
+        description: `Đã import ${imported} prompts${errors > 0 ? `, ${errors} lỗi` : ""}`,
+      });
+
+      // Clear selections
+      setSelectedPrompts(new Set());
+      setFetchedPrompts(prev => prev.filter(p => !selectedPrompts.has(p.id)));
+    } catch (error: any) {
+      console.error("Error importing prompts:", error);
+      toast({
+        variant: "destructive",
+        title: "Lỗi",
+        description: error.message || "Không thể import prompts",
+      });
+    } finally {
+      setImportingPrompts(false);
+    }
+  };
+
+  const getSourceBadge = (source: string) => {
+    switch (source) {
+      case 'civitai':
+        return <Badge variant="outline" className="bg-purple-500/10 text-purple-500 border-purple-500/30">Civitai</Badge>;
+      case 'openart':
+        return <Badge variant="outline" className="bg-blue-500/10 text-blue-500 border-blue-500/30">OpenArt</Badge>;
+      case 'tensorart':
+        return <Badge variant="outline" className="bg-cyan-500/10 text-cyan-500 border-cyan-500/30">Tensor.art</Badge>;
+      case 'lexica':
+        return <Badge variant="outline" className="bg-orange-500/10 text-orange-500 border-orange-500/30">Lexica</Badge>;
+      case 'curated':
+        return <Badge variant="outline" className="bg-yellow-500/10 text-yellow-500 border-yellow-500/30">Curated</Badge>;
+      default:
+        return <Badge variant="outline">{source}</Badge>;
+    }
+  };
+
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="max-w-4xl mx-auto">
@@ -381,9 +570,13 @@ const AdminCreativeLibrary = () => {
         </div>
 
         <Tabs defaultValue="styles" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 mb-6">
+          <TabsList className="grid w-full grid-cols-3 mb-6">
             <TabsTrigger value="styles">
               {t('admin_library.add_styles_tab', 'Thêm Phong Cách')}
+            </TabsTrigger>
+            <TabsTrigger value="fetch">
+              <RefreshCw className="w-4 h-4 mr-1" />
+              Fetch Prompts
             </TabsTrigger>
             <TabsTrigger value="collections">
               {t('admin_library.collections_tab', 'Bộ Sưu Tập')}
@@ -646,6 +839,151 @@ const AdminCreativeLibrary = () => {
             )}
           </Button>
         </form>
+          </TabsContent>
+
+          <TabsContent value="fetch">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <RefreshCw className="w-5 h-5" />
+                  Fetch Prompts từ Nguồn Bên Ngoài
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Source Selection */}
+                <div className="flex flex-wrap gap-4 items-end">
+                  <div className="space-y-2">
+                    <Label>Chọn nguồn</Label>
+                    <Select value={selectedSource} onValueChange={setSelectedSource}>
+                      <SelectTrigger className="w-[180px]">
+                        <SelectValue placeholder="Chọn nguồn" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="civitai">Civitai</SelectItem>
+                        <SelectItem value="openart">OpenArt.ai</SelectItem>
+                        <SelectItem value="tensorart">Tensor.art</SelectItem>
+                        <SelectItem value="lexica">Lexica</SelectItem>
+                        <SelectItem value="curated">Curated (Chất lượng cao)</SelectItem>
+                        <SelectItem value="all">Tất cả nguồn</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <Button
+                    onClick={handleFetchPrompts}
+                    disabled={fetchingPrompts}
+                  >
+                    {fetchingPrompts ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Đang fetch...
+                      </>
+                    ) : (
+                      <>
+                        <RefreshCw className="w-4 h-4 mr-2" />
+                        Fetch Prompts
+                      </>
+                    )}
+                  </Button>
+                </div>
+
+                {/* Results */}
+                {fetchedPrompts.length > 0 && (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={selectedPrompts.size === fetchedPrompts.length}
+                          onChange={(e) => handleSelectAll(e.target.checked)}
+                          className="h-4 w-4 rounded border-muted"
+                        />
+                        <span className="text-sm text-muted-foreground">
+                          Chọn tất cả ({selectedPrompts.size}/{fetchedPrompts.length})
+                        </span>
+                      </div>
+                      <Button
+                        onClick={handleImportSelected}
+                        disabled={importingPrompts || selectedPrompts.size === 0}
+                        size="sm"
+                      >
+                        {importingPrompts ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Đang import...
+                          </>
+                        ) : (
+                          <>
+                            <Check className="w-4 h-4 mr-2" />
+                            Import ({selectedPrompts.size})
+                          </>
+                        )}
+                      </Button>
+                    </div>
+
+                    <div className="grid gap-4 max-h-[600px] overflow-y-auto">
+                      {fetchedPrompts.map((item) => (
+                        <Card key={item.id} className={`p-4 ${selectedPrompts.has(item.id) ? 'ring-2 ring-primary' : ''}`}>
+                          <div className="flex gap-4">
+                            <input
+                              type="checkbox"
+                              checked={selectedPrompts.has(item.id)}
+                              onChange={(e) => handleSelectPrompt(item.id, e.target.checked)}
+                              className="h-4 w-4 mt-1 rounded border-muted"
+                            />
+                            {item.imageUrl && (
+                              <div className="w-24 h-24 flex-shrink-0 rounded overflow-hidden bg-muted">
+                                <img 
+                                  src={item.imageUrl} 
+                                  alt="" 
+                                  className="w-full h-full object-cover"
+                                  onError={(e) => {
+                                    (e.target as HTMLImageElement).style.display = 'none';
+                                  }}
+                                />
+                              </div>
+                            )}
+                            <div className="flex-1 min-w-0 space-y-2">
+                              <div className="flex items-center gap-2">
+                                {getSourceBadge(item.source)}
+                                {item.sourceUrl && item.sourceUrl !== 'curated' && (
+                                  <a 
+                                    href={item.sourceUrl} 
+                                    target="_blank" 
+                                    rel="noopener noreferrer"
+                                    className="text-muted-foreground hover:text-foreground"
+                                  >
+                                    <ExternalLink className="w-4 h-4" />
+                                  </a>
+                                )}
+                              </div>
+                              <p className="text-sm line-clamp-3 text-muted-foreground">
+                                {item.prompt}
+                              </p>
+                              {item.tags && item.tags.length > 0 && (
+                                <div className="flex flex-wrap gap-1">
+                                  {item.tags.slice(0, 5).map((tag, i) => (
+                                    <Badge key={i} variant="secondary" className="text-xs">
+                                      {tag}
+                                    </Badge>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </Card>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {fetchedPrompts.length === 0 && !fetchingPrompts && (
+                  <div className="text-center py-12 text-muted-foreground">
+                    <RefreshCw className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                    <p>Chọn nguồn và nhấn "Fetch Prompts" để lấy danh sách prompts</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </TabsContent>
 
           <TabsContent value="collections">
