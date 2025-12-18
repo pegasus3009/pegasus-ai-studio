@@ -44,7 +44,7 @@ interface TrendingPrompt {
   preview_image_url?: string;
 }
 
-interface PromptHeroItem {
+interface PromptItem {
   prompt: string;
   imageUrl: string;
   sourceUrl: string;
@@ -57,6 +57,18 @@ interface LexicaImage {
   srcSmall: string;
 }
 
+interface OpenArtItem {
+  id: string;
+  prompt: string;
+  image_url: string;
+}
+
+interface TensorArtItem {
+  id: string;
+  prompt: string;
+  imageUrl: string;
+}
+
 // Keywords indicating portrait/character images suitable for face swap
 const PORTRAIT_KEYWORDS = [
   'portrait', 'person', 'woman', 'man', 'girl', 'boy', 'face', 'human',
@@ -64,14 +76,16 @@ const PORTRAIT_KEYWORDS = [
   'photorealistic', 'cinematic portrait', 'studio portrait', 'fashion',
   'celebrity', 'actor', 'actress', 'professional', 'beautiful woman',
   'handsome man', 'young woman', 'young man', 'asian', 'european',
-  'full body', 'half body', 'upper body', 'close up', 'closeup'
+  'full body', 'half body', 'upper body', 'close up', 'closeup',
+  'looking at camera', 'front view', 'side profile', 'elegant', 'glamour'
 ];
 
 // Keywords to exclude (abstract, landscapes, objects without people)
 const EXCLUDE_KEYWORDS = [
   'landscape', 'scenery', 'abstract', 'pattern', 'texture', 'animal only',
   'building', 'architecture', 'food', 'car', 'vehicle', 'robot only',
-  'monster', 'creature', 'no humans', 'nobody', 'empty', 'still life'
+  'monster', 'creature', 'no humans', 'nobody', 'empty', 'still life',
+  'nsfw', 'nude', 'naked', 'explicit'
 ];
 
 function isPortraitPrompt(prompt: string): boolean {
@@ -97,10 +111,8 @@ async function fetchCivitaiTrending(): Promise<CivitaiImage[]> {
     
     // Fetch trending/featured images with portrait focus
     const queries = [
-      // Featured/trending portraits
-      "https://civitai.com/api/v1/images?limit=30&sort=Most%20Reactions&period=Week&nsfw=None",
-      // Specifically search for portraits
-      "https://civitai.com/api/v1/images?limit=30&sort=Most%20Reactions&period=Month&nsfw=None",
+      "https://civitai.com/api/v1/images?limit=50&sort=Most%20Reactions&period=Week&nsfw=None",
+      "https://civitai.com/api/v1/images?limit=50&sort=Most%20Reactions&period=Month&nsfw=None",
     ];
     
     const allImages: CivitaiImage[] = [];
@@ -108,7 +120,10 @@ async function fetchCivitaiTrending(): Promise<CivitaiImage[]> {
     for (const url of queries) {
       try {
         const response = await fetch(url, {
-          headers: { "Content-Type": "application/json" },
+          headers: { 
+            "Content-Type": "application/json",
+            "User-Agent": "Mozilla/5.0 (compatible; TrendBot/1.0)"
+          },
         });
         
         if (response.ok) {
@@ -122,6 +137,8 @@ async function fetchCivitaiTrending(): Promise<CivitaiImage[]> {
           });
           
           allImages.push(...portraitImages);
+        } else {
+          console.log(`Civitai query failed with status: ${response.status}`);
         }
       } catch (err) {
         console.error("Error fetching Civitai query:", err);
@@ -141,117 +158,223 @@ async function fetchCivitaiTrending(): Promise<CivitaiImage[]> {
     );
     
     console.log(`Civitai: Found ${uniqueImages.length} portrait images from ${allImages.length} total`);
-    return uniqueImages.slice(0, 20);
+    return uniqueImages.slice(0, 30);
   } catch (error) {
     console.error("Error fetching from Civitai:", error);
     return [];
   }
 }
 
-async function fetchPromptHeroTrending(): Promise<PromptHeroItem[]> {
+// Fetch from OpenArt.ai - curated AI art platform
+async function fetchOpenArtTrending(): Promise<PromptItem[]> {
   try {
-    console.log("Fetching from PromptHero - portraits only...");
+    console.log("Fetching from OpenArt.ai - portrait focus...");
     
-    // PromptHero doesn't have a public API, so we'll use a curated approach
-    // Fetch from their explore/trending page structure
-    const response = await fetch("https://prompthero.com/api/prompts?sort=popular&limit=30", {
-      headers: {
-        "Accept": "application/json",
-        "User-Agent": "Mozilla/5.0 (compatible; TrendBot/1.0)",
-      },
-    });
-
-    if (!response.ok) {
-      // Fallback: try RSS or alternative endpoints
-      console.log("PromptHero API not available, trying alternative...");
-      
-      // Try fetching from their public sitemap or explore page
-      const altResponse = await fetch("https://prompthero.com/top", {
-        headers: {
-          "User-Agent": "Mozilla/5.0 (compatible; TrendBot/1.0)",
-        },
-      });
-
-      if (!altResponse.ok) {
-        console.error("PromptHero fetch failed:", altResponse.status);
-        return [];
-      }
-
-      const html = await altResponse.text();
-      
-      // Parse prompts from HTML (simplified extraction)
-      const prompts: PromptHeroItem[] = [];
-      
-      // Look for structured data or meta tags
-      const promptMatches = html.matchAll(/data-prompt="([^"]+)"/g);
-      const imageMatches = html.matchAll(/data-image-url="([^"]+)"/g);
-      
-      const promptArr = [...promptMatches].map(m => m[1]);
-      const imageArr = [...imageMatches].map(m => m[1]);
-      
-      for (let i = 0; i < Math.min(promptArr.length, imageArr.length, 20); i++) {
-        const decodedPrompt = decodeURIComponent(promptArr[i]);
-        // Only include if it's a portrait/character prompt
-        if (promptArr[i] && promptArr[i].length > 20 && isPortraitPrompt(decodedPrompt)) {
-          prompts.push({
-            prompt: decodedPrompt,
-            imageUrl: imageArr[i],
-            sourceUrl: `https://prompthero.com/prompt/${i}`,
-          });
-        }
-      }
-
-      // If HTML parsing didn't work, return empty
-      if (prompts.length === 0) {
-        console.log("HTML parsing returned 0 portrait results, skipping PromptHero");
-        return [];
-      }
-
-      return prompts;
-    }
-
-    const data = await response.json();
-    return (data.prompts || [])
-      .filter((p: any) => {
-        const prompt = p.prompt || p.text;
-        return prompt && prompt.length > 20 && isPortraitPrompt(prompt);
-      })
-      .map((p: any) => ({
-        prompt: p.prompt || p.text,
-        imageUrl: p.image_url || p.imageUrl,
-        sourceUrl: p.url || `https://prompthero.com/prompt/${p.id}`,
-      }));
-  } catch (error) {
-    console.error("Error fetching from PromptHero:", error);
-    return [];
-  }
-}
-
-async function fetchLexicaTrending(): Promise<LexicaImage[]> {
-  try {
-    console.log("Fetching from Lexica.art - portrait focus...");
-    
-    // Search specifically for portrait/character content
-    const portraitQueries = [
-      "beautiful portrait photography",
-      "cinematic portrait woman",
+    // OpenArt has a GraphQL-like API for exploring prompts
+    const searchQueries = [
+      "portrait photography woman",
+      "cinematic portrait man",
       "professional headshot",
-      "fashion model portrait",
-      "realistic human portrait",
-      "studio portrait lighting",
+      "fashion model editorial",
+      "realistic human portrait"
     ];
     
-    const allImages: LexicaImage[] = [];
+    const allItems: PromptItem[] = [];
     
-    // Fetch from multiple portrait-focused queries
-    for (const query of portraitQueries.slice(0, 3)) { // Limit to 3 queries to avoid rate limiting
+    for (const query of searchQueries.slice(0, 3)) {
       try {
         const response = await fetch(
-          `https://lexica.art/api/v1/search?q=${encodeURIComponent(query)}`,
+          `https://openart.ai/api/explore?q=${encodeURIComponent(query)}&limit=20`,
           {
             headers: {
               "Accept": "application/json",
               "User-Agent": "Mozilla/5.0 (compatible; TrendBot/1.0)",
+            },
+          }
+        );
+        
+        if (response.ok) {
+          const data = await response.json();
+          const items = (data.items || data.results || [])
+            .filter((item: any) => {
+              const prompt = item.prompt || item.text || "";
+              return prompt.length > 30 && isPortraitPrompt(prompt);
+            })
+            .map((item: any) => ({
+              prompt: item.prompt || item.text,
+              imageUrl: item.image_url || item.imageUrl || item.url,
+              sourceUrl: `https://openart.ai/discovery/${item.id || item._id}`,
+            }));
+          allItems.push(...items);
+        }
+        
+        await new Promise(resolve => setTimeout(resolve, 300));
+      } catch (err) {
+        console.error("Error fetching OpenArt query:", err);
+      }
+    }
+    
+    console.log(`OpenArt: Found ${allItems.length} portrait prompts`);
+    return allItems.slice(0, 20);
+  } catch (error) {
+    console.error("Error fetching from OpenArt:", error);
+    return [];
+  }
+}
+
+// Fetch from Tensor.art - popular AI art community
+async function fetchTensorArtTrending(): Promise<PromptItem[]> {
+  try {
+    console.log("Fetching from Tensor.art - portrait focus...");
+    
+    const response = await fetch(
+      "https://tensor.art/api/community/posts?category=hot&limit=50",
+      {
+        headers: {
+          "Accept": "application/json",
+          "User-Agent": "Mozilla/5.0 (compatible; TrendBot/1.0)",
+        },
+      }
+    );
+    
+    if (!response.ok) {
+      console.log(`Tensor.art API returned status: ${response.status}`);
+      return [];
+    }
+    
+    const data = await response.json();
+    const posts = data.posts || data.items || data.data || [];
+    
+    const portraitPosts = posts
+      .filter((post: any) => {
+        const prompt = post.prompt || post.description || "";
+        return prompt.length > 30 && isPortraitPrompt(prompt);
+      })
+      .map((post: any) => ({
+        prompt: post.prompt || post.description,
+        imageUrl: post.image_url || post.imageUrl || post.cover,
+        sourceUrl: `https://tensor.art/posts/${post.id}`,
+      }));
+    
+    console.log(`Tensor.art: Found ${portraitPosts.length} portrait posts`);
+    return portraitPosts.slice(0, 20);
+  } catch (error) {
+    console.error("Error fetching from Tensor.art:", error);
+    return [];
+  }
+}
+
+// Fetch curated portrait prompts - reliable fallback with quality prompts
+async function fetchCuratedPortraitPrompts(): Promise<PromptItem[]> {
+  console.log("Loading curated portrait prompts...");
+  
+  // High-quality curated prompts specifically designed for face swap
+  const curatedPrompts = [
+    {
+      prompt: "Professional headshot portrait of a confident business executive, studio lighting, neutral background, sharp focus, wearing formal attire, looking directly at camera, 8k quality",
+      imageUrl: "",
+      sourceUrl: "curated",
+    },
+    {
+      prompt: "Cinematic portrait of an elegant woman in golden hour lighting, soft bokeh background, natural makeup, flowing hair, film grain, shot on 85mm lens, atmospheric mood",
+      imageUrl: "",
+      sourceUrl: "curated",
+    },
+    {
+      prompt: "Fashion editorial portrait, high-end magazine style, dramatic lighting, bold colors, confident pose, professional model, retouched skin, studio photography",
+      imageUrl: "",
+      sourceUrl: "curated",
+    },
+    {
+      prompt: "Vintage Hollywood glamour portrait, black and white, classic film star style, dramatic shadows, elegant jewelry, sophisticated hairstyle, timeless beauty",
+      imageUrl: "",
+      sourceUrl: "curated",
+    },
+    {
+      prompt: "Modern K-pop idol style portrait, flawless skin, vibrant colors, trendy hairstyle, youth fashion, studio lighting, high definition, looking at camera",
+      imageUrl: "",
+      sourceUrl: "curated",
+    },
+    {
+      prompt: "Artistic portrait with dramatic chiaroscuro lighting, renaissance inspired, rich colors, painterly quality, emotional expression, fine art photography",
+      imageUrl: "",
+      sourceUrl: "curated",
+    },
+    {
+      prompt: "Superhero movie poster style portrait, epic lighting, dynamic pose, powerful expression, detailed costume, cinematic color grading, blockbuster aesthetic",
+      imageUrl: "",
+      sourceUrl: "curated",
+    },
+    {
+      prompt: "Anime-inspired real person portrait, large expressive eyes, soft features, pastel color palette, magical atmosphere, dreamy bokeh, kawaii aesthetic",
+      imageUrl: "",
+      sourceUrl: "curated",
+    },
+    {
+      prompt: "Royal portrait in ornate palace setting, wearing crown and royal robes, regal pose, luxurious background, oil painting style, majestic lighting",
+      imageUrl: "",
+      sourceUrl: "curated",
+    },
+    {
+      prompt: "Cyberpunk character portrait, neon lights reflection, futuristic city background, tech implants, holographic effects, rain atmosphere, blade runner style",
+      imageUrl: "",
+      sourceUrl: "curated",
+    },
+    {
+      prompt: "Romantic wedding portrait, soft natural light, dreamy atmosphere, elegant dress, beautiful flowers, emotional moment, fine art photography style",
+      imageUrl: "",
+      sourceUrl: "curated",
+    },
+    {
+      prompt: "Fantasy elf character portrait, pointed ears, ethereal beauty, forest background, magical lighting, detailed costume, mystical atmosphere",
+      imageUrl: "",
+      sourceUrl: "curated",
+    },
+    {
+      prompt: "Professional athlete portrait, dynamic action pose, sports equipment, stadium background, intense expression, dramatic lighting, victory moment",
+      imageUrl: "",
+      sourceUrl: "curated",
+    },
+    {
+      prompt: "Traditional Asian beauty portrait, hanfu or hanbok costume, elegant hairstyle, cherry blossom background, soft lighting, cultural aesthetic",
+      imageUrl: "",
+      sourceUrl: "curated",
+    },
+    {
+      prompt: "Steampunk adventurer portrait, Victorian era costume, brass goggles, mechanical accessories, aged sepia tones, industrial background",
+      imageUrl: "",
+      sourceUrl: "curated",
+    },
+  ];
+  
+  return curatedPrompts.map(p => ({
+    ...p,
+    source: "curated"
+  }));
+}
+
+// Try Lexica with updated approach
+async function fetchLexicaTrending(): Promise<PromptItem[]> {
+  try {
+    console.log("Fetching from Lexica.art - portrait focus...");
+    
+    const portraitQueries = [
+      "portrait photography professional",
+      "cinematic portrait lighting",
+      "fashion model headshot",
+    ];
+    
+    const allItems: PromptItem[] = [];
+    
+    for (const query of portraitQueries) {
+      try {
+        // Try the search API
+        const response = await fetch(
+          `https://lexica.art/api/v1/search?q=${encodeURIComponent(query)}&limit=20`,
+          {
+            headers: {
+              "Accept": "application/json",
+              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
             },
           }
         );
@@ -262,24 +385,30 @@ async function fetchLexicaTrending(): Promise<LexicaImage[]> {
             .filter((img: LexicaImage) => {
               if (!img.prompt || img.prompt.length < 30) return false;
               return isPortraitPrompt(img.prompt);
-            });
-          allImages.push(...images);
+            })
+            .map((img: LexicaImage) => ({
+              prompt: img.prompt,
+              imageUrl: img.src || img.srcSmall,
+              sourceUrl: `https://lexica.art/prompt/${img.id}`,
+            }));
+          allItems.push(...images);
+        } else {
+          console.log(`Lexica query failed: ${response.status}`);
         }
         
-        // Small delay between requests
         await new Promise(resolve => setTimeout(resolve, 500));
       } catch (err) {
         console.error("Error fetching Lexica query:", err);
       }
     }
     
-    // Remove duplicates based on ID
-    const uniqueImages = allImages.filter((img, index, self) =>
-      index === self.findIndex(i => i.id === img.id)
+    // Remove duplicates
+    const uniqueItems = allItems.filter((item, index, self) =>
+      index === self.findIndex(i => i.prompt === item.prompt)
     );
     
-    console.log(`Lexica: Found ${uniqueImages.length} portrait images from ${allImages.length} total`);
-    return uniqueImages.slice(0, 20);
+    console.log(`Lexica: Found ${uniqueItems.length} portrait images`);
+    return uniqueItems.slice(0, 20);
   } catch (error) {
     console.error("Error fetching from Lexica:", error);
     return [];
@@ -588,7 +717,7 @@ serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseKey);
     
     const body = await req.json();
-    const { action, limit = 5, sources = ["civitai"] } = body;
+    const { action, limit = 5, sources = ["civitai", "openart", "tensorart", "curated"] } = body;
 
     // Check if this is a cron job call
     const isCronCall = action === "cron-fetch";
@@ -654,30 +783,53 @@ serve(async (req) => {
         console.log(`Found ${validCivitai.length} valid items from Civitai`);
       }
 
-      // Fetch from PromptHero if requested
-      if (sources.includes("prompthero")) {
-        const promptHeroItems = await fetchPromptHeroTrending();
-        const validPromptHero = promptHeroItems
-          .filter((item) => item.prompt && item.prompt.length > 20)
-          .map((item) => ({
+      // Fetch from OpenArt if requested
+      if (sources.includes("openart")) {
+        const openArtItems = await fetchOpenArtTrending();
+        const validOpenArt = openArtItems
+          .filter((item: PromptItem) => item.prompt && item.prompt.length > 20)
+          .map((item: PromptItem) => ({
             ...item,
-            source: "prompthero",
+            source: "openart",
           }));
-        allItems.push(...validPromptHero);
-        console.log(`Found ${validPromptHero.length} valid items from PromptHero`);
+        allItems.push(...validOpenArt);
+        console.log(`Found ${validOpenArt.length} valid items from OpenArt`);
+      }
+
+      // Fetch from Tensor.art if requested
+      if (sources.includes("tensorart")) {
+        const tensorItems = await fetchTensorArtTrending();
+        const validTensor = tensorItems
+          .filter((item: PromptItem) => item.prompt && item.prompt.length > 20)
+          .map((item: PromptItem) => ({
+            ...item,
+            source: "tensorart",
+          }));
+        allItems.push(...validTensor);
+        console.log(`Found ${validTensor.length} valid items from Tensor.art`);
       }
 
       // Fetch from Lexica if requested
       if (sources.includes("lexica")) {
-        const lexicaImages = await fetchLexicaTrending();
-        const validLexica = lexicaImages.map((img) => ({
-          prompt: img.prompt,
-          imageUrl: img.src || img.srcSmall,
-          sourceUrl: `https://lexica.art/prompt/${img.id}`,
-          source: "lexica",
-        }));
+        const lexicaItems = await fetchLexicaTrending();
+        const validLexica = lexicaItems
+          .filter((item: PromptItem) => item.prompt && item.prompt.length > 20)
+          .map((item: PromptItem) => ({
+            ...item,
+            source: "lexica",
+          }));
         allItems.push(...validLexica);
         console.log(`Found ${validLexica.length} valid items from Lexica`);
+      }
+
+      // Fetch curated prompts if requested (always reliable)
+      if (sources.includes("curated")) {
+        const curatedItems = await fetchCuratedPortraitPrompts();
+        allItems.push(...curatedItems.map((item: PromptItem) => ({
+          ...item,
+          source: "curated",
+        })));
+        console.log(`Added ${curatedItems.length} curated portrait prompts`);
       }
 
       // Process all items
