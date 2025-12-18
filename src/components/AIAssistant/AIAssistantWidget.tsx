@@ -909,7 +909,10 @@ export function AIAssistantWidget() {
             : "top-4 bottom-4 right-4 sm:top-auto sm:bottom-6 sm:right-6 w-[calc(100vw-2rem)] sm:w-[380px] sm:h-[600px] sm:max-h-[600px] rounded-2xl"
         )}>
           {/* Header */}
-          <div className="flex items-center justify-between p-4 border-b border-border bg-muted/50">
+          <div className={cn(
+            "flex items-center justify-between p-4 border-b border-border bg-muted/50 shrink-0",
+            windowSize === 'fullscreen' && "bg-background/95 backdrop-blur-sm"
+          )}>
             <div className="flex items-center gap-3">
               <Avatar className="h-10 w-10">
                 <AvatarImage src={config.avatar_url} />
@@ -938,22 +941,14 @@ export function AIAssistantWidget() {
               {windowSize === 'fullscreen' ? (
                 <>
                   <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setWindowSize('expanded')}
-                    className="h-8 w-8"
-                    title="Phóng to"
-                  >
-                    <Square className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
+                    variant="secondary"
+                    size="sm"
                     onClick={() => setWindowSize('normal')}
-                    className="h-8 w-8"
+                    className="h-8 px-3 gap-1.5"
                     title="Thu nhỏ"
                   >
                     <Minimize2 className="h-4 w-4" />
+                    <span className="text-xs">Thu nhỏ</span>
                   </Button>
                 </>
               ) : windowSize === 'expanded' ? (
