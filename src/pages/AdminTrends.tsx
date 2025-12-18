@@ -160,7 +160,7 @@ export default function AdminTrends() {
       }
 
       const sources = selectedSource === "all" 
-        ? ["civitai", "prompthero", "lexica"] 
+        ? ["civitai", "openart", "tensorart", "lexica", "curated"] 
         : [selectedSource];
 
       const sourceNames = sources.join(" & ");
@@ -676,10 +676,14 @@ export default function AdminTrends() {
     switch (source) {
       case 'civitai':
         return <Badge variant="outline" className="bg-purple-500/10 text-purple-500 border-purple-500/30">Civitai</Badge>;
-      case 'prompthero':
-        return <Badge variant="outline" className="bg-blue-500/10 text-blue-500 border-blue-500/30">PromptHero</Badge>;
+      case 'openart':
+        return <Badge variant="outline" className="bg-blue-500/10 text-blue-500 border-blue-500/30">OpenArt</Badge>;
+      case 'tensorart':
+        return <Badge variant="outline" className="bg-cyan-500/10 text-cyan-500 border-cyan-500/30">Tensor.art</Badge>;
       case 'lexica':
         return <Badge variant="outline" className="bg-orange-500/10 text-orange-500 border-orange-500/30">Lexica</Badge>;
+      case 'curated':
+        return <Badge variant="outline" className="bg-yellow-500/10 text-yellow-500 border-yellow-500/30">Curated</Badge>;
       default:
         return <Badge variant="outline" className="bg-green-500/10 text-green-500 border-green-500/30">Manual</Badge>;
     }
@@ -822,9 +826,11 @@ export default function AdminTrends() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="civitai">Civitai</SelectItem>
-                    <SelectItem value="prompthero">PromptHero</SelectItem>
+                    <SelectItem value="openart">OpenArt.ai</SelectItem>
+                    <SelectItem value="tensorart">Tensor.art</SelectItem>
                     <SelectItem value="lexica">Lexica</SelectItem>
-                    <SelectItem value="all">Tất cả</SelectItem>
+                    <SelectItem value="curated">Curated (Chất lượng cao)</SelectItem>
+                    <SelectItem value="all">Tất cả nguồn</SelectItem>
                   </SelectContent>
                 </Select>
                 <Button
