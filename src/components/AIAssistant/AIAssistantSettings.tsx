@@ -20,7 +20,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Loader2, Trash2, Camera, X } from 'lucide-react';
+import { Loader2, Trash2, Camera, X, ImagePlus } from 'lucide-react';
 
 interface AssistantConfig {
   assistant_name: string;
@@ -28,6 +28,7 @@ interface AssistantConfig {
   pronouns: string;
   custom_instructions?: string;
   avatar_url?: string;
+  reference_image_url?: string;
 }
 
 interface AIAssistantSettingsProps {
@@ -73,7 +74,9 @@ export function AIAssistantSettings({
   const [isSaving, setIsSaving] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [isUploadingReference, setIsUploadingReference] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const referenceInputRef = useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
     setLocalConfig(config);
@@ -118,6 +121,45 @@ export function AIAssistantSettings({
     }
   };
 
+  const handleReferenceUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast.error('Vui lòng chọn file ảnh');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Ảnh phải nhỏ hơn 5MB');
+      return;
+    }
+
+    setIsUploadingReference(true);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}/assistant-reference-${Date.now()}.${fileExt}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from('style-images')
+        .upload(fileName, file, { upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('style-images')
+        .getPublicUrl(fileName);
+
+      setLocalConfig({ ...localConfig, reference_image_url: publicUrl });
+      toast.success('Đã tải lên ảnh tham chiếu');
+    } catch (error) {
+      console.error('Reference upload error:', error);
+      toast.error('Không thể tải lên ảnh');
+    } finally {
+      setIsUploadingReference(false);
+    }
+  };
+
   const handleSave = async () => {
     if (!user) return;
     setIsSaving(true);
@@ -132,6 +174,7 @@ export function AIAssistantSettings({
           pronouns: localConfig.pronouns,
           custom_instructions: localConfig.custom_instructions || null,
           avatar_url: localConfig.avatar_url || null,
+          reference_image_url: localConfig.reference_image_url || null,
           updated_at: new Date().toISOString()
         }, {
           onConflict: 'user_id'
@@ -302,6 +345,58 @@ export function AIAssistantSettings({
                 ))}
               </SelectContent>
             </Select>
+          </div>
+
+          {/* Reference image section */}
+          <div className="space-y-3">
+            <Label>Ảnh tham chiếu mặc định (tùy chọn)</Label>
+            <p className="text-xs text-muted-foreground">
+              Ảnh này sẽ được sử dụng làm tham chiếu khi tạo ảnh AI
+            </p>
+            <div className="flex items-start gap-4">
+              {localConfig.reference_image_url ? (
+                <div className="relative">
+                  <img 
+                    src={localConfig.reference_image_url} 
+                    alt="Reference" 
+                    className="h-20 w-20 object-cover rounded-lg border border-border"
+                  />
+                  <button
+                    onClick={() => setLocalConfig({ ...localConfig, reference_image_url: undefined })}
+                    className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full p-0.5"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ) : (
+                <div className="h-20 w-20 border-2 border-dashed border-muted-foreground/30 rounded-lg flex items-center justify-center">
+                  <ImagePlus className="h-6 w-6 text-muted-foreground/50" />
+                </div>
+              )}
+              <div className="flex-1">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => referenceInputRef.current?.click()}
+                  disabled={isUploadingReference}
+                  className="w-full"
+                >
+                  {isUploadingReference ? (
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  ) : (
+                    <ImagePlus className="h-4 w-4 mr-2" />
+                  )}
+                  Tải lên ảnh tham chiếu
+                </Button>
+                <input
+                  ref={referenceInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleReferenceUpload}
+                  className="hidden"
+                />
+              </div>
+            </div>
           </div>
 
           <div className="space-y-2">

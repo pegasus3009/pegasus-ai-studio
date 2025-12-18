@@ -43,7 +43,7 @@ serve(async (req) => {
   }
 
   try {
-    const { message, assistantConfig, featureUsage, chatHistory, userId } = await req.json();
+    const { message, assistantConfig, featureUsage, chatHistory, userId, referenceImageUrl } = await req.json();
 
     if (!message) {
       throw new Error('Message is required');
@@ -78,7 +78,34 @@ serve(async (req) => {
       
       // Generate image
       const imagePrompt = extractImagePrompt(message);
-      console.log('Generating image with prompt:', imagePrompt);
+      console.log('Generating image with prompt:', imagePrompt, 'Reference image:', referenceImageUrl ? 'yes' : 'no');
+      
+      // Build messages for image generation
+      const imageMessages: any[] = [];
+      
+      if (referenceImageUrl) {
+        // Include reference image in the request
+        imageMessages.push({
+          role: 'user',
+          content: [
+            {
+              type: 'text',
+              text: `Generate a high quality image based on this reference image. Instructions: ${imagePrompt}. Keep the style, mood and key elements from the reference while applying the requested changes. Make it visually appealing and detailed.`
+            },
+            {
+              type: 'image_url',
+              image_url: {
+                url: referenceImageUrl
+              }
+            }
+          ]
+        });
+      } else {
+        imageMessages.push({
+          role: 'user',
+          content: `Generate a high quality image: ${imagePrompt}. Make it visually appealing and detailed.`
+        });
+      }
       
       const imageResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
         method: 'POST',
@@ -88,12 +115,7 @@ serve(async (req) => {
         },
         body: JSON.stringify({
           model: 'google/gemini-2.5-flash-image-preview',
-          messages: [
-            {
-              role: 'user',
-              content: `Generate a high quality image: ${imagePrompt}. Make it visually appealing and detailed.`
-            }
-          ],
+          messages: imageMessages,
           modalities: ['image', 'text']
         }),
       });
@@ -144,9 +166,13 @@ serve(async (req) => {
           onConflict: 'user_id,feature_name'
         });
         
+        const replyText = referenceImageUrl 
+          ? `✨ Đây là ảnh được tạo từ ảnh tham chiếu của bạn!\n\n${textContent || 'Hy vọng bạn thích nhé! 🎨'}`
+          : `✨ Đây là ảnh bạn yêu cầu!\n\n${textContent || 'Hy vọng bạn thích nhé! 🎨'}`;
+        
         return new Response(
           JSON.stringify({ 
-            reply: `✨ Đây là ảnh bạn yêu cầu!\n\n${textContent || 'Hy vọng bạn thích nhé! 🎨'}`,
+            reply: replyText,
             type: 'image',
             imageUrl: imageUrl
           }),

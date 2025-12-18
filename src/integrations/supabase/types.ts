@@ -23,6 +23,7 @@ export type Database = {
           id: string
           personality: string | null
           pronouns: string | null
+          reference_image_url: string | null
           updated_at: string
           user_id: string
         }
@@ -34,6 +35,7 @@ export type Database = {
           id?: string
           personality?: string | null
           pronouns?: string | null
+          reference_image_url?: string | null
           updated_at?: string
           user_id: string
         }
@@ -45,6 +47,7 @@ export type Database = {
           id?: string
           personality?: string | null
           pronouns?: string | null
+          reference_image_url?: string | null
           updated_at?: string
           user_id?: string
         }
