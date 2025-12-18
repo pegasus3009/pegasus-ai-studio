@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { MessageCircle, X, Send, Settings, Loader2, Image, Download, Sparkles } from 'lucide-react';
+import { MessageCircle, X, Send, Settings, Loader2, Image, Download, Sparkles, ImagePlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -17,6 +17,7 @@ interface Message {
   created_at: string;
   type?: 'text' | 'image';
   imageUrl?: string;
+  referenceImageUrl?: string;
 }
 
 interface AssistantConfig {
@@ -25,6 +26,7 @@ interface AssistantConfig {
   pronouns: string;
   custom_instructions?: string;
   avatar_url?: string;
+  reference_image_url?: string;
 }
 
 interface FeatureUsage {
@@ -115,8 +117,11 @@ export function AIAssistantWidget() {
   const [featureUsage, setFeatureUsage] = useState<FeatureUsage[]>([]);
   const [proactiveMessage, setProactiveMessage] = useState<string | null>(null);
   const [showProactive, setShowProactive] = useState(false);
+  const [attachedImage, setAttachedImage] = useState<string | null>(null);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const lastProactiveCheck = useRef<number>(0);
+  const imageInputRef = useRef<HTMLInputElement>(null);
 
   // Load config and chat history
   useEffect(() => {
@@ -185,7 +190,8 @@ export function AIAssistantWidget() {
         personality: data.personality || 'friendly',
         pronouns: data.pronouns || 'tôi/bạn',
         custom_instructions: data.custom_instructions || undefined,
-        avatar_url: data.avatar_url || undefined
+        avatar_url: data.avatar_url || undefined,
+        reference_image_url: (data as any).reference_image_url || undefined
       });
     }
   };
@@ -232,11 +238,53 @@ export function AIAssistantWidget() {
     toast.success('Đang tải ảnh...');
   };
 
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast.error('Vui lòng chọn file ảnh');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Ảnh phải nhỏ hơn 5MB');
+      return;
+    }
+
+    setIsUploadingImage(true);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}/chat-reference-${Date.now()}.${fileExt}`;
+      
+      const { error: uploadError } = await supabase.storage
+        .from('style-images')
+        .upload(fileName, file, { upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('style-images')
+        .getPublicUrl(fileName);
+
+      setAttachedImage(publicUrl);
+      toast.success('Đã đính kèm ảnh tham chiếu');
+    } catch (error) {
+      console.error('Image upload error:', error);
+      toast.error('Không thể tải lên ảnh');
+    } finally {
+      setIsUploadingImage(false);
+      if (e.target) e.target.value = '';
+    }
+  };
+
   const sendMessage = async () => {
     if (!inputValue.trim() || isLoading || !user) return;
 
     const userMessage = inputValue.trim();
+    const currentAttachedImage = attachedImage;
     setInputValue('');
+    setAttachedImage(null);
     setIsLoading(true);
 
     // Add user message to UI immediately
@@ -245,7 +293,8 @@ export function AIAssistantWidget() {
       role: 'user',
       content: userMessage,
       created_at: new Date().toISOString(),
-      type: 'text'
+      type: 'text',
+      referenceImageUrl: currentAttachedImage || undefined
     };
     setMessages(prev => [...prev, tempUserMsg]);
 
@@ -254,8 +303,11 @@ export function AIAssistantWidget() {
       await supabase.from('ai_chat_history').insert({
         user_id: user.id,
         role: 'user',
-        content: userMessage
+        content: currentAttachedImage ? `[Ảnh tham chiếu] ${userMessage}` : userMessage
       });
+
+      // Determine reference image: attached > default from config
+      const referenceImage = currentAttachedImage || config.reference_image_url;
 
       // Call AI
       const { data, error } = await supabase.functions.invoke('ai-assistant-chat', {
@@ -264,7 +316,8 @@ export function AIAssistantWidget() {
           assistantConfig: config,
           featureUsage,
           chatHistory: messages.slice(-10),
-          userId: user.id
+          userId: user.id,
+          referenceImageUrl: referenceImage
         }
       });
 
@@ -483,6 +536,16 @@ export function AIAssistantWidget() {
                     "max-w-[75%]",
                     msg.role === 'user' ? 'text-right' : 'text-left'
                   )}>
+                    {/* Show reference image for user message */}
+                    {msg.role === 'user' && msg.referenceImageUrl && (
+                      <div className="mb-1">
+                        <img 
+                          src={msg.referenceImageUrl} 
+                          alt="Reference" 
+                          className="h-16 w-16 object-cover rounded-lg border border-border inline-block"
+                        />
+                      </div>
+                    )}
                     <div
                       className={cn(
                         "rounded-2xl px-4 py-2 text-sm whitespace-pre-wrap break-words",
@@ -536,12 +599,50 @@ export function AIAssistantWidget() {
 
           {/* Input */}
           <div className="p-4 border-t border-border">
+            {/* Attached image preview */}
+            {attachedImage && (
+              <div className="mb-2 relative inline-block">
+                <img 
+                  src={attachedImage} 
+                  alt="Attached" 
+                  className="h-16 w-16 object-cover rounded-lg border border-border"
+                />
+                <button
+                  onClick={() => setAttachedImage(null)}
+                  className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full p-0.5"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            )}
+            
             <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => imageInputRef.current?.click()}
+                disabled={isLoading || isUploadingImage}
+                className="shrink-0"
+                title="Đính kèm ảnh tham chiếu"
+              >
+                {isUploadingImage ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <ImagePlus className="h-4 w-4" />
+                )}
+              </Button>
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleImageUpload}
+                className="hidden"
+              />
               <Input
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 onKeyPress={handleKeyPress}
-                placeholder='Nhắn hoặc "tạo ảnh..."'
+                placeholder={attachedImage ? 'Mô tả yêu cầu với ảnh...' : 'Nhắn hoặc "tạo ảnh..."'}
                 className="flex-1"
                 disabled={isLoading}
               />
@@ -554,7 +655,7 @@ export function AIAssistantWidget() {
               </Button>
             </div>
             <p className="text-[10px] text-muted-foreground mt-1.5 text-center">
-              💡 Gõ "tạo ảnh" + mô tả để tạo ảnh AI
+              📎 Đính kèm ảnh tham chiếu • 💡 Gõ "tạo ảnh" + mô tả
             </p>
           </div>
         </div>
