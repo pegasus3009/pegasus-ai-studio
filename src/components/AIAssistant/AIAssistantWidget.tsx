@@ -235,6 +235,20 @@ export function AIAssistantWidget() {
     };
   }, [isOpen]);
 
+  // ESC key to exit fullscreen
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && windowSize === 'fullscreen') {
+        setWindowSize('normal');
+      }
+    };
+
+    if (isOpen && windowSize === 'fullscreen') {
+      document.addEventListener('keydown', handleKeyDown);
+      return () => document.removeEventListener('keydown', handleKeyDown);
+    }
+  }, [isOpen, windowSize]);
+
   // Load config and chat history
   useEffect(() => {
     if (user) {
@@ -901,12 +915,13 @@ export function AIAssistantWidget() {
         <div 
           ref={chatWindowRef}
           className={cn(
-          "fixed z-50 bg-background border border-border shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 duration-300",
+          "fixed z-50 bg-background border border-border shadow-2xl flex flex-col overflow-hidden",
+          "transition-all duration-300 ease-out",
           windowSize === 'fullscreen' 
-            ? "inset-0 rounded-none" 
+            ? "inset-0 rounded-none animate-in fade-in zoom-in-95 duration-200" 
             : windowSize === 'expanded'
-            ? "top-4 bottom-4 right-4 sm:top-auto sm:bottom-6 sm:right-6 w-[calc(100vw-2rem)] sm:w-[600px] sm:h-[80vh] sm:max-h-[800px] rounded-2xl"
-            : "top-4 bottom-4 right-4 sm:top-auto sm:bottom-6 sm:right-6 w-[calc(100vw-2rem)] sm:w-[380px] sm:h-[600px] sm:max-h-[600px] rounded-2xl"
+            ? "top-4 bottom-4 right-4 sm:top-auto sm:bottom-6 sm:right-6 w-[calc(100vw-2rem)] sm:w-[600px] sm:h-[80vh] sm:max-h-[800px] rounded-2xl animate-in slide-in-from-bottom-4 duration-300"
+            : "top-4 bottom-4 right-4 sm:top-auto sm:bottom-6 sm:right-6 w-[calc(100vw-2rem)] sm:w-[380px] sm:h-[600px] sm:max-h-[600px] rounded-2xl animate-in slide-in-from-bottom-4 duration-300"
         )}>
           {/* Header */}
           <div className={cn(
@@ -945,10 +960,11 @@ export function AIAssistantWidget() {
                     size="sm"
                     onClick={() => setWindowSize('normal')}
                     className="h-8 px-3 gap-1.5"
-                    title="Thu nhỏ"
+                    title="Thu nhỏ (ESC)"
                   >
                     <Minimize2 className="h-4 w-4" />
                     <span className="text-xs">Thu nhỏ</span>
+                    <kbd className="hidden sm:inline-block ml-1 px-1.5 py-0.5 text-[10px] bg-muted rounded">ESC</kbd>
                   </Button>
                 </>
               ) : windowSize === 'expanded' ? (
