@@ -313,18 +313,51 @@ export function AIAssistantWidget() {
   const loadChatHistory = async () => {
     if (!user) return;
 
-    const { data } = await supabase
-      .from('ai_chat_history')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: true })
-      .limit(50);
+    // Load chat history and generated images in parallel
+    const [chatResult, imagesResult] = await Promise.all([
+      supabase
+        .from('ai_chat_history')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: true })
+        .limit(50),
+      supabase
+        .from('ai_generated_images')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(50)
+    ]);
 
-    if (data) {
-      setMessages(data.map(msg => ({
-        ...msg,
-        type: 'text' as const
-      })) as Message[]);
+    if (chatResult.data) {
+      const images = imagesResult.data || [];
+      
+      // Map messages and attach images where applicable
+      const messagesWithImages = chatResult.data.map(msg => {
+        // Check if this is an image generation message
+        if (msg.role === 'assistant' && msg.content?.includes('[Đã tạo ảnh]')) {
+          // Find matching image by timestamp (within 30 seconds)
+          const msgTime = new Date(msg.created_at).getTime();
+          const matchingImage = images.find(img => {
+            const imgTime = new Date(img.created_at).getTime();
+            return Math.abs(imgTime - msgTime) < 30000; // Within 30 seconds
+          });
+          
+          if (matchingImage) {
+            return {
+              ...msg,
+              type: 'image' as const,
+              imageUrl: matchingImage.image_url
+            };
+          }
+        }
+        return {
+          ...msg,
+          type: 'text' as const
+        };
+      });
+      
+      setMessages(messagesWithImages as Message[]);
     }
   };
 
@@ -644,6 +677,15 @@ export function AIAssistantWidget() {
       const imageUrl = data.imageUrl;
       const featureLinks = data.featureLinks || [];
       const shouldRetry = data.shouldRetry; // Backend signals if retry might help
+      
+      // Debug logging
+      console.log('AI Response:', { 
+        reply: reply?.substring(0, 100), 
+        messageType, 
+        hasImageUrl: !!imageUrl,
+        imageUrlLength: imageUrl?.length,
+        shouldRetry 
+      });
 
       // Check if we should auto-retry
       if (shouldRetry && retryCount < MAX_RETRY_COUNT && !imageUrl) {
@@ -680,6 +722,11 @@ export function AIAssistantWidget() {
         imageUrl: imageUrl,
         featureLinks: featureLinks.length > 0 ? featureLinks : undefined
       };
+      console.log('Adding assistant message:', { 
+        id: assistantMsg.id, 
+        type: assistantMsg.type, 
+        hasImageUrl: !!assistantMsg.imageUrl 
+      });
       setMessages(prev => [...prev, assistantMsg]);
 
       // Save generated image to gallery
@@ -1084,17 +1131,40 @@ export function AIAssistantWidget() {
                               src={msg.imageUrl} 
                               alt="Generated" 
                               className="rounded-lg max-w-full h-auto border border-border shadow-sm"
+                              onLoad={() => console.log('Image loaded successfully for message:', msg.id)}
+                              onError={(e) => {
+                                console.error('Image failed to load for message:', msg.id, e);
+                                // Show fallback
+                                (e.target as HTMLImageElement).style.display = 'none';
+                              }}
                             />
-                            <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
+                              <Button
+                                size="icon"
+                                variant="secondary"
+                                className="h-8 w-8 shadow-md"
+                                onClick={() => saveToFavoriteRefs(msg.imageUrl!)}
+                                title="Lưu làm ảnh tham chiếu"
+                              >
+                                <Star className="h-4 w-4" />
+                              </Button>
                               <Button
                                 size="icon"
                                 variant="secondary"
                                 className="h-8 w-8 shadow-md"
                                 onClick={() => downloadImage(msg.imageUrl!)}
+                                title="Tải xuống"
                               >
                                 <Download className="h-4 w-4" />
                               </Button>
                             </div>
+                          </div>
+                        )}
+                        
+                        {/* Debug: Show if message should have image but doesn't display */}
+                        {msg.type === 'image' && !msg.imageUrl && (
+                          <div className="mt-2 p-2 bg-destructive/10 rounded text-xs text-destructive">
+                            ⚠️ Ảnh không thể hiển thị (missing imageUrl)
                           </div>
                         )}
                         
