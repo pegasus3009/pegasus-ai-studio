@@ -132,6 +132,15 @@ function getFeatureSuggestions(featureUsage: FeatureUsage[]): string[] {
 }
 
 const CHAT_STATE_KEY = 'pegasus_ai_chat_state';
+const FAVORITE_REF_IMAGES_KEY = 'pegasus_favorite_ref_images';
+const MAX_FAVORITE_REF_IMAGES = 6;
+
+interface FavoriteRefImage {
+  id: string;
+  url: string;
+  name?: string;
+  createdAt: string;
+}
 
 export function AIAssistantWidget() {
   const { user } = useAuth();
@@ -158,6 +167,15 @@ export function AIAssistantWidget() {
   const [showProactive, setShowProactive] = useState(false);
   const [attachedImages, setAttachedImages] = useState<string[]>([]);
   const [showSamplePrompts, setShowSamplePrompts] = useState(false);
+  const [showFavoriteRefs, setShowFavoriteRefs] = useState(false);
+  const [favoriteRefImages, setFavoriteRefImages] = useState<FavoriteRefImage[]>(() => {
+    try {
+      const saved = localStorage.getItem(FAVORITE_REF_IMAGES_KEY);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
   const [retryCount, setRetryCount] = useState(0);
   const MAX_RETRY_COUNT = 2;
   const MAX_REFERENCE_IMAGES = 3;
@@ -171,6 +189,11 @@ export function AIAssistantWidget() {
   const imageInputRef = useRef<HTMLInputElement>(null);
   const chatWindowRef = useRef<HTMLDivElement>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  // Save favorite ref images to localStorage
+  useEffect(() => {
+    localStorage.setItem(FAVORITE_REF_IMAGES_KEY, JSON.stringify(favoriteRefImages));
+  }, [favoriteRefImages]);
 
   // Save isOpen state to localStorage
   useEffect(() => {
@@ -735,6 +758,37 @@ export function AIAssistantWidget() {
     setAttachedImages(prev => prev.filter((_, i) => i !== index));
   };
 
+  // Helper to save current images as favorites
+  const saveToFavoriteRefs = (imageUrl: string) => {
+    if (favoriteRefImages.length >= MAX_FAVORITE_REF_IMAGES) {
+      toast.error(`Tối đa ${MAX_FAVORITE_REF_IMAGES} ảnh yêu thích`);
+      return;
+    }
+    if (favoriteRefImages.some(img => img.url === imageUrl)) {
+      toast.info('Ảnh này đã được lưu!');
+      return;
+    }
+    const newFav: FavoriteRefImage = {
+      id: crypto.randomUUID(),
+      url: imageUrl,
+      createdAt: new Date().toISOString()
+    };
+    setFavoriteRefImages(prev => [...prev, newFav]);
+    toast.success('Đã lưu ảnh yêu thích!');
+  };
+
+  // Helper to remove from favorites
+  const removeFromFavoriteRefs = (id: string) => {
+    setFavoriteRefImages(prev => prev.filter(img => img.id !== id));
+    toast.success('Đã xóa ảnh yêu thích');
+  };
+
+  // Helper to use favorite ref image
+  const useFavoriteRefImage = (imageUrl: string) => {
+    addReferenceImage(imageUrl);
+    setShowFavoriteRefs(false);
+  };
+
   if (!user) return null;
 
   return (
@@ -1086,9 +1140,9 @@ export function AIAssistantWidget() {
               <div className="p-4 border-t border-border shrink-0 bg-background">
                 {/* Attached images gallery preview */}
                 {attachedImages.length > 0 && (
-                  <div className="mb-2 flex gap-2 flex-wrap">
+                  <div className="mb-2 flex gap-2 flex-wrap items-center">
                     {attachedImages.map((img, index) => (
-                      <div key={index} className="relative">
+                      <div key={index} className="relative group">
                         <img 
                           src={img} 
                           alt={`Reference ${index + 1}`} 
@@ -1099,6 +1153,13 @@ export function AIAssistantWidget() {
                           className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full p-0.5"
                         >
                           <X className="h-3 w-3" />
+                        </button>
+                        <button
+                          onClick={() => saveToFavoriteRefs(img)}
+                          className="absolute -top-1 left-0 bg-yellow-500 text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
+                          title="Lưu yêu thích"
+                        >
+                          <Star className="h-3 w-3" />
                         </button>
                         <span className="absolute bottom-0 left-0 bg-black/50 text-white text-[8px] px-1 rounded-br-lg rounded-tl-lg">
                           {index + 1}
@@ -1114,6 +1175,58 @@ export function AIAssistantWidget() {
                         <ImagePlus className="h-5 w-5 text-muted-foreground" />
                       </button>
                     )}
+                  </div>
+                )}
+
+                {/* Favorite reference images dropdown */}
+                {showFavoriteRefs && (
+                  <div className="mb-3 bg-muted/50 rounded-lg p-2">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-medium text-foreground">⭐ Ảnh tham chiếu yêu thích</span>
+                      <button onClick={() => setShowFavoriteRefs(false)} className="text-muted-foreground hover:text-foreground">
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                    {favoriteRefImages.length === 0 ? (
+                      <p className="text-xs text-muted-foreground text-center py-2">
+                        Chưa có ảnh yêu thích. Hover vào ảnh tham chiếu và nhấn ⭐ để lưu!
+                      </p>
+                    ) : (
+                      <div className="grid grid-cols-4 gap-2">
+                        {favoriteRefImages.map((img) => (
+                          <div key={img.id} className="relative group">
+                            <button
+                              onClick={() => useFavoriteRefImage(img.url)}
+                              className="w-full"
+                              disabled={attachedImages.length >= MAX_REFERENCE_IMAGES}
+                            >
+                              <img 
+                                src={img.url} 
+                                alt="Favorite ref"
+                                className={cn(
+                                  "w-full aspect-square object-cover rounded-lg border border-border transition-all",
+                                  attachedImages.length >= MAX_REFERENCE_IMAGES 
+                                    ? "opacity-50 cursor-not-allowed" 
+                                    : "hover:border-primary hover:scale-105"
+                                )}
+                              />
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                removeFromFavoriteRefs(img.id);
+                              }}
+                              className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <p className="text-[10px] text-muted-foreground text-center mt-2">
+                      {favoriteRefImages.length}/{MAX_FAVORITE_REF_IMAGES} ảnh • Click để sử dụng
+                    </p>
                   </div>
                 )}
 
@@ -1161,6 +1274,18 @@ export function AIAssistantWidget() {
                       <ImagePlus className="h-4 w-4" />
                     )}
                   </Button>
+                  <Button
+                    variant={showFavoriteRefs ? "default" : "outline"}
+                    size="icon"
+                    onClick={() => {
+                      setShowFavoriteRefs(!showFavoriteRefs);
+                      setShowSamplePrompts(false);
+                    }}
+                    className="shrink-0"
+                    title={`Ảnh yêu thích (${favoriteRefImages.length})`}
+                  >
+                    <Star className={cn("h-4 w-4", favoriteRefImages.length > 0 && "fill-current")} />
+                  </Button>
                   <input
                     ref={imageInputRef}
                     type="file"
@@ -1169,9 +1294,12 @@ export function AIAssistantWidget() {
                     className="hidden"
                   />
                   <Button
-                    variant="outline"
+                    variant={showSamplePrompts ? "default" : "outline"}
                     size="icon"
-                    onClick={() => setShowSamplePrompts(!showSamplePrompts)}
+                    onClick={() => {
+                      setShowSamplePrompts(!showSamplePrompts);
+                      setShowFavoriteRefs(false);
+                    }}
                     className="shrink-0"
                     title="Xem prompt mẫu"
                   >
@@ -1194,7 +1322,7 @@ export function AIAssistantWidget() {
                   </Button>
                 </div>
                 <p className="text-[10px] text-muted-foreground mt-1.5 text-center">
-                  📎 Tối đa {MAX_REFERENCE_IMAGES} ảnh tham chiếu • ✨ Xem prompt mẫu • 💡 Gõ "tạo ảnh" + mô tả
+                  📎 Ảnh tham chiếu • ⭐ Yêu thích • ✨ Prompt mẫu • 💡 Gõ "tạo ảnh"
                 </p>
               </div>
             </TabsContent>
