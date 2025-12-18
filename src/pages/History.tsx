@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,6 +12,7 @@ import { PageBreadcrumb } from "@/components/PageBreadcrumb";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { imageCache } from "@/lib/imageCache";
 import { Badge } from "@/components/ui/badge";
+import { AdInContent } from "@/components/ads";
 
 interface ProcessedImage {
   id: string;
@@ -301,8 +302,9 @@ const History = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {images.map((image) => (
-              <Card key={image.id} className="overflow-hidden hover:shadow-lg transition-shadow">
+            {images.map((image, index) => (
+              <React.Fragment key={image.id}>
+                <Card className="overflow-hidden hover:shadow-lg transition-shadow">
                 <div className="relative aspect-square bg-muted">
                   <img
                     src={cachedImages.get(image.processed_url!) || image.processed_url || ""}
@@ -365,6 +367,13 @@ const History = () => {
                   </div>
                 </div>
               </Card>
+              {/* Show ad after every 6th item */}
+              {(index + 1) % 6 === 0 && index !== images.length - 1 && (
+                <div className="col-span-1 md:col-span-2 lg:col-span-3">
+                  <AdInContent />
+                </div>
+              )}
+              </React.Fragment>
             ))}
           </div>
         )}

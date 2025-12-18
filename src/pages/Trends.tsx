@@ -25,6 +25,7 @@ import { CreativeStylesLibrary } from "@/components/CreativeStylesLibrary";
 import { ResultImageViewer } from "@/components/ResultImageViewer";
 import { ImageCropDialog } from "@/components/ImageCropDialog";
 import { showCreditErrorToast, isCreditRelatedError } from "@/lib/creditErrorHandler";
+import { AdSidebar } from "@/components/ads";
 
 interface CustomPromptOption {
   prompt: string;
@@ -530,7 +531,9 @@ export default function Trends() {
         <PageBreadcrumb />
         
         <main className="pt-24 pb-12 px-4">
-          <div className="container mx-auto max-w-7xl">
+          <div className="container mx-auto max-w-7xl flex gap-6">
+            {/* Main Content */}
+            <div className="flex-1 min-w-0">
             {/* Page Header */}
             <div className="mb-12 text-center animate-slide-up">
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-accent/10 border border-accent/20 mb-4">
@@ -1382,9 +1385,14 @@ export default function Trends() {
                 )}
               </TabsContent>
             </Tabs>
-
-        </div>
-      </main>
+            </div>
+            
+            {/* Right Sidebar Ad */}
+            <div className="hidden xl:block w-[300px] shrink-0">
+              <AdSidebar side="right" />
+            </div>
+          </div>
+        </main>
 
       {/* Floating Upload Button */}
       <div className="fixed bottom-8 right-8 z-50 animate-fade-in">

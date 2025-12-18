@@ -64,6 +64,7 @@ import { CollectionGenerator } from "@/components/CollectionGenerator";
 import { FunMapGenerator } from "@/components/FunMapGenerator";
 import { FunMapHistory } from "@/components/FunMapHistory";
 import { showCreditErrorToast, isCreditRelatedError } from "@/lib/creditErrorHandler";
+import { AdSidebar } from "@/components/ads";
 
 export default function Studio() {
   const { user } = useAuth();
@@ -983,7 +984,9 @@ export default function Studio() {
         <PageBreadcrumb />
 
         <main className="pt-24 pb-12 px-4">
-          <div className="container mx-auto max-w-7xl">
+          <div className="container mx-auto max-w-7xl flex gap-6">
+            {/* Main Content */}
+            <div className="flex-1 min-w-0">
             <div className="mb-8 animate-slide-up flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
                 <h1 className="text-4xl font-bold mb-2">{t("editor.title")}</h1>
@@ -2161,6 +2164,12 @@ export default function Studio() {
               </TabsContent>
 
             </Tabs>
+            </div>
+            
+            {/* Right Sidebar Ad */}
+            <div className="hidden xl:block w-[300px] shrink-0">
+              <AdSidebar side="right" />
+            </div>
           </div>
         </main>
         <Dialog open={quotaDialogOpen} onOpenChange={setQuotaDialogOpen}>
