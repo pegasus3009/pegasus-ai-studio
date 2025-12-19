@@ -24,7 +24,7 @@ export const Hero = () => {
           <div
             className="absolute top-1/2 left-1/2 w-[800px] h-[800px]"
             style={{
-              backgroundImage: "url(/pegasus-logo.jpg)",
+              backgroundImage: "url(/pegasus-logo.webp)",
               backgroundSize: "800px 800px",
               backgroundPosition: "center",
               backgroundRepeat: "no-repeat",
@@ -92,7 +92,7 @@ export const Hero = () => {
         <div 
           className="absolute top-1/2 left-1/2 w-[800px] h-[800px]"
           style={{ 
-            backgroundImage: 'url(/pegasus-logo.jpg)',
+            backgroundImage: 'url(/pegasus-logo.webp)',
             backgroundSize: '800px 800px',
             backgroundPosition: 'center',
             backgroundRepeat: 'no-repeat',
