@@ -30,20 +30,26 @@ export const Hero = () => {
       
       {/* Pegasus Logo Background - fixed dimensions and contain to prevent CLS */}
       <div 
-        className="absolute inset-0 -z-10 overflow-hidden"
+        className="absolute inset-0 -z-10 overflow-hidden pointer-events-none"
         aria-hidden="true"
-        style={{ contain: 'strict' }}
+        style={{ 
+          contain: 'strict',
+          contentVisibility: 'auto',
+          containIntrinsicSize: '100vw 100vh'
+        }}
       >
         <div 
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px]"
+          className="absolute top-1/2 left-1/2 w-[800px] h-[800px]"
           style={{ 
             backgroundImage: 'url(/pegasus-logo.jpg)',
-            backgroundSize: 'contain',
+            backgroundSize: '800px 800px',
             backgroundPosition: 'center',
             backgroundRepeat: 'no-repeat',
             opacity: 0.08,
             mixBlendMode: 'luminosity',
-            contain: 'layout'
+            contain: 'strict',
+            transform: 'translate(-50%, -50%)',
+            willChange: 'transform'
           }}
         />
       </div>
