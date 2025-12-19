@@ -28,18 +28,22 @@ export const Hero = () => {
       {/* Background gradient */}
       <div className="absolute inset-0 bg-gradient-hero -z-10" />
       
-      {/* Pegasus Logo Background */}
-      <div className="absolute inset-0 flex items-center justify-center -z-10">
-        <img 
-          src="/pegasus-logo.jpg" 
-          alt="" 
-          width="800"
-          height="800"
-          loading="eager"
-          decoding="async"
-          fetchPriority="high"
-          style={{ aspectRatio: '1/1' }}
-          className="w-[800px] h-[800px] object-contain opacity-[0.08] mix-blend-luminosity"
+      {/* Pegasus Logo Background - fixed dimensions to prevent CLS */}
+      <div 
+        className="absolute inset-0 flex items-center justify-center -z-10"
+        style={{ minHeight: '800px' }}
+      >
+        <div 
+          className="w-[800px] h-[800px] flex-shrink-0"
+          style={{ 
+            backgroundImage: 'url(/pegasus-logo.jpg)',
+            backgroundSize: 'contain',
+            backgroundPosition: 'center',
+            backgroundRepeat: 'no-repeat',
+            opacity: 0.08,
+            mixBlendMode: 'luminosity'
+          }}
+          aria-hidden="true"
         />
       </div>
       
