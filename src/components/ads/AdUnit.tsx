@@ -25,25 +25,37 @@ declare global {
   }
 }
 
-// Routes where ads should NOT be displayed
-const EXCLUDED_ROUTES = ['/auth', '/login', '/signup', '/register', '/auth/callback'];
-
 export const AdUnit = ({ position, className = '' }: AdUnitProps) => {
   const [adData, setAdData] = useState<AdData | null>(null);
+  const [excludedRoutes, setExcludedRoutes] = useState<string[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [isExcluded, setIsExcluded] = useState(false);
   const adRef = useRef<HTMLDivElement>(null);
   const { user } = useAuth();
   const location = useLocation();
 
-  // Check if current route is excluded from ads
-  const isExcludedRoute = EXCLUDED_ROUTES.some(route => 
-    location.pathname.toLowerCase().startsWith(route.toLowerCase())
-  );
+  // Fetch excluded routes from database
+  useEffect(() => {
+    const fetchExcludedRoutes = async () => {
+      const { data } = await supabase
+        .from('ad_excluded_routes')
+        .select('route')
+        .eq('is_active', true);
+      
+      if (data) {
+        setExcludedRoutes(data.map(r => r.route));
+      }
+    };
+    fetchExcludedRoutes();
+  }, []);
 
-  // Don't render ads on excluded routes
-  if (isExcludedRoute) {
-    return null;
-  }
+  // Check if current route is excluded
+  useEffect(() => {
+    const excluded = excludedRoutes.some(route => 
+      location.pathname.toLowerCase().startsWith(route.toLowerCase())
+    );
+    setIsExcluded(excluded);
+  }, [location.pathname, excludedRoutes]);
 
   useEffect(() => {
     const fetchAdUnit = async () => {
@@ -96,7 +108,7 @@ export const AdUnit = ({ position, className = '' }: AdUnitProps) => {
     }
   }, [adData, isLoaded, user?.id]);
 
-  if (!adData) return null;
+  if (!adData || isExcluded) return null;
 
   const getPositionStyles = () => {
     switch (position) {

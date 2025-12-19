@@ -15,7 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, Eye, EyeOff, ExternalLink, DollarSign, BarChart3, Settings, Code } from 'lucide-react';
+import { Plus, Pencil, Trash2, Eye, EyeOff, ExternalLink, DollarSign, BarChart3, Settings, Code, Ban } from 'lucide-react';
 
 interface AdNetworkConfig {
   id: string;
@@ -44,6 +44,13 @@ interface AdUnit {
   revenue: number;
 }
 
+interface ExcludedRoute {
+  id: string;
+  route: string;
+  description: string | null;
+  is_active: boolean;
+}
+
 const AD_NETWORKS = [
   { value: 'google_adsense', label: 'Google AdSense', icon: '🔵' },
   { value: 'propeller_ads', label: 'PropellerAds', icon: '🟢' },
@@ -69,9 +76,13 @@ export default function AdminAds() {
   const { isAdmin, loading: adminLoading } = useAdminCheck();
   const [networkConfigs, setNetworkConfigs] = useState<AdNetworkConfig[]>([]);
   const [adUnits, setAdUnits] = useState<AdUnit[]>([]);
+  const [excludedRoutes, setExcludedRoutes] = useState<ExcludedRoute[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingUnit, setEditingUnit] = useState<AdUnit | null>(null);
+  const [routeDialogOpen, setRouteDialogOpen] = useState(false);
+  const [editingRoute, setEditingRoute] = useState<ExcludedRoute | null>(null);
+  const [routeFormData, setRouteFormData] = useState({ route: '', description: '', is_active: true });
 
   // Form state
   const [formData, setFormData] = useState({
@@ -95,13 +106,15 @@ export default function AdminAds() {
   const fetchData = async () => {
     setLoading(true);
     
-    const [networksRes, unitsRes] = await Promise.all([
+    const [networksRes, unitsRes, routesRes] = await Promise.all([
       supabase.from('ad_network_configs').select('*'),
       supabase.from('ad_units').select('*').order('display_order'),
+      supabase.from('ad_excluded_routes').select('*').order('route'),
     ]);
 
     if (networksRes.data) setNetworkConfigs(networksRes.data);
     if (unitsRes.data) setAdUnits(unitsRes.data);
+    if (routesRes.data) setExcludedRoutes(routesRes.data);
     
     setLoading(false);
   };
@@ -226,6 +239,76 @@ export default function AdminAds() {
     setDialogOpen(true);
   };
 
+  const handleSaveExcludedRoute = async () => {
+    const data = {
+      route: routeFormData.route,
+      description: routeFormData.description || null,
+      is_active: routeFormData.is_active,
+    };
+
+    let error;
+    if (editingRoute) {
+      const res = await supabase
+        .from('ad_excluded_routes')
+        .update(data)
+        .eq('id', editingRoute.id);
+      error = res.error;
+    } else {
+      const res = await supabase.from('ad_excluded_routes').insert(data);
+      error = res.error;
+    }
+
+    if (error) {
+      toast.error('Failed to save route');
+    } else {
+      toast.success(editingRoute ? 'Route updated' : 'Route added');
+      setRouteDialogOpen(false);
+      resetRouteForm();
+      fetchData();
+    }
+  };
+
+  const handleDeleteRoute = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this route?')) return;
+    
+    const { error } = await supabase.from('ad_excluded_routes').delete().eq('id', id);
+    
+    if (error) {
+      toast.error('Failed to delete');
+    } else {
+      toast.success('Route deleted');
+      fetchData();
+    }
+  };
+
+  const handleToggleRoute = async (id: string, active: boolean) => {
+    const { error } = await supabase
+      .from('ad_excluded_routes')
+      .update({ is_active: active })
+      .eq('id', id);
+
+    if (error) {
+      toast.error('Failed to update');
+    } else {
+      fetchData();
+    }
+  };
+
+  const resetRouteForm = () => {
+    setRouteFormData({ route: '', description: '', is_active: true });
+    setEditingRoute(null);
+  };
+
+  const openEditRouteDialog = (route: ExcludedRoute) => {
+    setEditingRoute(route);
+    setRouteFormData({
+      route: route.route,
+      description: route.description || '',
+      is_active: route.is_active,
+    });
+    setRouteDialogOpen(true);
+  };
+
   if (adminLoading || loading) {
     return (
       <AdminLayout>
@@ -307,6 +390,10 @@ export default function AdminAds() {
             <TabsTrigger value="units" className="flex items-center gap-2">
               <Code className="h-4 w-4" />
               Ad Units
+            </TabsTrigger>
+            <TabsTrigger value="excluded" className="flex items-center gap-2">
+              <Ban className="h-4 w-4" />
+              Excluded Pages
             </TabsTrigger>
             <TabsTrigger value="guide" className="flex items-center gap-2">
               <ExternalLink className="h-4 w-4" />
@@ -527,6 +614,106 @@ export default function AdminAds() {
                               <Pencil className="h-4 w-4" />
                             </Button>
                             <Button variant="ghost" size="icon" onClick={() => handleDeleteAdUnit(unit.id)}>
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="excluded" className="space-y-4">
+            <div className="flex justify-between items-center">
+              <div>
+                <h2 className="text-xl font-semibold">Excluded Pages</h2>
+                <p className="text-sm text-muted-foreground">Pages where ads will NOT be displayed</p>
+              </div>
+              <Dialog open={routeDialogOpen} onOpenChange={setRouteDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button onClick={resetRouteForm}>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Route
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>{editingRoute ? 'Edit Route' : 'Add Excluded Route'}</DialogTitle>
+                    <DialogDescription>Configure a page where ads should not display</DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4 py-4">
+                    <div className="space-y-2">
+                      <Label>Route Path</Label>
+                      <Input
+                        value={routeFormData.route}
+                        onChange={(e) => setRouteFormData((prev) => ({ ...prev, route: e.target.value }))}
+                        placeholder="/auth"
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Use path prefix (e.g., /auth will match /auth, /auth/callback, etc.)
+                      </p>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Description</Label>
+                      <Input
+                        value={routeFormData.description}
+                        onChange={(e) => setRouteFormData((prev) => ({ ...prev, description: e.target.value }))}
+                        placeholder="Authentication pages"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Switch
+                        checked={routeFormData.is_active}
+                        onCheckedChange={(v) => setRouteFormData((prev) => ({ ...prev, is_active: v }))}
+                      />
+                      <Label>Active</Label>
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button variant="outline" onClick={() => setRouteDialogOpen(false)}>Cancel</Button>
+                    <Button onClick={handleSaveExcludedRoute}>Save</Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            </div>
+
+            <Card>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Route Path</TableHead>
+                    <TableHead>Description</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {excludedRoutes.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
+                        No excluded routes configured
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    excludedRoutes.map((route) => (
+                      <TableRow key={route.id}>
+                        <TableCell className="font-mono">{route.route}</TableCell>
+                        <TableCell className="text-muted-foreground">{route.description || '-'}</TableCell>
+                        <TableCell>
+                          <Switch
+                            checked={route.is_active}
+                            onCheckedChange={(v) => handleToggleRoute(route.id, v)}
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <Button variant="ghost" size="icon" onClick={() => openEditRouteDialog(route)}>
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                            <Button variant="ghost" size="icon" onClick={() => handleDeleteRoute(route.id)}>
                               <Trash2 className="h-4 w-4 text-destructive" />
                             </Button>
                           </div>
