@@ -114,8 +114,8 @@ export const Header = () => {
             </span>
           </Link>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-1 min-h-[36px]">
+          {/* Desktop Navigation - fixed height to prevent CLS */}
+          <nav className="hidden md:flex items-center gap-1 h-9">
             {/* AI Features Dropdown */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
