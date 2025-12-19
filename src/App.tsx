@@ -11,10 +11,10 @@ import { LowCreditBanner } from "@/components/LowCreditBanner";
 import { AIAssistantWidget } from "@/components/AIAssistant";
 import { FeatureTracker } from "@/components/FeatureTracker";
 import { AdminLayout } from "./components/AdminLayout";
+import Index from "./pages/Index";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
 
-// Lazy load page components for code splitting with retry logic
-const Index = lazyWithRetry(() => import("./pages/Index"));
+// Eager load Index to avoid dynamic-import fetch failures on the homepage
 const Studio = lazyWithRetry(() => import("./pages/Studio"));
 const Trends = lazyWithRetry(() => import("./pages/Trends"));
 const Restoration = lazyWithRetry(() => import("./pages/Restoration"));
