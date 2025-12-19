@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -24,11 +25,25 @@ declare global {
   }
 }
 
+// Routes where ads should NOT be displayed
+const EXCLUDED_ROUTES = ['/auth', '/login', '/signup', '/register', '/auth/callback'];
+
 export const AdUnit = ({ position, className = '' }: AdUnitProps) => {
   const [adData, setAdData] = useState<AdData | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const adRef = useRef<HTMLDivElement>(null);
   const { user } = useAuth();
+  const location = useLocation();
+
+  // Check if current route is excluded from ads
+  const isExcludedRoute = EXCLUDED_ROUTES.some(route => 
+    location.pathname.toLowerCase().startsWith(route.toLowerCase())
+  );
+
+  // Don't render ads on excluded routes
+  if (isExcludedRoute) {
+    return null;
+  }
 
   useEffect(() => {
     const fetchAdUnit = async () => {
