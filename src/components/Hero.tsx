@@ -30,11 +30,11 @@ export const Hero = () => {
       
       {/* Pegasus Logo Background - fixed dimensions to prevent CLS */}
       <div 
-        className="absolute inset-0 flex items-center justify-center -z-10"
-        style={{ minHeight: '800px' }}
+        className="absolute inset-0 -z-10"
+        aria-hidden="true"
       >
         <div 
-          className="w-[800px] h-[800px] flex-shrink-0"
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px]"
           style={{ 
             backgroundImage: 'url(/pegasus-logo.jpg)',
             backgroundSize: 'contain',
@@ -43,7 +43,6 @@ export const Hero = () => {
             opacity: 0.08,
             mixBlendMode: 'luminosity'
           }}
-          aria-hidden="true"
         />
       </div>
       
