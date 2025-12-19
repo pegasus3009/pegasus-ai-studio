@@ -610,47 +610,31 @@ const AdminCreativeLibrary = () => {
     setTestResult("");
     
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        toast({
-          variant: "destructive",
-          title: "Lỗi",
-          description: "Vui lòng đăng nhập lại",
-        });
-        return;
+      const { data, error } = await supabase.functions.invoke('process-image', {
+        body: {
+          operation: "apply-style",
+          imageUrl: testFaceImage,
+          prompt: testingPrompt.prompt,
+          transformMode: 1,
+          intensity: 70,
+          skipCreditCheck: true, // Admin bypass
+        },
+      });
+
+      if (error) {
+        throw new Error(error.message || "Failed to process faceswap");
       }
 
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/process-image`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            operation: "apply-style",
-            imageUrl: testFaceImage,
-            prompt: testingPrompt.prompt,
-            transformMode: 1,
-            intensity: 70,
-            skipCreditCheck: true, // Admin bypass
-          }),
-        }
-      );
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || "Failed to process faceswap");
-      }
-
-      if (result.imageUrl) {
-        setTestResult(result.imageUrl);
+      if (data?.imageUrl) {
+        setTestResult(data.imageUrl);
         toast({
           title: "Thành công",
           description: "Faceswap test hoàn tất!",
         });
+      } else if (data?.error) {
+        throw new Error(data.error);
+      } else {
+        throw new Error("Không nhận được kết quả từ AI");
       }
     } catch (error: any) {
       console.error("Faceswap test error:", error);
