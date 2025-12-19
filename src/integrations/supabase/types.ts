@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      ad_excluded_routes: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean | null
+          route: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          route: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          route?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       ad_impressions: {
         Row: {
           ad_unit_id: string | null
