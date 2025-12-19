@@ -21,20 +21,21 @@ export const Hero = () => {
             containIntrinsicSize: "100vw 100vh",
           }}
         >
-          <div
-            className="absolute top-1/2 left-1/2 w-[800px] h-[800px]"
-            style={{
-              backgroundImage: "url(/pegasus-logo.webp)",
-              backgroundSize: "800px 800px",
-              backgroundPosition: "center",
-              backgroundRepeat: "no-repeat",
-              opacity: 0.08,
-              mixBlendMode: "luminosity",
-              contain: "strict",
-              transform: "translate(-50%, -50%)",
-              willChange: "transform",
-            }}
-          />
+        <img
+          src="/pegasus-logo.webp"
+          alt=""
+          width={800}
+          height={800}
+          fetchPriority="high"
+          decoding="sync"
+          className="absolute top-1/2 left-1/2 w-[800px] h-[800px] object-contain"
+          style={{
+            opacity: 0.08,
+            mixBlendMode: "luminosity",
+            contain: "strict",
+            transform: "translate(-50%, -50%)",
+          }}
+        />
         </div>
 
         <div className="absolute top-20 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl -z-10" />
@@ -89,18 +90,19 @@ export const Hero = () => {
           containIntrinsicSize: '100vw 100vh'
         }}
       >
-        <div 
-          className="absolute top-1/2 left-1/2 w-[800px] h-[800px]"
-          style={{ 
-            backgroundImage: 'url(/pegasus-logo.webp)',
-            backgroundSize: '800px 800px',
-            backgroundPosition: 'center',
-            backgroundRepeat: 'no-repeat',
+        <img
+          src="/pegasus-logo.webp"
+          alt=""
+          width={800}
+          height={800}
+          fetchPriority="high"
+          decoding="sync"
+          className="absolute top-1/2 left-1/2 w-[800px] h-[800px] object-contain"
+          style={{
             opacity: 0.08,
-            mixBlendMode: 'luminosity',
-            contain: 'strict',
-            transform: 'translate(-50%, -50%)',
-            willChange: 'transform'
+            mixBlendMode: "luminosity",
+            contain: "strict",
+            transform: "translate(-50%, -50%)",
           }}
         />
       </div>
