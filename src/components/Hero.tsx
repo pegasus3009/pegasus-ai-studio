@@ -28,10 +28,11 @@ export const Hero = () => {
       {/* Background gradient */}
       <div className="absolute inset-0 bg-gradient-hero -z-10" />
       
-      {/* Pegasus Logo Background - fixed dimensions to prevent CLS */}
+      {/* Pegasus Logo Background - fixed dimensions and contain to prevent CLS */}
       <div 
-        className="absolute inset-0 -z-10"
+        className="absolute inset-0 -z-10 overflow-hidden"
         aria-hidden="true"
+        style={{ contain: 'strict' }}
       >
         <div 
           className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px]"
@@ -41,7 +42,8 @@ export const Hero = () => {
             backgroundPosition: 'center',
             backgroundRepeat: 'no-repeat',
             opacity: 0.08,
-            mixBlendMode: 'luminosity'
+            mixBlendMode: 'luminosity',
+            contain: 'layout'
           }}
         />
       </div>
