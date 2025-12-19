@@ -304,7 +304,9 @@ STEP-BY-STEP INSTRUCTIONS:
           <Upload className="w-12 h-12 mx-auto mb-4 text-primary" />
           <h2 className="text-2xl font-bold mb-2">{t('trends.upload.title', 'Tải ảnh lên')}</h2>
           <p className="text-muted-foreground mb-6">
-            {uploadedImage ? t('trends.upload.uploaded', '✓ Ảnh đã tải lên! Chọn phong cách bên dưới để áp dụng.') : t('trends.upload.description', 'Tải ảnh của bạn lên và chọn phong cách yêu thích')}
+            {uploadedImage 
+              ? t('trends.upload.uploaded', '✓ Ảnh đã tải lên! Chọn phong cách bên dưới để áp dụng.') 
+              : t('trends.upload.description_portrait', 'Vui lòng tải ảnh tham chiếu chân dung của bạn lên trước để có thể chọn và áp dụng phong cách có sẵn')}
           </p>
           <label htmlFor="trends-file-input">
             <Button size="lg" className="bg-cta hover:bg-cta/90 pointer-events-none" asChild>
@@ -550,66 +552,70 @@ STEP-BY-STEP INSTRUCTIONS:
             </Card>
           )}
 
-          {loadingTrends ? (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {[...Array(6)].map((_, i) => (
-                <Card key={i} className="p-4 animate-pulse">
-                  <div className="aspect-video bg-muted rounded-lg mb-3" />
-                  <div className="h-4 bg-muted rounded w-3/4 mb-2" />
-                  <div className="h-3 bg-muted rounded w-full" />
-                </Card>
-              ))}
-            </div>
-          ) : trends.length > 0 ? (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {trends.map((trend) => (
-                <Card 
-                  key={trend.id}
-                  className={`group cursor-pointer overflow-hidden hover:shadow-xl transition-all hover:scale-105 animate-fade-in ${
-                    selectedTrendForPreview?.title === trend.title 
-                      ? 'ring-2 ring-primary shadow-lg' 
-                      : ''
-                  }`}
-                  onClick={() => setTrendPreviewDialog({open: true, trend})}
-                >
-                  {trend.preview_image_url && (
-                    <div className="aspect-video overflow-hidden">
-                      <img 
-                        src={trend.preview_image_url} 
-                        alt={trend.title}
-                        className="w-full h-full object-cover group-hover:scale-110 transition-transform"
-                      />
-                    </div>
-                  )}
-                  <div className="p-4">
-                    <div className="flex items-center gap-2 mb-2">
-                      <h3 className="font-semibold">{tDynamic('trend_template', trend.id, 'title', trend.title)}</h3>
-                      {trend.tag && (
-                        <Badge variant="secondary" className="text-xs">
-                          {trend.tag}
-                        </Badge>
+          {uploadedImage && (
+            <>
+              {loadingTrends ? (
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {[...Array(6)].map((_, i) => (
+                    <Card key={i} className="p-4 animate-pulse">
+                      <div className="aspect-video bg-muted rounded-lg mb-3" />
+                      <div className="h-4 bg-muted rounded w-3/4 mb-2" />
+                      <div className="h-3 bg-muted rounded w-full" />
+                    </Card>
+                  ))}
+                </div>
+              ) : trends.length > 0 ? (
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {trends.map((trend) => (
+                    <Card 
+                      key={trend.id}
+                      className={`group cursor-pointer overflow-hidden hover:shadow-xl transition-all hover:scale-105 animate-fade-in ${
+                        selectedTrendForPreview?.title === trend.title 
+                          ? 'ring-2 ring-primary shadow-lg' 
+                          : ''
+                      }`}
+                      onClick={() => setTrendPreviewDialog({open: true, trend})}
+                    >
+                      {trend.preview_image_url && (
+                        <div className="aspect-video overflow-hidden">
+                          <img 
+                            src={trend.preview_image_url} 
+                            alt={trend.title}
+                            className="w-full h-full object-cover group-hover:scale-110 transition-transform"
+                          />
+                        </div>
                       )}
-                    </div>
-                    <p className="text-sm text-muted-foreground line-clamp-2">
-                      {tDynamic('trend_template', trend.id, 'description', trend.description)}
-                    </p>
-                    {isProcessing && selectedStyle === trend.title && (
-                      <div className="mt-3">
-                        <Progress value={progress} className="h-1" />
-                        <p className="text-xs text-center mt-1 text-muted-foreground">
-                          {Math.round(progress)}%
+                      <div className="p-4">
+                        <div className="flex items-center gap-2 mb-2">
+                          <h3 className="font-semibold">{tDynamic('trend_template', trend.id, 'title', trend.title)}</h3>
+                          {trend.tag && (
+                            <Badge variant="secondary" className="text-xs">
+                              {trend.tag}
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="text-sm text-muted-foreground line-clamp-2">
+                          {tDynamic('trend_template', trend.id, 'description', trend.description)}
                         </p>
+                        {isProcessing && selectedStyle === trend.title && (
+                          <div className="mt-3">
+                            <Progress value={progress} className="h-1" />
+                            <p className="text-xs text-center mt-1 text-muted-foreground">
+                              {Math.round(progress)}%
+                            </p>
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
+                    </Card>
+                  ))}
+                </div>
+              ) : (
+                <Card className="p-8 text-center">
+                  <Sparkles className="w-12 h-12 mx-auto mb-4 text-muted-foreground/50" />
+                  <p className="text-muted-foreground">Chưa có phong cách trend nào. Vui lòng thử lại sau!</p>
                 </Card>
-              ))}
-            </div>
-          ) : (
-            <Card className="p-8 text-center">
-              <Sparkles className="w-12 h-12 mx-auto mb-4 text-muted-foreground/50" />
-              <p className="text-muted-foreground">Chưa có phong cách trend nào. Vui lòng thử lại sau!</p>
-            </Card>
+              )}
+            </>
           )}
         </div>
       )}
