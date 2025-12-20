@@ -2406,6 +2406,9 @@ export type Database = {
         | "ezoic"
         | "mediavine"
         | "custom"
+        | "coc_coc_ads"
+        | "zmedia"
+        | "admicro"
       ad_position:
         | "header"
         | "footer"
@@ -2550,6 +2553,9 @@ export const Constants = {
         "ezoic",
         "mediavine",
         "custom",
+        "coc_coc_ads",
+        "zmedia",
+        "admicro",
       ],
       ad_position: [
         "header",
