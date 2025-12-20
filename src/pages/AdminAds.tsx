@@ -57,6 +57,9 @@ const AD_NETWORKS = [
   { value: 'adsterra', label: 'Adsterra', icon: '🟡' },
   { value: 'ezoic', label: 'Ezoic', icon: '🟣' },
   { value: 'mediavine', label: 'Mediavine', icon: '🔴' },
+  { value: 'coc_coc_ads', label: 'Cốc Cốc Ads', icon: '🇻🇳' },
+  { value: 'zmedia', label: 'ZMedia.vn', icon: '📺' },
+  { value: 'admicro', label: 'Admicro (VCCorp)', icon: '🏢' },
   { value: 'custom', label: 'Custom Code', icon: '⚙️' },
 ];
 
