@@ -83,10 +83,18 @@ export type Database = {
         Row: {
           account_email: string | null
           created_at: string
+          daily_clicks: number | null
+          daily_impressions: number | null
+          daily_revenue: number | null
           id: string
           is_approved: boolean | null
           is_enabled: boolean | null
+          last_stats_update: string | null
+          monthly_clicks: number | null
+          monthly_impressions: number | null
+          monthly_revenue: number | null
           network: Database["public"]["Enums"]["ad_network"]
+          priority: number | null
           publisher_id: string | null
           settings: Json | null
           updated_at: string
@@ -95,10 +103,18 @@ export type Database = {
         Insert: {
           account_email?: string | null
           created_at?: string
+          daily_clicks?: number | null
+          daily_impressions?: number | null
+          daily_revenue?: number | null
           id?: string
           is_approved?: boolean | null
           is_enabled?: boolean | null
+          last_stats_update?: string | null
+          monthly_clicks?: number | null
+          monthly_impressions?: number | null
+          monthly_revenue?: number | null
           network: Database["public"]["Enums"]["ad_network"]
+          priority?: number | null
           publisher_id?: string | null
           settings?: Json | null
           updated_at?: string
@@ -107,14 +123,64 @@ export type Database = {
         Update: {
           account_email?: string | null
           created_at?: string
+          daily_clicks?: number | null
+          daily_impressions?: number | null
+          daily_revenue?: number | null
           id?: string
           is_approved?: boolean | null
           is_enabled?: boolean | null
+          last_stats_update?: string | null
+          monthly_clicks?: number | null
+          monthly_impressions?: number | null
+          monthly_revenue?: number | null
           network?: Database["public"]["Enums"]["ad_network"]
+          priority?: number | null
           publisher_id?: string | null
           settings?: Json | null
           updated_at?: string
           verification_code?: string | null
+        }
+        Relationships: []
+      }
+      ad_network_daily_stats: {
+        Row: {
+          clicks: number | null
+          country: string | null
+          created_at: string | null
+          ctr: number | null
+          ecpm: number | null
+          id: string
+          impressions: number | null
+          network: Database["public"]["Enums"]["ad_network"]
+          revenue: number | null
+          stat_date: string
+          updated_at: string | null
+        }
+        Insert: {
+          clicks?: number | null
+          country?: string | null
+          created_at?: string | null
+          ctr?: number | null
+          ecpm?: number | null
+          id?: string
+          impressions?: number | null
+          network: Database["public"]["Enums"]["ad_network"]
+          revenue?: number | null
+          stat_date?: string
+          updated_at?: string | null
+        }
+        Update: {
+          clicks?: number | null
+          country?: string | null
+          created_at?: string | null
+          ctr?: number | null
+          ecpm?: number | null
+          id?: string
+          impressions?: number | null
+          network?: Database["public"]["Enums"]["ad_network"]
+          revenue?: number | null
+          stat_date?: string
+          updated_at?: string | null
         }
         Relationships: []
       }
