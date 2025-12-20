@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Download, Facebook, Twitter, Home } from "lucide-react";
+import { Download, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SocialShareButtons } from "@/components/SocialShareButtons";
 
 interface SharedImageData {
   id: string;
@@ -57,17 +58,6 @@ const SharedImage = () => {
     URL.revokeObjectURL(url);
   };
 
-  const shareUrl = window.location.href;
-  const shareText = `Xem ảnh AI tuyệt đẹp này: ${image?.prompt || ""}`;
-
-  const shareFacebook = () => {
-    window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`, "_blank");
-  };
-
-  const shareTwitter = () => {
-    window.open(`https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`, "_blank");
-  };
-
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -108,15 +98,11 @@ const SharedImage = () => {
                 Tải xuống
               </Button>
               
-              <Button variant="outline" onClick={shareFacebook} className="gap-2">
-                <Facebook className="w-4 h-4" />
-                Facebook
-              </Button>
-              
-              <Button variant="outline" onClick={shareTwitter} className="gap-2">
-                <Twitter className="w-4 h-4" />
-                Twitter
-              </Button>
+              <SocialShareButtons 
+                imageUrl={image.image_url} 
+                prompt={image.prompt}
+                variant="inline"
+              />
             </div>
             
             <p className="text-xs text-muted-foreground">

@@ -3,6 +3,7 @@ import { Download } from "lucide-react";
 import { Button } from "./ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { ImageComparisonSlider } from "./ImageComparisonSlider";
+import { SocialShareButtons } from "./SocialShareButtons";
 
 interface ResultImageViewerProps {
   originalImage: string;
@@ -10,6 +11,8 @@ interface ResultImageViewerProps {
   onDownload?: () => void;
   beforeLabel?: string;
   afterLabel?: string;
+  prompt?: string;
+  showShare?: boolean;
 }
 
 export function ResultImageViewer({
@@ -17,7 +20,9 @@ export function ResultImageViewer({
   resultImage,
   onDownload,
   beforeLabel = "Trước",
-  afterLabel = "Sau"
+  afterLabel = "Sau",
+  prompt = "",
+  showShare = true
 }: ResultImageViewerProps) {
   const [activeTab, setActiveTab] = useState("result");
 
@@ -71,14 +76,21 @@ export function ResultImageViewer({
         </TabsContent>
       </Tabs>
 
-      {onDownload && (
-        <div className="flex justify-center">
+      <div className="flex flex-wrap justify-center gap-2">
+        {onDownload && (
           <Button onClick={onDownload} className="gap-2">
             <Download className="w-4 h-4" />
             Tải xuống
           </Button>
-        </div>
-      )}
+        )}
+        {showShare && (
+          <SocialShareButtons 
+            imageUrl={resultImage} 
+            prompt={prompt}
+            variant="dropdown"
+          />
+        )}
+      </div>
     </div>
   );
 }
