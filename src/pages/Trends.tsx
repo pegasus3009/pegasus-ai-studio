@@ -7,6 +7,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Progress } from "@/components/ui/progress";
 import { Sparkles, TrendingUp, Upload, ImageIcon, Loader2, Crown, X } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
+import { SocialShareButtons } from "@/components/SocialShareButtons";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
@@ -735,6 +736,11 @@ export default function Trends() {
                           <Sparkles className="w-4 h-4 mr-2" />
                           {t('trends.result.regenerate')}
                         </Button>
+                        <SocialShareButtons 
+                          imageUrl={processedImage} 
+                          prompt={lastUsedPrompt}
+                          variant="dropdown"
+                        />
                         <Button 
                           variant="outline"
                           onClick={() => {

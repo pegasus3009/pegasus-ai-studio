@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Upload, Wand2, Sparkles, Download, X, Globe, MapPin, Camera, Shirt, Smile, Paintbrush, AlertCircle, Heart, Users, RefreshCw, PlusCircle, Maximize2, SlidersHorizontal, LayoutGrid, Lock, Cpu } from "lucide-react";
+import { Upload, Wand2, Sparkles, Download, X, Globe, MapPin, Camera, Shirt, Smile, Paintbrush, AlertCircle, Heart, Users, RefreshCw, PlusCircle, Maximize2, SlidersHorizontal, LayoutGrid, Lock, Cpu, Share2 } from "lucide-react";
+import { SocialShareButtons } from "@/components/SocialShareButtons";
 import { toast } from "sonner";
 import { compressImage } from "@/lib/imageUtils";
 import { supabase } from "@/integrations/supabase/client";
@@ -972,7 +973,7 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
                     )}
                   </div>
                 )}
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button
                     onClick={() => handleDownloadImage(imageUrl, index)}
                     className="flex-1"
@@ -981,6 +982,12 @@ export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
                     <Download className="w-4 h-4 mr-2" />
                     {t('studio.download')}
                   </Button>
+                  <SocialShareButtons 
+                    imageUrl={imageUrl} 
+                    prompt={generatedPrompt}
+                    variant="dropdown"
+                    size="sm"
+                  />
                   <Button
                     onClick={handleRegenerateImage}
                     variant="outline"
