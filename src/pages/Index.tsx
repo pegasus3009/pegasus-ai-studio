@@ -8,6 +8,7 @@ import { useNavigate } from "react-router-dom";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useAuth } from "@/hooks/useAuth";
 import { OnboardingTour } from "@/components/OnboardingTour";
+import { FeatureProgressTracker } from "@/components/FeatureProgressTracker";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,6 +26,7 @@ const Index = () => {
   const { user } = useAuth();
   const [showDialog, setShowDialog] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [showProgressTracker, setShowProgressTracker] = useState(false);
   const [workInProgress, setWorkInProgress] = useState<{
     type: 'studio' | 'restoration' | 'trends';
     path: string;
@@ -37,6 +39,9 @@ const Index = () => {
       if (!hasSeenTour) {
         // Delay slightly to let the page load
         setTimeout(() => setShowOnboarding(true), 500);
+      } else {
+        // Show progress tracker for users who completed onboarding
+        setShowProgressTracker(true);
       }
     }
   }, [user]);
@@ -99,7 +104,15 @@ const Index = () => {
     <div className="min-h-screen bg-background flex flex-col">
       {/* Onboarding Tour for new users */}
       {showOnboarding && (
-        <OnboardingTour onComplete={() => setShowOnboarding(false)} />
+        <OnboardingTour onComplete={() => {
+          setShowOnboarding(false);
+          setShowProgressTracker(true);
+        }} />
+      )}
+      
+      {/* Feature Progress Tracker */}
+      {showProgressTracker && !showOnboarding && (
+        <FeatureProgressTracker compact onClose={() => setShowProgressTracker(false)} />
       )}
       
       <Header />
