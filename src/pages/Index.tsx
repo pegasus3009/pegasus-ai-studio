@@ -6,6 +6,8 @@ import { AdBanner, AdStickyBottom } from "@/components/ads";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useAuth } from "@/hooks/useAuth";
+import { OnboardingTour } from "@/components/OnboardingTour";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,11 +22,24 @@ import {
 const Index = () => {
   const navigate = useNavigate();
   const { t } = useLanguage();
+  const { user } = useAuth();
   const [showDialog, setShowDialog] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(false);
   const [workInProgress, setWorkInProgress] = useState<{
     type: 'studio' | 'restoration' | 'trends';
     path: string;
   } | null>(null);
+
+  // Check if user needs onboarding tour
+  useEffect(() => {
+    if (user) {
+      const hasSeenTour = localStorage.getItem('onboarding_completed');
+      if (!hasSeenTour) {
+        // Delay slightly to let the page load
+        setTimeout(() => setShowOnboarding(true), 500);
+      }
+    }
+  }, [user]);
 
   useEffect(() => {
     // Check if user has any work in progress
@@ -82,6 +97,11 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      {/* Onboarding Tour for new users */}
+      {showOnboarding && (
+        <OnboardingTour onComplete={() => setShowOnboarding(false)} />
+      )}
+      
       <Header />
       {/* Header Ad Banner */}
       <AdBanner position="header" className="mt-16" />
