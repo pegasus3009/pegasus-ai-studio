@@ -95,7 +95,7 @@ export const Header = () => {
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 group">
+          <Link to="/" className="flex items-center gap-2 group" data-tour="logo">
             <div className="relative w-10 h-10">
               <img 
                 src="/pegasus-logo.jpg" 
@@ -119,7 +119,7 @@ export const Header = () => {
             {/* AI Features Dropdown */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2">
+                <Button variant="ghost" size="sm" className="px-3 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2" data-tour="studio">
                   <Sparkles className="w-4 h-4" />
                   {t('nav.create_with_ai', 'Sáng tạo với AI')}
                 </Button>
@@ -216,7 +216,7 @@ export const Header = () => {
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className="cursor-pointer transition-colors group">
-                  <Link to="/trends" className="flex items-center">
+                  <Link to="/trends" className="flex items-center" data-tour="trends">
                     <TrendingUp className="w-4 h-4 mr-2 transition-transform duration-300 group-hover:scale-110 group-hover:translate-y-[-2px]" />
                     {t('nav.trends', 'Xu hướng hot')}
                   </Link>
@@ -261,7 +261,9 @@ export const Header = () => {
             {user && (
               <>
                 <NotificationBell />
-                <CreditsDropdown />
+                <div data-tour="credits">
+                  <CreditsDropdown />
+                </div>
               </>
             )}
             <LanguageSelector />
