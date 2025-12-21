@@ -13,6 +13,42 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import confetti from "canvas-confetti";
+
+// Function to trigger celebration confetti
+const triggerConfetti = () => {
+  const duration = 3000;
+  const animationEnd = Date.now() + duration;
+  const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 9999 };
+
+  const randomInRange = (min: number, max: number) => Math.random() * (max - min) + min;
+
+  const interval = setInterval(() => {
+    const timeLeft = animationEnd - Date.now();
+
+    if (timeLeft <= 0) {
+      return clearInterval(interval);
+    }
+
+    const particleCount = 50 * (timeLeft / duration);
+
+    // Left side confetti
+    confetti({
+      ...defaults,
+      particleCount,
+      origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 },
+      colors: ['#ff6b6b', '#feca57', '#48dbfb', '#ff9ff3', '#54a0ff', '#5f27cd']
+    });
+
+    // Right side confetti
+    confetti({
+      ...defaults,
+      particleCount,
+      origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 },
+      colors: ['#ff6b6b', '#feca57', '#48dbfb', '#ff9ff3', '#54a0ff', '#5f27cd']
+    });
+  }, 250);
+};
 
 export default function Auth() {
   const { signInWithGoogle, signIn, signUp, resetPassword, user } = useAuth();
@@ -93,10 +129,14 @@ export default function Auth() {
       // Check if email confirmation is required
       if (result?.data?.user && !result.data.session) {
         setPendingVerification(true);
+        
+        // Trigger celebration confetti
+        triggerConfetti();
+        
         const message = referralCode 
           ? t('auth.verify_email_referral', 'Please check your email to verify your account!')
           : t('auth.verify_email', 'Please check your email to verify your account!');
-        toast.success(message, {
+        toast.success('🎉 ' + message, {
           duration: 8000,
         });
         setEmail('');
