@@ -1010,7 +1010,7 @@ export default function Studio() {
                   <Label className="text-xs text-muted-foreground px-2">
                     {language === "vi" ? "Chính" : "Main"}
                   </Label>
-                  <TabsList className="grid grid-cols-2 sm:grid-cols-4 w-full p-1 h-auto gap-2 bg-muted/50 backdrop-blur-sm">
+                  <TabsList className="grid grid-cols-2 sm:grid-cols-5 w-full p-1 h-auto gap-2 bg-muted/50 backdrop-blur-sm">
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <TabsTrigger
@@ -1076,15 +1076,36 @@ export default function Studio() {
                         </p>
                       </TooltipContent>
                     </Tooltip>
+
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <TabsTrigger
+                          value="couple-photo"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-couple))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-couple))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--feature-couple))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                        >
+                          <Heart className="w-4 h-4 shrink-0" />
+                          <span className="text-xs sm:text-sm truncate">
+                            {language === "vi" ? "Ảnh Đôi" : "Couple Photo"}
+                          </span>
+                        </TabsTrigger>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="max-w-xs">
+                        <p className="text-sm">
+                          {language === "vi"
+                            ? "Tạo ảnh đôi với phong cách đặc biệt"
+                            : "Create couple photos with special styles"}
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
                   </TabsList>
                 </div>
 
-                {/* Row 2: Collection & Batch */}
+                {/* Row 2: Collection, Trends & Batch */}
                 <div className="space-y-2">
                   <Label className="text-xs text-muted-foreground px-2">
-                    {language === "vi" ? "Bộ sưu tập" : "Collection"}
+                    {language === "vi" ? "Bộ sưu tập & Xu hướng" : "Collection & Trends"}
                   </Label>
-                  <TabsList className="grid grid-cols-1 sm:grid-cols-1 w-full p-1 h-auto gap-2 bg-muted/50 backdrop-blur-sm">
+                  <TabsList className="grid grid-cols-2 sm:grid-cols-3 w-full p-1 h-auto gap-2 bg-muted/50 backdrop-blur-sm">
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <TabsTrigger
@@ -1102,6 +1123,53 @@ export default function Studio() {
                           {language === "vi"
                             ? "Tạo nhiều biến thể ảnh từ một chủ đề với AI gợi ý"
                             : "Generate multiple image variations from one theme with AI suggestions"}
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
+
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          onClick={() => navigate("/trends")}
+                          variant="ghost"
+                          className="relative flex items-center justify-center gap-1.5 sm:gap-2 hover:bg-[hsl(var(--feature-trends))]/10 px-2 sm:px-3 rounded-lg transition-all duration-300 hover:scale-[1.02] h-auto py-2"
+                        >
+                          <TrendingUp className="w-4 h-4 shrink-0 text-[hsl(var(--feature-trends))]" />
+                          <span className="text-xs sm:text-sm truncate">{t("editor.tab.trends")}</span>
+                          <Badge
+                            variant="destructive"
+                            className="absolute -top-1 -right-1 px-1 py-0 text-[8px] font-bold animate-pulse"
+                          >
+                            HOT
+                          </Badge>
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom">
+                        <p className="text-sm">
+                          {language === "vi"
+                            ? "Khám phá các template xu hướng và tạo nội dung viral"
+                            : "Explore trending templates and create viral content"}
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
+
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <TabsTrigger
+                          value="batch"
+                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-batch))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-batch))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--feature-batch))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
+                        >
+                          <Upload className="w-4 h-4 shrink-0" />
+                          <span className="text-xs sm:text-sm truncate">
+                            {language === "vi" ? "Hàng loạt" : "Batch"}
+                          </span>
+                        </TabsTrigger>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="max-w-xs">
+                        <p className="text-sm">
+                          {language === "vi"
+                            ? "Xử lý nhiều ảnh cùng lúc"
+                            : "Process multiple images at once"}
                         </p>
                       </TooltipContent>
                     </Tooltip>
@@ -1200,12 +1268,12 @@ export default function Studio() {
                   </TabsList>
                 </div>
 
-                {/* Row 3: Creation & Editing Tools */}
+                {/* Row 4: Creation & Editing Tools */}
                 <div className="space-y-2">
                   <Label className="text-xs text-muted-foreground px-2">
                     {language === "vi" ? "Sáng tạo & Biên tập" : "Creation & Editing"}
                   </Label>
-                  <TabsList className="grid grid-cols-2 sm:grid-cols-6 w-full p-1 h-auto gap-2 bg-muted/50 backdrop-blur-sm">
+                  <TabsList className="grid grid-cols-2 sm:grid-cols-5 w-full p-1 h-auto gap-2 bg-muted/50 backdrop-blur-sm">
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <TabsTrigger
@@ -1272,48 +1340,6 @@ export default function Studio() {
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <TabsTrigger
-                          value="batch"
-                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-batch))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-batch))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--feature-batch))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
-                        >
-                          <Upload className="w-4 h-4 shrink-0" />
-                          <span className="text-xs sm:text-sm truncate">
-                            {language === "vi" ? "Hàng loạt" : "Batch"}
-                          </span>
-                        </TabsTrigger>
-                      </TooltipTrigger>
-                      <TooltipContent side="bottom" className="max-w-xs">
-                        <p className="text-sm">
-                          {language === "vi"
-                            ? "Xử lý nhiều ảnh cùng lúc"
-                            : "Process multiple images at once"}
-                        </p>
-                      </TooltipContent>
-                    </Tooltip>
-
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <TabsTrigger
-                          value="couple-photo"
-                          className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-couple))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-couple))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--feature-couple))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
-                        >
-                          <Heart className="w-4 h-4 shrink-0" />
-                          <span className="text-xs sm:text-sm truncate">
-                            {language === "vi" ? "Ảnh Đôi" : "Couple Photo"}
-                          </span>
-                        </TabsTrigger>
-                      </TooltipTrigger>
-                      <TooltipContent side="bottom" className="max-w-xs">
-                        <p className="text-sm">
-                          {language === "vi"
-                            ? "Tạo ảnh đôi với phong cách đặc biệt"
-                            : "Create couple photos with special styles"}
-                        </p>
-                      </TooltipContent>
-                    </Tooltip>
-
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <TabsTrigger
                           value="manga-comic"
                           className="flex items-center justify-center gap-1.5 sm:gap-2 data-[state=active]:bg-[hsl(var(--feature-manga))] data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:shadow-[hsl(var(--feature-manga))]/20 transition-all duration-300 hover:scale-[1.02] hover:bg-[hsl(var(--feature-manga))]/10 px-2 sm:px-3 rounded-lg data-[state=active]:scale-[1.02]"
                         >
@@ -1354,28 +1380,6 @@ export default function Studio() {
                     </Tooltip>
                   </TabsList>
                 </div>
-
-                {/* Trends Button */}
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      onClick={() => navigate("/trends")}
-                      className="relative flex items-center justify-center gap-2 bg-gradient-to-r from-[hsl(var(--feature-trends))] to-[hsl(var(--feature-trends))]/80 hover:opacity-90 text-white shadow-lg shadow-[hsl(var(--feature-trends))]/30 transition-all hover:scale-105 h-10 px-4 w-full sm:w-auto overflow-hidden"
-                    >
-                      <TrendingUp className="w-4 h-4 shrink-0" />
-                      <span className="text-sm font-medium">{t("editor.tab.trends")}</span>
-                      <Badge
-                        variant="destructive"
-                        className="absolute -top-1 -right-1 px-1.5 py-0.5 text-[10px] font-bold animate-pulse shadow-lg"
-                      >
-                        HOT
-                      </Badge>
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom">
-                    <p className="text-sm">Explore trending templates and create viral content</p>
-                  </TooltipContent>
-                </Tooltip>
               </div>
 
               <TabsContent value="studio" className="animate-in slide-in-from-bottom-4 fade-in duration-300">
