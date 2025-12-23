@@ -175,8 +175,57 @@ interface SpeechBubble {
   width: number;
   height: number;
   isDragging?: boolean;
+  isResizing?: boolean;
   type: BubbleType;
 }
+
+// Bubble style configurations
+const BUBBLE_STYLES: Record<BubbleType, {
+  borderRadius: string;
+  borderStyle: string;
+  borderWidth: string;
+  bgClass: string;
+  textClass: string;
+  tailClass?: string;
+}> = {
+  speech: {
+    borderRadius: 'rounded-full',
+    borderStyle: 'border-solid',
+    borderWidth: 'border-2',
+    bgClass: 'bg-white',
+    textClass: 'text-black font-medium',
+    tailClass: 'speech-tail',
+  },
+  thought: {
+    borderRadius: 'rounded-full',
+    borderStyle: 'border-dashed',
+    borderWidth: 'border-2',
+    bgClass: 'bg-white/90',
+    textClass: 'text-gray-700 italic',
+    tailClass: 'thought-tail',
+  },
+  scream: {
+    borderRadius: 'rounded-none',
+    borderStyle: 'border-solid',
+    borderWidth: 'border-4',
+    bgClass: 'bg-yellow-100',
+    textClass: 'text-red-600 font-black uppercase',
+  },
+  whisper: {
+    borderRadius: 'rounded-lg',
+    borderStyle: 'border-dotted',
+    borderWidth: 'border-2',
+    bgClass: 'bg-gray-100/80',
+    textClass: 'text-gray-500 text-[0.7em]',
+  },
+  narration: {
+    borderRadius: 'rounded-sm',
+    borderStyle: 'border-solid',
+    borderWidth: 'border-2',
+    bgClass: 'bg-amber-50',
+    textClass: 'text-gray-800 font-serif',
+  },
+};
 
 const BUBBLE_TYPES: Array<{ type: BubbleType; name: string; nameVi: string; icon: string }> = [
   { type: 'speech', name: 'Speech', nameVi: 'Lời nói', icon: '💬' },
@@ -219,6 +268,7 @@ export const MangaComicCreator = () => {
   const [selectedBubbleId, setSelectedBubbleId] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [draggedBubble, setDraggedBubble] = useState<{ panelId: string; bubbleId: string; startX: number; startY: number } | null>(null);
+  const [resizingBubble, setResizingBubble] = useState<{ panelId: string; bubbleId: string; startX: number; startY: number; startWidth: number; startHeight: number; corner: 'se' | 'sw' | 'ne' | 'nw' } | null>(null);
   
   // AI Story Mode states
   const [storyPrompt, setStoryPrompt] = useState('');
@@ -481,6 +531,51 @@ export const MangaComicCreator = () => {
   };
 
   const handleMouseMove = (e: React.MouseEvent) => {
+    // Handle resize
+    if (resizingBubble) {
+      const panelElement = panelRefs.current[resizingBubble.panelId];
+      if (!panelElement) return;
+
+      const rect = panelElement.getBoundingClientRect();
+      const deltaX = e.clientX - resizingBubble.startX;
+      const deltaY = e.clientY - resizingBubble.startY;
+
+      setPanels(prev => prev.map(p => {
+        if (p.id === resizingBubble.panelId) {
+          return {
+            ...p,
+            speechBubbles: p.speechBubbles.map(b => {
+              if (b.id === resizingBubble.bubbleId) {
+                let newWidth = resizingBubble.startWidth;
+                let newHeight = resizingBubble.startHeight;
+
+                // Adjust based on which corner is being dragged
+                if (resizingBubble.corner === 'se') {
+                  newWidth = Math.max(80, resizingBubble.startWidth + deltaX);
+                  newHeight = Math.max(40, resizingBubble.startHeight + deltaY);
+                } else if (resizingBubble.corner === 'sw') {
+                  newWidth = Math.max(80, resizingBubble.startWidth - deltaX);
+                  newHeight = Math.max(40, resizingBubble.startHeight + deltaY);
+                } else if (resizingBubble.corner === 'ne') {
+                  newWidth = Math.max(80, resizingBubble.startWidth + deltaX);
+                  newHeight = Math.max(40, resizingBubble.startHeight - deltaY);
+                } else if (resizingBubble.corner === 'nw') {
+                  newWidth = Math.max(80, resizingBubble.startWidth - deltaX);
+                  newHeight = Math.max(40, resizingBubble.startHeight - deltaY);
+                }
+
+                return { ...b, width: newWidth, height: newHeight, isResizing: true };
+              }
+              return b;
+            })
+          };
+        }
+        return p;
+      }));
+      return;
+    }
+
+    // Handle drag
     if (!draggedBubble) return;
 
     const panelElement = panelRefs.current[draggedBubble.panelId];
@@ -518,13 +613,32 @@ export const MangaComicCreator = () => {
   };
 
   const handleMouseUp = () => {
-    if (draggedBubble) {
+    if (draggedBubble || resizingBubble) {
       setPanels(prev => prev.map(p => ({
         ...p,
-        speechBubbles: p.speechBubbles.map(b => ({ ...b, isDragging: false }))
+        speechBubbles: p.speechBubbles.map(b => ({ ...b, isDragging: false, isResizing: false }))
       })));
     }
     setDraggedBubble(null);
+    setResizingBubble(null);
+  };
+
+  const handleResizeStart = (e: React.MouseEvent, panelId: string, bubbleId: string, corner: 'se' | 'sw' | 'ne' | 'nw') => {
+    e.stopPropagation();
+    e.preventDefault();
+    const bubble = panels.find(p => p.id === panelId)?.speechBubbles.find(b => b.id === bubbleId);
+    if (!bubble) return;
+
+    setResizingBubble({
+      panelId,
+      bubbleId,
+      startX: e.clientX,
+      startY: e.clientY,
+      startWidth: bubble.width,
+      startHeight: bubble.height,
+      corner,
+    });
+    setSelectedBubbleId(bubbleId);
   };
 
   // Validation: Check if all panels have dialogue
@@ -2402,30 +2516,78 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
                 {panel.image ? (
                   <div className="relative w-full h-full">
                     <img src={panel.image} alt={`Panel ${idx + 1}`} className="w-full h-full object-cover" />
-                    {panel.speechBubbles.map(bubble => (
-                      <div
-                        key={bubble.id}
-                        className={`absolute bg-white border-2 rounded-full flex items-center justify-center p-2 cursor-move hover:ring-2 hover:ring-primary transition-all ${
-                          selectedBubbleId === bubble.id ? "border-primary ring-2 ring-primary" : "border-black"
-                        } ${bubble.isDragging ? "opacity-70" : ""}`}
-                        style={{
-                          left: `${bubble.x}%`,
-                          top: `${bubble.y}%`,
-                          width: `${bubble.width}px`,
-                          height: `${bubble.height}px`,
-                          transform: "translate(-50%, -50%)",
-                        }}
-                        onMouseDown={(e) => handleBubbleMouseDown(e, panel.id, bubble.id)}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedPanelId(panel.id);
-                          setSelectedBubbleId(bubble.id);
-                        }}
-                      >
-                        <Grip className="absolute top-1 left-1 w-3 h-3 opacity-50" />
-                        <p className="text-xs font-bold text-center line-clamp-2">{bubble.text || "..."}</p>
-                      </div>
-                    ))}
+                    {panel.speechBubbles.map(bubble => {
+                      const bubbleStyle = BUBBLE_STYLES[bubble.type];
+                      return (
+                        <div
+                          key={bubble.id}
+                          className={`absolute ${bubbleStyle.bgClass} ${bubbleStyle.borderWidth} ${bubbleStyle.borderStyle} ${bubbleStyle.borderRadius} flex items-center justify-center p-2 cursor-move hover:ring-2 hover:ring-primary transition-all select-none ${
+                            selectedBubbleId === bubble.id ? "border-primary ring-2 ring-primary z-20" : "border-black z-10"
+                          } ${bubble.isDragging ? "opacity-70 scale-105" : ""} ${bubble.isResizing ? "opacity-80" : ""}`}
+                          style={{
+                            left: `${bubble.x}%`,
+                            top: `${bubble.y}%`,
+                            width: `${bubble.width}px`,
+                            height: `${bubble.height}px`,
+                            transform: "translate(-50%, -50%)",
+                            clipPath: bubble.type === 'scream' ? 'polygon(10% 0%, 90% 0%, 100% 25%, 100% 75%, 90% 100%, 10% 100%, 0% 75%, 0% 25%)' : undefined,
+                          }}
+                          onMouseDown={(e) => handleBubbleMouseDown(e, panel.id, bubble.id)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedPanelId(panel.id);
+                            setSelectedBubbleId(bubble.id);
+                          }}
+                        >
+                          {/* Drag Handle */}
+                          <Grip className="absolute top-1 left-1 w-3 h-3 opacity-50" />
+                          
+                          {/* Type Indicator */}
+                          <span className="absolute -top-2 -left-2 text-xs bg-background rounded-full w-5 h-5 flex items-center justify-center shadow-sm border">
+                            {BUBBLE_TYPES.find(bt => bt.type === bubble.type)?.icon || '💬'}
+                          </span>
+                          
+                          {/* Text Content */}
+                          <p className={`text-xs text-center line-clamp-3 ${bubbleStyle.textClass}`}>
+                            {bubble.text || "..."}
+                          </p>
+                          
+                          {/* Resize Handles - Only show when selected */}
+                          {selectedBubbleId === bubble.id && (
+                            <>
+                              {/* SE Corner */}
+                              <div
+                                className="absolute -bottom-1 -right-1 w-4 h-4 bg-primary rounded-full cursor-se-resize flex items-center justify-center shadow-md hover:scale-125 transition-transform"
+                                onMouseDown={(e) => handleResizeStart(e, panel.id, bubble.id, 'se')}
+                              >
+                                <div className="w-1.5 h-1.5 border-r-2 border-b-2 border-white" />
+                              </div>
+                              {/* SW Corner */}
+                              <div
+                                className="absolute -bottom-1 -left-1 w-4 h-4 bg-primary rounded-full cursor-sw-resize flex items-center justify-center shadow-md hover:scale-125 transition-transform"
+                                onMouseDown={(e) => handleResizeStart(e, panel.id, bubble.id, 'sw')}
+                              >
+                                <div className="w-1.5 h-1.5 border-l-2 border-b-2 border-white" />
+                              </div>
+                              {/* NE Corner */}
+                              <div
+                                className="absolute -top-1 -right-1 w-4 h-4 bg-primary rounded-full cursor-ne-resize flex items-center justify-center shadow-md hover:scale-125 transition-transform"
+                                onMouseDown={(e) => handleResizeStart(e, panel.id, bubble.id, 'ne')}
+                              >
+                                <div className="w-1.5 h-1.5 border-r-2 border-t-2 border-white" />
+                              </div>
+                              {/* NW Corner */}
+                              <div
+                                className="absolute -top-1 -left-1 w-4 h-4 bg-primary rounded-full cursor-nw-resize flex items-center justify-center shadow-md hover:scale-125 transition-transform"
+                                onMouseDown={(e) => handleResizeStart(e, panel.id, bubble.id, 'nw')}
+                              >
+                                <div className="w-1.5 h-1.5 border-l-2 border-t-2 border-white" />
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      );
+                    })}
                     {panel.isGenerating && (
                       <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
                         <ProcessingProgress isProcessing={true} />
@@ -2446,8 +2608,8 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
           </div>
           <p className="text-xs text-muted-foreground mt-4">
             {language === "vi" 
-              ? "💡 Mẹo: Kéo thả bong bóng thoại trực tiếp trên ảnh để di chuyển" 
-              : "💡 Tip: Drag speech bubbles directly on the image to reposition"}
+              ? "💡 Mẹo: Kéo thả bong bóng thoại để di chuyển, kéo góc để thay đổi kích cỡ. Có 5 loại khung: 💬Lời nói 💭Suy nghĩ 💢Hét 🤫Thì thầm 📝Tường thuật" 
+              : "💡 Tip: Drag bubbles to move, drag corners to resize. 5 types: 💬Speech 💭Thought 💢Scream 🤫Whisper 📝Narration"}
           </p>
         </Card>
 
@@ -2560,6 +2722,28 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
                           <X className="w-4 h-4" />
                         </Button>
                       </div>
+                      
+                      {/* Bubble Type Selector */}
+                      <div className="mb-2">
+                        <Label className="text-xs mb-1 block">{language === "vi" ? "Loại khung thoại:" : "Bubble Type:"}</Label>
+                        <div className="flex flex-wrap gap-1">
+                          {BUBBLE_TYPES.map(bt => (
+                            <Button
+                              key={bt.type}
+                              size="sm"
+                              variant={bubble.type === bt.type ? "default" : "outline"}
+                              className="h-7 px-2 text-xs"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                updateSpeechBubble(selectedPanel.id, bubble.id, { type: bt.type });
+                              }}
+                            >
+                              {bt.icon}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+
                       <Textarea
                         value={bubble.text}
                         onChange={(e) => updateSpeechBubble(selectedPanel.id, bubble.id, { text: e.target.value })}
@@ -2567,7 +2751,9 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
                         rows={2}
                         className="mb-2"
                       />
-                      <div className="grid grid-cols-2 gap-2">
+                      
+                      {/* Position Controls */}
+                      <div className="grid grid-cols-2 gap-2 mb-2">
                         <div>
                           <Label className="text-xs">{language === "vi" ? "Vị trí X (%)" : "Position X (%)"}</Label>
                           <Input
@@ -2589,8 +2775,35 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
                           />
                         </div>
                       </div>
+                      
+                      {/* Size Controls */}
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <Label className="text-xs">{language === "vi" ? "Rộng (px)" : "Width (px)"}</Label>
+                          <Input
+                            type="number"
+                            value={Math.round(bubble.width)}
+                            onChange={(e) => updateSpeechBubble(selectedPanel.id, bubble.id, { width: Math.max(80, Number(e.target.value)) })}
+                            min={80}
+                            max={400}
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-xs">{language === "vi" ? "Cao (px)" : "Height (px)"}</Label>
+                          <Input
+                            type="number"
+                            value={Math.round(bubble.height)}
+                            onChange={(e) => updateSpeechBubble(selectedPanel.id, bubble.id, { height: Math.max(40, Number(e.target.value)) })}
+                            min={40}
+                            max={300}
+                          />
+                        </div>
+                      </div>
+                      
                       <p className="text-xs text-muted-foreground mt-2">
-                        {language === "vi" ? "Kéo thả trực tiếp trên ảnh" : "Drag directly on image"}
+                        {language === "vi" 
+                          ? "💡 Kéo thả để di chuyển, kéo góc để thay đổi kích cỡ" 
+                          : "💡 Drag to move, drag corners to resize"}
                       </p>
                     </Card>
                   ))}
