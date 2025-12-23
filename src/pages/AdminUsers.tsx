@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Shield, ShieldOff, Loader2, Edit, Mail } from 'lucide-react';
 import { toast } from 'sonner';
+import UserCreditHistoryDialog from '@/components/UserCreditHistoryDialog';
 
 interface User {
   id: string;
@@ -31,6 +32,8 @@ export default function AdminUsers() {
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [editForm, setEditForm] = useState({ full_name: '', credit_adjustment: 0 });
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [historyUser, setHistoryUser] = useState<User | null>(null);
+  const [isHistoryDialogOpen, setIsHistoryDialogOpen] = useState(false);
 
   useEffect(() => {
     loadUsers();
@@ -215,10 +218,18 @@ export default function AdminUsers() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {users.map((userData) => (
+              {users.map((userData) => (
                   <TableRow key={userData.id}>
                     <TableCell className="font-medium">
-                      {userData.full_name || 'N/A'}
+                      <button
+                        className="text-left hover:text-primary hover:underline cursor-pointer transition-colors"
+                        onClick={() => {
+                          setHistoryUser(userData);
+                          setIsHistoryDialogOpen(true);
+                        }}
+                      >
+                        {userData.full_name || 'N/A'}
+                      </button>
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2 text-muted-foreground">
@@ -317,6 +328,17 @@ export default function AdminUsers() {
             </Table>
           </CardContent>
         </Card>
+
+      {/* Credit History Dialog */}
+      {historyUser && (
+        <UserCreditHistoryDialog
+          open={isHistoryDialogOpen}
+          onOpenChange={setIsHistoryDialogOpen}
+          userId={historyUser.id}
+          userName={historyUser.full_name}
+          userEmail={historyUser.email}
+        />
+      )}
     </div>
   );
 }
