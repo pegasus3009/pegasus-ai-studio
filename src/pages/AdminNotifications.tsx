@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -20,7 +21,9 @@ import {
   CheckCircle, 
   XCircle,
   Trash2,
-  Filter
+  Filter,
+  Copy,
+  ExternalLink
 } from "lucide-react";
 import { format } from "date-fns";
 
@@ -39,11 +42,35 @@ interface Notification {
 
 export default function AdminNotifications() {
   const { t } = useLanguage();
+  const navigate = useNavigate();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [readFilter, setReadFilter] = useState<string>("all");
+
+  const copyNotificationMessage = (notification: Notification) => {
+    const text = `[${notification.type.toUpperCase()}] ${notification.title}\n${notification.message}\nThời gian: ${format(new Date(notification.created_at), 'dd/MM/yyyy HH:mm:ss')}`;
+    navigator.clipboard.writeText(text);
+    toast.success('Đã copy thông báo');
+  };
+
+  const handleNotificationClick = (notification: Notification) => {
+    // Nếu là thông báo lỗi, chuyển đến trang Error Logs
+    if (notification.type === 'error' || notification.reference_type === 'error_log') {
+      navigate('/admin/error-logs');
+    } else if (notification.reference_type === 'feature_activity') {
+      navigate('/admin/feature-activity');
+    } else if (notification.reference_type === 'payment') {
+      navigate('/admin/payments');
+    } else if (notification.reference_type === 'fraud_alert') {
+      navigate('/admin/fraud-alerts');
+    }
+    // Đánh dấu đã đọc khi click
+    if (!notification.is_read) {
+      markAsRead(notification.id);
+    }
+  };
 
   useEffect(() => {
     loadNotifications();
@@ -259,7 +286,11 @@ export default function AdminNotifications() {
           <CardContent>
             <div className="space-y-3">
               {aiQuotaNotifications.slice(0, 5).map((n) => (
-                <div key={n.id} className="flex items-start justify-between p-3 bg-background rounded-lg border">
+                <div 
+                  key={n.id} 
+                  className="flex items-start justify-between p-3 bg-background rounded-lg border hover:bg-muted/50 cursor-pointer transition-colors"
+                  onClick={() => handleNotificationClick(n)}
+                >
                   <div className="flex items-start gap-3">
                     {getTypeIcon(n.type)}
                     <div>
@@ -270,11 +301,31 @@ export default function AdminNotifications() {
                       </p>
                     </div>
                   </div>
-                  {!n.is_read && (
-                    <Button size="sm" variant="ghost" onClick={() => markAsRead(n.id)}>
-                      <Check className="h-4 w-4" />
+                  <div className="flex gap-1">
+                    <Button 
+                      size="sm" 
+                      variant="ghost"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        copyNotificationMessage(n);
+                      }}
+                      title="Copy thông báo"
+                    >
+                      <Copy className="h-4 w-4" />
                     </Button>
-                  )}
+                    {!n.is_read && (
+                      <Button 
+                        size="sm" 
+                        variant="ghost" 
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          markAsRead(n.id);
+                        }}
+                      >
+                        <Check className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -359,13 +410,19 @@ export default function AdminNotifications() {
                 {filteredNotifications.map((notification) => (
                   <TableRow 
                     key={notification.id}
-                    className={!notification.is_read ? "bg-primary/5" : ""}
+                    className={`${!notification.is_read ? "bg-primary/5" : ""} ${notification.type === 'error' ? 'cursor-pointer hover:bg-muted/50' : ''}`}
+                    onClick={() => notification.type === 'error' && handleNotificationClick(notification)}
                   >
                     <TableCell>
                       {getTypeIcon(notification.type)}
                     </TableCell>
                     <TableCell className="font-medium">
-                      {notification.title}
+                      <div className="flex items-center gap-2">
+                        {notification.title}
+                        {notification.type === 'error' && (
+                          <ExternalLink className="h-3 w-3 text-muted-foreground" />
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell className="hidden md:table-cell max-w-[300px] truncate">
                       {notification.message}
@@ -379,7 +436,15 @@ export default function AdminNotifications() {
                       {format(new Date(notification.created_at), 'dd/MM HH:mm')}
                     </TableCell>
                     <TableCell>
-                      <div className="flex gap-1">
+                      <div className="flex gap-1" onClick={(e) => e.stopPropagation()}>
+                        <Button 
+                          size="icon" 
+                          variant="ghost"
+                          onClick={() => copyNotificationMessage(notification)}
+                          title="Copy thông báo"
+                        >
+                          <Copy className="h-4 w-4" />
+                        </Button>
                         {!notification.is_read && (
                           <Button 
                             size="icon" 
