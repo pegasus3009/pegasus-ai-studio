@@ -795,6 +795,11 @@ export const MangaComicCreator = () => {
         `${char.name}: ${char.physicalTraits}. Outfit: ${char.outfit}. Personality: ${char.personality}`
       ).join('\n\n');
 
+      // Get previous page image URL for character consistency
+      const previousPageImageUrl = currentPage > 1 && storyPages[currentPage - 2]?.wholePageImage 
+        ? storyPages[currentPage - 2].wholePageImage 
+        : null;
+
       const { data, error } = await supabase.functions.invoke("generate-manga-story", {
         body: {
           storyPrompt,
@@ -802,6 +807,7 @@ export const MangaComicCreator = () => {
           numberOfPanels,
           pageNumber: currentPage,
           previousContext: storyContext,
+          previousPageImageUrl,
           language
         },
         headers: {
