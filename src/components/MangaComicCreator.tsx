@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Upload, Download, Plus, Trash2, Wand2, Type, X, Grip, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
+import { Upload, Download, Plus, Trash2, Wand2, Type, X, Grip, Sparkles, ChevronLeft, ChevronRight, Save, ImageIcon, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -280,6 +280,16 @@ export const MangaComicCreator = () => {
     physicalTraits: string;
     outfit: string;
     personality: string;
+    referenceImageUrl?: string;
+    isGeneratingRef?: boolean;
+    isSaved?: boolean;
+  }>>([]);
+  const [savedCharacters, setSavedCharacters] = useState<Array<{
+    id: string;
+    name: string;
+    description: string;
+    referenceImageUrl?: string;
+    traits: any;
   }>>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [storyPages, setStoryPages] = useState<any[]>([]);
@@ -724,6 +734,181 @@ export const MangaComicCreator = () => {
     setCharacterRefs(prev => prev.filter((_, i) => i !== index));
   };
 
+  // Generate character reference image using AI
+  const generateCharacterReference = async (charId: string) => {
+    const char = characters.find(c => c.id === charId);
+    if (!char) return;
+
+    if (!char.name.trim() || (!char.physicalTraits.trim() && !char.outfit.trim())) {
+      toast.error(language === 'vi' 
+        ? 'Vui lòng nhập tên và ít nhất đặc điểm ngoại hình hoặc trang phục' 
+        : 'Please enter name and at least physical traits or outfit');
+      return;
+    }
+
+    // Set generating state for this character
+    setCharacters(prev => prev.map(c => 
+      c.id === charId ? { ...c, isGeneratingRef: true } : c
+    ));
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.error(language === "vi" ? "Vui lòng đăng nhập" : "Please sign in");
+        return;
+      }
+
+      const { data, error } = await supabase.functions.invoke('generate-character-reference', {
+        body: {
+          name: char.name,
+          physicalTraits: char.physicalTraits,
+          outfit: char.outfit,
+          personality: char.personality,
+          artStyle: stylePreset === 'chibi' ? 'chibi' : stylePreset === 'realistic' ? 'realistic' : 'manga',
+          language
+        }
+      });
+
+      if (error) throw error;
+
+      if (data.imageUrl) {
+        setCharacters(prev => prev.map(c => 
+          c.id === charId ? { ...c, referenceImageUrl: data.imageUrl, isGeneratingRef: false } : c
+        ));
+        toast.success(language === 'vi' 
+          ? `Đã tạo ảnh tham chiếu cho ${char.name}!` 
+          : `Generated reference for ${char.name}!`);
+      }
+    } catch (error: any) {
+      console.error('Error generating character reference:', error);
+      toast.error(error.message || (language === 'vi' ? 'Lỗi tạo ảnh' : 'Generation error'));
+    } finally {
+      setCharacters(prev => prev.map(c => 
+        c.id === charId ? { ...c, isGeneratingRef: false } : c
+      ));
+    }
+  };
+
+  // Save character to database
+  const saveCharacterToDatabase = async (charId: string) => {
+    const char = characters.find(c => c.id === charId);
+    if (!char || !char.name.trim()) {
+      toast.error(language === 'vi' ? 'Vui lòng nhập tên nhân vật' : 'Please enter character name');
+      return;
+    }
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.error(language === "vi" ? "Vui lòng đăng nhập" : "Please sign in");
+        return;
+      }
+
+      const description = `Ngoại hình: ${char.physicalTraits}; Trang phục: ${char.outfit}`;
+      
+      const { data, error } = await supabase
+        .from('saved_manga_characters')
+        .upsert({
+          user_id: session.user.id,
+          name: char.name,
+          description,
+          reference_image_url: char.referenceImageUrl || null,
+          traits: [{
+            id: char.id,
+            name: char.name,
+            physicalTraits: char.physicalTraits,
+            outfit: char.outfit,
+            personality: char.personality
+          }]
+        }, { onConflict: 'id' })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      setCharacters(prev => prev.map(c => 
+        c.id === charId ? { ...c, isSaved: true } : c
+      ));
+      
+      // Refresh saved characters list
+      loadSavedCharacters();
+      
+      toast.success(language === 'vi' 
+        ? `Đã lưu nhân vật ${char.name}!` 
+        : `Saved character ${char.name}!`);
+    } catch (error: any) {
+      console.error('Error saving character:', error);
+      toast.error(error.message || (language === 'vi' ? 'Lỗi lưu nhân vật' : 'Save error'));
+    }
+  };
+
+  // Load saved characters from database
+  const loadSavedCharacters = async () => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+
+      const { data, error } = await supabase
+        .from('saved_manga_characters')
+        .select('*')
+        .eq('user_id', session.user.id)
+        .order('created_at', { ascending: false });
+
+      if (!error && data) {
+        setSavedCharacters(data.map(d => ({
+          id: d.id,
+          name: d.name,
+          description: d.description || '',
+          referenceImageUrl: d.reference_image_url,
+          traits: d.traits
+        })));
+      }
+    } catch (error) {
+      console.error('Error loading saved characters:', error);
+    }
+  };
+
+  // Load a saved character into the editor
+  const loadSavedCharacter = (savedChar: typeof savedCharacters[0]) => {
+    const traits = Array.isArray(savedChar.traits) ? savedChar.traits[0] : savedChar.traits;
+    const newChar = {
+      id: Date.now().toString(),
+      name: savedChar.name,
+      physicalTraits: traits?.physicalTraits || '',
+      outfit: traits?.outfit || '',
+      personality: traits?.personality || '',
+      referenceImageUrl: savedChar.referenceImageUrl,
+      isSaved: true
+    };
+    setCharacters(prev => [...prev, newChar]);
+    toast.success(language === 'vi' 
+      ? `Đã tải nhân vật ${savedChar.name}` 
+      : `Loaded character ${savedChar.name}`);
+  };
+
+  // Delete saved character from database
+  const deleteSavedCharacter = async (charId: string) => {
+    try {
+      const { error } = await supabase
+        .from('saved_manga_characters')
+        .delete()
+        .eq('id', charId);
+
+      if (error) throw error;
+
+      setSavedCharacters(prev => prev.filter(c => c.id !== charId));
+      toast.success(language === 'vi' ? 'Đã xóa nhân vật' : 'Character deleted');
+    } catch (error: any) {
+      console.error('Error deleting character:', error);
+      toast.error(error.message);
+    }
+  };
+
+  // Load saved characters on mount
+  useEffect(() => {
+    loadSavedCharacters();
+  }, []);
+
   const cancelStoryGeneration = () => {
     if (abortController) {
       abortController.abort();
@@ -792,8 +977,17 @@ export const MangaComicCreator = () => {
       const numberOfPanels = layoutConfig.count;
       
       const characterDescriptions = characters.map(char => 
-        `${char.name}: ${char.physicalTraits}. Outfit: ${char.outfit}. Personality: ${char.personality}`
+        `${char.name}: ${char.physicalTraits}. Outfit: ${char.outfit}. Personality: ${char.personality}${char.referenceImageUrl ? ` [HAS REFERENCE IMAGE]` : ''}`
       ).join('\n\n');
+
+      // Collect character reference images for consistency
+      const characterReferenceImages = characters
+        .filter(char => char.referenceImageUrl)
+        .map(char => ({
+          name: char.name,
+          imageUrl: char.referenceImageUrl,
+          traits: `${char.physicalTraits}. Outfit: ${char.outfit}`
+        }));
 
       // Get previous page image URL for character consistency
       const previousPageImageUrl = currentPage > 1 && storyPages[currentPage - 2]?.wholePageImage 
@@ -808,6 +1002,7 @@ export const MangaComicCreator = () => {
           pageNumber: currentPage,
           previousContext: storyContext,
           previousPageImageUrl,
+          characterReferenceImages: characterReferenceImages.length > 0 ? characterReferenceImages : undefined,
           language
         },
         headers: {
@@ -1893,23 +2088,47 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <Label>{language === 'vi' ? 'Định nghĩa nhân vật' : 'Character Definitions'}</Label>
-                  <Button
-                    onClick={() => {
-                      const newChar = {
-                        id: Date.now().toString(),
-                        name: '',
-                        physicalTraits: '',
-                        outfit: '',
-                        personality: ''
-                      };
-                      setCharacters([...characters, newChar]);
-                    }}
-                    size="sm"
-                    variant="outline"
-                  >
-                    <Plus className="w-4 h-4 mr-1" />
-                    {language === 'vi' ? 'Thêm nhân vật' : 'Add Character'}
-                  </Button>
+                  <div className="flex gap-2">
+                    {savedCharacters.length > 0 && (
+                      <Select onValueChange={(val) => {
+                        const saved = savedCharacters.find(c => c.id === val);
+                        if (saved) loadSavedCharacter(saved);
+                      }}>
+                        <SelectTrigger className="w-[160px] h-8">
+                          <SelectValue placeholder={language === 'vi' ? 'Tải đã lưu...' : 'Load saved...'} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {savedCharacters.map(sc => (
+                            <SelectItem key={sc.id} value={sc.id}>
+                              <div className="flex items-center gap-2">
+                                {sc.referenceImageUrl && (
+                                  <img src={sc.referenceImageUrl} className="w-5 h-5 rounded object-cover" alt="" />
+                                )}
+                                <span>{sc.name}</span>
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                    <Button
+                      onClick={() => {
+                        const newChar = {
+                          id: Date.now().toString(),
+                          name: '',
+                          physicalTraits: '',
+                          outfit: '',
+                          personality: ''
+                        };
+                        setCharacters([...characters, newChar]);
+                      }}
+                      size="sm"
+                      variant="outline"
+                    >
+                      <Plus className="w-4 h-4 mr-1" />
+                      {language === 'vi' ? 'Thêm nhân vật' : 'Add Character'}
+                    </Button>
+                  </div>
                 </div>
                 
                 {characters.length === 0 ? (
@@ -1925,9 +2144,23 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
                     {characters.map((char, index) => (
                       <div key={char.id} className="p-4 border rounded-lg space-y-3 bg-card">
                         <div className="flex items-center justify-between">
-                          <span className="font-semibold">
-                            {language === 'vi' ? 'Nhân vật' : 'Character'} #{index + 1}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            {char.referenceImageUrl && (
+                              <img 
+                                src={char.referenceImageUrl} 
+                                alt={char.name} 
+                                className="w-12 h-12 rounded-lg object-cover border-2 border-primary/30"
+                              />
+                            )}
+                            <span className="font-semibold">
+                              {char.name || (language === 'vi' ? `Nhân vật #${index + 1}` : `Character #${index + 1}`)}
+                            </span>
+                            {char.isSaved && (
+                              <span className="text-xs bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300 px-2 py-0.5 rounded">
+                                {language === 'vi' ? 'Đã lưu' : 'Saved'}
+                              </span>
+                            )}
+                          </div>
                           <Button
                             onClick={() => {
                               setCharacters(characters.filter(c => c.id !== char.id));
@@ -2003,6 +2236,88 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
                               : 'Personality traits, attitude...'}
                             className="min-h-[60px] mt-1"
                           />
+                        </div>
+
+                        {/* Character Reference Image Section */}
+                        <div className="pt-3 border-t border-dashed">
+                          <Label className="text-sm font-semibold mb-2 block">
+                            {language === 'vi' ? '🎨 Ảnh tham chiếu nhân vật' : '🎨 Character Reference Image'}
+                          </Label>
+                          
+                          {char.referenceImageUrl ? (
+                            <div className="flex gap-3 items-start">
+                              <img 
+                                src={char.referenceImageUrl} 
+                                alt={char.name} 
+                                className="w-24 h-32 rounded-lg object-cover border-2 border-primary/30 shadow-md"
+                              />
+                              <div className="flex flex-col gap-2 flex-1">
+                                <p className="text-xs text-green-600 dark:text-green-400">
+                                  ✅ {language === 'vi' ? 'Đã có ảnh tham chiếu' : 'Reference image ready'}
+                                </p>
+                                <Button
+                                  onClick={() => generateCharacterReference(char.id)}
+                                  disabled={char.isGeneratingRef}
+                                  size="sm"
+                                  variant="outline"
+                                >
+                                  {char.isGeneratingRef ? (
+                                    <>
+                                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                      {language === 'vi' ? 'Đang tạo...' : 'Generating...'}
+                                    </>
+                                  ) : (
+                                    <>
+                                      <ImageIcon className="w-4 h-4 mr-2" />
+                                      {language === 'vi' ? 'Tạo lại ảnh' : 'Regenerate'}
+                                    </>
+                                  )}
+                                </Button>
+                              </div>
+                            </div>
+                          ) : (
+                            <Button
+                              onClick={() => generateCharacterReference(char.id)}
+                              disabled={char.isGeneratingRef || !char.name.trim() || (!char.physicalTraits.trim() && !char.outfit.trim())}
+                              size="sm"
+                              className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
+                            >
+                              {char.isGeneratingRef ? (
+                                <>
+                                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                  {language === 'vi' ? 'Đang tạo ảnh AI...' : 'Generating AI image...'}
+                                </>
+                              ) : (
+                                <>
+                                  <Wand2 className="w-4 h-4 mr-2" />
+                                  {language === 'vi' ? '✨ Tạo ảnh tham chiếu bằng AI (1 credit)' : '✨ Generate AI Reference (1 credit)'}
+                                </>
+                              )}
+                            </Button>
+                          )}
+                          
+                          <p className="text-xs text-muted-foreground mt-2">
+                            {language === 'vi' 
+                              ? 'Ảnh tham chiếu sẽ được sử dụng để giữ nhất quán nhân vật qua các trang' 
+                              : 'Reference image will be used to maintain character consistency across pages'}
+                          </p>
+                        </div>
+
+                        {/* Save Character Button */}
+                        <div className="pt-2">
+                          <Button
+                            onClick={() => saveCharacterToDatabase(char.id)}
+                            disabled={!char.name.trim()}
+                            size="sm"
+                            variant="outline"
+                            className="w-full"
+                          >
+                            <Save className="w-4 h-4 mr-2" />
+                            {char.isSaved 
+                              ? (language === 'vi' ? 'Cập nhật nhân vật đã lưu' : 'Update Saved Character')
+                              : (language === 'vi' ? '💾 Lưu nhân vật để tái sử dụng' : '💾 Save Character for Reuse')
+                            }
+                          </Button>
                         </div>
                       </div>
                     ))}
