@@ -102,6 +102,7 @@ serve(async (req) => {
       pageNumber = 1,
       previousContext,
       previousPageImageUrl,
+      characterReferenceImages,
       language = 'vi'
     } = await req.json();
 
@@ -122,6 +123,13 @@ serve(async (req) => {
           ? `\n🖼️ **THAM CHIẾU ẢNH TRANG TRƯỚC:** Đã có ảnh trang ${pageNumber - 1} để tham khảo. QUAN TRỌNG: Mọi nhân vật trong trang mới PHẢI giữ nguyên 100% ngoại hình (kiểu tóc, màu tóc, màu mắt, khuôn mặt, vóc dáng, trang phục) như trang trước.`
           : `\n🖼️ **PREVIOUS PAGE IMAGE REFERENCE:** Image from page ${pageNumber - 1} is available. CRITICAL: All characters in new page MUST maintain exactly 100% appearance (hairstyle, hair color, eye color, face shape, body type, outfit) as previous page.`)
       : '';
+
+    // Build character reference images context
+    const characterRefContext = characterReferenceImages && characterReferenceImages.length > 0
+      ? (language === 'vi'
+          ? `\n🎨 **ẢNH THAM CHIẾU NHÂN VẬT ĐÃ TẠO:**\n${characterReferenceImages.map((ref: any) => `- ${ref.name}: Đã có ảnh tham chiếu chuẩn. PHẢI sử dụng làm mẫu cho ngoại hình trong mọi khung hình. Đặc điểm: ${ref.traits}`).join('\n')}\n\n⚠️ **CỰC KỲ QUAN TRỌNG:** Ảnh tham chiếu nhân vật đã được tạo sẵn. Trong mọi prompt của từng khung, PHẢI mô tả ngoại hình nhân vật CHÍNH XÁC như ảnh tham chiếu, KHÔNG được thay đổi bất kỳ chi tiết nào về: màu tóc, kiểu tóc, màu mắt, khuôn mặt, vóc dáng, trang phục.`
+          : `\n🎨 **CHARACTER REFERENCE IMAGES GENERATED:**\n${characterReferenceImages.map((ref: any) => `- ${ref.name}: Has reference image. MUST use as appearance template in all panels. Traits: ${ref.traits}`).join('\n')}\n\n⚠️ **EXTREMELY IMPORTANT:** Character reference images have been pre-generated. In every panel prompt, MUST describe character appearance EXACTLY as in reference image, DO NOT change any details about: hair color, hairstyle, eye color, face shape, body type, outfit.`)
+      : '';
     
     const systemMessage = language === 'vi'
       ? `Bạn là chuyên gia viết kịch bản manga/truyện tranh. Nhiệm vụ: tạo kịch bản chi tiết cho ${numberOfPanels} khung tranh manga.
@@ -137,6 +145,7 @@ QUY TẮC QUAN TRỌNG - ĐỌC KỸ:
 
 🎯 **TÍNH NHẤT QUÁN NHÂN VẬT - CỰC KỲ QUAN TRỌNG:**
 ${characterDescriptions ? `\nNHÂN VẬT ĐÃ THIẾT LẬP:\n${characterDescriptions}\n\n⚠️ **BẮT BUỘC: GIỮ NGUYÊN 100% NGOẠI HÌNH (tóc, mắt, khuôn mặt, vóc dáng, trang phục) của từng nhân vật trong MỌI khung hình và QUA MỌI TRANG, TRỪ KHI CÓ MÔ TẢ THAY ĐỔI RÕ RÀNG.**\n⚠️ Trong mô tả prompt của mỗi khung, PHẢI NHẮC LẠI đầy đủ ngoại hình cụ thể của nhân vật xuất hiện để AI tạo ảnh giữ đúng.` : ''}
+${characterRefContext}
 ${previousContext ? `\n📖 BỐI CẢNH TRANG TRƯỚC:\n${previousContext}\n\n⚠️ **BẮT BUỘC: Trang này PHẢI tiếp nối tự nhiên từ bối cảnh trên. Phát triển cốt truyện một cách mạch lạc, logic. NHÂN VẬT PHẢI GIỮ NGUYÊN NGOẠI HÌNH NHƯ TRANG TRƯỚC.**` : ''}
 ${referenceImageContext}
 
