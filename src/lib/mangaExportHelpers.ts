@@ -177,11 +177,34 @@ export const renderMangaPageToCanvas = async (
   ctx.fillStyle = "white";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Draw panels
+  // Pre-load all images first to ensure they're ready
+  const loadedImages: (HTMLImageElement | null)[] = await Promise.all(
+    panels.map((panel) => {
+      if (!panel.image) return Promise.resolve(null);
+      return new Promise<HTMLImageElement | null>((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => {
+          console.error('Failed to load image for panel:', panel.id);
+          resolve(null);
+        };
+        // Handle both data URLs and remote URLs
+        if (panel.image.startsWith('data:')) {
+          img.src = panel.image;
+        } else {
+          // For remote URLs, try to load directly
+          img.src = panel.image;
+        }
+      });
+    })
+  );
+
+  // Draw panels with loaded images
   for (let i = 0; i < panels.length; i++) {
     const panel = panels[i];
-    if (!panel.image) continue;
-
+    const loadedImg = loadedImages[i];
+    
     const col = i % cols;
     const row = Math.floor(i / cols);
     const x = margin + col * (panelWidth + gap);
@@ -192,13 +215,10 @@ export const renderMangaPageToCanvas = async (
     ctx.lineWidth = 3;
     ctx.strokeRect(x, y, panelWidth, panelHeight);
 
-    // Draw image
-    const img = new Image();
-    img.src = panel.image;
-    await new Promise((resolve) => {
-      img.onload = resolve;
-    });
-    ctx.drawImage(img, x, y, panelWidth, panelHeight);
+    // Draw image if loaded
+    if (loadedImg) {
+      ctx.drawImage(loadedImg, x, y, panelWidth, panelHeight);
+    }
 
     // Draw speech bubbles with proper types
     panel.speechBubbles.forEach(bubble => {
@@ -218,7 +238,7 @@ export const renderMangaPageToCanvas = async (
 };
 
 export const exportMultiPagePDF = async (
-  storyPages: Array<{ panels: Panel[] }>,
+  storyPages: Array<{ panels: Panel[]; wholePageImage?: string | null }>,
   layout: { cols?: number; rows?: number },
   showSignature: boolean,
   authorSignature: string
@@ -229,46 +249,181 @@ export const exportMultiPagePDF = async (
     format: [1240, 1754]
   });
 
+  let pagesAdded = 0;
+
   for (let pageIndex = 0; pageIndex < storyPages.length; pageIndex++) {
     const page = storyPages[pageIndex];
-    if (!page || !page.panels) continue;
+    if (!page) continue;
 
-    const pagePanels = page.panels;
-    if (!pagePanels.some((p: Panel) => p.image)) continue;
+    let imgData: string | null = null;
 
-    const canvas = await renderMangaPageToCanvas(pagePanels, layout, false, '');
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      // Add page number
-      ctx.font = "14px Arial";
-      ctx.fillStyle = "#666";
-      ctx.textAlign = "center";
-      ctx.fillText(`${pageIndex + 1}`, canvas.width / 2, canvas.height - 20);
+    // Priority 1: Use wholePageImage if available
+    if (page.wholePageImage) {
+      try {
+        // Load and draw wholePageImage to canvas with speech bubbles
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          
+          await new Promise<void>((resolve, reject) => {
+            img.onload = () => resolve();
+            img.onerror = () => reject(new Error('Failed to load whole page image'));
+            img.src = page.wholePageImage!;
+          });
+
+          // Scale to PDF page size
+          canvas.width = 1240;
+          canvas.height = 1754;
+          
+          // Draw image scaled to fit
+          ctx.fillStyle = 'white';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          // Draw speech bubbles on top if panels exist
+          if (page.panels && page.panels.length > 0) {
+            const cols = layout.cols || 1;
+            const rows = layout.rows || 1;
+            const panelWidth = canvas.width / cols;
+            const panelHeight = canvas.height / rows;
+
+            page.panels.forEach((panel, panelIdx) => {
+              const colIdx = panelIdx % cols;
+              const rowIdx = Math.floor(panelIdx / cols);
+              const panelX = colIdx * panelWidth;
+              const panelY = rowIdx * panelHeight;
+
+              panel.speechBubbles.forEach(bubble => {
+                drawBubbleOnCanvas(ctx, bubble, panelX, panelY, panelWidth, panelHeight);
+              });
+            });
+          }
+
+          // Add page number
+          ctx.font = "14px Arial";
+          ctx.fillStyle = "#666";
+          ctx.textAlign = "center";
+          ctx.fillText(`${pageIndex + 1}`, canvas.width / 2, canvas.height - 20);
+
+          // Add signature
+          if (showSignature && authorSignature) {
+            ctx.font = "italic 20px Brush Script MT, cursive";
+            ctx.fillStyle = "#333";
+            ctx.textAlign = "right";
+            ctx.fillText(`© ${authorSignature}`, canvas.width - 40, canvas.height - 40);
+          }
+
+          imgData = canvas.toDataURL('image/jpeg', 0.95);
+        }
+      } catch (error) {
+        console.error('Error loading whole page image:', error);
+      }
     }
 
-    const imgData = canvas.toDataURL('image/jpeg', 0.95);
-    if (pageIndex > 0) pdf.addPage();
-    pdf.addImage(imgData, 'JPEG', 0, 0, 1240, 1754);
+    // Priority 2: Render from individual panels
+    if (!imgData && page.panels && page.panels.some((p: Panel) => p.image)) {
+      try {
+        const canvas = await renderMangaPageToCanvas(page.panels, layout, showSignature, authorSignature);
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          // Add page number
+          ctx.font = "14px Arial";
+          ctx.fillStyle = "#666";
+          ctx.textAlign = "center";
+          ctx.fillText(`${pageIndex + 1}`, canvas.width / 2, canvas.height - 20);
+        }
+        imgData = canvas.toDataURL('image/jpeg', 0.95);
+      } catch (error) {
+        console.error('Error rendering panels to canvas:', error);
+      }
+    }
+
+    // Add page to PDF if we have image data
+    if (imgData) {
+      if (pagesAdded > 0) pdf.addPage();
+      pdf.addImage(imgData, 'JPEG', 0, 0, 1240, 1754);
+      pagesAdded++;
+    }
+  }
+
+  if (pagesAdded === 0) {
+    throw new Error('No pages with content to export');
   }
 
   pdf.save(`manga-${Date.now()}.pdf`);
 };
 
 export const exportMultiPageCBZ = async (
-  storyPages: Array<{ panels: Panel[] }>,
+  storyPages: Array<{ panels: Panel[]; wholePageImage?: string | null }>,
   layout: { cols?: number; rows?: number }
 ): Promise<void> => {
   const zip = new JSZip();
 
   for (let pageIndex = 0; pageIndex < storyPages.length; pageIndex++) {
     const page = storyPages[pageIndex];
-    if (!page || !page.panels) continue;
+    if (!page) continue;
 
-    const pagePanels = page.panels;
-    if (!pagePanels.some((p: Panel) => p.image)) continue;
+    let blob: Blob | null = null;
 
-    const canvas = await renderMangaPageToCanvas(pagePanels, layout, false, '');
-    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.95));
+    // Priority 1: Use wholePageImage if available
+    if (page.wholePageImage) {
+      try {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          
+          await new Promise<void>((resolve, reject) => {
+            img.onload = () => resolve();
+            img.onerror = () => reject(new Error('Failed to load whole page image'));
+            img.src = page.wholePageImage!;
+          });
+
+          canvas.width = 1240;
+          canvas.height = 1754;
+          ctx.fillStyle = 'white';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          // Draw speech bubbles on top if panels exist
+          if (page.panels && page.panels.length > 0) {
+            const cols = layout.cols || 1;
+            const rows = layout.rows || 1;
+            const panelWidth = canvas.width / cols;
+            const panelHeight = canvas.height / rows;
+
+            page.panels.forEach((panel, panelIdx) => {
+              const colIdx = panelIdx % cols;
+              const rowIdx = Math.floor(panelIdx / cols);
+              const panelX = colIdx * panelWidth;
+              const panelY = rowIdx * panelHeight;
+
+              panel.speechBubbles.forEach(bubble => {
+                drawBubbleOnCanvas(ctx, bubble, panelX, panelY, panelWidth, panelHeight);
+              });
+            });
+          }
+
+          blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.95));
+        }
+      } catch (error) {
+        console.error('Error loading whole page image:', error);
+      }
+    }
+
+    // Priority 2: Render from individual panels
+    if (!blob && page.panels && page.panels.some((p: Panel) => p.image)) {
+      try {
+        const canvas = await renderMangaPageToCanvas(page.panels, layout, false, '');
+        blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.95));
+      } catch (error) {
+        console.error('Error rendering panels to canvas:', error);
+      }
+    }
+
     if (blob) {
       zip.file(String(pageIndex + 1).padStart(3, '0') + '.jpg', blob);
     }
