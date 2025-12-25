@@ -2336,13 +2336,54 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
                     </Button>
                   </div>
                   
-                  {/* Image Preview */}
+                  {/* Image Preview with Speech Bubbles Overlay */}
                   <div className="relative rounded-lg overflow-hidden border-2 border-green-300 dark:border-green-700 mb-4">
                     <img 
                       src={wholePageImage} 
                       alt="Generated manga page" 
                       className="w-full h-auto"
                     />
+                    {/* Overlay speech bubbles on whole page image */}
+                    {panels.map((panel, panelIdx) => {
+                      const layoutConfig = PANEL_LAYOUTS[layout];
+                      const cols = layoutConfig.cols || 1;
+                      const rows = layoutConfig.rows || 1;
+                      
+                      // Calculate panel position on the page
+                      const colIdx = panelIdx % cols;
+                      const rowIdx = Math.floor(panelIdx / cols);
+                      const panelWidthPercent = 100 / cols;
+                      const panelHeightPercent = 100 / rows;
+                      
+                      return panel.speechBubbles.map(bubble => {
+                        const bubbleStyle = BUBBLE_STYLES[bubble.type];
+                        // Calculate absolute position on the whole page
+                        const absoluteX = colIdx * panelWidthPercent + (bubble.x / 100) * panelWidthPercent;
+                        const absoluteY = rowIdx * panelHeightPercent + (bubble.y / 100) * panelHeightPercent;
+                        
+                        return (
+                          <div
+                            key={`${panel.id}-${bubble.id}`}
+                            className={`absolute ${bubbleStyle.bgClass} ${bubbleStyle.borderWidth} ${bubbleStyle.borderStyle} ${bubbleStyle.borderRadius} flex items-center justify-center p-2 pointer-events-none z-10`}
+                            style={{
+                              left: `${absoluteX}%`,
+                              top: `${absoluteY}%`,
+                              width: `${bubble.width * 0.8}px`,
+                              height: `${bubble.height * 0.8}px`,
+                              transform: "translate(-50%, -50%)",
+                              clipPath: bubble.type === 'scream' ? 'polygon(10% 0%, 90% 0%, 100% 25%, 100% 75%, 90% 100%, 10% 100%, 0% 75%, 0% 25%)' : undefined,
+                            }}
+                          >
+                            <span className="absolute -top-2 -left-2 text-xs bg-background rounded-full w-5 h-5 flex items-center justify-center shadow-sm border">
+                              {BUBBLE_TYPES.find(bt => bt.type === bubble.type)?.icon || '💬'}
+                            </span>
+                            <p className={`text-xs text-center line-clamp-3 ${bubbleStyle.textClass}`}>
+                              {bubble.text || "..."}
+                            </p>
+                          </div>
+                        );
+                      });
+                    })}
                   </div>
 
                   {/* Prompt Editor Section */}
