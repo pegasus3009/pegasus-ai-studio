@@ -1804,6 +1804,78 @@ export type Database = {
         }
         Relationships: []
       }
+      saved_manga_characters: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          reference_image_url: string | null
+          traits: Json | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          reference_image_url?: string | null
+          traits?: Json | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          reference_image_url?: string | null
+          traits?: Json | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      saved_manga_scripts: {
+        Row: {
+          art_style: string | null
+          color_mode: string | null
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          panels_data: Json | null
+          story_prompt: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          art_style?: string | null
+          color_mode?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          panels_data?: Json | null
+          story_prompt?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          art_style?: string | null
+          color_mode?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          panels_data?: Json | null
+          story_prompt?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       system_settings: {
         Row: {
           id: string
