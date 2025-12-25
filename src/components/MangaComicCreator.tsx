@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { ProcessingProgress } from "@/components/ProcessingProgress";
 import { drawBubbleOnCanvas, renderMangaPageToCanvas, exportMultiPagePDF as exportPDF, exportMultiPageCBZ as exportCBZ, type BubbleType as BubbleTypeImport, type SpeechBubble as SpeechBubbleImport, type Panel as PanelImport } from "@/lib/mangaExportHelpers";
+import { MangaSaveLoadDialog } from "@/components/MangaSaveLoadDialog";
 
 type PanelLayout = "1panel" | "2vertical" | "2horizontal" | "3vertical" | "3horizontal" | "4grid" | "6grid" | "l-shape" | "circular-4" | "z-pattern";
 
@@ -1646,11 +1647,34 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
     <div className="space-y-6" onMouseMove={handleMouseMove} onMouseUp={handleMouseUp}>
       {/* AI Story Creator */}
       <Card className="p-6">
-        <div className="flex items-center gap-2 mb-6">
-          <Sparkles className="w-5 h-5 text-primary" />
-          <h2 className="text-xl font-bold text-foreground">
-            {language === "vi" ? "AI Tạo Truyện Manga" : "AI Manga Story Creator"}
-          </h2>
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-5 h-5 text-primary" />
+            <h2 className="text-xl font-bold text-foreground">
+              {language === "vi" ? "AI Tạo Truyện Manga" : "AI Manga Story Creator"}
+            </h2>
+          </div>
+          <MangaSaveLoadDialog
+            currentStoryPrompt={storyPrompt}
+            currentCharacters={characters}
+            currentPanels={panels}
+            artStyle={stylePreset}
+            colorMode={colorMode}
+            onLoadScript={(script) => {
+              if (script.story_prompt) setStoryPrompt(script.story_prompt);
+              if (script.art_style) setStylePreset(script.art_style as any);
+              if (script.color_mode) setColorMode(script.color_mode as 'color' | 'blackAndWhite');
+              if (script.panels_data && Array.isArray(script.panels_data)) {
+                setPanels(script.panels_data);
+              }
+            }}
+            onLoadCharacter={(character) => {
+              setCharacters([...characters, character]);
+            }}
+            onLoadCharacters={(loadedCharacters) => {
+              setCharacters(loadedCharacters);
+            }}
+          />
         </div>
         
         <div className="space-y-4">
