@@ -1522,20 +1522,185 @@ ${showSignature && authorSignature ? `\n- Add stylized author signature "${autho
   };
 
   const exportComic = async () => {
-    // If whole page mode and has whole page image, just download it
+    // If whole page mode and has whole page image, draw speech bubbles on it then download
     if (wholePageImage) {
+      setIsExporting(true);
       try {
-        const link = document.createElement('a');
-        link.href = wholePageImage;
-        link.download = `manga-page-${currentPage}-${Date.now()}.png`;
-        link.click();
-        toast.success(language === "vi" ? "Đã tải trang manga!" : "Manga page downloaded!");
-        return;
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error("Canvas not supported");
+
+        // Load the whole page image
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        
+        await new Promise<void>((resolve, reject) => {
+          img.onload = () => resolve();
+          img.onerror = () => reject(new Error("Failed to load image"));
+          img.src = wholePageImage;
+        });
+
+        canvas.width = img.width;
+        canvas.height = img.height;
+        ctx.drawImage(img, 0, 0);
+
+        // Draw speech bubbles on the whole page image
+        const layoutConfig = PANEL_LAYOUTS[layout];
+        const cols = layoutConfig.cols || 1;
+        const rows = layoutConfig.rows || 1;
+        const panelWidth = canvas.width / cols;
+        const panelHeight = canvas.height / rows;
+
+        panels.forEach((panel, panelIdx) => {
+          const colIdx = panelIdx % cols;
+          const rowIdx = Math.floor(panelIdx / cols);
+          const panelX = colIdx * panelWidth;
+          const panelY = rowIdx * panelHeight;
+
+          panel.speechBubbles.forEach(bubble => {
+            const bubbleCenterX = panelX + (bubble.x / 100) * panelWidth;
+            const bubbleCenterY = panelY + (bubble.y / 100) * panelHeight;
+            // Scale bubble size relative to panel size
+            const scaleX = panelWidth / 400; // Base panel preview width
+            const scaleY = panelHeight / 400;
+            const scale = Math.min(scaleX, scaleY);
+            const bubbleW = bubble.width * scale;
+            const bubbleH = bubble.height * scale;
+
+            ctx.save();
+            ctx.fillStyle = "white";
+            ctx.strokeStyle = "black";
+            ctx.lineWidth = Math.max(2, 2 * scale);
+
+            // Draw bubble based on type
+            switch (bubble.type) {
+              case 'thought':
+                // Cloud-like thought bubble
+                ctx.beginPath();
+                for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 6) {
+                  const r = angle % (Math.PI / 3) === 0 ? bubbleW / 2.3 : bubbleW / 2.6;
+                  ctx.arc(bubbleCenterX + r * Math.cos(angle) * 0.4, bubbleCenterY + r * Math.sin(angle) * 0.35, r / 3, 0, Math.PI * 2);
+                }
+                ctx.fill();
+                ctx.stroke();
+                // Small connecting circles
+                const smallCircles = [
+                  { x: bubbleCenterX - bubbleW / 3, y: bubbleCenterY + bubbleH / 2.5, r: 6 * scale },
+                  { x: bubbleCenterX - bubbleW / 2.5, y: bubbleCenterY + bubbleH / 2, r: 4 * scale }
+                ];
+                smallCircles.forEach(circle => {
+                  ctx.beginPath();
+                  ctx.arc(circle.x, circle.y, circle.r, 0, Math.PI * 2);
+                  ctx.fill();
+                  ctx.stroke();
+                });
+                break;
+
+              case 'scream':
+                // Spiky jagged bubble
+                ctx.beginPath();
+                const spikes = 12;
+                const outerRadius = Math.max(bubbleW, bubbleH) / 1.8;
+                const innerRadius = Math.max(bubbleW, bubbleH) / 2.5;
+                for (let i = 0; i < spikes * 2; i++) {
+                  const angle = (i * Math.PI) / spikes;
+                  const radius = i % 2 === 0 ? outerRadius : innerRadius;
+                  const px = bubbleCenterX + radius * Math.cos(angle);
+                  const py = bubbleCenterY + radius * Math.sin(angle);
+                  if (i === 0) ctx.moveTo(px, py);
+                  else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                break;
+
+              case 'whisper':
+                // Dashed ellipse bubble
+                ctx.setLineDash([5 * scale, 3 * scale]);
+                ctx.beginPath();
+                ctx.ellipse(bubbleCenterX, bubbleCenterY, bubbleW / 2, bubbleH / 2, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.setLineDash([]);
+                break;
+
+              case 'narration':
+                // Rectangular box
+                ctx.beginPath();
+                ctx.rect(bubbleCenterX - bubbleW / 2, bubbleCenterY - bubbleH / 2, bubbleW, bubbleH);
+                ctx.fill();
+                ctx.stroke();
+                break;
+
+              case 'speech':
+              default:
+                // Standard speech bubble with tail
+                ctx.beginPath();
+                ctx.ellipse(bubbleCenterX, bubbleCenterY, bubbleW / 2, bubbleH / 2, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                // Tail pointing down-left
+                ctx.beginPath();
+                ctx.moveTo(bubbleCenterX - bubbleW / 4, bubbleCenterY + bubbleH / 2.5);
+                ctx.lineTo(bubbleCenterX - bubbleW / 2.5, bubbleCenterY + bubbleH / 1.5);
+                ctx.lineTo(bubbleCenterX - bubbleW / 6, bubbleCenterY + bubbleH / 3);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                break;
+            }
+
+            // Draw text
+            ctx.fillStyle = "black";
+            const fontSize = Math.max(12, Math.round(14 * scale));
+            ctx.font = bubble.type === 'scream' 
+              ? `bold ${fontSize + 2}px Arial` 
+              : bubble.type === 'whisper' 
+                ? `italic ${fontSize - 2}px Arial` 
+                : `bold ${fontSize}px Arial`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+
+            const words = bubble.text.split(" ");
+            let line = "";
+            let lineY = bubbleCenterY - (fontSize * 0.5);
+            const lineHeight = fontSize + 4;
+
+            words.forEach((word, idx) => {
+              const testLine = line + word + " ";
+              const metrics = ctx.measureText(testLine);
+              if (metrics.width > bubbleW - 20 && idx > 0) {
+                ctx.fillText(line, bubbleCenterX, lineY);
+                line = word + " ";
+                lineY += lineHeight;
+              } else {
+                line = testLine;
+              }
+            });
+            ctx.fillText(line, bubbleCenterX, lineY);
+            ctx.restore();
+          });
+        });
+
+        // Download the canvas with speech bubbles
+        canvas.toBlob((blob) => {
+          if (!blob) return;
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `manga-page-${currentPage}-${Date.now()}.png`;
+          a.click();
+          URL.revokeObjectURL(url);
+          toast.success(language === "vi" ? "Đã tải trang manga!" : "Manga page downloaded!");
+        }, 'image/png');
       } catch (error: any) {
         console.error("Download error:", error);
         toast.error(error.message || (language === "vi" ? "Lỗi tải file" : "Download failed"));
-        return;
+      } finally {
+        setIsExporting(false);
       }
+      return;
     }
 
     // Individual panels mode - composite export
