@@ -63,6 +63,7 @@ import { MangaComicCreator } from "@/components/MangaComicCreator";
 import { CollectionGenerator } from "@/components/CollectionGenerator";
 import { FunMapGenerator } from "@/components/FunMapGenerator";
 import { FunMapHistory } from "@/components/FunMapHistory";
+import { FunMapGuideLibrary } from "@/components/FunMapGuideLibrary";
 import { showCreditErrorToast, isCreditRelatedError } from "@/lib/creditErrorHandler";
 import { AdSidebar } from "@/components/ads";
 
@@ -2145,7 +2146,7 @@ export default function Studio() {
                   </div>
                   
                   <Tabs defaultValue="create" className="w-full">
-                    <TabsList className="grid w-full max-w-md grid-cols-2 mb-6">
+                    <TabsList className="grid w-full max-w-md grid-cols-3 mb-6">
                       <TabsTrigger value="create" className="flex items-center gap-2">
                         <Wand2 className="w-4 h-4" />
                         {language === "vi" ? "Tạo mới" : "Create"}
@@ -2153,6 +2154,10 @@ export default function Studio() {
                       <TabsTrigger value="history" className="flex items-center gap-2">
                         <HistoryIcon className="w-4 h-4" />
                         {language === "vi" ? "Lịch sử" : "History"}
+                      </TabsTrigger>
+                      <TabsTrigger value="guide" className="flex items-center gap-2">
+                        <BookOpen className="w-4 h-4" />
+                        {language === "vi" ? "Hướng dẫn" : "Guide"}
                       </TabsTrigger>
                     </TabsList>
                     
@@ -2162,6 +2167,10 @@ export default function Studio() {
                     
                     <TabsContent value="history">
                       <FunMapHistory />
+                    </TabsContent>
+
+                    <TabsContent value="guide">
+                      <FunMapGuideLibrary />
                     </TabsContent>
                   </Tabs>
                 </div>
