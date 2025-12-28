@@ -96,7 +96,8 @@ serve(async (req) => {
       referenceImage,
       editMode,
       editPrompt,
-      labelDetail = "all"
+      labelDetail = "all",
+      showWatermark = true
     } = await req.json();
 
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
@@ -349,12 +350,17 @@ IMPORTANT:
           labelRequirement = "- Large, readable text labels for all location names with correct Vietnamese spelling and diacritics";
       }
       
+      const watermarkRequirement = showWatermark 
+        ? "- Add a small elegant watermark text 'https://pegasus.io.vn' at the bottom right corner of the image, semi-transparent white or light color that blends with the map"
+        : "";
+
       const coreRequirements = `
 CRITICAL REQUIREMENTS:
 - Edge-to-edge map filling ENTIRE canvas, NO borders, NO frames, NO margins
 - NO glass effects, NO lens effects, NO vignette
 ${labelRequirement}
-- Full ${width}x${height} pixels composition`;
+- Full ${width}x${height} pixels composition
+${watermarkRequirement}`;
 
       if (customPrompt && customPrompt.trim()) {
         // Append core requirements to user's prompt

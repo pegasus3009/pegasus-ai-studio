@@ -119,6 +119,7 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
   const [editPrompt, setEditPrompt] = useState("");
   const [labelDetail, setLabelDetail] = useState<"all" | "important" | "none">("all");
   const [needsReanalyze, setNeedsReanalyze] = useState(false);
+  const [showWatermark, setShowWatermark] = useState(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Combine selected themes into a single string
@@ -266,6 +267,7 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
             customPrompt: `${editablePrompt}. Style: ${styleConfig.prompt}. Image dimensions: ${aspectRatio.width}x${aspectRatio.height} pixels.`,
             referenceImage,
             labelDetail,
+            showWatermark,
           },
         });
 
@@ -446,6 +448,7 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
           editMode: true,
           editPrompt,
           labelDetail,
+          showWatermark,
         },
       });
 
@@ -597,6 +600,26 @@ export function FunMapGenerator({ credits }: FunMapGeneratorProps) {
                   </Button>
                 ))}
               </div>
+            </div>
+
+            {/* Watermark Toggle */}
+            <div className="flex items-center justify-between py-2 px-3 rounded-lg bg-muted/50">
+              <div className="flex flex-col gap-0.5">
+                <Label className="text-sm font-medium">
+                  {language === "vi" ? "Chữ ký website" : "Website Watermark"}
+                </Label>
+                <span className="text-xs text-muted-foreground">
+                  {language === "vi" 
+                    ? "Hiển thị pegasus.io.vn ở góc phải ảnh" 
+                    : "Show pegasus.io.vn at bottom right"
+                  }
+                </span>
+              </div>
+              <Switch
+                checked={showWatermark}
+                onCheckedChange={setShowWatermark}
+                disabled={isGenerating}
+              />
             </div>
 
             {/* Aspect Ratio */}
