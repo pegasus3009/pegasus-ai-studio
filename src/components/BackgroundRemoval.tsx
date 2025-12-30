@@ -11,6 +11,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { Progress } from "@/components/ui/progress";
 import { ResultImageViewer } from "@/components/ResultImageViewer";
 import { compressImage } from "@/lib/imageUtils";
+import { isCreditRelatedError, showCreditErrorWithReportOption } from "@/lib/creditErrorHandler";
 
 const BACKGROUND_PRESETS = {
   vi: [
@@ -107,10 +108,8 @@ export function BackgroundRemoval() {
       console.error("Error processing background:", error);
       clearInterval(progressInterval);
 
-      if (error.message?.includes("429")) {
-        toast.error(language === "vi" ? "Quá tải, vui lòng thử lại sau" : "Rate limit exceeded");
-      } else if (error.message?.includes("402")) {
-        toast.error(language === "vi" ? "Cần nạp thêm credits" : "Payment required");
+      if (isCreditRelatedError(error)) {
+        showCreditErrorWithReportOption(error, language, "Background Removal");
       } else {
         toast.error(language === "vi" ? "Không thể xử lý ảnh" : "Failed to process image");
       }

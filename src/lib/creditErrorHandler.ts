@@ -1,9 +1,20 @@
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 export interface CreditErrorInfo {
   type: 'insufficient_credits' | 'quota_exhausted' | 'rate_limit' | 'ai_quota' | 'daily_limit' | 'unknown';
   message: string;
   showBuyCredits: boolean;
+  errorCode?: string;
+}
+
+// Store for error report dialog callback
+let openErrorReportDialog: ((errorInfo: { type: string; message: string; featureName: string; errorCode?: string }) => void) | null = null;
+
+export function setErrorReportDialogHandler(
+  handler: ((errorInfo: { type: string; message: string; featureName: string; errorCode?: string }) => void) | null
+) {
+  openErrorReportDialog = handler;
 }
 
 /**
@@ -16,6 +27,7 @@ export function parseCreditError(error: any, language: string = 'vi'): CreditErr
     : error?.message || error?.error || JSON.stringify(error) || '';
   
   const lowerMsg = errorMsg.toLowerCase();
+  const errorCode = error?.code || (lowerMsg.includes('429') ? '429' : lowerMsg.includes('402') ? '402' : undefined);
   
   // Check for various error patterns
   
@@ -32,7 +44,8 @@ export function parseCreditError(error: any, language: string = 'vi'): CreditErr
       message: language === 'vi' 
         ? '💳 Bạn đã hết credits! Vui lòng nạp thêm để tiếp tục sử dụng.' 
         : '💳 You are out of credits! Please top up to continue.',
-      showBuyCredits: true
+      showBuyCredits: true,
+      errorCode: errorCode || 'INSUFFICIENT_CREDITS'
     };
   }
   
@@ -49,7 +62,8 @@ export function parseCreditError(error: any, language: string = 'vi'): CreditErr
       message: language === 'vi' 
         ? '⚠️ Hệ thống AI đang tạm ngưng. Admin đã được thông báo để xử lý. Vui lòng thử lại sau ít phút.' 
         : '⚠️ AI system is temporarily unavailable. Admin has been notified. Please try again shortly.',
-      showBuyCredits: false
+      showBuyCredits: false,
+      errorCode: 'AI_QUOTA_EXHAUSTED'
     };
   }
   
@@ -67,7 +81,8 @@ export function parseCreditError(error: any, language: string = 'vi'): CreditErr
       message: language === 'vi' 
         ? '⏳ Hệ thống đang xử lý nhiều yêu cầu. Vui lòng đợi 1-2 phút rồi thử lại.' 
         : '⏳ System is processing many requests. Please wait 1-2 minutes and try again.',
-      showBuyCredits: false
+      showBuyCredits: false,
+      errorCode: 'AI_RATE_LIMIT'
     };
   }
   
@@ -83,7 +98,8 @@ export function parseCreditError(error: any, language: string = 'vi'): CreditErr
       message: language === 'vi' 
         ? '📅 Bạn đã hết lượt miễn phí hôm nay. Mua credits để tiếp tục hoặc quay lại ngày mai!' 
         : '📅 You have used all free turns today. Buy credits to continue or come back tomorrow!',
-      showBuyCredits: true
+      showBuyCredits: true,
+      errorCode: 'DAILY_LIMIT_EXCEEDED'
     };
   }
   
@@ -94,7 +110,8 @@ export function parseCreditError(error: any, language: string = 'vi'): CreditErr
       message: language === 'vi' 
         ? '💳 Không đủ credits để thực hiện. Vui lòng nạp thêm credits.' 
         : '💳 Insufficient credits. Please top up to continue.',
-      showBuyCredits: true
+      showBuyCredits: true,
+      errorCode: '402'
     };
   }
   
@@ -104,7 +121,8 @@ export function parseCreditError(error: any, language: string = 'vi'): CreditErr
     message: language === 'vi' 
       ? '❌ Đã xảy ra lỗi. Vui lòng thử lại sau.' 
       : '❌ An error occurred. Please try again later.',
-    showBuyCredits: false
+    showBuyCredits: false,
+    errorCode: undefined
   };
 }
 
@@ -141,6 +159,85 @@ export function showCreditErrorToast(error: any, language: string = 'vi'): Credi
       
     default:
       toast.error(errorInfo.message);
+  }
+  
+  return errorInfo;
+}
+
+/**
+ * Show toast notification for credit/quota errors with option to report to admin
+ */
+export function showCreditErrorWithReportOption(
+  error: any, 
+  language: string = 'vi',
+  featureName: string
+): CreditErrorInfo {
+  const errorInfo = parseCreditError(error, language);
+  
+  const toastOptions = {
+    duration: 8000,
+    action: errorInfo.showBuyCredits ? {
+      label: language === 'vi' ? 'Nạp Credits' : 'Buy Credits',
+      onClick: () => window.location.href = '/top-up'
+    } : {
+      label: language === 'vi' ? 'Báo lỗi' : 'Report',
+      onClick: () => {
+        if (openErrorReportDialog) {
+          openErrorReportDialog({
+            type: errorInfo.type,
+            message: errorInfo.message,
+            featureName,
+            errorCode: errorInfo.errorCode,
+          });
+        }
+      }
+    }
+  };
+  
+  switch (errorInfo.type) {
+    case 'insufficient_credits':
+    case 'quota_exhausted':
+    case 'daily_limit':
+      toast.error(errorInfo.message, toastOptions);
+      break;
+      
+    case 'ai_quota':
+    case 'rate_limit':
+      toast.warning(errorInfo.message, {
+        ...toastOptions,
+        action: {
+          label: language === 'vi' ? 'Báo lỗi' : 'Report',
+          onClick: () => {
+            if (openErrorReportDialog) {
+              openErrorReportDialog({
+                type: errorInfo.type,
+                message: errorInfo.message,
+                featureName,
+                errorCode: errorInfo.errorCode,
+              });
+            }
+          }
+        }
+      });
+      break;
+      
+    default:
+      toast.error(errorInfo.message, {
+        duration: 8000,
+        action: {
+          label: language === 'vi' ? 'Báo lỗi' : 'Report',
+          onClick: () => {
+            if (openErrorReportDialog) {
+              openErrorReportDialog({
+                type: errorInfo.type,
+                message: errorInfo.message,
+                featureName,
+                errorCode: errorInfo.errorCode,
+              });
+            }
+          }
+        }
+      });
   }
   
   return errorInfo;

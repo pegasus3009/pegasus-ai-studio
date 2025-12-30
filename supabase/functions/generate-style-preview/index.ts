@@ -442,13 +442,46 @@ CRITICAL REMINDER: The character in the reference image is the SAME EXACT PERSON
             if (response.status === 429) {
               console.log(`Model ${modelToTry} rate limited, trying next...`);
               lastError = 'Rate limit exceeded';
+              // Log for admin awareness
+              await supabase.from('feature_activity_logs').insert({
+                feature_name: 'generate-style-preview',
+                action: 'ai_rate_limit',
+                status: 'warning',
+                error_type: 'AI_RATE_LIMIT',
+                error_message: `Model ${modelToTry} rate limited during image generation`,
+                user_id: user.id,
+              });
               continue;
             }
             
             if (response.status === 402) {
-              // Payment required - don't retry, return error
+              // Payment required - notify admin and return error
+              await supabase.from('feature_activity_logs').insert({
+                feature_name: 'generate-style-preview',
+                action: 'ai_quota_exhausted',
+                status: 'error',
+                error_type: 'AI_QUOTA_EXHAUSTED',
+                error_message: 'AI Gateway quota exhausted - urgent attention needed',
+                user_id: user.id,
+              });
+              
+              // Notify admins
+              const { data: adminIds } = await supabase.rpc('get_admin_user_ids');
+              if (adminIds && adminIds.length > 0) {
+                const notifications = adminIds.map((adminId: string) => ({
+                  user_id: adminId,
+                  type: 'system',
+                  title: '🚨 AI Quota Exhausted',
+                  message: 'AI Gateway quota exhausted in generate-style-preview. Please check workspace credits immediately.',
+                }));
+                await supabase.from('notifications').insert(notifications);
+              }
+              
               return new Response(
-                JSON.stringify({ error: 'Payment required. Please add credits to your workspace.' }),
+                JSON.stringify({ 
+                  error: 'AI quota exhausted. Admin has been notified.',
+                  code: 'AI_QUOTA_EXHAUSTED' 
+                }),
                 { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
               );
             }

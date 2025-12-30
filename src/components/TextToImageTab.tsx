@@ -12,6 +12,7 @@ import { Progress } from "@/components/ui/progress";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
+import { isCreditRelatedError, showCreditErrorWithReportOption } from "@/lib/creditErrorHandler";
 
 interface TextToImageTabProps {
   credits: {
@@ -141,10 +142,8 @@ export function TextToImageTab({ credits, initialPrompt }: TextToImageTabProps) 
       console.error("Error generating image:", error);
       clearInterval(progressInterval);
       
-      if (error.message?.includes("429")) {
-        toast.error(language === "vi" ? "Quá tải, vui lòng thử lại sau" : "Rate limit exceeded, please try again later");
-      } else if (error.message?.includes("402")) {
-        toast.error(language === "vi" ? "Cần nạp thêm credits" : "Payment required, please add credits");
+      if (isCreditRelatedError(error)) {
+        showCreditErrorWithReportOption(error, language, "Text to Image");
       } else {
         toast.error(language === "vi" ? "Không thể tạo ảnh" : "Failed to generate image");
       }
