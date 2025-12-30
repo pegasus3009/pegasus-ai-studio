@@ -11,6 +11,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { Progress } from "@/components/ui/progress";
 import { compressImage } from "@/lib/imageUtils";
 import { ResultImageViewer } from "./ResultImageViewer";
+import { isCreditRelatedError, showCreditErrorWithReportOption } from "@/lib/creditErrorHandler";
 
 const ART_STYLES = [
   { id: "realistic", name: { vi: "Thực tế", en: "Realistic" }, description: "Photorealistic rendering" },
@@ -133,10 +134,8 @@ export function ArtStyleMixer() {
       console.error("Error mixing styles:", error);
       clearInterval(progressInterval);
 
-      if (error.message?.includes("429")) {
-        toast.error(language === "vi" ? "Quá tải, vui lòng thử lại sau" : "Rate limit exceeded");
-      } else if (error.message?.includes("402")) {
-        toast.error(language === "vi" ? "Cần nạp thêm credits" : "Payment required");
+      if (isCreditRelatedError(error)) {
+        showCreditErrorWithReportOption(error, language, "Art Style Mixer");
       } else {
         toast.error(language === "vi" ? "Không thể trộn phong cách" : "Failed to mix styles");
       }

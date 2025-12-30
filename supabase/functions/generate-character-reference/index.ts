@@ -163,6 +163,16 @@ IMPORTANT REQUIREMENTS:
       console.error('AI API error:', response.status, errorText);
       
       if (response.status === 429) {
+        // Notify admin about rate limit
+        await supabaseClient.from('feature_activity_logs').insert({
+          feature_name: 'generate-character-reference',
+          action: 'ai_rate_limit',
+          status: 'error',
+          error_type: 'AI_RATE_LIMIT',
+          error_message: 'AI Gateway rate limit exceeded',
+          user_id: user.id,
+        });
+        
         return new Response(
           JSON.stringify({ 
             error: language === 'vi' 
@@ -174,6 +184,28 @@ IMPORTANT REQUIREMENTS:
         );
       }
       if (response.status === 402) {
+        // Notify admin about quota exhaustion
+        await supabaseClient.from('feature_activity_logs').insert({
+          feature_name: 'generate-character-reference',
+          action: 'ai_quota_exhausted',
+          status: 'error',
+          error_type: 'AI_QUOTA_EXHAUSTED',
+          error_message: 'AI Gateway quota exhausted - needs attention',
+          user_id: user.id,
+        });
+        
+        // Also notify admins via notifications table
+        const { data: adminIds } = await supabaseClient.rpc('get_admin_user_ids');
+        if (adminIds && adminIds.length > 0) {
+          const notifications = adminIds.map((adminId: string) => ({
+            user_id: adminId,
+            type: 'system',
+            title: '🚨 AI Quota Exhausted',
+            message: 'AI Gateway quota has been exhausted in generate-character-reference. Please check and recharge.',
+          }));
+          await supabaseClient.from('notifications').insert(notifications);
+        }
+        
         return new Response(
           JSON.stringify({ 
             error: language === 'vi' 

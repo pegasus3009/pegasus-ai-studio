@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ImageComparisonSlider } from "@/components/ImageComparisonSlider";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { isCreditRelatedError, showCreditErrorWithReportOption } from "@/lib/creditErrorHandler";
 
 interface CouplePhotoEditorProps {
   t: (key: string) => string;
@@ -133,7 +134,11 @@ export const CouplePhotoEditor = ({ t, language, credits }: CouplePhotoEditorPro
       }
     } catch (error: any) {
       console.error("Couple photo generation error:", error);
-      toast.error(error.message || t('couple_editor.error_generate'));
+      if (isCreditRelatedError(error)) {
+        showCreditErrorWithReportOption(error, language, "Couple Photo Editor");
+      } else {
+        toast.error(error.message || t('couple_editor.error_generate'));
+      }
     } finally {
       setIsProcessing(false);
     }

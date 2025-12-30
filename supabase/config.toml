@@ -146,6 +146,9 @@ verify_jwt = false
 [functions.process-weekly-leaderboard]
 verify_jwt = false
 
+[functions.report-error]
+verify_jwt = false
+
 [functions.fetch-trending-prompts]
 verify_jwt = true
 
