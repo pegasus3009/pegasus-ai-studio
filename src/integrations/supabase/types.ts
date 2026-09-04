@@ -1513,6 +1513,51 @@ export type Database = {
           },
         ]
       }
+      pi_accounts: {
+        Row: {
+          id: string
+          linked_at: string
+          pi_uid: string
+          pi_username: string | null
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          linked_at?: string
+          pi_uid: string
+          pi_username?: string | null
+          user_id: string
+        }
+        Update: {
+          id?: string
+          linked_at?: string
+          pi_uid?: string
+          pi_username?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      pi_settings: {
+        Row: {
+          id: number
+          network: string
+          updated_at: string
+          usd_per_pi: number
+        }
+        Insert: {
+          id?: number
+          network?: string
+          updated_at?: string
+          usd_per_pi?: number
+        }
+        Update: {
+          id?: number
+          network?: string
+          updated_at?: string
+          usd_per_pi?: number
+        }
+        Relationships: []
+      }
       processed_images: {
         Row: {
           created_at: string
