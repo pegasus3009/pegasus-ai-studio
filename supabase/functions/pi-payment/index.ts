@@ -1,0 +1,132 @@
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import { z } from 'npm:zod@3';
+
+const PI_API = 'https://api.minepi.com/v2';
+
+const BodySchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('quote'), packageId: z.string().uuid() }),
+  z.object({ action: z.literal('approve'), paymentId: z.string().min(5).max(200), packageId: z.string().uuid() }),
+  z.object({ action: z.literal('complete'), paymentId: z.string().min(5).max(200), txid: z.string().min(5).max(200) }),
+  z.object({ action: z.literal('cancel'), paymentId: z.string().min(5).max(200) }),
+]);
+
+function piFetch(path: string, init: RequestInit = {}) {
+  return fetch(`${PI_API}${path}`, {
+    ...init,
+    headers: { Authorization: `Key ${Deno.env.get('PI_API_KEY') ?? ''}`, 'Content-Type': 'application/json', ...(init.headers ?? {}) },
+  });
+}
+
+const round = (n: number) => Math.round(n * 10000) / 10000;
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+
+  try {
+    if (!Deno.env.get('PI_API_KEY')) return json({ error: 'Pi chưa được cấu hình (thiếu PI_API_KEY)' }, 500);
+
+    const parsed = BodySchema.safeParse(await req.json());
+    if (!parsed.success) return json({ error: 'Invalid request', details: parsed.error.flatten().fieldErrors }, 400);
+    const body = parsed.data;
+
+    const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    const userClient = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+      global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
+    });
+    const { data: { user } } = await userClient.auth.getUser();
+    if (!user) return json({ error: 'Bạn cần đăng nhập' }, 401);
+
+    const { data: settings } = await admin.from('pi_settings').select('usd_per_pi, network').eq('id', 1).single();
+    const usdPerPi = Number(settings?.usd_per_pi ?? 1);
+
+    const getPackage = async (packageId: string) => {
+      const { data: pkg } = await admin.from('credit_packages').select('*').eq('id', packageId).eq('is_active', true).single();
+      if (!pkg) throw new Error('Gói credit không tồn tại');
+      const amountPi = round(Number(pkg.price_usd) / usdPerPi);
+      return { pkg, amountPi };
+    };
+
+    if (body.action === 'quote') {
+      const { pkg, amountPi } = await getPackage(body.packageId);
+      return json({ amountPi, usdPerPi, packageName: pkg.name, network: settings?.network ?? 'sandbox' });
+    }
+
+    if (body.action === 'approve') {
+      const { pkg, amountPi } = await getPackage(body.packageId);
+
+      // Verify payment with Pi servers
+      const pRes = await piFetch(`/payments/${body.paymentId}`);
+      if (!pRes.ok) return json({ error: 'Không tìm thấy giao dịch Pi' }, 404);
+      const payment = await pRes.json();
+      if (payment.user_uid) {
+        const { data: link } = await admin.from('pi_accounts').select('user_id').eq('pi_uid', payment.user_uid).maybeSingle();
+        if (link && link.user_id !== user.id) return json({ error: 'Ví Pi không khớp với tài khoản' }, 403);
+      }
+      if (Math.abs(Number(payment.amount) - amountPi) > 0.0001) {
+        return json({ error: `Số Pi không khớp (cần ${amountPi} π)` }, 400);
+      }
+
+      // Idempotent: reuse pending tx for the same paymentId
+      const { data: existing } = await admin.from('payment_transactions').select('id')
+        .eq('bank_info->>pi_payment_id', body.paymentId).maybeSingle();
+      if (!existing) {
+        const { error: insErr } = await admin.from('payment_transactions').insert({
+          user_id: user.id,
+          transaction_type: 'credit_purchase',
+          subscription_plan: pkg.name,
+          credit_package_id: pkg.id,
+          payment_method: 'pi',
+          amount: amountPi,
+          currency: 'PI',
+          status: 'pending',
+          bank_info: { pi_payment_id: body.paymentId, pi_user_uid: payment.user_uid ?? null, usd_per_pi: usdPerPi, price_usd: pkg.price_usd },
+        });
+        if (insErr) throw insErr;
+      }
+
+      const aRes = await piFetch(`/payments/${body.paymentId}/approve`, { method: 'POST' });
+      if (!aRes.ok) return json({ error: 'Pi từ chối duyệt giao dịch', details: await aRes.text() }, 502);
+      return json({ success: true });
+    }
+
+    if (body.action === 'complete') {
+      const { data: tx } = await admin.from('payment_transactions').select('*')
+        .eq('bank_info->>pi_payment_id', body.paymentId).maybeSingle();
+      if (!tx) return json({ error: 'Không tìm thấy giao dịch' }, 404);
+      if (tx.user_id !== user.id) return json({ error: 'Không có quyền' }, 403);
+
+      if (tx.status !== 'completed') {
+        const cRes = await piFetch(`/payments/${body.paymentId}/complete`, { method: 'POST', body: JSON.stringify({ txid: body.txid }) });
+        if (!cRes.ok) return json({ error: 'Pi không xác nhận được giao dịch', details: await cRes.text() }, 502);
+        const payment = await cRes.json();
+        if (!payment?.status?.developer_completed && !payment?.status?.transaction_verified) {
+          return json({ error: 'Giao dịch chưa được xác minh trên blockchain' }, 400);
+        }
+        const { error: upErr } = await admin.from('payment_transactions').update({
+          status: 'completed',
+          updated_at: new Date().toISOString(),
+          bank_info: { ...(tx.bank_info ?? {}), pi_txid: body.txid, completed_at: new Date().toISOString() },
+        }).eq('id', tx.id);
+        if (upErr) throw upErr;
+      }
+
+      const { data: result, error: pErr } = await admin.functions.invoke('purchase-credits', { body: { transactionId: tx.id } });
+      if (pErr) return json({ error: 'Không thể cộng credit, vui lòng liên hệ hỗ trợ', details: pErr }, 500);
+      return json({ success: true, result });
+    }
+
+    if (body.action === 'cancel') {
+      await admin.from('payment_transactions').update({ status: 'failed', updated_at: new Date().toISOString() })
+        .eq('bank_info->>pi_payment_id', body.paymentId).eq('user_id', user.id).eq('status', 'pending');
+      return json({ success: true });
+    }
+
+    return json({ error: 'Unknown action' }, 400);
+  } catch (e) {
+    console.error('[pi-payment]', e);
+    return json({ error: e instanceof Error ? e.message : 'Lỗi không xác định' }, 500);
+  }
+});
