@@ -553,6 +553,8 @@ export default function Auth() {
               </svg>
               Tiếp tục với Google
             </Button>
+
+            <PiSignInButton />
           </TabsContent>
         </Tabs>
 
