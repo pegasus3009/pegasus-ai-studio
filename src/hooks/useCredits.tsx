@@ -29,9 +29,10 @@ export const useCredits = () => {
 
     fetchCredits();
 
-    // Set up realtime subscription for credit updates
+    // Set up realtime subscription for credit updates (unique channel per hook instance
+    // so multiple components mounting this hook never reuse a subscribed channel)
     const channel = supabase
-      .channel('credit-changes')
+      .channel(`credit-changes-${user.id}-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         {
