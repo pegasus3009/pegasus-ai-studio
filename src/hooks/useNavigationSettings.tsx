@@ -25,7 +25,7 @@ export const useNavigationSettings = () => {
 
     // Subscribe to realtime changes
     const channel = supabase
-      .channel('navigation_settings_changes')
+      .channel(`navigation_settings_changes-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         {
