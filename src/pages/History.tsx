@@ -245,6 +245,9 @@ const History = () => {
         <div className="mb-8 flex items-center justify-between">
           <div>
             <h1 className="text-4xl font-bold">{t('history.title', 'Processing History')}</h1>
+            <p className="text-sm text-muted-foreground">
+              {t('history.retention_note', 'Ảnh được tự động xoá sau 30 ngày — hãy tải về ảnh bạn muốn giữ. / Images are deleted after 30 days.')}
+            </p>
           </div>
           <div className="flex items-center gap-2">
             <Button 
