@@ -1,11 +1,28 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { z } from 'https://esm.sh/zod@3.22.4';
+import { editImage, GatewayError } from 'npm:@lovable.dev/ai-gateway@0.2.1';
+import type {} from '../_shared/ai-gateway/models.d.ts';
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+// Preserve the source photo through the Gateway's native image-edit surface.
+async function gatewayImageFallback(prompt: string, imageUrl: string | undefined): Promise<string> {
+  if (!imageUrl) throw new Error('Source image is required for image editing');
+  const source = await fetch(imageUrl);
+  if (!source.ok) throw new Error('Could not load the source image');
+  const result = await editImage({
+    model: 'openai/gpt-image-2.5-sunburst',
+    prompt,
+    image: await source.blob(),
+    n: 1,
+    size: '1024x1024',
+    output_format: 'png',
+  });
+  const image = result.data?.[0];
+  if (image?.b64_json) return `data:image/png;base64,${image.b64_json}`;
+  if (image?.url) return image.url;
+  throw new Error('AI Gateway returned no image');
+}
 
 // Helper function to notify admins about AI quota issues
 async function notifyAdminAboutQuotaIssue(errorType: string, functionName: string) {
@@ -338,7 +355,6 @@ serve(async (req) => {
 
     // Check API keys
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
     
     if (!LOVABLE_API_KEY) {
       console.error('LOVABLE_API_KEY not configured');
@@ -919,49 +935,14 @@ CRITICAL: Keep the person's facial identity from the reference image. Transform 
             );
           }
           
-          // Try OpenAI fallback for regional restrictions (400 errors)
-          if (status === 400 && OPENAI_API_KEY && errorText.toLowerCase().includes('not available')) {
-            console.log(`🔄 Trying OpenAI fallback for image ${i + 1}...`);
-            
-            try {
-              const openaiResponse = await fetch('https://api.openai.com/v1/images/generations', {
-                method: 'POST',
-                headers: {
-                  'Authorization': `Bearer ${OPENAI_API_KEY}`,
-                  'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                  model: 'gpt-image-1',
-                  prompt: createPrompt,
-                  n: 1,
-                  size: '1024x1024',
-                  response_format: 'b64_json'
-                }),
-              });
-
-              if (!openaiResponse.ok) {
-                const openaiError = await openaiResponse.text();
-                console.error('OpenAI fallback error:', openaiResponse.status, openaiError);
-                throw new Error(`OpenAI failed: ${openaiResponse.status}`);
-              }
-
-              const openaiData = await openaiResponse.json();
-              const base64Image = openaiData.data?.[0]?.b64_json;
-              
-              if (base64Image) {
-                console.log(`✅ OpenAI fallback successful for image ${i + 1}`);
-                images.push(`data:image/png;base64,${base64Image}`);
-                
-                // Deduct 1 credit per image
-                await supabaseClient.rpc('deduct_credit', { _user_id: user.id, _amount: 1 });
-                continue;
-              }
-            } catch (openaiError) {
-              console.error('OpenAI fallback failed:', openaiError);
-              // Fall through to regular error handling
-            }
+          // Use the Gateway-backed OpenAI image editor for the existing regional fallback.
+          if (status === 400 && errorText.toLowerCase().includes('not available')) {
+            const fallbackImage = await gatewayImageFallback(createPrompt, imageUrl);
+            images.push(fallbackImage);
+            await supabaseClient.rpc('deduct_credit', { _user_id: user.id, _amount: 1 });
+            continue;
           }
-          
+
           // For other errors, continue to next image
           continue;
         }
@@ -1694,84 +1675,32 @@ const aiModel = isImageGenerationOp ? 'google/gemini-2.5-flash-image-preview' : 
         if (errorDetail.toLowerCase().includes('image generation is not available')) {
           console.error('🌍 Regional restriction: Image generation blocked in this country');
           
-          // 🔄 TRY OPENAI FALLBACK FOR RESTORE
-          if (OPENAI_API_KEY && operation === 'restore') {
-            console.log('🔄 Attempting OpenAI fallback for restoration...');
-            
-            try {
-              // Use gpt-image-1 for image generation with the existing content
-              const openaiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
-                method: 'POST',
-                headers: {
-                  'Authorization': `Bearer ${OPENAI_API_KEY}`,
-                  'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                  model: 'gpt-image-1',
-                  messages: [
-                    {
-                      role: 'user',
-                      content: content
-                    }
-                  ],
-                  modalities: ['image', 'text']
-                })
-              });
-              
-              if (!openaiResponse.ok) {
-                const openaiError = await openaiResponse.text();
-                console.error('❌ OpenAI fallback failed:', openaiResponse.status, openaiError);
-                throw new Error(`OpenAI failed: ${openaiResponse.status}`);
-              }
-              
-              const openaiData = await openaiResponse.json();
-              const restoredImageUrl = openaiData.choices?.[0]?.message?.images?.[0]?.image_url?.url;
-              
-              if (!restoredImageUrl) {
-                throw new Error('No image in OpenAI response');
-              }
-              
-              console.log('✅ OpenAI fallback successful for restoration');
-              
-              // Deduct 1 credit
-              const { data: deductSuccess } = await supabaseClient.rpc('deduct_credit', {
-                _user_id: user.id,
-                _amount: 1,
-                _reference_id: null
-              });
-              
-              if (!deductSuccess) {
-                console.error('Failed to deduct credit for OpenAI fallback');
-              }
-              
-              // Get remaining credits
-              const { data: remainingCredits } = await supabaseClient.rpc('get_user_credit_balance', {
-                _user_id: user.id
-              });
-              
-              return new Response(
-                JSON.stringify({
-                  processedImageUrl: restoredImageUrl,
-                  provider: 'openai',
-                  creditsRemaining: remainingCredits || 0
-                }),
-                { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-              );
-              
-            } catch (fallbackError) {
-              console.error('❌ OpenAI fallback failed completely:', fallbackError);
-              // Continue to show regional restriction error below
-            }
+          if (operation === 'restore') {
+            const restoredImageUrl = await gatewayImageFallback(aiPrompt, imageUrl);
+            const { data: deductSuccess } = await supabaseClient.rpc('deduct_credit', {
+              _user_id: user.id,
+              _amount: 1,
+              _reference_id: null
+            });
+            if (!deductSuccess) console.error('Failed to deduct credit for Gateway fallback');
+            const { data: remainingCredits } = await supabaseClient.rpc('get_user_credit_balance', {
+              _user_id: user.id
+            });
+            return new Response(
+              JSON.stringify({
+                processedImageUrl: restoredImageUrl,
+                provider: 'lovable',
+                modelUsed: 'openai/gpt-image-2.5-sunburst',
+                creditsRemaining: remainingCredits || 0
+              }),
+              { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            );
           }
-          
+
           // If fallback failed or not available, show regional restriction error
           return new Response(
             JSON.stringify({ 
-              error: '⚠️ Tính năng khôi phục ảnh AI bị chặn bởi Google ở khu vực của bạn.\n\n' +
-                     '🔧 Giải pháp:\n\n' +
-                     '1️⃣ Liên hệ admin để cấu hình OpenAI API key → Hệ thống sẽ tự động fallback sang OpenAI\n\n' +
-                     '2️⃣ Sử dụng VPN kết nối đến US/EU để truy cập Google AI\n\n' +
-                     '3️⃣ Chuyển sang tab "Tạo ảnh" nếu chỉ cần tạo ảnh mới (không restore)'
+              error: 'Tính năng AI này chưa khả dụng ở khu vực của bạn. Vui lòng báo lỗi để admin kiểm tra.'
             }),
             {
               status: 451, // 451 Unavailable For Legal Reasons
@@ -2302,6 +2231,22 @@ Intensity: ${boosted}% (full style adoption to ensure transformation).`;
     );
 
   } catch (error) {
+    if (error instanceof GatewayError) {
+      const status = error.httpStatus ?? 503;
+      const quota = error.code === 'payment_required';
+      const rateLimit = error.code === 'rate_limited';
+      if (quota || rateLimit) await notifyAdminAboutQuotaIssue(quota ? '402' : '429', 'process-image');
+      console.error('AI Gateway fallback failed', { code: error.code, status, outcome: error.outcome, ids: error.ids });
+      return new Response(JSON.stringify({
+        error: quota
+          ? 'Hệ thống đã hết quota AI. Admin đã được thông báo để xử lý.'
+          : rateLimit
+            ? 'Hệ thống AI đang quá tải. Admin đã được thông báo. Vui lòng thử lại sau.'
+            : 'Không thể xử lý ảnh qua AI Gateway. Vui lòng báo lỗi để admin kiểm tra.',
+        code: quota ? 'AI_QUOTA_EXHAUSTED' : rateLimit ? 'AI_RATE_LIMIT' : 'AI_GATEWAY_ERROR',
+      }), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+
     // Catch-all error handler
     console.error('Unexpected error in process-image:', error);
     console.error('Error stack:', error instanceof Error ? error.stack : 'No stack trace');
