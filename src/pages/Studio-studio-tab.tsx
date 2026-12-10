@@ -35,7 +35,7 @@ interface DetectedFace {
 type EditMode = 'remix' | 'remove' | 'add' | 'replace' | 'enhance';
 
 export const StudioTab = ({ t, language, credits }: StudioTabProps) => {
-  const { isAdmin } = useAdminCheck();
+  const { isAdmin } = useAdminCheck({ redirect: false });
   const [studioFaceImage, setStudioFaceImage] = useState<string | null>(null);
   const [quickPrompt, setQuickPrompt] = useState<string>('');
   const [viewMode, setViewMode] = useState<'result' | 'slider' | 'side-by-side'>('result');

@@ -5,7 +5,11 @@ import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from 'sonner';
 
-export const useAdminCheck = () => {
+/**
+ * redirect: true (mặc định) dành cho trang quản trị — người không phải admin bị đưa về trang chủ.
+ * redirect: false dành cho trang thường chỉ cần biết có phải admin không, không chặn ai.
+ */
+export const useAdminCheck = ({ redirect = true }: { redirect?: boolean } = {}) => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { t } = useLanguage();
@@ -15,7 +19,9 @@ export const useAdminCheck = () => {
   useEffect(() => {
     const checkAdmin = async () => {
       if (!user) {
-        navigate('/auth');
+        setIsAdmin(false);
+        if (redirect) navigate('/auth');
+        else setLoading(false);
         return;
       }
 
@@ -30,6 +36,8 @@ export const useAdminCheck = () => {
         if (error) throw error;
 
         if (!data) {
+          setIsAdmin(false);
+          if (!redirect) return;
           toast.error(t('admin.no_access', 'Bạn không có quyền truy cập trang này'));
           navigate('/');
           return;
@@ -38,6 +46,8 @@ export const useAdminCheck = () => {
         setIsAdmin(true);
       } catch (error) {
         console.error('Error checking admin status:', error);
+        setIsAdmin(false);
+        if (!redirect) return;
         toast.error(t('admin.error_check', 'Lỗi kiểm tra quyền truy cập'));
         navigate('/');
       } finally {
@@ -46,7 +56,7 @@ export const useAdminCheck = () => {
     };
 
     checkAdmin();
-  }, [user, navigate]);
+  }, [user, navigate, redirect]);
 
   return { isAdmin, loading };
 };

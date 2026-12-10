@@ -60,7 +60,7 @@ const ASPECT_RATIOS = [
 
 export function TextToImageTab({ credits, initialPrompt }: TextToImageTabProps) {
   const { t, language } = useLanguage();
-  const { isAdmin } = useAdminCheck();
+  const { isAdmin } = useAdminCheck({ redirect: false });
   const [prompt, setPrompt] = useState(initialPrompt || "");
   const [selectedStyle, setSelectedStyle] = useState<string | null>(null);
   const [selectedRatio, setSelectedRatio] = useState(ASPECT_RATIOS[0]);
