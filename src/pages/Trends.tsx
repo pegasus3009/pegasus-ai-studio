@@ -53,7 +53,11 @@ export default function Trends() {
   const { t, tDynamic, language } = useLanguage();
   const [isAdmin, setIsAdmin] = useState(false);
   const [uploadedImage, setUploadedImage] = useState<string | null>(() => {
-    return sessionStorage.getItem('trends_uploaded') || null;
+    try {
+      return sessionStorage.getItem('trends_uploaded') || null;
+    } catch {
+      return null;
+    }
   });
   const [isProcessing, setIsProcessing] = useState(false);
   const [selectedStyle, setSelectedStyle] = useState<string | null>(null);
@@ -71,7 +75,11 @@ export default function Trends() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [customPrompt, setCustomPrompt] = useState("");
   const [autoAnalyze, setAutoAnalyze] = useState(() => {
-    return localStorage.getItem('trends_auto_analyze') !== 'false';
+    try {
+      return localStorage.getItem('trends_auto_analyze') !== 'false';
+    } catch {
+      return true;
+    }
   });
   
   // Creative style states (from library selection)
@@ -103,15 +111,28 @@ export default function Trends() {
   const transformMode = "1";
   // Persist auto-analyze setting
   useEffect(() => {
-    localStorage.setItem('trends_auto_analyze', String(autoAnalyze));
+    try {
+      localStorage.setItem('trends_auto_analyze', String(autoAnalyze));
+    } catch {
+      // Keep the setting in React state when browser storage is unavailable.
+    }
   }, [autoAnalyze]);
 
   // Persist uploaded image to sessionStorage
   useEffect(() => {
-    if (uploadedImage) {
-      sessionStorage.setItem('trends_uploaded', uploadedImage);
-    } else {
-      sessionStorage.removeItem('trends_uploaded');
+    try {
+      if (uploadedImage) {
+        sessionStorage.setItem('trends_uploaded', uploadedImage);
+      } else {
+        sessionStorage.removeItem('trends_uploaded');
+      }
+    } catch {
+      // Image caching is optional; retain the current upload without crashing.
+      try {
+        sessionStorage.removeItem('trends_uploaded');
+      } catch {
+        // Storage can also be disabled entirely in embedded browsers.
+      }
     }
   }, [uploadedImage]);
 
@@ -642,7 +663,6 @@ export default function Trends() {
                         className="absolute top-2 right-2 h-8 w-8 rounded-full opacity-80 hover:opacity-100"
                         onClick={() => {
                           setUploadedImage(null);
-                          sessionStorage.removeItem('trends_uploaded');
                         }}
                       >
                         <X className="w-4 h-4" />
