@@ -56,7 +56,16 @@
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Montserrat:wght@400;600;700&family=Roboto:wght@400;500;700&family=Open+Sans:wght@400;600;700&family=Poppins:wght@400;600;700&display=swap"></noscript>
   
   <!-- Google AdSense -->
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5798221931387116" crossorigin="anonymous"></script>
+  <!-- Không tải AdSense trong Pi Browser -->
+  <script>
+    if (!/PiBrowser/i.test(navigator.userAgent)) {
+      var s = document.createElement('script');
+      s.async = true;
+      s.crossOrigin = 'anonymous';
+      s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5798221931387116';
+      document.head.appendChild(s);
+    }
+  </script>
 </head>
 
   <body>

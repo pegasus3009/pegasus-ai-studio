@@ -16,6 +16,8 @@ import { CardPayment } from "@/components/CardPayment";
 import { VietQRPayment } from "@/components/VietQRPayment";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useGeolocation } from "@/hooks/useGeolocation";
+import { PiTopUp } from "@/components/PiTopUp";
+import { isPiBrowser } from "@/lib/pi";
 
 interface CreditPackage {
   id: string;
@@ -244,6 +246,25 @@ export default function TopUp() {
     const bonus = Math.floor(pkg.credits * pkg.bonus_percentage / 100);
     return pkg.credits + bonus;
   };
+
+  // Trong Pi Browser: chỉ thanh toán bằng Pi (U2A), giá hiển thị bằng Pi
+  if (isPiBrowser()) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <PageBreadcrumb />
+        <main className="container mx-auto max-w-5xl px-4 pb-12 pt-24">
+          <div className="mb-8 text-center">
+            <h1 className="mb-2 flex items-center justify-center gap-2 text-3xl font-bold">
+              <Zap className="h-7 w-7 text-primary" /> Mua credits bằng Pi / Buy credits with Pi
+            </h1>
+            <p className="text-muted-foreground">Thanh toán an toàn qua ví Pi trong Pi Browser. / Secure payment via your Pi wallet.</p>
+          </div>
+          <PiTopUp onPaid={fetchTransactions} />
+        </main>
+      </div>
+    );
+  }
 
   if (!selectedPackage) {
     return (
