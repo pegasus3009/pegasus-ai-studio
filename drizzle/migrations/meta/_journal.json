@@ -8,6 +8,13 @@
       "when": 1794533631059,
       "tag": "0000_tighten_permissive_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796910686862,
+      "tag": "0001_restrict_weekly_history_to_owner",
+      "breakpoints": true
     }
   ]
 }
