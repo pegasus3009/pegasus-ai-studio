@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { isPiBrowser } from '@/lib/pi';
 
 interface AdUnitProps {
   position: 'header' | 'footer' | 'sidebar_left' | 'sidebar_right' | 'in_content' | 'between_results' | 'popup' | 'sticky_bottom';
@@ -25,7 +26,7 @@ declare global {
   }
 }
 
-export const AdUnit = ({ position, className = '' }: AdUnitProps) => {
+const AdUnitInner = ({ position, className = '' }: AdUnitProps) => {
   const [adData, setAdData] = useState<AdData | null>(null);
   const [excludedRoutes, setExcludedRoutes] = useState<string[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -161,3 +162,6 @@ export const AdUnit = ({ position, className = '' }: AdUnitProps) => {
     />
   );
 };
+
+/** Không hiển thị quảng cáo bên thứ ba trong Pi Browser. */
+export const AdUnit = (props: AdUnitProps) => (isPiBrowser() ? null : <AdUnitInner {...props} />);

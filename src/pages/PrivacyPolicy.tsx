@@ -69,6 +69,17 @@ const PrivacyPolicy = () => {
                 </section>
 
                 <section>
+                  <h2 className="text-xl font-semibold mb-3">5a. Pi Network & Nội Dung AI</h2>
+                  <p className="text-muted-foreground">
+                    Khi đăng nhập bằng Pi, chúng tôi chỉ nhận mã định danh (uid) và tên người dùng Pi để tạo tài khoản; 
+                    không bao giờ yêu cầu hay lưu passphrase ví. Thanh toán Pi được xử lý qua Pi SDK và xác minh với 
+                    máy chủ Pi Network; chúng tôi lưu mã giao dịch để cộng credit và hỗ trợ khi cần. Credit chỉ dùng 
+                    trong ứng dụng, không quy đổi ra Pi. Ảnh do AI tạo hoặc chỉnh sửa là sản phẩm của AI; không được 
+                    dùng để mạo danh người khác hay tạo nội dung nhạy cảm.
+                  </p>
+                </section>
+
+                <section>
                   <h2 className="text-xl font-semibold mb-3">6. Quyền Của Bạn</h2>
                   <p className="text-muted-foreground">
                     Bạn có quyền truy cập, sửa đổi hoặc xóa thông tin cá nhân của mình bất kỳ lúc nào 
@@ -131,6 +142,17 @@ const PrivacyPolicy = () => {
                   <p className="text-muted-foreground">
                     Your images are stored securely and only used for processing purposes. 
                     We do not share your images with third parties without your consent.
+                  </p>
+                </section>
+
+                <section>
+                  <h2 className="text-xl font-semibold mb-3">5a. Pi Network & AI Content</h2>
+                  <p className="text-muted-foreground">
+                    When you sign in with Pi, we only receive your Pi user ID (uid) and username to create your account; 
+                    we never ask for or store your wallet passphrase. Pi payments are processed through the Pi SDK and 
+                    verified with Pi Network servers; we keep the payment ID to add credits and provide support. Credits 
+                    are for in-app use only and cannot be converted to Pi. Images created or edited by AI are AI output 
+                    and must not be used to impersonate others or create sensitive content.
                   </p>
                 </section>
 
