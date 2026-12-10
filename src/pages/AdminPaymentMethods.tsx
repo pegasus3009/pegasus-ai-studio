@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { toast } from "sonner";
+import { PiRateSettings } from "@/components/PiRateSettings";
 import { Building2, CreditCard, QrCode, Coins, Loader2 } from "lucide-react";
 
 interface PaymentMethod {
@@ -41,6 +42,11 @@ const paymentMethodConfig = {
     name: "PayOS",
     icon: CreditCard,
     description: "Cổng thanh toán PayOS"
+  },
+  pi: {
+    name: "Pi Network",
+    icon: Coins,
+    description: "Thanh toán bằng Pi trong Pi Browser"
   }
 };
 
@@ -168,6 +174,8 @@ export default function AdminPaymentMethods() {
             );
           })}
         </div>
+
+        <PiRateSettings />
 
         {methods.length === 0 && (
           <Card>

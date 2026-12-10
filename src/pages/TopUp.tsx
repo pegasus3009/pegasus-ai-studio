@@ -16,7 +16,7 @@ import { CardPayment } from "@/components/CardPayment";
 import { VietQRPayment } from "@/components/VietQRPayment";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useGeolocation } from "@/hooks/useGeolocation";
-import { PiTopUp } from "@/components/PiTopUp";
+import { PiTopUp, PiPackagePay } from "@/components/PiTopUp";
 import { isPiBrowser } from "@/lib/pi";
 
 interface CreditPackage {
@@ -59,12 +59,14 @@ export default function TopUp() {
     bank: boolean;
     crypto: boolean;
     payos: boolean;
+    pi: boolean;
   }>({
     vnpay: true,
     vietqr: true,
     bank: true,
     crypto: true,
-    payos: false
+    payos: false,
+    pi: false
   });
   const [payosAvailable, setPayosAvailable] = useState<boolean>(true);
   
@@ -127,6 +129,7 @@ export default function TopUp() {
             bank: data.find(s => s.payment_method === 'bank_transfer')?.is_enabled ?? true,
             crypto: data.find(s => s.payment_method === 'crypto')?.is_enabled ?? true,
             payos: data.find(s => s.payment_method === 'payos')?.is_enabled ?? false,
+            pi: data.find(s => s.payment_method === 'pi')?.is_enabled ?? false,
           };
           setPaymentSettings(settings);
 
@@ -148,6 +151,8 @@ export default function TopUp() {
             setActiveTab("bank");
           } else if (settings.crypto) {
             setActiveTab("crypto");
+          } else if (settings.pi) {
+            setActiveTab("pi");
           }
         }
       } catch (error) {
@@ -394,7 +399,7 @@ export default function TopUp() {
               }}
               className="w-full"
             >
-              <TabsList className={`grid w-full grid-cols-${Object.values(paymentSettings).filter(Boolean).length}`}>
+              <TabsList className="flex h-auto w-full flex-wrap [&>button]:flex-1">
                 {paymentSettings.vnpay && (
                   <TabsTrigger value="vnpay">
                     <CreditCard className="w-4 h-4 mr-2" />
@@ -423,6 +428,12 @@ export default function TopUp() {
                   <TabsTrigger value="payos">
                     <CreditCard className="w-4 h-4 mr-2" />
                     PayOS
+                  </TabsTrigger>
+                )}
+                {paymentSettings.pi && (
+                  <TabsTrigger value="pi">
+                    <Zap className="w-4 h-4 mr-2" />
+                    Pi Network
                   </TabsTrigger>
                 )}
               </TabsList>
@@ -596,6 +607,17 @@ export default function TopUp() {
                     toast.success(t('topup.payment_initiated', 'Thanh toán đã được khởi tạo'));
                     fetchTransactions();
                   }}
+                />
+              </TabsContent>
+              )}
+
+              {paymentSettings.pi && (
+              <TabsContent value="pi" className="space-y-4">
+                <PiPackagePay
+                  packageId={selectedPackage.id}
+                  packageName={selectedPackage.name}
+                  credits={getTotalCredits(selectedPackage)}
+                  onPaid={fetchTransactions}
                 />
               </TabsContent>
               )}
