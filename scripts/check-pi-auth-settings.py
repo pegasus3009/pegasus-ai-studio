@@ -1,8 +1,8 @@
 """Read-only regression checks for the Pi-only authentication configuration."""
-import json
 import unittest
 from pathlib import Path
-from urllib.request import Request, urlopen
+
+import requests
 
 
 class PiAuthSettingsTests(unittest.TestCase):
@@ -14,12 +14,13 @@ class PiAuthSettingsTests(unittest.TestCase):
             if "=" in line:
                 key, value = line.split("=", 1)
                 values[key] = value.strip().strip('"').strip("'")
-        request = Request(
+        response = requests.get(
             values["VITE_SUPABASE_URL"] + "/auth/v1/settings",
             headers={"apikey": values["VITE_SUPABASE_PUBLISHABLE_KEY"]},
+            timeout=20,
         )
-        with urlopen(request, timeout=20) as response:
-            cls.settings = json.load(response)
+        response.raise_for_status()
+        cls.settings = response.json()
 
     def test_google_sign_in_disabled(self):
         self.assertIs(self.settings["external"]["google"], False)
