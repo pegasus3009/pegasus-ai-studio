@@ -7,11 +7,7 @@ import { toast } from 'sonner';
 interface AuthContextType {
   user: User | null;
   session: Session | null;
-  signInWithGoogle: () => Promise<void>;
-  signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string, referralCode?: string) => Promise<{ data: any; error: any }>;
   signOut: () => Promise<void>;
-  resetPassword: (email: string) => Promise<void>;
   isLoading: boolean;
 }
 
@@ -59,67 +55,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     return () => subscription.unsubscribe();
   }, [navigate]);
 
-  const signInWithGoogle = async () => {
-    try {
-      // Use current origin (works with custom domains)
-      const redirectUrl = `${window.location.origin}/auth/callback`;
-
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: redirectUrl,
-          queryParams: {
-            access_type: 'offline',
-            prompt: 'consent',
-          },
-          skipBrowserRedirect: false,
-        },
-      });
-
-      if (error) throw error;
-    } catch (error: any) {
-      toast.error(error.message || 'Đăng nhập Google thất bại');
-      console.error('Google sign in error:', error);
-    }
-  };
-
-  const signIn = async (email: string, password: string) => {
-    try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-      if (error) throw error;
-      toast.success('Đăng nhập thành công!');
-    } catch (error: any) {
-      toast.error(error.message || 'Đăng nhập thất bại');
-      console.error('Sign in error:', error);
-      throw error;
-    }
-  };
-
-  const signUp = async (email: string, password: string, referralCode?: string) => {
-    try {
-      const redirectUrl = `${window.location.origin}/`;
-      
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo: redirectUrl,
-          data: referralCode ? { referral_code: referralCode } : undefined,
-        },
-      });
-      if (error) throw error;
-      toast.success('Đăng ký thành công! Vui lòng kiểm tra email để xác nhận tài khoản.');
-      return { data, error: null };
-    } catch (error: any) {
-      toast.error(error.message || 'Đăng ký thất bại');
-      console.error('Sign up error:', error);
-      return { data: null, error };
-    }
-  };
-
   const signOut = async () => {
     try {
       const { error } = await supabase.auth.signOut();
@@ -130,25 +65,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
-  const resetPassword = async (email: string) => {
-    try {
-      const redirectUrl = `${window.location.origin}/`;
-      
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: redirectUrl,
-      });
-      
-      if (error) throw error;
-      toast.success('Email đặt lại mật khẩu đã được gửi! Vui lòng kiểm tra hộp thư của bạn.');
-    } catch (error: any) {
-      toast.error(error.message || 'Gửi email đặt lại mật khẩu thất bại');
-      console.error('Reset password error:', error);
-      throw error;
-    }
-  };
-
   return (
-    <AuthContext.Provider value={{ user, session, signInWithGoogle, signIn, signUp, signOut, resetPassword, isLoading }}>
+    <AuthContext.Provider value={{ user, session, signOut, isLoading }}>
       {children}
     </AuthContext.Provider>
   );
