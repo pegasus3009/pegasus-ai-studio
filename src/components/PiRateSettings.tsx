@@ -54,6 +54,7 @@ export function PiRateSettings() {
         <CardDescription>
           1 Pi đổi được bao nhiêu USD. Giá gói credit bằng Pi được tính từ tỷ giá này.
           {network && ` Mạng hiện tại: ${network}.`}
+          {" Tỷ giá tự cập nhật theo giá thị trường mỗi ngày; số bạn nhập tay chỉ giữ đến lần cập nhật kế tiếp."}
         </CardDescription>
       </CardHeader>
       <CardContent>

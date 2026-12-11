@@ -1,6 +1,7 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { z } from 'npm:zod@3';
+import { fetchMarketRate, isRateStale } from './rate.ts';
 
 const PI_API = 'https://api.minepi.com/v2';
 
@@ -41,8 +42,20 @@ Deno.serve(async (req) => {
     const { data: { user } } = await userClient.auth.getUser();
     if (!user) return json({ error: 'Bạn cần đăng nhập' }, 401);
 
-    const { data: settings } = await admin.from('pi_settings').select('usd_per_pi, network').eq('id', 1).single();
-    const usdPerPi = Number(settings?.usd_per_pi ?? 1);
+    const { data: settings } = await admin.from('pi_settings').select('usd_per_pi, network, updated_at').eq('id', 1).single();
+    let usdPerPi = Number(settings?.usd_per_pi ?? 1);
+
+    // Làm mới tỷ giá theo thị trường tối đa mỗi ngày một lần, chỉ lúc báo giá
+    // (không đổi giữa chừng một giao dịch đang duyệt). Lỗi lấy giá thì giữ tỷ giá cũ.
+    if (body.action === 'quote' && isRateStale(settings?.updated_at)) {
+      const marketRate = await fetchMarketRate();
+      if (marketRate) {
+        const { error: rateErr } = await admin.from('pi_settings')
+          .update({ usd_per_pi: marketRate, updated_at: new Date().toISOString() }).eq('id', 1);
+        if (rateErr) console.error('pi rate refresh failed', rateErr.message);
+        else usdPerPi = marketRate;
+      }
+    }
 
     const getPackage = async (packageId: string) => {
       const { data: pkg } = await admin.from('credit_packages').select('*').eq('id', packageId).eq('is_active', true).single();
