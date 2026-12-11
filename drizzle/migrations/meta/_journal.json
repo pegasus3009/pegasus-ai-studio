@@ -22,6 +22,13 @@
       "when": 1796916028993,
       "tag": "0002_lock_pi_settings_admin_only",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796952236611,
+      "tag": "0003_scope_collection_item_reads",
+      "breakpoints": true
     }
   ]
 }
