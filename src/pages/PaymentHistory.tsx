@@ -117,6 +117,7 @@ export default function PaymentHistory() {
       'bank_transfer': t('payment.method_bank', 'Chuyển khoản'),
       'crypto': t('payment.method_crypto', 'Crypto'),
       'picoin': t('payment.method_picoin', 'Pi Coin'),
+      'pi_coin': 'Pi Network',
     };
     return labels[method] || method;
   };
@@ -133,6 +134,9 @@ export default function PaymentHistory() {
   const formatAmount = (amount: number, currency: string): string => {
     if (currency === 'VND') {
       return `${amount.toLocaleString('vi-VN')}đ`;
+    }
+    if (currency === 'PI') {
+      return `${amount} π`;
     }
     return `$${amount.toFixed(2)}`;
   };

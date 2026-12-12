@@ -205,7 +205,7 @@ export default function AdminPayments() {
                       <p className="text-sm text-muted-foreground">
                         {transaction.subscription_plan.toUpperCase()} - {transaction.currency === 'VND' 
                           ? `${transaction.amount.toLocaleString('vi-VN')}đ`
-                          : `$${transaction.amount}`
+                          : transaction.currency === 'PI' ? `${transaction.amount} π` : `$${transaction.amount}`
                         }
                       </p>
                       <p className="text-xs text-muted-foreground">
@@ -257,7 +257,7 @@ export default function AdminPayments() {
                     <p className="font-semibold">
                       {selectedTransaction.currency === 'VND' 
                         ? `${selectedTransaction.amount.toLocaleString('vi-VN')}đ`
-                        : `$${selectedTransaction.amount}`
+                        : selectedTransaction.currency === 'PI' ? `${selectedTransaction.amount} π` : `$${selectedTransaction.amount}`
                       }
                     </p>
                   </div>
