@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { formatMoney } from "@/lib/money";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/Header";
 import { PageBreadcrumb } from "@/components/PageBreadcrumb";
@@ -73,8 +74,11 @@ export default function PaymentHistory() {
         return <CheckCircle2 className="w-5 h-5 text-green-500" />;
       case 'pending':
         return <Clock className="w-5 h-5 text-yellow-500" />;
+      case 'rejected':
       case 'failed':
         return <XCircle className="w-5 h-5 text-red-500" />;
+      case 'expired':
+      case 'refunded':
       case 'cancelled':
         return <AlertCircle className="w-5 h-5 text-gray-500" />;
       default:
@@ -88,6 +92,9 @@ export default function PaymentHistory() {
       'pending': t('payment.status_pending', 'Đang chờ'),
       'failed': t('payment.status_failed', 'Thất bại'),
       'cancelled': t('payment.status_cancelled', 'Đã hủy'),
+      'rejected': 'Thất bại / Failed',
+      'expired': 'Hết hạn / Expired',
+      'refunded': 'Đã hoàn tiền / Refunded',
     };
     return labels[status] || status;
   };
@@ -98,6 +105,9 @@ export default function PaymentHistory() {
       'pending': t('payment.status_desc_pending', 'Đang chờ xác nhận thanh toán từ hệ thống'),
       'failed': t('payment.status_desc_failed', 'Giao dịch không thành công'),
       'cancelled': t('payment.status_desc_cancelled', 'Giao dịch đã bị hủy'),
+      'rejected': 'Giao dịch không thành công hoặc đã bị hủy / The payment failed or was cancelled',
+      'expired': 'Giao dịch đã hết hạn / The payment expired',
+      'refunded': 'Giao dịch đã được hoàn tiền / The payment was refunded',
     };
     return descriptions[status] || '';
   };
@@ -108,6 +118,9 @@ export default function PaymentHistory() {
       'pending': 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20',
       'failed': 'bg-red-500/10 text-red-500 border-red-500/20',
       'cancelled': 'bg-gray-500/10 text-gray-500 border-gray-500/20',
+      'rejected': 'bg-red-500/10 text-red-500 border-red-500/20',
+      'expired': 'bg-gray-500/10 text-gray-500 border-gray-500/20',
+      'refunded': 'bg-gray-500/10 text-gray-500 border-gray-500/20',
     };
     return colors[status] || 'bg-muted text-muted-foreground';
   };
@@ -132,13 +145,7 @@ export default function PaymentHistory() {
   };
 
   const formatAmount = (amount: number, currency: string): string => {
-    if (currency === 'VND') {
-      return `${amount.toLocaleString('vi-VN')}đ`;
-    }
-    if (currency === 'PI') {
-      return `${amount} π`;
-    }
-    return `$${amount.toFixed(2)}`;
+    return formatMoney(amount, currency);
   };
 
   return (

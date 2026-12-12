@@ -139,6 +139,8 @@ export default function AdminPayOSTransactions() {
       completed: "default",
       pending: "secondary",
       failed: "destructive",
+      rejected: "destructive",
+      expired: "outline",
       refunded: "outline",
     };
 
@@ -146,6 +148,8 @@ export default function AdminPayOSTransactions() {
       completed: t('admin_payos.status_completed', 'Thành công'),
       pending: t('admin_payos.status_pending', 'Chờ xử lý'),
       failed: t('admin_payos.status_failed', 'Thất bại'),
+      rejected: 'Thất bại / Failed',
+      expired: 'Hết hạn / Expired',
       refunded: t('admin_payos.status_refunded', 'Đã hoàn tiền'),
     };
 

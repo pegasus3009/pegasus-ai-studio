@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { formatMoney } from "@/lib/money";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
@@ -203,10 +204,7 @@ export default function AdminPayments() {
                         {transaction.profiles?.full_name || tDynamic('admin_payments', 'unknown_user', 'text', 'Unknown User')}
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        {transaction.subscription_plan.toUpperCase()} - {transaction.currency === 'VND' 
-                          ? `${transaction.amount.toLocaleString('vi-VN')}đ`
-                          : transaction.currency === 'PI' ? `${transaction.amount} π` : `$${transaction.amount}`
-                        }
+                        {transaction.subscription_plan.toUpperCase()} - {formatMoney(transaction.amount, transaction.currency)}
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {new Date(transaction.created_at).toLocaleString(language === 'vi' ? "vi-VN" : "en-US")}
@@ -255,10 +253,7 @@ export default function AdminPayments() {
                   <div>
                     <Label>{tDynamic('admin_payments', 'amount', 'text', 'Amount')}</Label>
                     <p className="font-semibold">
-                      {selectedTransaction.currency === 'VND' 
-                        ? `${selectedTransaction.amount.toLocaleString('vi-VN')}đ`
-                        : selectedTransaction.currency === 'PI' ? `${selectedTransaction.amount} π` : `$${selectedTransaction.amount}`
-                      }
+                      {formatMoney(selectedTransaction.amount, selectedTransaction.currency)}
                     </p>
                   </div>
                   <div>

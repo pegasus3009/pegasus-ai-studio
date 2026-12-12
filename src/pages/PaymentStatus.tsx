@@ -65,7 +65,7 @@ export default function PaymentStatus() {
           
           if (updatedTransaction.status === 'completed') {
             toast.success(t('payment_status.completed', '✅ Thanh toán thành công!'));
-          } else if (updatedTransaction.status === 'failed') {
+          } else if (['rejected', 'expired', 'failed'].includes(updatedTransaction.status)) {
             toast.error(t('payment_status.failed', '❌ Thanh toán thất bại'));
           }
         }
@@ -166,6 +166,8 @@ export default function PaymentStatus() {
     switch (transaction.status) {
       case 'completed':
         return <CheckCircle className="h-12 w-12 text-green-500" />;
+      case 'rejected':
+      case 'expired':
       case 'failed':
         return <XCircle className="h-12 w-12 text-red-500" />;
       case 'pending':
@@ -181,6 +183,8 @@ export default function PaymentStatus() {
     switch (transaction.status) {
       case 'completed':
         return t('payment_status.status_completed', 'Thanh toán thành công');
+      case 'rejected':
+      case 'expired':
       case 'failed':
         return t('payment_status.status_failed', 'Thanh toán thất bại');
       case 'pending':
@@ -196,6 +200,8 @@ export default function PaymentStatus() {
     switch (transaction.status) {
       case 'completed':
         return t('payment_status.desc_completed', 'Credits đã được cộng vào tài khoản của bạn');
+      case 'rejected':
+      case 'expired':
       case 'failed':
         return t('payment_status.desc_failed', 'Giao dịch không thành công. Vui lòng thử lại');
       case 'pending':
@@ -306,7 +312,7 @@ export default function PaymentStatus() {
                   </Button>
                 )}
 
-                {transaction.status === 'failed' && (
+                {['rejected', 'expired', 'failed'].includes(transaction.status) && (
                   <Button
                     className="w-full"
                     onClick={() => navigate("/premium")}

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Settings, DollarSign, Key, BarChart, Globe, TrendingUp, Users, Gift, LayoutDashboard, Shield } from "lucide-react";
+import { formatMoney, sumByCurrency } from "@/lib/money";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
@@ -31,7 +32,7 @@ interface Stats {
   totalUsers: number;
   imagesProcessed: number;
   activeSubscriptions: number;
-  revenue: number;
+  revenue: { currency: string; total: number; count: number }[];
 }
 
 export default function Admin() {
@@ -57,7 +58,7 @@ export default function Admin() {
     totalUsers: 0,
     imagesProcessed: 0,
     activeSubscriptions: 0,
-    revenue: 0
+    revenue: []
   });
 
   useEffect(() => {
@@ -95,10 +96,10 @@ export default function Admin() {
     const [usersRes, imagesRes, revenueRes] = await Promise.all([
       supabase.from("profiles").select("id", { count: "exact", head: true }),
       supabase.from("processed_images").select("id", { count: "exact", head: true }),
-      supabase.from("payment_transactions").select("amount").eq("status", "completed")
+      supabase.from("payment_transactions").select("amount, currency").eq("status", "completed")
     ]);
 
-    const revenue = revenueRes.data?.reduce((sum, t) => sum + Number(t.amount), 0) || 0;
+    const revenue = sumByCurrency(revenueRes.data ?? []);
 
     setStats({
       totalUsers: usersRes.count || 0,
@@ -452,8 +453,11 @@ export default function Admin() {
                 </Card>
 
                 <Card className="p-6">
-                  <p className="text-sm text-muted-foreground mb-2">Doanh thu</p>
-                  <p className="text-3xl font-bold">${stats.revenue.toFixed(2)}</p>
+                  <p className="text-sm text-muted-foreground mb-2">Doanh thu / Revenue</p>
+                  {stats.revenue.length === 0 && <p className="text-3xl font-bold">—</p>}
+                  {stats.revenue.map((r) => (
+                    <p key={r.currency} className="text-2xl font-bold">{formatMoney(r.total, r.currency)}</p>
+                  ))}
                 </Card>
               </div>
             </TabsContent>

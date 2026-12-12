@@ -2508,7 +2508,7 @@ export type Database = {
           first_purchase: string
           last_purchase: string
           purchase_count: number
-          total_amount: number
+          total_amount: Json
           user_id: string
         }[]
       }
@@ -2518,7 +2518,7 @@ export type Database = {
           first_refund: string
           last_refund: string
           refund_count: number
-          total_refunded: number
+          total_refunded: Json
           user_id: string
         }[]
       }

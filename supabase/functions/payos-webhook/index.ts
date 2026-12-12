@@ -135,7 +135,7 @@ serve(async (req) => {
       const { error: updateError } = await supabaseAdmin
         .from('payment_transactions')
         .update({
-          status: 'failed',
+          status: 'rejected',
           updated_at: new Date().toISOString(),
           bank_info: {
             ...transaction.bank_info,
