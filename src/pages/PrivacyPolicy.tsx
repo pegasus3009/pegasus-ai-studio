@@ -64,7 +64,9 @@ const PrivacyPolicy = () => {
                   <h2 className="text-xl font-semibold mb-3">5. Lưu Trữ Hình Ảnh</h2>
                   <p className="text-muted-foreground">
                     Hình ảnh của bạn được lưu trữ an toàn và chỉ được sử dụng cho mục đích xử lý. 
-                    Chúng tôi không chia sẻ hình ảnh của bạn với bên thứ ba mà không có sự đồng ý của bạn.
+                    Chúng tôi không chia sẻ hình ảnh của bạn với bên thứ ba mà không có sự đồng ý của bạn. 
+                    Ảnh bạn tải lên và ảnh kết quả trong lịch sử được <strong>tự động xoá sau 30 ngày</strong>; 
+                    hãy tải về những ảnh bạn muốn giữ.
                   </p>
                 </section>
 
@@ -141,7 +143,9 @@ const PrivacyPolicy = () => {
                   <h2 className="text-xl font-semibold mb-3">5. Image Storage</h2>
                   <p className="text-muted-foreground">
                     Your images are stored securely and only used for processing purposes. 
-                    We do not share your images with third parties without your consent.
+                    We do not share your images with third parties without your consent. 
+                    Uploaded images and results in your history are <strong>automatically deleted after 30 days</strong>; 
+                    please download any images you want to keep.
                   </p>
                 </section>
 

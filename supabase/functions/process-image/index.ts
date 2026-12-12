@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { runRetentionIfDue } from '../_shared/retention.ts';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { z } from 'https://esm.sh/zod@3.22.4';
 import { editImage, GatewayError } from 'npm:@lovable.dev/ai-gateway@0.2.1';
@@ -418,6 +419,14 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
+
+    // Tự xoá ảnh cũ hơn 30 ngày (tối đa 1 lần/ngày, chạy nền)
+    {
+      const job = runRetentionIfDue(supabaseClient);
+      // deno-lint-ignore no-explicit-any
+      const rt = (globalThis as any).EdgeRuntime;
+      if (rt?.waitUntil) rt.waitUntil(job);
+    }
 
     // Check credit balance - direct query instead of RPC (RPC relies on auth.uid() context)
     const { data: creditData, error: creditError } = await supabaseClient
