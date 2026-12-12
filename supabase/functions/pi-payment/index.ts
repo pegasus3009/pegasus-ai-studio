@@ -1,7 +1,7 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { z } from 'npm:zod@3';
-import { fetchMarketRate, isRateStale } from './rate.ts';
+import { amountMatchesQuote, fetchMarketRate, isRateStale } from './rate.ts';
 
 const PI_API = 'https://api.minepi.com/v2';
 
@@ -29,7 +29,7 @@ Deno.serve(async (req) => {
     new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
   try {
-    if (!Deno.env.get('PI_API_KEY')) return json({ error: 'Pi chưa được cấu hình (thiếu PI_API_KEY)' }, 500);
+    if (!Deno.env.get('PI_API_KEY')) return json({ error: 'Pi chưa được cấu hình (thiếu PI_API_KEY) / Pi is not configured (PI_API_KEY missing)' }, 500);
 
     const parsed = BodySchema.safeParse(await req.json());
     if (!parsed.success) return json({ error: 'Invalid request', details: parsed.error.flatten().fieldErrors }, 400);
@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
       global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
     });
     const { data: { user } } = await userClient.auth.getUser();
-    if (!user) return json({ error: 'Bạn cần đăng nhập' }, 401);
+    if (!user) return json({ error: 'Bạn cần đăng nhập / Please sign in' }, 401);
 
     const { data: settings } = await admin.from('pi_settings').select('usd_per_pi, network, updated_at').eq('id', 1).single();
     let usdPerPi = Number(settings?.usd_per_pi ?? 1);
@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
 
     const getPackage = async (packageId: string) => {
       const { data: pkg } = await admin.from('credit_packages').select('*').eq('id', packageId).eq('is_active', true).single();
-      if (!pkg) throw new Error('Gói credit không tồn tại');
+      if (!pkg) throw new Error('Gói credit không tồn tại / Credit package not found');
       const amountPi = round(Number(pkg.price_usd) / usdPerPi);
       return { pkg, amountPi };
     };
@@ -74,14 +74,15 @@ Deno.serve(async (req) => {
 
       // Verify payment with Pi servers
       const pRes = await piFetch(`/payments/${body.paymentId}`);
-      if (!pRes.ok) return json({ error: 'Không tìm thấy giao dịch Pi' }, 404);
+      if (!pRes.ok) return json({ error: 'Không tìm thấy giao dịch Pi / Pi payment not found' }, 404);
       const payment = await pRes.json();
       if (payment.user_uid) {
         const { data: link } = await admin.from('pi_accounts').select('user_id').eq('pi_uid', payment.user_uid).maybeSingle();
-        if (link && link.user_id !== user.id) return json({ error: 'Ví Pi không khớp với tài khoản' }, 403);
+        if (link && link.user_id !== user.id) return json({ error: 'Ví Pi không khớp với tài khoản / Pi wallet does not match this account' }, 403);
       }
-      if (Math.abs(Number(payment.amount) - amountPi) > 0.0001) {
-        return json({ error: `Số Pi không khớp (cần ${amountPi} π)` }, 400);
+      const paidPi = Number(payment.amount);
+      if (!amountMatchesQuote(paidPi, amountPi)) {
+        return json({ error: `Giá Pi vừa thay đổi (cần ${amountPi} π). Vui lòng tải lại trang và thử lại. / The Pi price just changed (${amountPi} π needed). Please reload and try again.` }, 400);
       }
 
       // Idempotent: reuse pending tx for the same paymentId
@@ -93,8 +94,8 @@ Deno.serve(async (req) => {
           transaction_type: 'credit_purchase',
           subscription_plan: pkg.name,
           credit_package_id: pkg.id,
-          payment_method: 'pi',
-          amount: amountPi,
+          payment_method: 'pi_coin',
+          amount: paidPi,
           currency: 'PI',
           status: 'pending',
           bank_info: { pi_payment_id: body.paymentId, pi_user_uid: payment.user_uid ?? null, usd_per_pi: usdPerPi, price_usd: pkg.price_usd },
@@ -103,22 +104,22 @@ Deno.serve(async (req) => {
       }
 
       const aRes = await piFetch(`/payments/${body.paymentId}/approve`, { method: 'POST' });
-      if (!aRes.ok) return json({ error: 'Pi từ chối duyệt giao dịch', details: await aRes.text() }, 502);
+      if (!aRes.ok) return json({ error: 'Pi từ chối duyệt giao dịch / Pi refused to approve the payment', details: await aRes.text() }, 502);
       return json({ success: true });
     }
 
     const completeAndCredit = async (paymentId: string, txid: string) => {
       const { data: tx } = await admin.from('payment_transactions').select('*')
         .eq('bank_info->>pi_payment_id', paymentId).maybeSingle();
-      if (!tx) return json({ error: 'Không tìm thấy giao dịch' }, 404);
-      if (tx.user_id !== user.id) return json({ error: 'Không có quyền' }, 403);
+      if (!tx) return json({ error: 'Không tìm thấy giao dịch / Transaction not found' }, 404);
+      if (tx.user_id !== user.id) return json({ error: 'Không có quyền / Not allowed' }, 403);
 
       if (tx.status !== 'completed') {
         const cRes = await piFetch(`/payments/${paymentId}/complete`, { method: 'POST', body: JSON.stringify({ txid }) });
-        if (!cRes.ok) return json({ error: 'Pi không xác nhận được giao dịch', details: await cRes.text() }, 502);
+        if (!cRes.ok) return json({ error: 'Pi không xác nhận được giao dịch / Pi could not confirm the payment', details: await cRes.text() }, 502);
         const payment = await cRes.json();
         if (!payment?.status?.developer_completed && !payment?.status?.transaction_verified) {
-          return json({ error: 'Giao dịch chưa được xác minh trên blockchain' }, 400);
+          return json({ error: 'Giao dịch chưa được xác minh trên blockchain / Payment not yet verified on the blockchain' }, 400);
         }
         const { error: upErr } = await admin.from('payment_transactions').update({
           status: 'completed',
@@ -129,7 +130,7 @@ Deno.serve(async (req) => {
       }
 
       const { data: result, error: pErr } = await admin.functions.invoke('purchase-credits', { body: { transactionId: tx.id } });
-      if (pErr) return json({ error: 'Không thể cộng credit, vui lòng liên hệ hỗ trợ', details: pErr }, 500);
+      if (pErr) return json({ error: 'Không thể cộng credit, vui lòng liên hệ hỗ trợ / Could not add credits, please contact support', details: pErr }, 500);
       return json({ success: true, result });
     };
 
@@ -139,11 +140,11 @@ Deno.serve(async (req) => {
 
     if (body.action === 'incomplete') {
       const pRes = await piFetch(`/payments/${body.paymentId}`);
-      if (!pRes.ok) return json({ error: 'Không tìm thấy giao dịch Pi' }, 404);
+      if (!pRes.ok) return json({ error: 'Không tìm thấy giao dịch Pi / Pi payment not found' }, 404);
       const payment = await pRes.json();
       // Chỉ xử lý giao dịch của chính ví Pi đã liên kết với tài khoản này
       const { data: link } = await admin.from('pi_accounts').select('user_id').eq('pi_uid', payment.user_uid).maybeSingle();
-      if (!link || link.user_id !== user.id) return json({ error: 'Ví Pi không khớp với tài khoản' }, 403);
+      if (!link || link.user_id !== user.id) return json({ error: 'Ví Pi không khớp với tài khoản / Pi wallet does not match this account' }, 403);
 
       const txid: string | undefined = payment?.transaction?.txid;
       if (!txid) {
@@ -151,7 +152,7 @@ Deno.serve(async (req) => {
         if (!payment?.status?.cancelled && !payment?.status?.user_cancelled) {
           await piFetch(`/payments/${body.paymentId}/cancel`, { method: 'POST' });
         }
-        await admin.from('payment_transactions').update({ status: 'failed', updated_at: new Date().toISOString() })
+        await admin.from('payment_transactions').update({ status: 'rejected', updated_at: new Date().toISOString() })
           .eq('bank_info->>pi_payment_id', body.paymentId).eq('user_id', user.id).eq('status', 'pending');
         return json({ success: true, resolved: 'cancelled' });
       }
@@ -168,7 +169,7 @@ Deno.serve(async (req) => {
           return json({ success: true, resolved: 'completed_without_credit', note: 'Liên hệ hỗ trợ để được cộng credit' });
         }
         const { pkg, amountPi } = await getPackage(parsedId.data);
-        if (Math.abs(Number(payment.amount) - amountPi) > 0.0001) {
+        if (!amountMatchesQuote(Number(payment.amount), amountPi)) {
           await piFetch(`/payments/${body.paymentId}/complete`, { method: 'POST', body: JSON.stringify({ txid }) });
           console.error('[pi-payment] incomplete amount mismatch', body.paymentId, payment.amount, amountPi);
           return json({ success: true, resolved: 'completed_without_credit', note: 'Số Pi không khớp gói, liên hệ hỗ trợ' });
@@ -178,8 +179,8 @@ Deno.serve(async (req) => {
           transaction_type: 'credit_purchase',
           subscription_plan: pkg.name,
           credit_package_id: pkg.id,
-          payment_method: 'pi',
-          amount: amountPi,
+          payment_method: 'pi_coin',
+          amount: Number(payment.amount),
           currency: 'PI',
           status: 'pending',
           bank_info: { pi_payment_id: body.paymentId, pi_user_uid: payment.user_uid ?? null, usd_per_pi: usdPerPi, price_usd: pkg.price_usd, recovered: true },
@@ -190,7 +191,7 @@ Deno.serve(async (req) => {
     }
 
     if (body.action === 'cancel') {
-      await admin.from('payment_transactions').update({ status: 'failed', updated_at: new Date().toISOString() })
+      await admin.from('payment_transactions').update({ status: 'rejected', updated_at: new Date().toISOString() })
         .eq('bank_info->>pi_payment_id', body.paymentId).eq('user_id', user.id).eq('status', 'pending');
       return json({ success: true });
     }
@@ -198,6 +199,7 @@ Deno.serve(async (req) => {
     return json({ error: 'Unknown action' }, 400);
   } catch (e) {
     console.error('[pi-payment]', e);
-    return json({ error: e instanceof Error ? e.message : 'Lỗi không xác định' }, 500);
+    const known = e instanceof Error && e.message.includes(' / ') ? e.message : null;
+    return json({ error: known ?? 'Lỗi máy chủ khi xử lý thanh toán Pi, vui lòng thử lại. / Server error while processing the Pi payment, please try again.' }, 500);
   }
 });

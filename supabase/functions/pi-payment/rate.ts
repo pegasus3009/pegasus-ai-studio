@@ -23,3 +23,11 @@ export async function fetchMarketRate(fetchImpl: typeof fetch = fetch): Promise<
     return null;
   }
 }
+
+// Số Pi mà Pi báo cho giao dịch được chấp nhận nếu lệch không quá 5% so với giá gói theo tỷ giá hiện tại
+// (tỷ giá có thể vừa được làm mới giữa lúc báo giá và lúc duyệt).
+export const QUOTE_TOLERANCE = 0.05;
+export function amountMatchesQuote(paidPi: number, expectedPi: number): boolean {
+  if (!Number.isFinite(paidPi) || !Number.isFinite(expectedPi) || paidPi <= 0 || expectedPi <= 0) return false;
+  return Math.abs(paidPi - expectedPi) <= expectedPi * QUOTE_TOLERANCE + 0.0001;
+}

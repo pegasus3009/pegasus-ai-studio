@@ -16,3 +16,13 @@ Deno.test('only a sane market price replaces the rate', () => {
   assertEquals(parseMarketRate({}), null);
   assertEquals(parseMarketRate(null), null);
 });
+
+import { amountMatchesQuote } from './rate.ts';
+
+Deno.test('approve accepts the quoted amount within 5% of the current price', () => {
+  assertEquals(amountMatchesQuote(22.02, 22.02), true);
+  assertEquals(amountMatchesQuote(22.5, 22.02), true); // rate refreshed slightly after the quote
+  assertEquals(amountMatchesQuote(1.2, 22.02), false); // stale 1 Pi = 1 USD quote
+  assertEquals(amountMatchesQuote(25, 22.02), false);
+  assertEquals(amountMatchesQuote(0, 22.02), false);
+});

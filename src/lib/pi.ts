@@ -76,6 +76,19 @@ export async function handleIncompletePayment(payment: PiPaymentDTO) {
   }
 }
 
+/** Lấy thông báo lỗi do máy chủ trả về (kể cả khi mã trạng thái không phải 2xx). */
+async function serverError(data: any, error: any, fallback: string): Promise<string | null> {
+  if (data?.error) return String(data.error);
+  if (!error) return null;
+  try {
+    const body = await error.context?.clone?.().json?.();
+    if (body?.error) return String(body.error);
+  } catch {
+    /* không đọc được nội dung lỗi */
+  }
+  return fallback;
+}
+
 export interface PiAuthResult {
   accessToken: string;
   user: { uid: string; username?: string };
@@ -106,12 +119,14 @@ export async function payWithPi(opts: {
           const { data, error } = await supabase.functions.invoke("pi-payment", {
             body: { action: "approve", paymentId, packageId: opts.packageId },
           });
-          if (error || data?.error) reject(new Error(data?.error || error?.message || "Duyệt giao dịch thất bại"));
+          const msg = await serverError(data, error, "Duyệt giao dịch thất bại, vui lòng thử lại. / Payment approval failed, please try again.");
+          if (msg) reject(new Error(msg));
         },
         onReadyForServerCompletion: async (paymentId: string, txid: string) => {
           opts.onStatus?.("completing");
           const { data, error } = await supabase.functions.invoke("pi-payment", { body: { action: "complete", paymentId, txid } });
-          if (error || data?.error) return reject(new Error(data?.error || error?.message || "Hoàn tất giao dịch thất bại"));
+          const msg = await serverError(data, error, "Hoàn tất giao dịch thất bại, vui lòng liên hệ hỗ trợ. / Payment completion failed, please contact support.");
+          if (msg) return reject(new Error(msg));
           opts.onStatus?.("done");
           resolve("done");
         },
