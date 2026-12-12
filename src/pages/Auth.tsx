@@ -1,6 +1,6 @@
 import { Card } from "@/components/ui/card";
 import { Sparkles } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useEffect, useState } from "react";
@@ -36,6 +36,9 @@ export default function Auth() {
   const { t } = useLanguage();
   const navigate = useNavigate();
   const [activeFeature, setActiveFeature] = useState(0);
+  const [searchParams] = useSearchParams();
+  const inviteCode = searchParams.get('ref')?.trim().toUpperCase();
+  const referralCode = inviteCode && /^[A-Z0-9]{8}$/.test(inviteCode) ? inviteCode : undefined;
 
   // Auto-rotate feature highlights
   useEffect(() => {
@@ -168,7 +171,12 @@ export default function Auth() {
             </div>
           </div>
 
-          <PiSignInButton />
+          {referralCode && (
+            <p role="status" className="text-sm text-center text-primary">
+              Mã giới thiệu: {referralCode}. Thưởng được áp dụng khi tạo tài khoản Pi mới thành công.
+            </p>
+          )}
+          <PiSignInButton referralCode={referralCode} />
 
           <p className="text-xs text-center text-muted-foreground">
             Bằng cách đăng nhập, bạn đồng ý với{' '}

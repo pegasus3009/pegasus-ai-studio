@@ -4,10 +4,15 @@ import { z } from 'npm:zod@3';
 
 const PI_API = 'https://api.minepi.com/v2';
 
-const BodySchema = z.object({
+export const BodySchema = z.object({
   accessToken: z.string().min(10).max(2000),
   mode: z.enum(['login', 'link']),
+  referralCode: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{8}$/).optional(),
 });
+
+export function shouldApplyReferral(isNew: boolean, mode: 'login' | 'link', referralCode?: string): boolean {
+  return isNew && mode === 'login' && !!referralCode;
+}
 
 interface PiMe { uid: string; username?: string }
 
@@ -17,7 +22,7 @@ async function verifyPiToken(accessToken: string): Promise<PiMe | null> {
   return (await res.json()) as PiMe;
 }
 
-Deno.serve(async (req) => {
+if (import.meta.main) Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -25,7 +30,7 @@ Deno.serve(async (req) => {
   try {
     const parsed = BodySchema.safeParse(await req.json());
     if (!parsed.success) return json({ error: 'Invalid request', details: parsed.error.flatten().fieldErrors }, 400);
-    const { accessToken, mode } = parsed.data;
+    const { accessToken, mode, referralCode } = parsed.data;
 
     const me = await verifyPiToken(accessToken);
     if (!me?.uid) return json({ error: 'Pi access token không hợp lệ' }, 401);
@@ -56,6 +61,9 @@ Deno.serve(async (req) => {
     const { data: link } = await admin.from('pi_accounts').select('user_id').eq('pi_uid', me.uid).maybeSingle();
     let userId = link?.user_id as string | undefined;
     let email: string;
+    let isNew = false;
+    let referralApplied = false;
+    let referralError = false;
 
     if (userId) {
       const { data: u, error } = await admin.auth.admin.getUserById(userId);
@@ -78,6 +86,24 @@ Deno.serve(async (req) => {
         userId = found.id;
       } else {
         userId = created.user.id;
+        isNew = true;
+      }
+      // Only a genuinely new Pi account can earn a signup reward. Repeated
+      // logins and recovery from a partial account creation must not regrant it.
+      if (shouldApplyReferral(isNew, mode, referralCode)) {
+        const { data: referrer, error: lookupError } = await admin.from('profiles')
+          .select('id').eq('referral_code', referralCode!).maybeSingle();
+        if (lookupError) {
+          console.error('[pi-auth] referral lookup failed', lookupError);
+          referralError = true;
+        } else if (referrer && referrer.id !== userId) {
+          const { error: bonusError } = await admin.rpc('process_referral_bonus', {
+            _referred_user_id: userId!, _referral_code: referralCode!,
+          });
+          referralApplied = !bonusError;
+          referralError = !!bonusError;
+          if (bonusError) console.error('[pi-auth] referral reward failed', bonusError);
+        }
       }
       const { error: linkErr } = await admin.from('pi_accounts').upsert(
         { user_id: userId, pi_uid: me.uid, pi_username: me.username ?? null },
@@ -89,7 +115,7 @@ Deno.serve(async (req) => {
     const { data: linkData, error: lErr } = await admin.auth.admin.generateLink({ type: 'magiclink', email });
     if (lErr || !linkData?.properties?.hashed_token) throw lErr ?? new Error('Không thể tạo phiên đăng nhập');
 
-    return json({ success: true, token_hash: linkData.properties.hashed_token, pi_username: me.username, is_new: !link });
+    return json({ success: true, token_hash: linkData.properties.hashed_token, pi_username: me.username, is_new: isNew, referral_applied: referralApplied, referral_error: referralError });
   } catch (e) {
     console.error('[pi-auth]', e);
     return json({ error: e instanceof Error ? e.message : 'Lỗi không xác định' }, 500);

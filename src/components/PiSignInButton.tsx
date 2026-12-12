@@ -11,6 +11,7 @@ interface Props {
   mode?: "login" | "link";
   onLinked?: (piUsername?: string) => void;
   className?: string;
+  referralCode?: string;
 }
 
 const PiLogo = ({ className = "w-5 h-5 mr-3" }: { className?: string }) => (
@@ -25,7 +26,7 @@ const PiLogo = ({ className = "w-5 h-5 mr-3" }: { className?: string }) => (
   </svg>
 );
 
-export const PiSignInButton = ({ mode = "login", onLinked, className }: Props) => {
+export const PiSignInButton = ({ mode = "login", onLinked, className, referralCode }: Props) => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
@@ -35,7 +36,7 @@ export const PiSignInButton = ({ mode = "login", onLinked, className }: Props) =
       const auth = await piAuthenticate();
 
       const { data, error } = await supabase.functions.invoke("pi-auth", {
-        body: { accessToken: auth.accessToken, mode },
+        body: { accessToken: auth.accessToken, mode, ...(mode === "login" && referralCode ? { referralCode } : {}) },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
@@ -53,6 +54,8 @@ export const PiSignInButton = ({ mode = "login", onLinked, className }: Props) =
       if (otpError) throw otpError;
 
       toast.success(`Xin chào${data?.pi_username ? ` @${data.pi_username}` : ""}!`);
+      if (data?.referral_applied) toast.success("Đã áp dụng mã giới thiệu và cộng thưởng cho bạn và người mời.");
+      if (data?.referral_error) toast.error("Đăng nhập thành công nhưng chưa nhận được thưởng giới thiệu. Vui lòng báo lỗi cho quản trị viên.");
       navigate("/");
     } catch (e: any) {
       const msg = String(e?.message ?? e);
